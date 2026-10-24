@@ -20,6 +20,7 @@ export interface NpcTutorialGuideProps {
     onOpenModal?: (modal: string) => void;
     className?: string;
     isCompactDefault?: boolean;
+    onOpenAriaSidebar?: () => void;
 }
 
 export const NpcTutorialGuide: React.FC<NpcTutorialGuideProps> = ({
@@ -27,7 +28,8 @@ export const NpcTutorialGuide: React.FC<NpcTutorialGuideProps> = ({
     gameState = {},
     onOpenModal,
     className = '',
-    isCompactDefault = false
+    isCompactDefault = false,
+    onOpenAriaSidebar
 }) => {
     const [isMinimized, setIsMinimized] = useState<boolean>(isCompactDefault);
     const [showHint, setShowHint] = useState<boolean>(false);
@@ -106,44 +108,41 @@ export const NpcTutorialGuide: React.FC<NpcTutorialGuideProps> = ({
         return (
             <div 
                 data-testid="npc-tutorial-minimized"
-                className={`bg-slate-900/90 border border-amber-500/60 rounded-full px-3 py-1.5 flex items-center justify-between gap-3 shadow-lg hover:border-amber-400 transition-all cursor-pointer backdrop-blur-sm ${className}`}
+                className={`ml-auto flex items-center gap-2.5 bg-stone-900/95 hover:bg-stone-800 text-stone-200 border-2 border-amber-500/70 hover:border-amber-400 pl-3 pr-3.5 py-2.5 rounded-2xl shadow-[0_0_20px_rgba(245,158,11,0.3)] hover:shadow-[0_0_25px_rgba(245,158,11,0.5)] transition-all cursor-pointer backdrop-blur-md transform hover:-translate-x-1 select-none ${className}`}
                 onClick={() => setIsMinimized(false)}
+                title="Clique para expandir o Guia da Aria"
             >
-                <div className="flex items-center gap-2 overflow-hidden">
-                    <div className="relative flex-shrink-0">
-                        <div className="w-7 h-7 rounded-full overflow-hidden border border-amber-400 bg-amber-950 flex items-center justify-center">
-                            {npcImage && !imgError ? (
-                                <img 
-                                    src={npcImage} 
-                                    alt={TUTORIAL_NPC.name} 
-                                    className="w-full h-full object-cover object-top" 
-                                    onError={() => setImgError(true)}
-                                />
-                            ) : (
-                                <span className="text-sm">{avatar}</span>
-                            )}
-                        </div>
-                        <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-amber-400 animate-ping" />
-                        <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-amber-400" />
+                <div className="relative flex-shrink-0">
+                    <div className="w-8 h-8 rounded-full overflow-hidden border-2 border-amber-400 bg-amber-950 flex items-center justify-center shadow-md">
+                        {npcImage && !imgError ? (
+                            <img 
+                                src={npcImage} 
+                                alt={TUTORIAL_NPC.name} 
+                                className="w-full h-full object-cover object-top" 
+                                onError={() => setImgError(true)}
+                            />
+                        ) : (
+                            <span className="text-sm">{avatar}</span>
+                        )}
                     </div>
-                    <div className="text-xs truncate">
-                        <span className="font-bold text-amber-300 mr-1.5">{TUTORIAL_NPC.name}:</span>
-                        <span className="text-stone-300">{currentStep.objectiveDescription}</span>
-                    </div>
+                    <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse border border-stone-950" />
                 </div>
-                <div className="flex items-center gap-2 flex-shrink-0">
+                <div className="flex flex-col text-left">
+                    <span className="text-[11px] font-black tracking-wider uppercase text-amber-400 flex items-center gap-1">
+                        Aria
+                        <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
+                    </span>
+                    <span className="text-[9px] text-stone-400 font-semibold whitespace-nowrap">
+                        Próximos Passos
+                    </span>
+                </div>
+                <div className="flex items-center gap-1.5 ml-1 flex-shrink-0">
                     {progress && (
                         <span className="text-[10px] font-mono font-bold bg-amber-950/80 text-amber-300 border border-amber-600/50 px-1.5 py-0.5 rounded">
                             {progress.percentage}%
                         </span>
                     )}
-                    <button 
-                        onClick={(e) => { e.stopPropagation(); setIsMinimized(false); }}
-                        className="text-amber-400 hover:text-amber-200 p-0.5"
-                        aria-label="Expandir Tutorial"
-                    >
-                        <ChevronDown size={14} />
-                    </button>
+                    <ChevronDown size={14} className="text-amber-400/80" />
                 </div>
             </div>
         );
@@ -308,6 +307,17 @@ export const NpcTutorialGuide: React.FC<NpcTutorialGuideProps> = ({
                         </span>
                     )}
                 </div>
+
+                {onOpenAriaSidebar && (
+                    <button
+                        type="button"
+                        onClick={onOpenAriaSidebar}
+                        className="text-[9px] text-amber-400/90 hover:text-amber-200 font-bold underline underline-offset-2 flex items-center gap-1 transition-colors ml-auto"
+                        title="Abrir painel completo de Próximos Passos da Aria (J)"
+                    >
+                        <span>Próximos Passos (J) &rarr;</span>
+                    </button>
+                )}
             </div>
         </div>
     );

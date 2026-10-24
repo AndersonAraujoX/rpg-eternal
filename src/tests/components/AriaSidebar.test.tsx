@@ -273,5 +273,20 @@ describe('AriaSidebar Component (AAA Pattern)', () => {
             expect(screen.getByTestId('aria-bottlenecks-container')).toBeInTheDocument();
             expect(screen.getByText(/Déficit Elétrico Industrial/i)).toBeInTheDocument();
         });
+
+        it('should hide trigger button when hideTrigger is true (Edge Case)', () => {
+            // Arrange & Act
+            render(
+                <AriaSidebar
+                    currentTutorialIndex={0}
+                    gameState={{ gold: 1000 }}
+                    hideTrigger={true}
+                />
+            );
+
+            // Assert
+            expect(screen.queryByTestId('aria-sidebar-trigger-container')).toBeNull();
+            expect(screen.queryByTestId('aria-sidebar-trigger')).toBeNull();
+        });
     });
 });

@@ -120,6 +120,26 @@ describe('NpcTutorialGuide Component (AAA Pattern)', () => {
             // Assert 2: Full guide is back
             expect(screen.getByTestId('npc-tutorial-guide')).toBeDefined();
         });
+
+        it('should render onOpenAriaSidebar shortcut and trigger callback when clicked (Happy Path)', () => {
+            // Arrange
+            const onOpenAriaMock = vi.fn();
+            render(
+                <NpcTutorialGuide 
+                    currentTutorialIndex={0}
+                    gameState={{ gold: 1000 }}
+                    onOpenAriaSidebar={onOpenAriaMock}
+                />
+            );
+
+            // Act
+            const shortcutBtn = screen.getByText(/Próximos Passos \(J\)/i);
+            expect(shortcutBtn).toBeDefined();
+            fireEvent.click(shortcutBtn);
+
+            // Assert
+            expect(onOpenAriaMock).toHaveBeenCalledTimes(1);
+        });
     });
 
     describe('Edge Cases & Completion States', () => {

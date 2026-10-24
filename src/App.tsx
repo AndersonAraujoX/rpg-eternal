@@ -500,32 +500,6 @@ function App() {
           tower={tower}
         />
 
-        {/* NPC TUTORIAL COMPANION (exibido fora da aba da Aria) */}
-        {bottomTab !== 'guide' && (
-          <div className="px-3 py-1 flex-shrink-0">
-            <NpcTutorialGuide
-              currentTutorialIndex={currentTutorialIndex}
-              gameState={{
-                gold,
-                souls,
-                buildings,
-                heroes,
-                boss,
-                backroomsUnlockedTechs,
-                backroomsFloor
-              }}
-              onOpenModal={(targetModal) => {
-                if (targetModal === 'town') { actions.visitTown(); setShowTown(true); }
-                else if (targetModal === 'backrooms') setShowBackrooms(true);
-                else if (targetModal === 'tavern') setShowTavern(true);
-                else if (targetModal === 'forge') setShowForge(true);
-                else if (targetModal === 'shop') setShowShop(true);
-                else if (targetModal === 'inventory') setShowInventory(true);
-              }}
-            />
-          </div>
-        )}
-
         <div className="flex-1 flex flex-col min-h-0 bg-gray-800 border-t-4 border-gray-600">
           <div className="flex border-b border-gray-700 bg-gray-900/40 p-1 gap-1">
             <button
@@ -620,6 +594,36 @@ function App() {
 
       </div>
 
+      {/* BARRA GUIA DA ARIA (COMPLETAMENTE NA PARTE DIREITA NESSA REGIÃO) */}
+      {bottomTab !== 'guide' && !isAriaSidebarOpen && currentTutorialIndex < TUTORIAL_STEPS.length && (
+        <div 
+          data-testid="right-side-aria-guide-container"
+          className="fixed right-3 sm:right-6 top-1/2 -translate-y-1/2 z-40 w-[350px] sm:w-[380px] max-w-[calc(100vw-1.5rem)] select-none transition-all duration-300 pointer-events-auto"
+        >
+          <NpcTutorialGuide
+            currentTutorialIndex={currentTutorialIndex}
+            gameState={{
+              gold,
+              souls,
+              buildings,
+              heroes,
+              boss,
+              backroomsUnlockedTechs,
+              backroomsFloor
+            }}
+            onOpenModal={(targetModal) => {
+              if (targetModal === 'town') { actions.visitTown(); setShowTown(true); }
+              else if (targetModal === 'backrooms') setShowBackrooms(true);
+              else if (targetModal === 'tavern') setShowTavern(true);
+              else if (targetModal === 'forge') setShowForge(true);
+              else if (targetModal === 'shop') setShowShop(true);
+              else if (targetModal === 'inventory') setShowInventory(true);
+            }}
+            onOpenAriaSidebar={() => setIsAriaSidebarOpen(true)}
+          />
+        </div>
+      )}
+
       {/* MODALS RENDER */}
       <AriaSidebar
         isOpen={isAriaSidebarOpen}
@@ -627,6 +631,7 @@ function App() {
         currentTutorialIndex={currentTutorialIndex}
         gameState={fullGameState}
         onOpenModal={handleOpenDockModal}
+        hideTrigger={bottomTab !== 'guide' && currentTutorialIndex < TUTORIAL_STEPS.length}
       />
       <Suspense fallback={<ModalLoadingFallback />}>
         {victory && <VictoryModal isOpen={victory} playTime={gameStats.playTime} ascensions={voidAscensions} onContinue={() => actions.setVictory(false)} />}

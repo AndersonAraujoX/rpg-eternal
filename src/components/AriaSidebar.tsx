@@ -27,6 +27,7 @@ export interface AriaSidebarProps {
     isOpen?: boolean;
     onToggle?: (open: boolean) => void;
     className?: string;
+    hideTrigger?: boolean;
 }
 
 export const AriaSidebar: React.FC<AriaSidebarProps> = ({
@@ -35,7 +36,8 @@ export const AriaSidebar: React.FC<AriaSidebarProps> = ({
     onOpenModal,
     isOpen: controlledIsOpen,
     onToggle,
-    className = ''
+    className = '',
+    hideTrigger = false
 }) => {
     // Permite uso como componente controlado ou não-controlado
     const [internalOpen, setInternalOpen] = useState(false);
@@ -90,49 +92,51 @@ export const AriaSidebar: React.FC<AriaSidebarProps> = ({
     return (
         <aside aria-label="Guia Aria Próximos Passos" className={`aria-sidebar-root ${className}`}>
             {/* GATILHO LATERAL FLUTUANTE (FIXED NA LATERAL DIREITA DA TELA) */}
-            <div 
-                className="fixed right-0 top-1/2 -translate-y-1/2 z-40 flex items-center select-none"
-                data-testid="aria-sidebar-trigger-container"
-            >
-                <button
-                    type="button"
-                    onClick={() => setOpenState(true)}
-                    data-testid="aria-sidebar-trigger"
-                    aria-expanded={isOpen}
-                    aria-label="Abrir Próximos Passos com Aria"
-                    className="group flex items-center gap-2.5 bg-stone-900/90 hover:bg-stone-800 text-stone-200 border-2 border-r-0 border-amber-500/70 hover:border-amber-400 pl-3 pr-2.5 py-2.5 rounded-l-2xl shadow-[0_0_20px_rgba(245,158,11,0.25)] hover:shadow-[0_0_25px_rgba(245,158,11,0.45)] transition-all duration-300 transform hover:-translate-x-1"
+            {!hideTrigger && (
+                <div 
+                    className="fixed right-0 top-1/2 -translate-y-1/2 z-40 flex items-center select-none"
+                    data-testid="aria-sidebar-trigger-container"
                 >
-                    {/* AVATAR COM ANEL PULSANTE */}
-                    <div className="relative w-8 h-8 rounded-full flex-shrink-0 overflow-hidden border-2 border-amber-400 shadow-md">
-                        {!imgError ? (
-                            <img 
-                                src={ariaGuideImg} 
-                                alt="Aria" 
-                                onError={() => setImgError(true)} 
-                                className="w-full h-full object-cover" 
-                            />
-                        ) : (
-                            <div className="w-full h-full bg-amber-700 flex items-center justify-center text-sm">
-                                🧝‍♀️
-                            </div>
-                        )}
-                        <span className="absolute inset-0 rounded-full border border-amber-300 animate-ping opacity-30 pointer-events-none" />
-                    </div>
+                    <button
+                        type="button"
+                        onClick={() => setOpenState(true)}
+                        data-testid="aria-sidebar-trigger"
+                        aria-expanded={isOpen}
+                        aria-label="Abrir Próximos Passos com Aria"
+                        className="group flex items-center gap-2.5 bg-stone-900/90 hover:bg-stone-800 text-stone-200 border-2 border-r-0 border-amber-500/70 hover:border-amber-400 pl-3 pr-2.5 py-2.5 rounded-l-2xl shadow-[0_0_20px_rgba(245,158,11,0.25)] hover:shadow-[0_0_25px_rgba(245,158,11,0.45)] transition-all duration-300 transform hover:-translate-x-1"
+                    >
+                        {/* AVATAR COM ANEL PULSANTE */}
+                        <div className="relative w-8 h-8 rounded-full flex-shrink-0 overflow-hidden border-2 border-amber-400 shadow-md">
+                            {!imgError ? (
+                                <img 
+                                    src={ariaGuideImg} 
+                                    alt="Aria" 
+                                    onError={() => setImgError(true)} 
+                                    className="w-full h-full object-cover" 
+                                />
+                            ) : (
+                                <div className="w-full h-full bg-amber-700 flex items-center justify-center text-sm">
+                                    🧝‍♀️
+                                </div>
+                            )}
+                            <span className="absolute inset-0 rounded-full border border-amber-300 animate-ping opacity-30 pointer-events-none" />
+                        </div>
 
-                    {/* TEXTO DO GATILHO */}
-                    <div className="flex flex-col text-left">
-                        <span className="text-[11px] font-black tracking-wider uppercase text-amber-400 group-hover:text-amber-300 flex items-center gap-1">
-                            Aria
-                            <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
-                        </span>
-                        <span className="text-[9px] text-stone-400 font-semibold whitespace-nowrap">
-                            Próximos Passos
-                        </span>
-                    </div>
+                        {/* TEXTO DO GATILHO */}
+                        <div className="flex flex-col text-left">
+                            <span className="text-[11px] font-black tracking-wider uppercase text-amber-400 group-hover:text-amber-300 flex items-center gap-1">
+                                Aria
+                                <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
+                            </span>
+                            <span className="text-[9px] text-stone-400 font-semibold whitespace-nowrap">
+                                Próximos Passos
+                            </span>
+                        </div>
 
-                    <ChevronRight className="w-4 h-4 text-amber-400/80 group-hover:translate-x-0.5 transition-transform" />
-                </button>
-            </div>
+                        <ChevronRight className="w-4 h-4 text-amber-400/80 group-hover:translate-x-0.5 transition-transform" />
+                    </button>
+                </div>
+            )}
 
             {/* BACKDROP OVERLAY PARA LIGHT DISMISS */}
             {isOpen && (
