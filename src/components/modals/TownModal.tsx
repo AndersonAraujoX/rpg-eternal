@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Home, Hammer, Info, Lock, ArrowLeft, Trash2, Sparkles } from 'lucide-react';
 import type { Building } from '../../engine/types';
 import { formatNumber } from '../../utils';
+import { getBuildingUpgradeCost } from '../../engine/marketDynamics';
 import { FEATURES_LIST } from '../../engine/features';
 import { IsometricTownGrid } from '../IsometricTownGrid';
 import { calculateTownMetrics, autoOrganizeTown } from '../../engine/townEngine';
@@ -43,6 +44,8 @@ interface TownModalProps {
     openGuild?: () => void;
     openPetSpace?: () => void;
     setBuildings?: React.Dispatch<React.SetStateAction<import('../../engine/types').Building[]>>;
+    /** Crash do mercado barateia as obras */
+    buildingCostMult?: number;
 }
 
 export const TownModal: React.FC<TownModalProps> = ({
@@ -51,6 +54,7 @@ export const TownModal: React.FC<TownModalProps> = ({
     buildings,
     gold,
     upgradeBuilding,
+    buildingCostMult = 1,
     tower,
     openIndustry,
     openForge,
@@ -128,6 +132,8 @@ export const TownModal: React.FC<TownModalProps> = ({
     };
 
     if (!isOpen) return null;
+
+    const costOf = (building: Building) => getBuildingUpgradeCost(building.cost, buildingCostMult);
 
     const visibleBuildings = buildings.filter(b => {
         if (b.id === 'celestial_observatory') {
@@ -247,6 +253,12 @@ export const TownModal: React.FC<TownModalProps> = ({
                     </div>
                 )}
 
+                {buildingCostMult < 1 && (
+                    <div role="status" className="mb-3 px-4 py-2 rounded-lg bg-red-950 border border-red-700 text-xs text-red-200">
+                        💥 Crash no mercado: obras {Math.round((1 - buildingCostMult) * 100)}% mais baratas.
+                    </div>
+                )}
+
                 {/* Content Section */}
                 {viewMode === 'overview' && (
                     <div className="flex-1 flex flex-col min-h-0">
@@ -256,7 +268,7 @@ export const TownModal: React.FC<TownModalProps> = ({
 
                             if (townHall.level === 0) {
                                 // If Town Hall is not constructed, show the locked / initial build screen
-                                const canAfford = gold >= townHall.cost;
+                                const canAfford = gold >= costOf(townHall);
                                 return (
                                     <div className="flex-1 flex items-center justify-center">
                                         <div className="max-w-md w-full relative group flex flex-col bg-stone-900/80 border-2 border-amber-600/50 rounded-2xl p-8 shadow-[0_0_30px_rgba(245,158,11,0.2)]">
@@ -277,7 +289,7 @@ export const TownModal: React.FC<TownModalProps> = ({
                                                     }`}
                                             >
                                                 <Hammer size={28} className={canAfford ? 'animate-bounce' : ''} />
-                                                CONSTRUIR ({formatNumber(townHall.cost)})
+                                                CONSTRUIR ({formatNumber(costOf(townHall))})
                                             </button>
                                         </div>
                                     </div>
@@ -408,7 +420,7 @@ export const TownModal: React.FC<TownModalProps> = ({
                                                     {/* Quick Upgrade Building */}
                                                     {(() => {
                                                         const isMax = clickedBuilding.level >= clickedBuilding.maxLevel;
-                                                        const canAfford = gold >= clickedBuilding.cost;
+                                                        const canAfford = gold >= costOf(clickedBuilding);
                                                         return (
                                                             <button
                                                                 onClick={() => { upgradeBuilding(clickedBuilding.id); }}
@@ -421,7 +433,7 @@ export const TownModal: React.FC<TownModalProps> = ({
                                                                             : 'bg-stone-950/50 text-stone-600 cursor-not-allowed border border-stone-900'
                                                                     }`}
                                                             >
-                                                                {isMax ? 'Nível Máximo' : `Melhorar (${formatNumber(clickedBuilding.cost)} Ouro)`}
+                                                                {isMax ? 'Nível Máximo' : `Melhorar (${formatNumber(costOf(clickedBuilding))} Ouro)`}
                                                             </button>
                                                         );
                                                     })()}
@@ -567,7 +579,7 @@ export const TownModal: React.FC<TownModalProps> = ({
                         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 pb-6">
                             {visibleBuildings.filter(b => b.id !== 'town_hall').map(building => {
                                 const isMax = building.level >= building.maxLevel;
-                                const canAfford = gold >= building.cost;
+                                const canAfford = gold >= costOf(building);
                                 const isSpecial = building.id === 'guild_hall';
 
                                 const featureDef = FEATURES_LIST.find(f => f.id === building.id);
@@ -705,7 +717,7 @@ export const TownModal: React.FC<TownModalProps> = ({
                                                 ) : (
                                                     <>
                                                         <Hammer size={18} className={canAfford ? 'animate-bounce' : ''} />
-                                                        {building.level === 0 ? 'CONSTRUIR' : 'MELHORAR'} ({formatNumber(building.cost)})
+                                                        {building.level === 0 ? 'CONSTRUIR' : 'MELHORAR'} ({formatNumber(costOf(building))})
                                                     </>
                                                 )}
                                             </button>

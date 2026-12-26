@@ -18,7 +18,7 @@ import { generateLoot } from '../engine/loot';
 import { shouldSummonTavern } from '../engine/automation';
 import { simulateTavernSummon } from '../engine/tavern';
 import { processMining } from '../engine/mining';
-import { processFishingAdvanced } from '../engine/fishing';
+import { processFishingAdvanced, rollFishSpecies } from '../engine/fishing';
 import { brewPotion, transmuteResources, ELIXIRS } from '../engine/alchemy';
 import { startExpedition, claimExpeditionRewards } from '../engine/expeditions';
 import { mysticReforge } from '../engine/starForge';
@@ -32,7 +32,7 @@ import { useVoidGuardian } from './useVoidGuardian';
 import { calculateVoidGuardianRewards } from '../engine/voidBoss';
 import { PRESTIGE_CLASSES } from '../engine/classes';
 import { CLASS_TALENTS } from '../data/masteryData';
-import { PRESTIGE_NODES, getPrestigeNodeCost } from '../data/prestige.constants';
+import { PRESTIGE_NODES, getPrestigeNodeCost, getDoctrineEffects, type DoctrineId } from '../data/prestige.constants';
 import { MONSTERS } from '../engine/bestiary';
 import { useRoguelike } from './useRoguelike';
 import { getPlanetaryRunRewards } from '../engine/roguelike';
@@ -40,7 +40,7 @@ import { useBackrooms } from './useBackrooms';
 import { BACKROOMS_RESEARCHES } from '../engine/backrooms';
 import { getUnlocksState } from '../engine/features';
 import { checkGlobalSynergies } from '../engine/globalSynergies';
-import { calculateGlobalModifiers, calcOfflineRiftFragments, COSMIC_DUST_PER_REACTION_TICK, DICE_LUCK_BUFF_DURATION_MS } from '../engine/modifiersManager';
+import { buildPowerFactors, calculateGlobalModifiers, calculatePowerBreakdown, calcOfflineRiftFragments, COSMIC_DUST_PER_REACTION_TICK, DICE_LUCK_BUFF_DURATION_MS, type DamageSources, type PowerBreakdown, type PowerFactor } from '../engine/modifiersManager';
 
 import { INITIAL_HEROES, INITIAL_BOSS, INITIAL_ACHIEVEMENTS, INITIAL_GAME_STATS, INITIAL_SPACESHIP, INITIAL_CONSTELLATIONS, INITIAL_CLASS_MASTERY, RARE_ARTIFACTS, INITIAL_PETS } from '../engine/initialData';
 import { INITIAL_BUILDINGS } from '../data/buildings';
@@ -67,7 +67,12 @@ import {
 } from '../engine/guildWarMoba';
 import type { IndustryState } from './useIndustry';
 import { INITIAL_TOWN, INITIAL_MARKET_TREND, ANCIENT_RELICS } from '../engine/initialData';
-import { generateRandomTrend, MARKET_TRENDS } from '../engine/marketDynamics';
+import { generateRandomTrend, getBuildingUpgradeCost, getTrendEconomyEffects, MARKET_TRENDS } from '../engine/marketDynamics';
+import { resolveCursedCombatProfile } from '../engine/cursedRelics';
+import { calculateSplicedStats } from '../engine/geneHacking';
+import { SEDATIVE_ITEM_ID } from '../engine/containmentBreach';
+import { getTowerFloorMutator, type TowerMutator } from '../engine/mutators';
+import { getEquippedCursedRelics, useFusionLoops } from './useFusionLoops';
 import type { MarketTrend, TownState, AncientRelic } from '../engine/types';
 import { generateMarketStock } from '../engine/market';
 import { CHAMBER_RELICS } from '../engine/relics';
@@ -242,7 +247,9 @@ export const useGame = (
         warning?: string;
         soulsGained?: number;
         rewardText?: string;
-        onConfirm: (preservedBuildingIds?: string[], preservedHeroId?: string) => void;
+        /** Exige a escolha de uma Doutrina de Ascensão antes de confirmar */
+        offerDoctrine?: boolean;
+        onConfirm: (preservedBuildingIds?: string[], preservedHeroId?: string, doctrineId?: DoctrineId) => void;
     } | null>(null);
 
     // ── Sinergias Transversais Globais (modifiersManager) ──
@@ -272,6 +279,10 @@ export const useGame = (
     const [voidOvergrowthActive, setVoidOvergrowthActive] = useState<boolean>(false);
 
     const damageAccumulator = useRef(0);
+    /** Dano recente por origem (média móvel) e fatores do último turno, lidos pelo painel de Fontes de Poder */
+    const damageSourcesRef = useRef<DamageSources>({ heroes: 0, reactions: 0, pets: 0 });
+    const powerFactorsRef = useRef<PowerFactor[]>([]);
+    const [powerBreakdown, setPowerBreakdown] = useState<PowerBreakdown>({ shares: [], penalties: [] });
     const fishAccumulator = useRef(0);
     const lastDpsUpdate = useRef(Date.now());
     const bondXpAccumulatorRef = useRef<{ [key: string]: number }>({});
@@ -445,29 +456,66 @@ export const useGame = (
 
     const worldBossState = useWorldBoss(partyPower, gameStats, addLog, handleWorldBossClaimed, backrooms.backroomsFloor, isBackroomsUnlocked);
 
+    // ── Ciclos fechados: Cozinha, Relíquias Amaldiçoadas, Anomalias e Economia ──
+    const fusion = useFusionLoops({
+        gold, souls, voidMatter,
+        pets: petsState.pets,
+        partyPower,
+        weather: world.weather,
+        townProsperity: town.prosperity,
+        marketTrendType: marketTrend.type,
+        surplusSellMultiplier: getTrendEconomyEffects(marketTrend.type).surplusSellMult,
+        spaceship: galaxyState.spaceship,
+        backroomsResources: backrooms.backroomsResources,
+        industryInventory: finalIndustryInventory,
+        setGold, setSouls, setVoidMatter, setHeroes,
+        setSpaceship: galaxyState.setSpaceship,
+        setBackroomsResources: backrooms.setBackroomsResources,
+        setIndustryState,
+        addLog
+    });
+    const { addFishSpecies, addIndustryItem, chooseDoctrine } = fusion;
+    const doctrine = fusion.state.doctrine || null;
+
+    /** Entradas dos ciclos fechados para o modifiersManager */
+    const fusionInputs = useMemo(() => ({
+        dishBuffs: fusion.state.dishBuffs,
+        cursedRelics: getEquippedCursedRelics(fusion.state),
+        pets: petsState.pets,
+        petGenomes: fusion.state.petGenomes,
+        marketTrendType: marketTrend.type,
+        doctrine
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- o relógio muda `state` a cada segundo; só estas fatias importam
+    }), [fusion.state.dishBuffs, fusion.state.ownedCursedRelics, fusion.state.equippedCursedRelicIds, fusion.state.petGenomes, petsState.pets, marketTrend.type, doctrine]);
+
     const activeHeroes = useMemo(() => (heroes || []).filter(h => h.assignment === 'combat' && h.unlocked), [heroes]);
 
-    const activeHeroesWithBonusStats = useMemo(() => {
-        const itemStats = { attack: 0, maxHp: 0, defense: 0, magic: 0, speed: 0 };
+    const itemStats = useMemo(() => {
+        const totals = { attack: 0, maxHp: 0, defense: 0, magic: 0, speed: 0 };
         items.forEach(item => {
             if (item.stat && item.value) {
-                itemStats[item.stat as keyof typeof itemStats] = (itemStats[item.stat as keyof typeof itemStats] || 0) + item.value;
+                totals[item.stat as keyof typeof totals] = (totals[item.stat as keyof typeof totals] || 0) + item.value;
             }
             item.runes?.forEach(r => {
                 if (r.type && r.value) {
-                    itemStats[r.type as keyof typeof itemStats] = (itemStats[r.type as keyof typeof itemStats] || 0) + r.value;
+                    totals[r.type as keyof typeof totals] = (totals[r.type as keyof typeof totals] || 0) + r.value;
                 }
             });
         });
+        return totals;
+    }, [items]);
+
+    const activeHeroesWithBonusStats = useMemo(() => {
+        const { heroBaseMult, gearMult } = getDoctrineEffects(doctrine);
 
         const hasChalice = equippedRelics.includes('relic_chalice');
         const voidCritDmgCount = items.filter(item => item.voidAffix?.id === 'void_crit_dmg').length;
 
         return activeHeroes.map(h => {
-            const attack = (h.stats.attack || 0) + (itemStats.attack || 0);
+            const attack = Math.floor((h.stats.attack || 0) * heroBaseMult + itemStats.attack * gearMult);
             let maxHp = (h.stats.maxHp || 0) + (itemStats.maxHp || 0);
             let defense = (h.stats.defense || 0) + (itemStats.defense || 0);
-            const magic = (h.stats.magic || 0) + (itemStats.magic || 0);
+            const magic = Math.floor((h.stats.magic || 0) * heroBaseMult + itemStats.magic * gearMult);
             const speed = (h.stats.speed || 0) + (itemStats.speed || 0);
 
             if (hasChalice) {
@@ -494,7 +542,7 @@ export const useGame = (
                 }
             };
         });
-    }, [activeHeroes, items, equippedRelics, mechanizedCardsFused]);
+    }, [activeHeroes, items, itemStats, equippedRelics, mechanizedCardsFused, doctrine]);
 
     const prestigeAtkMult = useMemo(() => 1 + (prestigeNodes['atk_1'] || 0) * 0.1 + (prestigeNodes['atk_2'] || 0) * 0.05, [prestigeNodes]);
     const prestigeHpMult = useMemo(() => 1 + (prestigeNodes['hp_1'] || 0) * 0.1 + (prestigeNodes['hp_2'] || 0) * 0.1, [prestigeNodes]);
@@ -852,6 +900,12 @@ export const useGame = (
         };
     }, [heroes, souls, talents, constellations, artifacts, cards, achievements, petsState.pets, activeSynergies, boss, ultimateCharge, gold, gameSpeed, galaxyBuffs.damageMult, classMastery, artifactMultipliers, patronDeity, deityLevel, deityFavor, deityEnergy, divinity, resources, items, runes, world.tower, world.towerBoss, fakePlayers, gvgWarState, currentTutorialIndex, backrooms.backroomsUnlockedTechs, backrooms.backroomsFloor, teamMorale, prestigeNodes, activeEvent, town, marketTrend, arenaRank, glory, guildQueue, arenaOpponents, marketStock, quests, dailyQuests, activePotions, activeExpeditions, theme, autoSellRarity, autoFeedPets, offlineGains, voidActive, voidTimer, voidAscensions, raidActive, raidTimer, dailyLoginClaimed, townVisited, partyPower, monuments, buildings, voidMatter, lastDailyReset, starlightUpgrades, starlight, guildState.guild, galaxyState.territories, world.weather, gameStats, dungeonMastery, ownedRelics, equippedRelics, globalSynergies, galaxyState.galaxy, galaxyState.spaceship, cosmicDust, riftFragments, diceLuckUntil, dicePerfectWinUntil, dungeonFirstTickBuff, finalIndustryInventory, starForgeDailyUses, lastStarForgeResetDate, arenaAdrenalineActive, hasDonatedHighTierIndustry, unpurifiedRelics, unlockedRiftPerks, voidOvergrowthActive]);
 
+    // O loop de combate vive em uma closure antiga: tudo que muda durante a luta é lido daqui
+    const combatRef = useRef({ heroes: activeHeroesWithBonusStats, itemAttack: itemStats.attack, fusionInputs });
+    useEffect(() => {
+        combatRef.current = { heroes: activeHeroesWithBonusStats, itemAttack: itemStats.attack, fusionInputs };
+    }, [activeHeroesWithBonusStats, itemStats, fusionInputs]);
+
     // Side Effects
     useEffect(() => {
         const timer = setInterval(() => {
@@ -881,6 +935,7 @@ export const useGame = (
                 setPartyDps(prev => Math.round(prev * 0.7 + currentDps * 0.3));
                 damageAccumulator.current = 0;
                 lastDpsUpdate.current = now;
+                setPowerBreakdown(calculatePowerBreakdown(damageSourcesRef.current, powerFactorsRef.current));
             }
         }, 1000);
         return () => clearInterval(dpsTimer);
@@ -991,7 +1046,7 @@ export const useGame = (
             }));
 
             // ── Sinergia 4 (Monopólio Industrial) ──
-            const coilsCount = finalIndustryInventory?.['magnetic_coil'] || 0;
+            const coilsCount = stateRef.current.industryInventory?.['magnetic_coil'] || 0;
             setMarketTrend(prev => {
                 if (coilsCount >= 1000) {
                     if (prev.type !== 'monopoly') {
@@ -1009,14 +1064,14 @@ export const useGame = (
                     return prev;
                 } else {
                     if (prev.type === 'monopoly') {
-                        const nextTrend = generateRandomTrend(60);
+                        const nextTrend = generateRandomTrend(30);
                         addLog(`Economia da Cidade normalizada para: ${nextTrend.name}!`, 'action');
                         setMarketStock(generateMarketStock());
                         setMarketTimer(3600);
                         return nextTrend;
                     }
                     if (Date.now() >= prev.endTime) {
-                        const nextTrend = generateRandomTrend(60);
+                        const nextTrend = generateRandomTrend(30);
                         addLog(`Economia da Cidade mudou para: ${nextTrend.name}!`, 'action');
                         // Refresh market stock on trend change
                         setMarketStock(generateMarketStock());
@@ -1028,7 +1083,7 @@ export const useGame = (
             });
         }, 1000);
         return () => clearInterval(timer);
-    }, [raidActive, voidActive, calculatedPartyPower, industryInventory]);
+    }, [raidActive, voidActive, calculatedPartyPower]);
 
     // Spaceship fuel & hull passive regeneration (every 5 seconds)
     useEffect(() => {
@@ -1945,6 +2000,7 @@ export const useGame = (
                     // ── 6ª Camada ────────────────────────────────────────
                     mechanizedCardsFused,
                     isWorldBossModalActive,
+                    ...combatRef.current.fusionInputs
                 });
                 const limit = 5 + globalMods.industry.starForgeExtraAttempts;
                 if (stateRef.current.starForgeDailyUses >= limit) {
@@ -1990,8 +2046,12 @@ export const useGame = (
                 }
             },
             upgradeBuilding: (id: string) => {
-                const b = stateRef.current.buildings.find(x => x.id === id); if (!b || stateRef.current.gold < b.cost) return;
-                setGold(g => g - b.cost); setBuildings(p => p.map(x => x.id === id ? { ...x, level: x.level + 1, cost: Math.floor(x.cost * x.costScaling) } : x));
+                const b = stateRef.current.buildings.find(x => x.id === id);
+                if (!b) return;
+                const { buildingCostMult } = getTrendEconomyEffects(stateRef.current.marketTrend.type);
+                const cost = getBuildingUpgradeCost(b.cost, buildingCostMult);
+                if (stateRef.current.gold < cost) return;
+                setGold(g => g - cost); setBuildings(p => p.map(x => x.id === id ? { ...x, level: x.level + 1, cost: Math.floor(x.cost * x.costScaling) } : x));
             },
             upgradeSpaceship: (part: keyof import('../engine/types').Spaceship['parts']) => galaxyState.upgradeSpaceship(part),
             claimLoginReward: () => {
@@ -2030,7 +2090,9 @@ export const useGame = (
                         title: "ASCENSÃO DIVINA",
                         message: "Seu poder acumulado transcende a mortalidade.",
                         rewardText: "+1 Divindade",
-                        onConfirm: () => {
+                        offerDoctrine: true,
+                        onConfirm: (_buildings, _hero, doctrineId) => {
+                            if (doctrineId) chooseDoctrine(doctrineId);
                             setSouls(s => s - 1000);
                             setDivinity(d => d + 1);
                             setVoidAscensions(a => a + 1);
@@ -2050,17 +2112,27 @@ export const useGame = (
                     addLog(`Ascensão bloqueada! Você precisa alcançar o Andar 100 da Torre. (Atual: ${currentFloor})`, 'error');
                     return;
                 }
-                // Perform Void Ascension: reset progress, gain permanent power
-                setVoidAscensions(a => a + 1);
-                setDivinity(d => d + 1);
-                setSouls(0);
-                setGold(0);
-                setItems([]);
-                world.setTower(p => ({ ...p, floor: 1, active: false }));
-                setBoss(INITIAL_BOSS);
-                setHeroes(prev => prev.map(h => ({ ...h, level: 1 })));
-                addLog('🌌 ASCENSÃO DO VAZIO! Seu progresso foi reiniciado, mas você ganhou poder permanente! +1 Divindade, +1 Ascensão do Vazio.', 'achievement');
-                soundManager.playLevelUp();
+                setPortalConfig({
+                    title: 'ASCENSÃO DO VAZIO',
+                    message: 'O plano físico se desfaz. O que você leva adiante é uma doutrina.',
+                    warning: 'Ouro, Almas, itens, Torre, Chefe e níveis dos heróis serão reiniciados.',
+                    rewardText: '+1 Divindade e +1 Ascensão do Vazio',
+                    offerDoctrine: true,
+                    onConfirm: (_buildings, _hero, doctrineId) => {
+                        if (doctrineId) chooseDoctrine(doctrineId);
+                        setVoidAscensions(a => a + 1);
+                        setDivinity(d => d + 1);
+                        setSouls(0);
+                        setGold(0);
+                        setItems([]);
+                        world.setTower(p => ({ ...p, floor: 1, active: false }));
+                        setBoss(INITIAL_BOSS);
+                        setHeroes(prev => prev.map(h => ({ ...h, level: 1 })));
+                        addLog('🌌 ASCENSÃO DO VAZIO! Seu progresso foi reiniciado, mas você ganhou poder permanente! +1 Divindade, +1 Ascensão do Vazio.', 'achievement');
+                        soundManager.playLevelUp();
+                        setPortalConfig(null);
+                    }
+                });
             },
             transmuteResources: (from: keyof Resources, to: keyof Resources, amount: number) => {
                 const res = transmuteResources(from, to, amount, stateRef.current.resources);
@@ -2113,8 +2185,12 @@ export const useGame = (
                 const hasGoldenFish = stateRef.current.equippedRelics.includes('relic_golden_fish');
                 const bonus = (stateRef.current.achievements.find(a => a.id === 'fi1')?.isUnlocked ? 0.1 : 0);
                 const res = processFishingAdvanced(1, bonus);
-                if (res.fish > 0) setResources(r => ({ ...r, fish: r.fish + res.fish }));
-                
+                if (res.fish > 0) {
+                    setResources(r => ({ ...r, fish: r.fish + res.fish }));
+                    const species = rollFishSpecies();
+                    if (species) addFishSpecies(species);
+                }
+
                 let isLegendary = res.legendary;
                 if (!isLegendary && hasGoldenFish && res.fish > 0) {
                     if (Math.random() < 0.01 + (bonus / 10)) {
@@ -2156,6 +2232,11 @@ export const useGame = (
                         });
                         return n;
                     });
+                    if (pot.effect === 'sedative') {
+                        addIndustryItem(SEDATIVE_ITEM_ID, 1);
+                        addLog('💉 Sedativo Alquímico destilado e enviado ao estoque de contenção.', 'success');
+                        return;
+                    }
                     setActivePotions(p => [...p, { id: pot.id, name: pot.name, effect: pot.effect, value: pot.value, endTime: Date.now() + pot.duration * 1000 }]);
                 }
             },
@@ -2672,11 +2753,12 @@ export const useGame = (
                     // ── 6ª Camada ────────────────────────────────────────
                     mechanizedCardsFused,
                     isWorldBossModalActive,
+                    ...combatRef.current.fusionInputs
                 });
                 // L5-4: Economia de Guerra — minérios ficam 3× mais caros durante o World Boss
                 const oreBonus = globalMods.market?.metalOrePriceBonus || 1.0;
                 const warBonus = globalMods.market?.warEconomyPriceMultiplier || 1.0;
-                const bonus = oreBonus * warBonus;
+                const bonus = oreBonus * warBonus * globalMods.market.surplusSellMultiplier;
                 const sellPrice = Math.floor(basePrice * bonus);
                 const totalGold = toSell * sellPrice;
                 setResources(r => ({ ...r, [oreType]: (r[oreType] || 0) - toSell }));
@@ -2713,10 +2795,14 @@ export const useGame = (
 
             const { souls, talents, constellations, artifacts, cards, achievements, pets, activeSynergies, boss, ultimateCharge, gold, gameSpeed, galaxyDamageMult, artifactMultipliers, tower, towerBoss } = stateRef.current;
             const hasCombat = activeHeroes.length > 0 || tower.active;
-            let res: { totalDmg: number; events: any[]; updatedHeroes: any[]; freezeBossDuration?: number; healOverTime?: { turnsRemaining: number; healPerTurn: number } } = { totalDmg: 0, events: [], updatedHeroes: [] };
+            let res: { totalDmg: number; damageSources?: DamageSources; events: any[]; updatedHeroes: any[]; freezeBossDuration?: number; healOverTime?: { turnsRemaining: number; healPerTurn: number } } = { totalDmg: 0, events: [], updatedHeroes: [] };
             let bossDefeated = false;
 
             const monumentMults = getMonumentMultipliers();
+            const combatHeroes = combatRef.current.heroes;
+            const { cursedRelics, petGenomes } = combatRef.current.fusionInputs;
+            const { maxHpMult: curseHpMult, naturalRegenMult } = resolveCursedCombatProfile(cursedRelics);
+            const getHpCap = (h: Hero) => Math.max(1, Math.floor((h.stats.maxHp || 100) * curseHpMult));
 
             const globalMods = calculateGlobalModifiers({
                 heroes,
@@ -2742,6 +2828,7 @@ export const useGame = (
                 // ── 6ª Camada ────────────────────────────────────────────────
                 mechanizedCardsFused,
                 isWorldBossModalActive,
+                ...combatRef.current.fusionInputs
             });
 
             if (globalMods.activeSynergyIds.includes('escudos_de_cerco_ativo')) {
@@ -2775,7 +2862,7 @@ export const useGame = (
             const steamEngineMult = backrooms.backroomsUnlockedTechs.includes('steam_engine') ? 1.15 : 1.0;
             const cleanFusionMult = backrooms.backroomsUnlockedTechs.includes('clean_fusion') ? 1.20 : 1.0;
             const resonanceGoldMult = 1 + (elementalResonance.neutral || 0) * 0.015;
-            const finalGoldMult = guildGoldMult * prestigeGoldMult * (1 + (galaxyState.galaxyBuffs.goldMult || 0)) * townHallGoldMult * monumentMults.gold * steamEngineMult * cleanFusionMult * resonanceGoldMult;
+            const finalGoldMult = guildGoldMult * prestigeGoldMult * (1 + (galaxyState.galaxyBuffs.goldMult || 0)) * townHallGoldMult * monumentMults.gold * steamEngineMult * cleanFusionMult * resonanceGoldMult * (1 + globalMods.combat.fusion.bossGoldBonus);
             const resonanceXpMult = 1 + (elementalResonance.neutral || 0) * 0.015;
             const finalXpMult = guildXpMult * prestigeXpMult * (1 + (galaxyState.galaxyBuffs.xpMult || 0)) * cleanFusionMult * resonanceXpMult;
             const moraleXpMult = 0.5 + (teamMorale / 100) * 0.7;
@@ -2883,9 +2970,11 @@ export const useGame = (
             const moraleDamageMult = 0.5 + (teamMorale / 100) * 0.6;
             const fireResMult = 1 + (elementalResonance.fire || 0) * 0.025;
             const entropyDmgMult = 1 + voidDamageCount * 0.20;
-            const totalDmgMult = calculateDamageMultiplier(souls, talents, constellations, artifacts, targetBoss, cards, achievements, pets, galaxyDamageMult) * artifactMultipliers.damage * moraleDamageMult * monumentMults.attack * fireResMult * entropyDmgMult;
+            const legacyMult = calculateDamageMultiplier(souls, talents, constellations, artifacts, targetBoss, cards, achievements, pets, galaxyDamageMult);
+            const totalDmgMult = legacyMult * artifactMultipliers.damage * moraleDamageMult * monumentMults.attack * fireResMult * entropyDmgMult;
             
-            const synergiesForCombat = [...activeSynergies];
+            // Cópias: os bônus abaixo são somados no próprio objeto
+            const synergiesForCombat = activeSynergies.map(s => ({ ...s }));
             if (backrooms.backroomsUnlockedTechs.includes('quantum_computing')) {
                 const existingIndex = synergiesForCombat.findIndex(s => s.type === 'crit_dmg');
                 if (existingIndex !== -1) {
@@ -2945,26 +3034,39 @@ export const useGame = (
             }
 
             const isBackroomsUnlocked = backrooms.backroomsUnlockedTechs.includes('meg_outpost') || backrooms.backroomsFloor > 1;
+            // HP base / teto: equipamentos aumentam o máximo, mas a cura só preenche a barra base
+            const vitalityByHero = Object.fromEntries(stateRef.current.activeHeroes.map(h => [
+                h.id, Math.min(1, (h.stats.hp ?? h.stats.maxHp) / getHpCap(h))
+            ]));
+            const { keterGeneMult } = globalMods.doctrine;
+            const combatPets = (pets || []).map(p => petGenomes[p.id]
+                ? { ...p, stats: calculateSplicedStats(p.stats, petGenomes[p.id], keterGeneMult) }
+                : p);
+            const floorMutator = isTower ? ((targetBoss as { mutator?: TowerMutator }).mutator || getTowerFloorMutator(tower.floor)) : undefined;
+
             res = processCombatTurn(
-                activeHeroesWithBonusStats,
+                combatHeroes,
                 targetBoss,
                 totalDmgMult,
                 0.1,
                 ultimateCharge >= 100,
-                pets,
+                combatPets,
                 tick,
                 1,
                 synergiesForCombat,
                 world.riftState.active ? (world.activeRift?.restriction || undefined) : undefined,
-                isTower ? ((targetBoss as any)?.mutator || undefined) : undefined,
+                floorMutator,
                 world.weather,
                 divinity,
                 heroBonds,
                 monumentMults,
-                equippedRelics,
+                stateRef.current.equippedRelics,
                 activeGlobalSynergyIds,
                 backrooms.backroomsFloor,
-                isBackroomsUnlocked
+                isBackroomsUnlocked,
+                globalMods.industry.divineSmiteHealExtension,
+                globalMods.combat.fusion,
+                vitalityByHero
             );
             
             if (res.freezeBossDuration && res.freezeBossDuration > 0) {
@@ -2973,6 +3075,39 @@ export const useGame = (
             }
 
             damageAccumulator.current += res.totalDmg;
+
+            // ── Fontes de Poder ──
+            const synergyBonus = (type: string) => activeSynergies.find(s => s.type === type)?.value || 0;
+            const vitalities = Object.values(vitalityByHero);
+            powerFactorsRef.current = buildPowerFactors({
+                heroAttack: stateRef.current.activeHeroes.reduce((sum, h) => sum + (h.stats.attack || 0), 0),
+                gearAttack: combatRef.current.itemAttack * combatHeroes.length,
+                synergies: { attackSpeed: synergyBonus('attackSpeed'), critDamage: synergyBonus('crit_dmg') },
+                resonance: {
+                    attackSpeed: natureSpeed,
+                    critDamage: darkCritDmg + (backrooms.backroomsUnlockedTechs.includes('quantum_computing') ? 0.25 : 0),
+                    damageMult: fireResMult
+                },
+                fusion: globalMods.combat.fusion,
+                doctrine: globalMods.doctrine,
+                vitality: vitalities.length > 0 ? vitalities.reduce((a, b) => a + b, 0) / vitalities.length : 1,
+                critChance: 0.1,
+                legacyMult,
+                artifactMult: artifactMultipliers.damage,
+                monumentMult: monumentMults.attack,
+                voidGearMult: entropyDmgMult,
+                moraleMult: moraleDamageMult,
+                divinity
+            });
+            const turnSources = res.damageSources;
+            if (turnSources) {
+                const past = damageSourcesRef.current;
+                damageSourcesRef.current = {
+                    heroes: past.heroes * 0.95 + turnSources.heroes,
+                    reactions: past.reactions * 0.95 + turnSources.reactions,
+                    pets: past.pets * 0.95 + turnSources.pets
+                };
+            }
 
             // ── Sinergia 4: Combustível Residual (Combate ⇄ Automação Starlight) ──
             // Cada tick com reação elemental ativa (burn/freeze) gera Poeira Cósmica
@@ -3198,6 +3333,7 @@ export const useGame = (
 
                 let changed = false;
                 const combatHeroMap = new Map(res.updatedHeroes.map(h => [h.id, h]));
+                const hpBeforeTurn = new Map(combatHeroes.map(h => [h.id, h.stats.hp]));
                 const combatHeroList = prev.filter(oth => oth.assignment === 'combat');
                 const rivalXpMults = new Map<string, number>();
                 if (bossDefeated) {
@@ -3220,6 +3356,11 @@ export const useGame = (
                     const combatHero = combatHeroMap.get(oldHero.id);
                     // CRITICAL: Always use oldHero (base truth) as the foundation.
                     // combatHero is transient / contains item bonuses and stale closure properties.
+                    // O turno é aplicado como diferença, para não desfazer curas e danos registrados em paralelo.
+                    const hpCap = combatHero ? getHpCap(oldHero) : (oldHero.stats.maxHp || 100);
+                    const regenMult = combatHero ? naturalRegenMult : 1;
+                    const currentHp = oldHero.stats.hp ?? hpCap;
+                    const turnHpDelta = combatHero ? (combatHero.stats?.hp ?? currentHp) - (hpBeforeTurn.get(oldHero.id) ?? currentHp) : 0;
                     let h: Hero = {
                         ...oldHero,
                         insanity: combatHero?.insanity ?? oldHero.insanity ?? 0,
@@ -3230,8 +3371,8 @@ export const useGame = (
                         stats: {
                             ...oldHero.stats,
                             hp: bossDefeated
-                                ? (oldHero.stats.maxHp || 100) // Full heal on boss victory
-                                : Math.max(1, Math.min(oldHero.stats.maxHp || 100, (combatHero ? (combatHero.stats?.hp ?? oldHero.stats.hp ?? oldHero.stats.maxHp) : (oldHero.stats.hp ?? oldHero.stats.maxHp)) + Math.ceil((oldHero.stats.maxHp || 100) * 0.05))) // 5% passive regen per tick
+                                ? hpCap // Full heal on boss victory
+                                : Math.max(1, Math.min(hpCap, currentHp + turnHpDelta + Math.ceil(hpCap * 0.05 * regenMult))) // 5% passive regen per tick
                         }
                     };
 
@@ -3302,7 +3443,10 @@ export const useGame = (
             });
 
             // Global Automation Processing
-            const autoResult = processGlobalAutomation(gameStats, resources, activeExpeditions, equippedRelics);
+            const automationMult = globalMods.doctrine.automationMult;
+            const autoResult = Math.random() < automationMult
+                ? processGlobalAutomation(gameStats, resources, activeExpeditions, equippedRelics)
+                : { resources: {}, stats: {} };
             if (autoResult.resources && Object.values(autoResult.resources).some(v => v > 0)) {
                 setResources(prev => {
                     const next = { ...prev };
@@ -3318,6 +3462,8 @@ export const useGame = (
                     const fishToGain = Math.floor(fishAccumulator.current);
                     fishAccumulator.current -= fishToGain;
                     setResources(prev => ({ ...prev, fish: (prev.fish || 0) + fishToGain }));
+                    const species = rollFishSpecies();
+                    if (species) addFishSpecies(species);
                     addLog(`🎣 Coletado ${fishToGain} peixe(s) passivamente via Dragas Automatizadas!`, 'loot');
                 }
             }
@@ -3838,6 +3984,8 @@ export const useGame = (
         cooldownUntil: worldBossState.cooldownUntil, setCooldownUntil: worldBossState.setCooldownUntil,
         marketStock, setMarketStock,
         marketTimer, setMarketTimer,
+        marketTrend, setMarketTrend,
+        fusionState: fusion.state, hydrateFusion: fusion.hydrate,
         // Sinergias Transversais (modifiersManager)
         highestRiftFloor: gameStats.highestRiftFloor || 0,
         riftFragments,
@@ -4126,10 +4274,15 @@ export const useGame = (
                 isWorldBossAlive: !!(worldBossState.worldBoss && !worldBossState.worldBoss.isDead),
                 // 6ª Camada
                 mechanizedCardsFused,
-                isWorldBossModalActive
+                isWorldBossModalActive,
+                ...fusionInputs
             }),
+            fusion,
+            fusionLoops: fusion,
+            marketTrend,
+            powerBreakdown,
         };
-    }, [buildings, gold, items, heroes, souls, resources, divinity, activeEvent, starlight, starlightUpgrades, partyPower, artifacts, petsState, guildState, galaxyState, gameStats, activeHeroes, boss.level, lastDailyReset, voidMatter, voidActive, voidTimer, world, worldBossState, dungeonMastery, classMastery, town, marketTrend, teamMorale, heroBonds, monuments, patronDeity, deityLevel, deityFavor, deityEnergy, runes, roguelike.roguelikeRun, roguelike.emberFragments, roguelike.roguelikeUpgrades, roguelike.startPlanetaryRun, roguelike.preparePlanetaryRun, roguelike.clearPlanetaryExpedition, abandonRoguelikeRun, backrooms.backroomsExplorers, backrooms.backroomsOutpost, backrooms.backroomsResources, backrooms.backroomsLogs, backrooms.backroomsFloor, backrooms.backroomsFloorProgress, backrooms.backroomsBossHp, fakePlayers, currentTutorialIndex, globalSynergies, cosmicDust, riftFragments, diceLuckUntil, activeSynergies, finalIndustryInventory, setIndustryState, dungeonFirstTickBuff, isMiningFrenzy, starForgeDailyUses, lastStarForgeResetDate, arenaAdrenalineActive, hasDonatedHighTierIndustry, unpurifiedRelics, unlockedRiftPerks, voidOvergrowthActive, mechanizedCardsFused, isWorldBossModalActive, autoFeedPets]);
+    }, [buildings, gold, items, heroes, souls, resources, divinity, activeEvent, starlight, starlightUpgrades, partyPower, artifacts, petsState, guildState, galaxyState, gameStats, activeHeroes, boss.level, lastDailyReset, voidMatter, voidActive, voidTimer, world, worldBossState, dungeonMastery, classMastery, town, marketTrend, teamMorale, heroBonds, monuments, patronDeity, deityLevel, deityFavor, deityEnergy, runes, roguelike.roguelikeRun, roguelike.emberFragments, roguelike.roguelikeUpgrades, roguelike.startPlanetaryRun, roguelike.preparePlanetaryRun, roguelike.clearPlanetaryExpedition, abandonRoguelikeRun, backrooms.backroomsExplorers, backrooms.backroomsOutpost, backrooms.backroomsResources, backrooms.backroomsLogs, backrooms.backroomsFloor, backrooms.backroomsFloorProgress, backrooms.backroomsBossHp, fakePlayers, currentTutorialIndex, globalSynergies, cosmicDust, riftFragments, diceLuckUntil, activeSynergies, finalIndustryInventory, setIndustryState, dungeonFirstTickBuff, isMiningFrenzy, starForgeDailyUses, lastStarForgeResetDate, arenaAdrenalineActive, hasDonatedHighTierIndustry, unpurifiedRelics, unlockedRiftPerks, voidOvergrowthActive, mechanizedCardsFused, isWorldBossModalActive, autoFeedPets, fusionInputs, fusion.state, powerBreakdown]);
 
 
     return result;

@@ -9,9 +9,10 @@ interface AlchemyModalProps {
     resources: Resources;
     activePotions: { id: string, name: string, effect: Potion['effect'], value: number, endTime: number }[];
     brewPotion: (id: string) => void;
+    sedativeStock?: number;
 }
 
-export const AlchemyModal: React.FC<AlchemyModalProps> = ({ isOpen, onClose, resources, activePotions, brewPotion }) => {
+export const AlchemyModal: React.FC<AlchemyModalProps> = ({ isOpen, onClose, resources, activePotions, brewPotion, sedativeStock = 0 }) => {
     const [now, setNow] = React.useState(0);
 
     React.useEffect(() => {
@@ -74,7 +75,10 @@ export const AlchemyModal: React.FC<AlchemyModalProps> = ({ isOpen, onClose, res
                                 <div className="text-2xl">{p.emoji}</div>
                                 <div>
                                     <h4 className="font-bold text-gray-200">{p.name}</h4>
-                                    <p className="text-xs text-gray-400">{p.description}</p>
+                                    <p className="text-xs text-gray-400">
+                                        {p.description}
+                                        {p.effect === 'sedative' && <span className="text-cyan-300"> Em estoque: {sedativeStock}.</span>}
+                                    </p>
                                     <div className="flex gap-2 mt-1">
                                         {p.cost.map((c, i) => (
                                             <span key={i} className={`text-xs px-1.5 py-0.5 rounded border ${(resources[c.type] || 0) >= c.amount

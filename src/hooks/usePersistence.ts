@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
-import type { Hero, Boss, Item, Pet, Talent, Artifact, MonsterCard, ConstellationNode, Tower, Guild, Achievement, GalaxySector, GameStats, Resources, Building, Quest, ArenaOpponent, Expedition, DailyQuest, ActivePotion, Rune, GardenPlot, ElementType, Territory, Spaceship, Formation, ClassMastery, TownState, RiftState, Rift, WorldBoss, MarketItem } from '../engine/types';
+import type { Hero, Boss, Item, Pet, Talent, Artifact, MonsterCard, ConstellationNode, Tower, Guild, Achievement, GalaxySector, GameStats, Resources, Building, Quest, ArenaOpponent, Expedition, DailyQuest, ActivePotion, Rune, GardenPlot, ElementType, Territory, Spaceship, Formation, ClassMastery, TownState, RiftState, Rift, WorldBoss, MarketItem, MarketTrend } from '../engine/types';
+import type { FusionState } from './useFusionLoops';
 import { calcOfflineRiftFragments } from '../engine/modifiersManager';
 import type { DungeonState } from '../engine/dungeon';
 import type { WeatherType } from '../engine/weather';
@@ -182,6 +183,10 @@ export interface PersistenceProps {
     marketStock: MarketItem[];
     setMarketStock: React.Dispatch<React.SetStateAction<MarketItem[]>>;
     marketTimer: number;
+    marketTrend: MarketTrend;
+    setMarketTrend: React.Dispatch<React.SetStateAction<MarketTrend>>;
+    fusionState: FusionState;
+    hydrateFusion: (saved: unknown) => void;
     setMarketTimer: React.Dispatch<React.SetStateAction<number>>;
     // ── Sinergias Transversais (modifiersManager) ──
     highestRiftFloor?: number;
@@ -313,6 +318,7 @@ export const usePersistence = (props: PersistenceProps) => {
         marketStock,
         setMarketStock,
         marketTimer,
+        setMarketTrend, hydrateFusion,
         setMarketTimer,
         dungeonFirstTickBuff,
         setDungeonFirstTickBuff,
@@ -557,6 +563,8 @@ export const usePersistence = (props: PersistenceProps) => {
                 if (state.cooldownUntil !== undefined) setCooldownUntil(state.cooldownUntil);
                 if (state.marketStock) setMarketStock(state.marketStock);
                 if (state.marketTimer !== undefined) setMarketTimer(state.marketTimer);
+                if (state.marketTrend) setMarketTrend(state.marketTrend);
+                if (state.fusionState) hydrateFusion(state.fusionState);
                 if (state.dungeonFirstTickBuff !== undefined) setDungeonFirstTickBuff(state.dungeonFirstTickBuff);
                 if (state.starForgeDailyUses !== undefined) setStarForgeDailyUses(state.starForgeDailyUses);
                 if (state.lastStarForgeResetDate !== undefined) setLastStarForgeResetDate(state.lastStarForgeResetDate);
@@ -714,6 +722,8 @@ export const usePersistence = (props: PersistenceProps) => {
                 cooldownUntil: p.cooldownUntil,
                 marketStock: p.marketStock,
                 marketTimer: p.marketTimer,
+                marketTrend: p.marketTrend,
+                fusionState: p.fusionState,
                 dungeonFirstTickBuff: p.dungeonFirstTickBuff,
                 starForgeDailyUses: p.starForgeDailyUses,
                 lastStarForgeResetDate: p.lastStarForgeResetDate,

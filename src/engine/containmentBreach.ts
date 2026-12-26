@@ -165,3 +165,28 @@ export const applyBreachPenalty = (
         goldLost
     };
 };
+
+export const SEDATIVE_ITEM_ID = 'alchemy_sedative';
+
+/** Sedativos alquímicos necessários por severidade. */
+export const SEDATIVES_BY_SEVERITY: Record<BreachSeverity, number> = {
+    code_yellow: 1,
+    code_orange: 2,
+    code_red: 3
+};
+
+/** Fração do poder do grupo exigida da força-tarefa. Code Red pede mais do que o grupo tem sem poções. */
+const THREAT_BY_SEVERITY: Record<BreachSeverity, number> = {
+    code_yellow: 0.6,
+    code_orange: 0.9,
+    code_red: 1.15
+};
+
+export const getBreachSeverity = (stability: number): BreachSeverity =>
+    stability < 25 ? 'code_red' : stability < 50 ? 'code_orange' : 'code_yellow';
+
+/** Ajusta a ameaça ao poder atual do grupo, para que a brecha siga relevante no fim de jogo. */
+export const scaleBreachThreat = (event: ContainmentBreachEvent, partyPower: number): ContainmentBreachEvent => ({
+    ...event,
+    threatPower: Math.max(event.threatPower, Math.floor(partyPower * THREAT_BY_SEVERITY[event.severity]))
+});

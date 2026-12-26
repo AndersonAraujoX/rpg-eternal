@@ -2,6 +2,8 @@ import type { Hero, Boss, Pet, ConstellationNode, Talent, Artifact, MonsterCard,
 import type { Synergy } from './synergies';
 import { checkActiveCombos, type ComboDefinition } from './combos';
 import { type TowerMutator } from './mutators';
+import type { FusionCombatModifiers } from './modifiersManager';
+import { resolveCursedCombatProfile, calculateSelfDamageOnAttack } from './cursedRelics';
 import { type WeatherType, WEATHER_DATA, getDayNightPhase, DAY_NIGHT_DATA } from './weather';
 
 export const getElementalMult = (atkEl: string, defEl: string) => {
@@ -130,22 +132,30 @@ export const processCombatTurn = (
     activeGlobalSynergyIds: string[] = [],
     backroomsFloor: number = 1,
     isBackroomsUnlocked: boolean = false,
-    divineSmiteHealExtension: number = 0
+    divineSmiteHealExtension: number = 0,
+    fusion?: FusionCombatModifiers,
+    /** HP atual / máximo por herói; sem isso, usa os stats recebidos */
+    vitalityByHero?: Record<string, number>
 ) => {
     let totalDmg = 0;
+    let reactionDmg = 0;
+    let petDmg = 0;
+    const reactionMult = fusion?.reactionMult ?? 1;
     let crits = 0;
     const events: CombatEvent[] = [];
     let freezeBossDuration = 0;
     let healOverTime: { turnsRemaining: number; healPerTurn: number } | undefined = undefined;
  
     // Extract Synergy Effects
-    const lifeSteal = (activeSynergies.find(s => s.type === 'vampirism')?.value || 0) + (monumentEffects?.lifesteal || 0);
+    const lifeSteal = (activeSynergies.find(s => s.type === 'vampirism')?.value || 0) + (monumentEffects?.lifesteal || 0) + (fusion?.petLifesteal || 0);
     let cdReduction = activeSynergies.find(s => s.type === 'cd_reduction')?.value || 0;
     if (isBackroomsUnlocked && backroomsFloor >= 55) {
         cdReduction += 0.30;
     }
-    const critDmgBonus = activeSynergies.find(s => s.type === 'crit_dmg')?.value || 0;
-    const attackSpeedBonus = activeSynergies.find(s => s.type === 'attackSpeed')?.value || 0;
+    const critDmgBonus = (activeSynergies.find(s => s.type === 'crit_dmg')?.value || 0) + (fusion?.critDamageBonus || 0);
+    const attackSpeedBonus = (activeSynergies.find(s => s.type === 'attackSpeed')?.value || 0) + (fusion?.attackSpeedBonus || 0);
+    const cursedRelics = fusion?.cursedRelics || [];
+    const turnRegen = (fusion?.cookingRegen || 0) + (fusion?.petRegen || 0);
 
     // Elemental Reactions
     const burnEffect = activeSynergies.find(s => s.type === 'burn');
@@ -154,7 +164,7 @@ export const processCombatTurn = (
     // Apply Attack Speed logic: scale additively but cap the max impact 
     // to prevent astronomical numbers or intervals hitting 0.
     const cappedSpeedBonus = Math.min(attackSpeedBonus, 3.0); // Max +300% effective speed gain
-    const effectiveDamageMult = damageMult * (1 + cappedSpeedBonus);
+    const effectiveDamageMult = damageMult * (1 + cappedSpeedBonus) * (1 + (fusion?.petAuraDamage || 0));
 
     // Burn Damage (DoT)
     if (burnEffect && !boss.isDead) {
@@ -170,8 +180,9 @@ export const processCombatTurn = (
         const burnDmg = Math.floor(boss.stats.maxHp * burnVal * burnDmgMult * (tickDuration / 1000));
         const totalAtk = heroes.reduce((sum, h) => sum + (h.stats?.attack || 0), 0);
         const cappedBurn = Math.min(burnDmg, totalAtk * 10);
-        const actualBurn = Math.max(1, cappedBurn);
+        const actualBurn = Math.max(1, Math.floor(cappedBurn * reactionMult));
         totalDmg += actualBurn;
+        reactionDmg += actualBurn;
 
         // Add Burn Event (throttled visually or just added)
         if (Math.random() < 0.2) { // Don't spam particles every tick
@@ -206,8 +217,9 @@ export const processCombatTurn = (
         if (hasAbsoluteZero && !boss.isDead) {
             const freezeDmg = Math.floor(boss.stats.maxHp * 0.03);
             const totalAtk = heroes.reduce((sum, h) => sum + (h.stats?.attack || 0), 0);
-            const cappedFreezeDmg = Math.max(1, Math.min(freezeDmg, totalAtk * 10));
+            const cappedFreezeDmg = Math.max(1, Math.floor(Math.min(freezeDmg, totalAtk * 10) * reactionMult));
             totalDmg += cappedFreezeDmg;
+            reactionDmg += cappedFreezeDmg;
             events.push({
                 id: `siphon-${Date.now()}-${Math.random()}`,
                 type: 'reaction',
@@ -228,8 +240,9 @@ export const processCombatTurn = (
         const lightningDmg = Math.floor(boss.stats.maxHp * 0.05 * (tickDuration / 1000));
         const totalAtk = heroes.reduce((sum, h) => sum + (h.stats?.attack || 0), 0);
         const cappedLightning = Math.min(lightningDmg, totalAtk * 10);
-        const actualLightning = Math.max(1, cappedLightning);
+        const actualLightning = Math.max(1, Math.floor(cappedLightning * reactionMult));
         totalDmg += actualLightning;
+        reactionDmg += actualLightning;
 
         if (Math.random() < 0.2) {
             events.push({
@@ -248,7 +261,7 @@ export const processCombatTurn = (
                 const combatants = heroes.filter(h => h.assignment === 'combat' && h.unlocked);
                 if (combatants.length > 0) {
                     const targetHero = combatants[Math.floor(Math.random() * combatants.length)];
-                    const healAmt = Math.floor((targetHero.stats.maxHp || 100) * 0.15);
+                    const healAmt = Math.floor((targetHero.stats.maxHp || 100) * 0.15 * resolveCursedCombatProfile(cursedRelics).skillHealMult);
                     heroHeals.set(targetHero.id, (heroHeals.get(targetHero.id) || 0) + healAmt);
                     events.push({
                         id: `divine-retribution-heal-${Date.now()}`,
@@ -298,6 +311,17 @@ export const processCombatTurn = (
  
         let hp = h.stats.hp;
 
+        // Relíquias Amaldiçoadas: bênçãos escalam com a vitalidade do herói
+        const curse = resolveCursedCombatProfile(cursedRelics, vitalityByHero?.[h.id] ?? (h.stats.hp / h.stats.maxHp));
+        stats.attack = Math.floor(stats.attack * curse.attackMult);
+        stats.maxHp = Math.max(1, Math.floor(stats.maxHp * curse.maxHpMult));
+        hp = Math.min(hp, stats.maxHp);
+
+        // Regeneração de pratos e pets (não é magia, funciona sob qualquer maldição)
+        if (turnRegen > 0) {
+            hp = Math.min(stats.maxHp, hp + stats.maxHp * turnRegen);
+        }
+
         // Maldição do Sangue: perde 1% HP por tick
         if (h.curses?.includes('blood') && !h.isDead) {
             hp = Math.max(1, hp - Math.floor(stats.maxHp * 0.01));
@@ -327,7 +351,13 @@ export const processCombatTurn = (
             }
         }
 
-        let activeDamageMult = effectiveDamageMult;
+        // Permafrost (andares glaciais da Torre): herói congelado perde o turno
+        if (mutator?.id === 'permafrost' && !fusion?.freezeImmune && !boss.isDead && Math.random() < mutator.value) {
+            skipTurn = true;
+            events.push({ id: `permafrost-${h.id}-${Date.now()}`, type: 'status', text: '🧊 CONGELADO', element: 'water', x: 50, y: 50, value: 0 });
+        }
+
+        let activeDamageMult = effectiveDamageMult * (1 + curse.attackSpeedBonus);
         if (newInsanity >= 100) {
             activeDamageMult *= 0.5;
         }
@@ -407,7 +437,7 @@ export const processCombatTurn = (
                         if (mutator?.id === 'elemental_chaos' && h.element !== 'neutral') {
                             baseDmg *= 2;
                         }
-                        const reductionMult = 1 + cdReduction;
+                        const reductionMult = 1 + cdReduction + curse.cooldownRateBonus;
                         s.currentCooldown = Math.max(0, s.currentCooldown - ((tickDuration / 1000) * reductionMult));
                     }
 
@@ -452,9 +482,9 @@ export const processCombatTurn = (
                                     }
                                 }
 
-                                const healAmount = stats.maxHp * processedSkill.value;
+                                const healAmount = stats.maxHp * processedSkill.value * curse.skillHealMult;
                                 heroHeals.set(targetHero.id, (heroHeals.get(targetHero.id) || 0) + healAmount);
-                                events.push({ id: `heal-${h.id}-${Date.now()}`, type: 'status', text: 'HEAL', value: healAmount, x: 50, y: 50 });
+                                events.push({ id: `heal-${h.id}-${Date.now()}`, type: 'status', text: healAmount > 0 ? 'HEAL' : '🩸 CURA ANULADA', value: healAmount, x: 50, y: 50 });
                             }
                             s.currentCooldown = s.cooldown;
                         }
@@ -475,7 +505,7 @@ export const processCombatTurn = (
         const isCrit = quantumTriggered || (critRoll < critChance + (h.class === 'Rogue' ? 0.3 : 0) + passiveCritChance);
         if (isCrit) {
             const passiveCritDmg = h.passiveSkillTree?.modifiers?.critDamageBonus || 0;
-            let critMult = 2 + critDmgBonus + passiveCritDmg;
+            let critMult = 2 + critDmgBonus + passiveCritDmg + curse.critDamageBonus;
             if (quantumTriggered) {
                 critMult *= 2;
                 events.push({ id: `quantum-stealth-event-${h.id}-${Date.now()}`, type: 'status', text: '💥 FURTIVIDADE QUÂNTICA', x: 50, y: 55 });
@@ -578,6 +608,10 @@ export const processCombatTurn = (
             hp = Math.min(stats.maxHp, hp + (heroDamageDealt * lifeSteal));
         }
 
+        if (heroDamageDealt > 0) {
+            hp = Math.max(1, hp - calculateSelfDamageOnAttack(cursedRelics, hp));
+        }
+
         // BOSS ATTACK LOGIC — heroes cannot die, minimum 1 HP
         const attackChance = 0.3 * (tickDuration / 1000);
 
@@ -651,9 +685,12 @@ export const processCombatTurn = (
 
     if (pets && pets.length > 0) {
         pets.forEach(p => {
-            totalDmg += Math.max(0, Math.floor((p.stats?.attack || 0) * (boss.level * 0.5)));
+            petDmg += Math.max(0, Math.floor((p.stats?.attack || 0) * (boss.level * 0.5)));
         });
+        totalDmg += petDmg;
     }
 
-    return { updatedHeroes, totalDmg: Math.max(0, totalDmg), crits, events, freezeBossDuration, healOverTime };
+    const damageSources = { heroes: Math.max(0, totalDmg - reactionDmg - petDmg), reactions: reactionDmg, pets: petDmg };
+
+    return { updatedHeroes, totalDmg: Math.max(0, totalDmg), damageSources, crits, events, freezeBossDuration, healOverTime };
 };

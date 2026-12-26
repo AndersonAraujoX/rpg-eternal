@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { X, Sprout, Lock, Zap } from 'lucide-react';
 import type { GardenPlot, SeedType, Resources, Rune, Item } from '../../engine/types';
 import { SEEDS } from '../../engine/types';
-import { plantSeed, harvestPlot, unlockPlot, UNLOCK_COSTS, tickGarden } from '../../engine/garden';
+import { plantSeed, harvestPlot, unlockPlot, UNLOCK_COSTS, tickGarden, SEED_HERBS } from '../../engine/garden';
 
 interface GardenModalProps {
     isOpen: boolean;
@@ -20,6 +20,7 @@ interface GardenModalProps {
     voidHarvestRuneFragments?: boolean;
     voidHarvestRareMinerals?: boolean;
     onVoidHarvest?: (runeFragment: Rune, rareMaterial: Item) => void;
+    onHerbHarvested?: (herbId: string, amount: number) => void;
 }
 
 export const GardenModal: React.FC<GardenModalProps> = ({
@@ -30,6 +31,7 @@ export const GardenModal: React.FC<GardenModalProps> = ({
     voidHarvestRuneFragments = false,
     voidHarvestRareMinerals = false,
     onVoidHarvest,
+    onHerbHarvested,
 }) => {
     const [selectedSeed, setSelectedSeed] = useState<SeedType>('moonleaf');
     const [lastVoidReward, setLastVoidReward] = useState<string | null>(null);
@@ -58,10 +60,15 @@ export const GardenModal: React.FC<GardenModalProps> = ({
     };
 
     const handleHarvest = (index: number) => {
+        const harvestedSeed = plots[index]?.seed;
         const { newPlots, yieldAmount, success } = harvestPlot(plots, index);
         if (success) {
             setPlots(newPlots);
             setResources(prev => ({ ...prev, herbs: (prev.herbs || 0) + yieldAmount }));
+            if (harvestedSeed && onHerbHarvested) {
+                const herb = SEED_HERBS[harvestedSeed];
+                if (herb) onHerbHarvested(herb.id, yieldAmount);
+            }
 
             // ── Sinergia L5-1: Void Overgrowth — recompensas especiais ──
             if (voidOvergrowthActive && (voidHarvestRuneFragments || voidHarvestRareMinerals)) {

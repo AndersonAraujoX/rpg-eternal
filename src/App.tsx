@@ -1,4 +1,4 @@
-import { useState, useEffect, Suspense } from 'react';
+import { useState, useEffect, useRef, Suspense } from 'react';
 import { useGame } from './hooks/useGame';
 import { useIndustry } from './hooks/useIndustry';
 import { Header } from './components/Header';
@@ -24,6 +24,10 @@ import {
 } from './engine/smartTutorial';
 import './index.css';
 import { WeatherOverlays } from './components/WeatherOverlays';
+import { analyzeCurseBuild } from './engine/synergies';
+import { resolveCursedCombatProfile } from './engine/cursedRelics';
+import { BreachAlertBanner } from './components/BreachAlertBanner';
+import { PowerBreakdownPanel } from './components/PowerBreakdownPanel';
 
 // Lazy-loaded modal components (Code Splitting)
 const ShopModal = lazyNamed(() => import('./components/modals/ShopModal'), 'ShopModal');
@@ -135,7 +139,8 @@ function App() {
     starForgeDailyUses, lastStarForgeResetDate, arenaAdrenalineActive,
     hasDonatedHighTierIndustry, unpurifiedRelics, unlockedRiftPerks, purifyRelic, convertSeasonalFish,
     mechanizedCardsFused, fuseMechanizedCards,
-    voidOvergrowthActive
+    voidOvergrowthActive,
+    fusion, marketTrend, powerBreakdown
   } = useGame(industry.inventory, industry.setIndustryState, showWorldBoss);
 
   const [scale, setScale] = useState(1);
@@ -207,8 +212,10 @@ function App() {
   const [importString, setImportString] = useState('');
 
   // Industry Tick Loop
+  // A ref mantém o intervalo vivo: recriá-lo a cada render adiaria o tick indefinidamente.
+  const industryTickRef = useRef<() => void>(() => { });
   useEffect(() => {
-    const interval = setInterval(() => {
+    industryTickRef.current = () => {
       const firePet = (pets || []).find(p => p.assignment === 'industry' && p.element === 'fire');
       let industrySpeedMult = 1.0 + (firePet ? firePet.level * 0.02 : 0);
       
@@ -219,6 +226,7 @@ function App() {
 
       const relicGearCount = town?.relics?.find(r => r.id === 'relic_gear')?.count || 0;
       const costReduction = relicGearCount * 0.10;
+      industrySpeedMult *= globalModifiers.doctrine.industrySpeed;
       industry.processTick(1 * industrySpeedMult, costReduction);
 
       // Auto-collect resources from Industry to main player balances/resources
@@ -259,9 +267,12 @@ function App() {
           });
         }
       }
-    }, 1000);
+    };
+  });
+  useEffect(() => {
+    const interval = setInterval(() => industryTickRef.current(), 1000);
     return () => clearInterval(interval);
-  }, [pets, industry, town, globalSynergies, setGold, setResources]);
+  }, []);
 
   const handleOpenDockModal = (destination: string) => {
     if (destination === 'town') { actions.visitTown(); setShowTown(true); }
@@ -451,6 +462,20 @@ function App() {
         {/* TOWN EVENT WIDGET */}
         {activeEvent && <TownEventWidget event={activeEvent} actions={actions} onDismiss={actions.dismissEvent} />}
 
+        {/* BREACH ALERT BANNER (CODE RED / ORANGE / YELLOW) */}
+        {fusion?.state?.breach && (
+          /* Acima dos modais: a contagem regressiva precisa ser resolvida de qualquer tela */
+          <div className="fixed top-0 inset-x-0 z-[90]">
+            <BreachAlertBanner
+              breach={fusion.state.breach}
+              onSedate={fusion.sedateBreach}
+              onSendTaskForce={fusion.sendTaskForce}
+              sedativesAvailable={industry.inventory['alchemy_sedative'] || 0}
+              partyPower={partyPower}
+            />
+          </div>
+        )}
+
         <Header
           boss={boss} souls={souls} gold={gold} divinity={divinity} resources={resources}
           tower={tower} guild={guild} keys={keys} voidMatter={voidMatter}
@@ -499,6 +524,19 @@ function App() {
           bossTimer={bossTimer}
           tower={tower}
         />
+
+        {/* PAINEL COMPACTO DE FONTES DE PODER */}
+        {globalModifiers && (
+          <div className="px-2 py-0.5 flex-shrink-0">
+            <PowerBreakdownPanel
+              globalModifiers={globalModifiers}
+              breakdown={powerBreakdown}
+              doctrine={fusion?.state?.doctrine}
+              dishBuffsCount={fusion?.state?.dishBuffs?.length || 0}
+              cursedRelicsCount={fusion?.state?.equippedCursedRelicIds?.length || 0}
+            />
+          </div>
+        )}
 
         <div className="flex-1 flex flex-col min-h-0 bg-gray-800 border-t-4 border-gray-600">
           <div className="flex border-b border-gray-700 bg-gray-900/40 p-1 gap-1">
@@ -642,7 +680,7 @@ function App() {
         {showBestiary && <BestiaryModal isOpen={showBestiary} onClose={() => setShowBestiary(false)} monsterKills={monsterKills} cards={cards} />}
         {showSettings && <SettingsModal isOpen={showSettings} onClose={() => setShowSettings(false)} actions={actions} importString={importString} setImportString={setImportString} autoSellRarity={autoSellRarity} autoFeedPets={autoFeedPets} theme={theme} />}
         {showShop && <ShopModal isOpen={true} onClose={() => setShowShop(false)} souls={souls} talents={talents} boss={boss} actions={actions} />}
-        {showTavern && <TavernModal heroes={heroes} gold={gold} tavernPurchases={gameStats.tavernPurchases || 0} heroPity={gameStats.heroPity || 0} petPity={gameStats.petPity || 0} summonTavern={actions.summonTavernLine} onClose={() => setShowTavern(false)} setGold={setGold} onDiceWin={(actions as any).onDiceWin} onDicePerfectWin={(actions as any).onDicePerfectWin} backroomsFloor={backroomsFloor} isBackroomsUnlocked={isBackroomsUnlocked} />}
+        {showTavern && <TavernModal heroes={heroes} gold={gold} tavernPurchases={gameStats.tavernPurchases || 0} heroPity={gameStats.heroPity || 0} petPity={gameStats.petPity || 0} summonTavern={actions.summonTavernLine} onClose={() => setShowTavern(false)} setGold={setGold} onDiceWin={(actions as any).onDiceWin} onDicePerfectWin={(actions as any).onDicePerfectWin} backroomsFloor={backroomsFloor} isBackroomsUnlocked={isBackroomsUnlocked} fusionLoops={fusion} />}
 
       {showForge && (
          <ForgeModal
@@ -657,7 +695,7 @@ function App() {
          />
        )}
       {showInventory && <InventoryModal isOpen={true} items={items} onClose={() => setShowInventory(false)} />}
-      {showTower && <TowerModal isOpen={showTower} onClose={() => setShowTower(false)} tower={tower} actions={actions} starlight={starlight} />}
+      {showTower && <TowerModal isOpen={showTower} onClose={() => setShowTower(false)} tower={tower} freezeImmune={globalModifiers.combat.fusion.freezeImmune} actions={actions} starlight={starlight} />}
       {showGuild && <GuildModal isOpen={showGuild} onClose={() => setShowGuild(false)} guild={guild} gold={gold} actions={actions} guildQueue={guildQueue} />}
       {showVoid && <VoidModal isOpen={showVoid} onClose={() => setShowVoid(false)} voidMatter={voidMatter} actions={actions} voidAscensions={voidAscensions} voidActive={voidActive} voidTimer={voidTimer} />}
       {showArena && (
@@ -702,6 +740,8 @@ function App() {
             setShowGalaxy(false);
             setShowRoguelike(true);
           }}
+          fusionLoops={fusion}
+          industryInventory={industry.inventory}
         />
       )}
 
@@ -712,20 +752,20 @@ function App() {
           onClose={() => setShowFishing(false)}
           fishCount={resources.fish || 0}
           legendaryCount={gameStats.legendaryFishCount || 0}
-          setFish={() => actions.manualFish && actions.manualFish()}
+          onCast={() => actions.manualFish?.()}
+          fishSpecies={fusion.state.fishSpecies}
           items={items}
           convertSeasonalFish={convertSeasonalFish}
-          {...({ setGameStats: (actions as any).setGameStats } as any)}
         />
       )}
 
-      {showAlchemy && <AlchemyModal isOpen={showAlchemy} onClose={() => setShowAlchemy(false)} resources={resources} activePotions={activePotions || []} brewPotion={actions.brewPotion} />}
+      {showAlchemy && <AlchemyModal isOpen={showAlchemy} onClose={() => setShowAlchemy(false)} resources={resources} activePotions={activePotions || []} brewPotion={actions.brewPotion} sedativeStock={Math.floor(industry.inventory['alchemy_sedative'] || 0)} />}
 
       {showExpeditions && <ExpeditionsModal isOpen={showExpeditions} onClose={() => setShowExpeditions(false)} activeExpeditions={activeExpeditions || []} heroes={heroes} startExpedition={actions.startExpedition} assignedPet={pets.find(p => p.assignment === 'expedition')} globalModifiers={globalModifiers} />}
 
-      {showGarden && <GardenModal isOpen={showGarden} onClose={() => setShowGarden(false)} plots={gardenPlots || []} setPlots={setGardenPlots} resources={resources} setResources={setResources} gold={gold} setGold={setGold} gardenSpeedMult={(patronDeity === 'gaya' ? 1.15 + (deityLevel - 1) * 0.05 : 1.0) * (backroomsUnlockedTechs.includes('cult_rotation') ? 1.10 : 1.0) * (globalModifiers?.collection?.gardenSpeedMult || 1.0)} voidOvergrowthActive={voidOvergrowthActive} voidHarvestRuneFragments={globalModifiers?.layer5?.voidHarvestRuneFragments} voidHarvestRareMinerals={globalModifiers?.layer5?.voidHarvestRareMinerals} />}
+      {showGarden && <GardenModal isOpen={showGarden} onClose={() => setShowGarden(false)} plots={gardenPlots || []} setPlots={setGardenPlots} resources={resources} setResources={setResources} gold={gold} setGold={setGold} gardenSpeedMult={(patronDeity === 'gaya' ? 1.15 + (deityLevel - 1) * 0.05 : 1.0) * (backroomsUnlockedTechs.includes('cult_rotation') ? 1.10 : 1.0) * (globalModifiers?.collection?.gardenSpeedMult || 1.0)} voidOvergrowthActive={voidOvergrowthActive} voidHarvestRuneFragments={globalModifiers?.layer5?.voidHarvestRuneFragments} voidHarvestRareMinerals={globalModifiers?.layer5?.voidHarvestRareMinerals} onHerbHarvested={fusion?.addHerbSpecies} />}
 
-      {showMarket && <MarketModal isOpen={showMarket} onClose={() => setShowMarket(false)} stock={marketStock || []} buyItem={buyMarketItem} gold={gold} divinity={divinity} voidMatter={voidMatter} timer={marketTimer} resources={resources} sellOre={sellOre} globalModifiers={globalModifiers} />}
+      {showMarket && <MarketModal isOpen={showMarket} onClose={() => setShowMarket(false)} stock={marketStock || []} buyItem={buyMarketItem} gold={gold} divinity={divinity} voidMatter={voidMatter} timer={marketTimer} resources={resources} sellOre={sellOre} globalModifiers={globalModifiers} fusionLoops={fusion} marketTrend={marketTrend} industryInventory={industry.inventory} />}
 
       {/* RIFT OVERLAY */}
       {activeRift && (
@@ -806,7 +846,7 @@ function App() {
         );
       })()}
 
-      {showPetSpace && <PetSpaceModal isOpen={true} onClose={() => setShowPetSpace(false)} pets={pets} gold={gold} souls={souls} autoFeedPets={autoFeedPets} onToggleAutoFeed={actions.toggleAutoFeedPets} onFeedGold={(id) => actions.feedPet('gold', id)} onFeedSouls={(id) => actions.feedPet('souls', id)} onAssignPet={(id, assign) => actions.assignPet && actions.assignPet(id, assign)} onBreed={() => { setShowPetSpace(false); setShowBreedingModal(true); }} />}
+      {showPetSpace && <PetSpaceModal isOpen={true} onClose={() => setShowPetSpace(false)} pets={pets} gold={gold} souls={souls} autoFeedPets={autoFeedPets} onToggleAutoFeed={actions.toggleAutoFeedPets} onFeedGold={(id) => actions.feedPet('gold', id)} onFeedSouls={(id) => actions.feedPet('souls', id)} onAssignPet={(id, assign) => actions.assignPet && actions.assignPet(id, assign)} onBreed={() => { setShowPetSpace(false); setShowBreedingModal(true); }} fusionLoops={fusion} backroomsResources={backroomsResources} industryInventory={industry.inventory} />}
       {showTown && (
         <TownModal
           isOpen={showTown}
@@ -814,6 +854,7 @@ function App() {
           buildings={buildings}
           gold={gold}
           upgradeBuilding={upgradeBuilding}
+          buildingCostMult={globalModifiers.market.buildingCostMultiplier}
           tower={tower}
           openIndustry={() => setShowIndustry(true)}
           openForge={() => setShowForge(true)}
@@ -973,6 +1014,7 @@ function App() {
           hasPortalStabilizer={(industry.inventory['portal_stabilizer'] || 0) >= 1}
           buildings={buildings}
           heroes={heroes}
+          fusionLoops={portalConfig.offerDoctrine ? fusion : undefined}
         />
       )}
 
@@ -1113,6 +1155,11 @@ function App() {
           unpurifiedRelics={unpurifiedRelics}
           unlockedRiftPerks={unlockedRiftPerks}
           purifyRelic={purifyRelic}
+          fusionLoops={fusion}
+          curseBuild={analyzeCurseBuild(heroes, synergies, {
+            ...globalModifiers.combat.fusion,
+            skillHealMult: resolveCursedCombatProfile(globalModifiers.combat.fusion.cursedRelics).skillHealMult
+          })}
         />
       )}
 

@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
-import { X, Globe, Star, Rocket, Zap, Fuel, Shield } from 'lucide-react';
+import { X, Globe, Star, Rocket, Zap, Package } from 'lucide-react';
 import type { GalaxySector, Spaceship } from '../../engine/types';
+import type { FusionLoops } from '../../hooks/useFusionLoops';
+import { MAX_FLEET_SIZE, SECTORS, SHIP_BLUEPRINTS, SPACE_ORES } from '../../engine/spaceFleet';
 
 interface GalaxyModalProps {
     isOpen: boolean;
@@ -15,14 +17,22 @@ interface GalaxyModalProps {
     voidAscensions: number;
     onAscend: () => void;
     onPreparePlanetaryRun: (sector: GalaxySector) => void;
+    fusionLoops?: FusionLoops;
+    industryInventory?: Record<string, number>;
 }
 
 export const GalaxyModal: React.FC<GalaxyModalProps> = ({
     isOpen, onClose, galaxy, onConquer, partyPower, starlightUpgrades, spaceship, onUpgradeShip,
-    towerFloor, voidAscensions, onAscend, onPreparePlanetaryRun
+    towerFloor, voidAscensions, onAscend, onPreparePlanetaryRun, fusionLoops, industryInventory
 }) => {
     const [selectedSector, setSelectedSector] = useState<GalaxySector | null>(null);
-    const [view, setView] = useState<'map' | 'hangar' | 'void'>('map');
+    const [view, setView] = useState<'map' | 'hangar' | 'fleet' | 'void'>('map');
+    const [shipTargetSectors, setShipTargetSectors] = useState<Record<string, string>>({});
+
+    const steelPlates = Math.floor(industryInventory?.steel_plate || 0);
+    const fleetShips = fusionLoops?.state.ships ?? [];
+    const fleetMissions = fusionLoops?.state.missions ?? [];
+    const fleetFull = fleetShips.length >= MAX_FLEET_SIZE;
 
     const scannerLevel = starlightUpgrades['galaxy_scanner'] || 0;
     const getDifficulty = (base: number) => scannerLevel > 0 ? Math.floor(base * (1 - (scannerLevel * 0.1))) : base;
@@ -87,6 +97,14 @@ export const GalaxyModal: React.FC<GalaxyModalProps> = ({
                         >
                             <Rocket size={18} /> Hangar
                         </button>
+                        {fusionLoops && (
+                            <button
+                                onClick={() => setView('fleet')}
+                                className={`flex items-center gap-2 px-4 py-2 rounded ${view === 'fleet' ? 'bg-cyan-600 text-white' : 'bg-gray-800 text-gray-400 hover:text-white'}`}
+                            >
+                                🚀 Frota de Mineração
+                            </button>
+                        )}
                         <button
                             onClick={() => setView('void')}
                             className={`flex items-center gap-2 px-4 py-2 rounded ${view === 'void' ? 'bg-purple-600 text-white animate-pulse' : 'bg-gray-800 text-gray-400 hover:text-white'}`}
@@ -247,6 +265,172 @@ export const GalaxyModal: React.FC<GalaxyModalProps> = ({
                                     </div>
                                 ))}
                             </div>
+                        </div>
+                    ) : view === 'fleet' && fusionLoops ? (
+                        <div className="p-6 h-full bg-slate-900 overflow-y-auto space-y-6">
+                            <div className="flex flex-wrap items-center justify-between gap-3">
+                                <h3 className="text-2xl font-bold text-cyan-400 flex items-center gap-2">
+                                    🚀 Frota de Mineração
+                                </h3>
+                                <div className="flex gap-3 text-xs font-mono">
+                                    <span className="px-2.5 py-1 rounded bg-gray-800 border border-gray-700 text-cyan-300">
+                                        Frota: {fleetShips.length}/{MAX_FLEET_SIZE}
+                                    </span>
+                                    <span className="px-2.5 py-1 rounded bg-gray-800 border border-gray-700 text-gray-200">
+                                        Placas de Aço: {steelPlates}
+                                    </span>
+                                    <span className="px-2.5 py-1 rounded bg-gray-800 border border-gray-700 text-amber-300">
+                                        Combustível: {spaceship.fuel}
+                                    </span>
+                                </div>
+                            </div>
+
+                            {/* Build Ships */}
+                            <section>
+                                <h4 className="text-sm font-bold text-gray-200 mb-3">Construir Naves</h4>
+                                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                    {SHIP_BLUEPRINTS.map(bp => {
+                                        const hasSteel = steelPlates >= bp.steelCost;
+                                        const canBuild = !fleetFull && hasSteel;
+                                        return (
+                                            <div key={bp.id} className="bg-gray-800 border border-cyan-900/50 rounded-xl p-4 flex flex-col justify-between gap-3">
+                                                <div>
+                                                    <div className="font-bold text-white text-base">{bp.name}</div>
+                                                    <div className="text-[11px] text-gray-400 mt-1 space-y-0.5 font-mono">
+                                                        <div>Chassi: {bp.hull}</div>
+                                                        <div>Motor: {bp.engine}</div>
+                                                        <div>Ferramenta: {bp.tool}</div>
+                                                    </div>
+                                                    <div className="mt-2 text-xs font-mono space-y-0.5">
+                                                        <div className="text-yellow-400">Ouro: {bp.goldCost.toLocaleString()}</div>
+                                                        <div className={hasSteel ? 'text-emerald-400' : 'text-red-400'}>
+                                                            Placas de Aço: {bp.steelCost}
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <button
+                                                    onClick={() => fusionLoops.buildShip(bp.id)}
+                                                    disabled={!canBuild}
+                                                    className="w-full py-2 rounded-lg bg-cyan-700 hover:bg-cyan-600 disabled:bg-gray-700 disabled:text-gray-500 text-white text-xs font-bold transition-colors"
+                                                >
+                                                    {fleetFull ? 'Frota Cheia' : `Construir ${bp.name}`}
+                                                </button>
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                            </section>
+
+                            {/* Ships List */}
+                            <section>
+                                <h4 className="text-sm font-bold text-gray-200 mb-3">Naves da Frota</h4>
+                                {fleetShips.length === 0 ? (
+                                    <div className="text-center py-6 text-xs text-gray-500 bg-gray-800/40 rounded-lg border border-gray-800">
+                                        Nenhuma nave construída ainda. Construa seu primeiro Batedor acima.
+                                    </div>
+                                ) : (
+                                    <div className="space-y-3">
+                                        {fleetShips.map(ship => {
+                                            const selectedSectorId = shipTargetSectors[ship.id] || SECTORS[0].id;
+                                            const hasFuel = spaceship.fuel >= ship.fuelCostPerMission;
+                                            return (
+                                                <div key={ship.id} className="bg-gray-800/70 border border-gray-700 rounded-lg p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+                                                    <div>
+                                                        <div className="flex items-center gap-2">
+                                                            <span className="font-bold text-white">{ship.name}</span>
+                                                            <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${ship.isBusy
+                                                                ? 'bg-amber-900/50 text-amber-300 border border-amber-700/60'
+                                                                : 'bg-emerald-900/50 text-emerald-300 border border-emerald-700/60'
+                                                                }`}>
+                                                                {ship.isBusy ? 'Em Missão' : 'Disponível'}
+                                                            </span>
+                                                        </div>
+                                                        <div className="text-xs font-mono text-gray-400 mt-1 flex flex-wrap gap-3">
+                                                            <span>Carga: {ship.cargoCapacity}</span>
+                                                            <span>Mineração: {ship.miningRatePerSecond}/s</span>
+                                                            <span>Velocidade: {ship.speedMultiplier}x</span>
+                                                            <span className={hasFuel ? 'text-cyan-300' : 'text-red-400'}>
+                                                                Combustível: {ship.fuelCostPerMission}
+                                                            </span>
+                                                        </div>
+                                                    </div>
+                                                    {!ship.isBusy && (
+                                                        <div className="flex items-center gap-2 shrink-0">
+                                                            <select
+                                                                aria-label={`Setor para ${ship.name}`}
+                                                                value={selectedSectorId}
+                                                                onChange={(e) => setShipTargetSectors(prev => ({ ...prev, [ship.id]: e.target.value }))}
+                                                                className="bg-gray-900 border border-gray-700 rounded px-2 py-1.5 text-xs text-gray-200"
+                                                            >
+                                                                {SECTORS.map(sector => (
+                                                                    <option key={sector.id} value={sector.id}>
+                                                                        {sector.name} ({SPACE_ORES[sector.oreType]?.name || sector.oreType})
+                                                                    </option>
+                                                                ))}
+                                                            </select>
+                                                            <button
+                                                                onClick={() => fusionLoops.dispatchShip(ship.id, selectedSectorId)}
+                                                                disabled={!hasFuel}
+                                                                className="px-3 py-1.5 rounded bg-cyan-600 hover:bg-cyan-500 disabled:bg-gray-700 disabled:text-gray-500 text-white text-xs font-bold transition-colors"
+                                                            >
+                                                                Despachar
+                                                            </button>
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
+                                )}
+                            </section>
+
+                            {/* Active Missions */}
+                            <section>
+                                <h4 className="text-sm font-bold text-gray-200 mb-3">Missões Ativas</h4>
+                                {fleetMissions.length === 0 ? (
+                                    <div className="text-center py-6 text-xs text-gray-500 bg-gray-800/40 rounded-lg border border-gray-800">
+                                        Nenhuma missão em andamento.
+                                    </div>
+                                ) : (
+                                    <div className="space-y-3">
+                                        {fleetMissions.map(mission => {
+                                            const ship = fleetShips.find(s => s.id === mission.shipId);
+                                            const sector = SECTORS.find(se => se.id === mission.sectorId);
+                                            const oreMeta = SPACE_ORES[mission.oreType];
+                                            const pct = mission.durationSeconds > 0
+                                                ? Math.min(100, Math.round((mission.elapsedSeconds / mission.durationSeconds) * 100))
+                                                : 100;
+                                            return (
+                                                <div key={mission.id} className="bg-gray-800/70 border border-cyan-900/50 rounded-lg p-4 space-y-2">
+                                                    <div className="flex flex-wrap items-center justify-between gap-2">
+                                                        <div>
+                                                            <div className="font-bold text-white text-sm">
+                                                                {ship?.name || mission.shipId} → {sector?.name || mission.sectorId}
+                                                            </div>
+                                                            <div className="text-xs font-mono text-gray-400">
+                                                                {oreMeta?.emoji} {oreMeta?.name || mission.oreType}: {mission.collectedOre} coletado • {Math.floor(mission.elapsedSeconds)}s / {mission.durationSeconds}s ({pct}%)
+                                                            </div>
+                                                        </div>
+                                                        <button
+                                                            onClick={() => fusionLoops.claimMission(mission.id)}
+                                                            disabled={!mission.completed || mission.claimed}
+                                                            className="px-3 py-1.5 rounded bg-emerald-600 hover:bg-emerald-500 disabled:bg-gray-700 disabled:text-gray-500 text-white text-xs font-bold flex items-center gap-1 transition-colors"
+                                                        >
+                                                            <Package size={14} /> Coletar Carga
+                                                        </button>
+                                                    </div>
+                                                    <div className="w-full bg-gray-700 rounded-full h-2 overflow-hidden">
+                                                        <div
+                                                            className={`h-2 rounded-full transition-all ${mission.completed ? 'bg-emerald-500' : 'bg-cyan-500'}`}
+                                                            style={{ width: `${pct}%` }}
+                                                        />
+                                                    </div>
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
+                                )}
+                            </section>
                         </div>
                     ) : view === 'void' ? (
                         <div className="p-12 flex flex-col items-center justify-center h-full bg-slate-950 text-center">

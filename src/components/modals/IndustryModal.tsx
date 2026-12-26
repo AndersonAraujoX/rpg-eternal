@@ -811,7 +811,7 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                                             className="bg-stone-900 hover:bg-stone-800 border border-red-700/80 p-2.5 rounded-lg flex flex-col items-center text-center transition-all group"
                                         >
                                             <span className="text-sm">🧪 Sedativo Químico</span>
-                                            <span className="text-[10px] text-stone-400 font-mono mt-0.5">Custo: 5 Ácido Sulfúrico</span>
+                                            <span className="text-[10px] text-stone-400 font-mono mt-0.5">Custo: 2 Sedativos (Alquimia) ou 5 Ácido Sulfúrico</span>
                                         </button>
                                     </div>
 

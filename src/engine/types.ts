@@ -523,7 +523,7 @@ export interface Potion {
     id: string;
     name: string;
     description: string;
-    effect: 'heal' | 'attack' | 'xp' | 'mana';
+    effect: 'heal' | 'attack' | 'xp' | 'mana' | 'sedative';
     value: number; // Effectiveness
     duration: number; // Seconds (0 for instant)
     cost: { type: keyof Resources, amount: number }[];
@@ -541,7 +541,8 @@ export interface ActivePotion {
 export const POTIONS: Potion[] = [
     { id: 'pot_heal', name: 'Health Potion', description: 'Restores 500 HP', effect: 'heal', value: 500, duration: 0, cost: [{ type: 'herbs', amount: 5 }], emoji: '🧪' },
     { id: 'pot_str', name: 'Elixir of Strength', description: '+20% Attack for 5m', effect: 'attack', value: 0.2, duration: 300, cost: [{ type: 'herbs', amount: 10 }, { type: 'fish', amount: 1 }], emoji: '💪' },
-    { id: 'pot_xp', name: 'Wisdom Draught', description: '+20% XP for 5m', effect: 'xp', value: 0.2, duration: 300, cost: [{ type: 'herbs', amount: 10 }, { type: 'mithril', amount: 1 }], emoji: '🧠' }
+    { id: 'pot_xp', name: 'Wisdom Draught', description: '+20% XP for 5m', effect: 'xp', value: 0.2, duration: 300, cost: [{ type: 'herbs', amount: 10 }, { type: 'mithril', amount: 1 }], emoji: '🧠' },
+    { id: 'pot_sedative', name: 'Sedativo Alquímico', description: 'Contém brechas de anomalias e estabiliza genomas de pets.', effect: 'sedative', value: 1, duration: 0, cost: [{ type: 'herbs', amount: 8 }, { type: 'fish', amount: 2 }], emoji: '💉' }
 ];
 
 export interface Expedition {

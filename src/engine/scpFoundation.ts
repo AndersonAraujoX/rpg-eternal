@@ -411,7 +411,7 @@ export function transmuteWithScp914(
  * Métodos disponíveis:
  * - 'blast_doors': Gasta 20 placas de aço para selar as comportas blindadas.
  * - 'mtf_strike': Destaca o poder do grupo de heróis para conter a criatura.
- * - 'sedative': Gasta compostos químicos ou ácido para sedar a anomalia.
+ * - 'sedative': Gasta Sedativos Alquímicos (ou ácido sulfúrico, na falta deles).
  */
 export function resolveContainmentBreach(
     state: ScpFoundationState,
@@ -466,7 +466,12 @@ export function resolveContainmentBreach(
         }
     } else if (method === 'sedative') {
         const requiredAcid = 5;
-        if ((updatedInventory['sulfuric_acid'] || 0) >= requiredAcid) {
+        const requiredSedatives = 2;
+        if ((updatedInventory['alchemy_sedative'] || 0) >= requiredSedatives) {
+            updatedInventory['alchemy_sedative'] -= requiredSedatives;
+            success = true;
+            message = `💉 Sedativo Alquímico injetado com sucesso (-${requiredSedatives}). A anomalia adormeceu!`;
+        } else if ((updatedInventory['sulfuric_acid'] || 0) >= requiredAcid) {
             updatedInventory['sulfuric_acid'] -= requiredAcid;
             success = true;
             message = `🧪 Sedativo Químico injetado com sucesso (-${requiredAcid} Ácido Sulfúrico). A anomalia adormeceu!`;
@@ -475,7 +480,7 @@ export function resolveContainmentBreach(
                 success: false,
                 updatedState: state,
                 updatedInventory: inventory,
-                message: `❌ Químicos insuficientes! Requer ${requiredAcid} Ácido Sulfúrico para a fórmula sedativa.`
+                message: `❌ Químicos insuficientes! Requer ${requiredSedatives} Sedativos Alquímicos ou ${requiredAcid} Ácido Sulfúrico para a fórmula sedativa.`
             };
         }
     }

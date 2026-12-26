@@ -235,3 +235,45 @@ export const getSynergySuggestions = (heroes: Hero[]): string[] => {
 
     return suggestions.slice(0, 3); // Limit to top 3 suggestions
 };
+
+export interface CurseBuildReport {
+    /** Fontes de cura que continuam funcionando sob a maldição */
+    sources: string[];
+    /** Escolhas da formação que a maldição anula */
+    warnings: string[];
+}
+
+/**
+ * Lê a formação sob a ótica das relíquias amaldiçoadas: o que ainda sustenta o grupo
+ * e quais curandeiros viraram peso morto.
+ */
+export const analyzeCurseBuild = (
+    heroes: Hero[],
+    activeSynergies: Synergy[],
+    opts: { skillHealMult: number; petRegen: number; petLifesteal: number; cookingRegen: number }
+): CurseBuildReport => {
+    const sources: string[] = [];
+    const warnings: string[] = [];
+
+    const vampirism = activeSynergies.find(s => s.type === 'vampirism');
+    if (vampirism) sources.push(`${vampirism.icon} ${vampirism.name}: vampirismo`);
+    if (opts.petLifesteal > 0) sources.push(`🦇 Pet: ${(opts.petLifesteal * 100).toFixed(0)}% de vampirismo`);
+    if (opts.petRegen > 0) sources.push(`🧚 Pet: ${(opts.petRegen * 100).toFixed(0)}% de HP por turno`);
+    if (opts.cookingRegen > 0) sources.push(`🥣 Culinária: ${(opts.cookingRegen * 100).toFixed(0)}% de HP por turno`);
+
+    const healers = heroes.filter(h =>
+        h.assignment === 'combat' && h.unlocked && h.skills?.some(s => s.type === 'active' && s.effectType === 'heal')
+    );
+    if (opts.skillHealMult < 1) {
+        healers.forEach(h => warnings.push(
+            `${h.emoji} ${h.name}: cura por magia reduzida a ${Math.round(opts.skillHealMult * 100)}%`
+        ));
+    } else if (healers.length > 0) {
+        sources.push(`✨ Magias de cura: ${healers.map(h => h.name).join(', ')}`);
+    }
+    if (sources.length === 0) {
+        warnings.push('Nenhuma fonte de cura ativa: as bênçãos enfraquecem conforme o HP cai.');
+    }
+
+    return { sources, warnings };
+};

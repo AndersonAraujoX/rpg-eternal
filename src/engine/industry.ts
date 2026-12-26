@@ -669,3 +669,18 @@ export function simulateIndustryTick(
         labsActiveCount: totalLabCount
     };
 }
+
+const SURPLUS_PRICE_BY_CATEGORY: Record<NonNullable<IndustryItem['category']>, number> = {
+    raw: 5,
+    intermediate: 20,
+    science: 60,
+    advanced: 100,
+    module: 250,
+    endgame: 1000
+};
+
+/** Preço base (ouro) de um excedente industrial; 0 = não vendável. */
+export const getSurplusPrice = (itemId: string): number => {
+    const category = INDUSTRY_ITEMS.find(i => i.id === itemId)?.category;
+    return category ? SURPLUS_PRICE_BY_CATEGORY[category] : 0;
+};

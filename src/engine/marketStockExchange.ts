@@ -241,3 +241,23 @@ export const distributeDividends = (
         totalDividendsPaid
     };
 };
+
+const TREND_PRICE_LEVEL: Partial<Record<MarketTrendType, number>> = {
+    crash: 0.5,
+    bear: 0.85,
+    bull: 1.2,
+    boom: 1.8
+};
+
+/**
+ * Puxa os preços de volta ao valor justo da tendência. Sem isso, um Crash de 30 min levaria
+ * tudo ao piso e um Boom multiplicaria os preços sem limite.
+ */
+export const anchorStockPrices = (
+    companies: ListedCompany[],
+    marketTrend: MarketTrendType,
+    pull: number = 0.25
+): ListedCompany[] => companies.map(c => {
+    const fairPrice = c.basePrice * (TREND_PRICE_LEVEL[marketTrend] ?? 1);
+    return { ...c, currentPrice: Math.max(5, Math.round(c.currentPrice + (fairPrice - c.currentPrice) * pull)) };
+});

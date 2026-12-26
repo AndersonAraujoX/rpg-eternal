@@ -32,3 +32,79 @@ export const PRESTIGE_NODES: PrestigeNode[] = [
 export const getPrestigeNodeCost = (node: PrestigeNode, currentLevel: number): number => {
     return Math.ceil(node.baseCost * Math.pow(1.6, currentLevel));
 };
+
+// ── Doutrinas de Ascensão ───────────────────────────────────────────────
+export type DoctrineId = 'industrial' | 'anomalous' | 'arcane';
+
+export interface DoctrineEffects {
+    /** Velocidade da Indústria */
+    industrySpeed: number;
+    /** Velocidade de viagem e mineração da frota */
+    fleetSpeed: number;
+    /** Ataque/Magia próprios dos heróis */
+    heroBaseMult: number;
+    /** Ataque/Magia vindos de equipamentos */
+    gearMult: number;
+    cursedRelicSlots: number;
+    keterGeneMult: number;
+    /** Frequência das checagens de brecha */
+    breachFrequency: number;
+    reactionMult: number;
+    banquetMult: number;
+    /** Coletas passivas (dragas e automação global) */
+    automationMult: number;
+}
+
+export const NEUTRAL_DOCTRINE: DoctrineEffects = {
+    industrySpeed: 1,
+    fleetSpeed: 1,
+    heroBaseMult: 1,
+    gearMult: 1,
+    cursedRelicSlots: 2,
+    keterGeneMult: 1,
+    breachFrequency: 1,
+    reactionMult: 1,
+    banquetMult: 1,
+    automationMult: 1
+};
+
+export interface Doctrine {
+    id: DoctrineId;
+    name: string;
+    icon: string;
+    boon: string;
+    drawback: string;
+    effects: Partial<DoctrineEffects>;
+}
+
+export const DOCTRINES: Doctrine[] = [
+    {
+        id: 'industrial',
+        name: 'Doutrina Industrial',
+        icon: '🏭',
+        boon: 'Indústria e frota 2x mais rápidas. Equipamentos valem o dobro.',
+        drawback: 'Ataque e magia próprios dos heróis caem 40%.',
+        effects: { industrySpeed: 2, fleetSpeed: 2, heroBaseMult: 0.6, gearMult: 2 }
+    },
+    {
+        id: 'anomalous',
+        name: 'Doutrina Anômala',
+        icon: '☣️',
+        boon: '+1 slot de Relíquia Amaldiçoada e genes Keter 50% mais fortes.',
+        drawback: 'O risco de brecha é testado 2x mais vezes.',
+        effects: { cursedRelicSlots: 3, keterGeneMult: 1.5, breachFrequency: 2 }
+    },
+    {
+        id: 'arcane',
+        name: 'Doutrina Arcana',
+        icon: '🔮',
+        boon: 'Reações elementais e banquetes 2x mais fortes.',
+        drawback: 'Indústria e coletas passivas pela metade.',
+        effects: { reactionMult: 2, banquetMult: 2, industrySpeed: 0.5, automationMult: 0.5 }
+    }
+];
+
+export const getDoctrineEffects = (id?: DoctrineId | null): DoctrineEffects => ({
+    ...NEUTRAL_DOCTRINE,
+    ...DOCTRINES.find(d => d.id === id)?.effects
+});

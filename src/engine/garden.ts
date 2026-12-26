@@ -65,3 +65,10 @@ export const unlockPlot = (plots: GardenPlot[], index: number, gold: number): { 
 
     return { newPlots, cost, success: true };
 };
+
+/** Erva culinária produzida por cada semente (ids usados pelas receitas da Taverna). */
+export const SEED_HERBS: Record<SeedType, { id: string; name: string; emoji: string }> = {
+    moonleaf: { id: 'spirit_lotus', name: 'Lótus Espiritual', emoji: '🪷' },
+    starbloom: { id: 'star_leaf', name: 'Folha Estelar', emoji: '🌟' },
+    fireweed: { id: 'fireweed', name: 'Erva-de-Fogo', emoji: '🔥' }
+};

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Fish, Anchor } from 'lucide-react';
-import { processFishingAdvanced } from '../../engine/fishing';
+import { FISH_SPECIES, type FishSpecies } from '../../engine/fishing';
 import { soundManager } from '../../engine/sound';
 
 interface FishingModalProps {
@@ -8,13 +8,14 @@ interface FishingModalProps {
     onClose: () => void;
     fishCount: number;
     legendaryCount: number;
-    setFish: (n: number) => void;
-    setGameStats: (fn: (prev: any) => any) => void;
+    /** Sorteia a pesca no motor do jogo (peixe, espécie e lendário) */
+    onCast: () => void;
+    fishSpecies: Record<string, number>;
     items?: any[];
     convertSeasonalFish?: () => void;
 }
 
-export const FishingModal: React.FC<FishingModalProps> = ({ isOpen, onClose, fishCount, legendaryCount, setFish, setGameStats, items = [], convertSeasonalFish }) => {
+export const FishingModal: React.FC<FishingModalProps> = ({ isOpen, onClose, fishCount, legendaryCount, onCast, fishSpecies, items = [], convertSeasonalFish }) => {
     const [animate, setAnimate] = useState(false);
 
     if (!isOpen) return null;
@@ -23,19 +24,13 @@ export const FishingModal: React.FC<FishingModalProps> = ({ isOpen, onClose, fis
         setAnimate(true);
         setTimeout(() => setAnimate(false), 500);
 
-        const { fish, legendary } = processFishingAdvanced(1);
-        if (fish > 0) {
-            setFish(fishCount + fish);
-            soundManager.playLevelUp();
-        }
-        if (legendary) {
-            setGameStats(prev => ({ ...prev, legendaryFishCount: (prev.legendaryFishCount || 0) + 1 }));
-        }
+        onCast();
+        soundManager.playHit();
     };
 
     return (
         <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4 backdrop-blur-sm">
-            <div className="bg-gray-900 border-2 border-cyan-900/50 rounded-xl p-6 max-w-md w-full shadow-2xl relative">
+            <div className="bg-gray-900 border-2 border-cyan-900/50 rounded-xl p-6 max-w-md w-full max-h-[90vh] overflow-y-auto shadow-2xl relative">
                 <button
                     onClick={onClose}
                     className="absolute top-4 right-4 text-gray-400 hover:text-white transition-colors"
@@ -62,6 +57,16 @@ export const FishingModal: React.FC<FishingModalProps> = ({ isOpen, onClose, fis
                         <span className="font-mono text-cyan-100">{fishCount}</span>
                     </div>
                     <p className="text-xs text-gray-500 uppercase tracking-widest">Peixes Capturados</p>
+                </div>
+
+                <div className="grid grid-cols-3 gap-2 mb-6">
+                    {(Object.keys(FISH_SPECIES) as FishSpecies[]).map(id => (
+                        <div key={id} className="bg-gray-800/50 p-2 rounded-lg border border-gray-700 text-center">
+                            <div className="text-xl">{FISH_SPECIES[id].emoji} <span className="font-mono text-sm text-cyan-100">{fishSpecies[id] || 0}</span></div>
+                            <div className="text-[10px] text-gray-400">{FISH_SPECIES[id].name}</div>
+                        </div>
+                    ))}
+                    <p className="col-span-3 text-[10px] text-gray-500 text-center">Espécies nobres são ingredientes da cozinha da Taverna.</p>
                 </div>
 
                 {legendaryCount > 0 && (

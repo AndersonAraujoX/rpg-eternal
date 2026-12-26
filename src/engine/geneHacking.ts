@@ -166,7 +166,7 @@ export const stabilizeGenome = (
 /**
  * Calculates modified combat stats for a pet equipped with a spliced genome.
  */
-export const calculateSplicedStats = (baseStats: Stats, genome: PetGenome): Stats => {
+export const calculateSplicedStats = (baseStats: Stats, genome: PetGenome, keterMult: number = 1): Stats => {
     if (genome.isBreached) {
         // Breached pet turns against or cannot contribute organized stats
         return { ...baseStats };
@@ -178,10 +178,37 @@ export const calculateSplicedStats = (baseStats: Stats, genome: PetGenome): Stat
         for (const [key, multiplier] of Object.entries(gene.statMultipliers)) {
             const statKey = key as keyof Stats;
             if (typeof modified[statKey] === 'number' && typeof multiplier === 'number') {
-                modified[statKey] = Math.floor(modified[statKey] * multiplier);
+                modified[statKey] = Math.floor(modified[statKey] * multiplier * (gene.classification === 'Keter' ? keterMult : 1));
             }
         }
     }
 
     return modified;
+};
+
+/** Peças de Anomalia (coletadas nas Backrooms) exigidas por classe de gene. */
+export const GENE_ANOMALY_COST: Record<GeneClassification, number> = { Safe: 5, Euclid: 15, Keter: 40 };
+
+/** Pontos de estabilidade que um genoma perde por minuto conforme sua pior classe de gene. */
+export const GENOME_DECAY_PER_MINUTE: Record<GeneClassification, number> = { Safe: 0, Euclid: 0.5, Keter: 1.5 };
+
+const worstGeneClass = (genome: PetGenome): GeneClassification =>
+    genome.splicedGenes.some(g => g.classification === 'Keter') ? 'Keter'
+        : genome.splicedGenes.some(g => g.classification === 'Euclid') ? 'Euclid'
+            : 'Safe';
+
+/** Só genes Euclid/Keter põem o sítio em risco. */
+export const isRiskyGenome = (genome: PetGenome): boolean => worstGeneClass(genome) !== 'Safe';
+
+/** Desgaste passivo. Para em 1 para que o tempo, sozinho, nunca cause a brecha. */
+export const decayGenome = (genome: PetGenome, minutes: number = 1): PetGenome => {
+    const loss = GENOME_DECAY_PER_MINUTE[worstGeneClass(genome)] * minutes;
+    if (loss <= 0 || genome.isBreached || genome.stability <= 1) return genome;
+    return { ...genome, stability: Math.max(1, genome.stability - loss) };
+};
+
+/** Estabilidade do sítio (0-100): cai com cada genoma perigoso e sobe com reforço de contenção. */
+export const calculateSiteStability = (genomes: PetGenome[], reinforcement: number = 0): number => {
+    const strain = genomes.filter(isRiskyGenome).reduce((sum, g) => sum + (100 - g.stability), 0);
+    return Math.max(0, Math.min(100, 100 - strain + reinforcement));
 };

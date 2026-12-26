@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import type { Building, Hero } from '../../engine/types';
+import type { FusionLoops } from '../../hooks/useFusionLoops';
+import { DOCTRINES, type DoctrineId } from '../../data/prestige.constants';
 
 interface PortalResetModalProps {
     isOpen: boolean;
@@ -8,12 +10,14 @@ interface PortalResetModalProps {
     warning?: string;
     soulsGained?: number;
     rewardText?: string;
-    onConfirm: (preservedBuildingIds?: string[], preservedHeroId?: string) => void;
+    onConfirm: (preservedBuildingIds?: string[], preservedHeroId?: string, doctrineId?: DoctrineId) => void;
     onCancel: () => void;
     hasRealityAnchor?: boolean;
     hasPortalStabilizer?: boolean;
     buildings?: Building[];
     heroes?: Hero[];
+    /** Presente só nas ascensões que oferecem Doutrina (Divina e do Vazio) */
+    fusionLoops?: FusionLoops;
 }
 
 export const PortalResetModal: React.FC<PortalResetModalProps> = ({
@@ -28,7 +32,8 @@ export const PortalResetModal: React.FC<PortalResetModalProps> = ({
     hasRealityAnchor = false,
     hasPortalStabilizer = false,
     buildings = [],
-    heroes = []
+    heroes = [],
+    fusionLoops
 }) => {
     const [phase, setPhase] = useState<'confirm' | 'animating' | 'done'>('confirm');
     const [portalSize, setPortalSize] = useState(0);
@@ -36,6 +41,8 @@ export const PortalResetModal: React.FC<PortalResetModalProps> = ({
     const [preserveType, setPreserveType] = useState<'none' | 'buildings' | 'hero'>('none');
     const [selectedBuildings, setSelectedBuildings] = useState<string[]>([]);
     const [selectedHero, setSelectedHero] = useState<string>('');
+    const [chosenDoctrine, setChosenDoctrine] = useState<DoctrineId | null>(null);
+    const doctrineId = chosenDoctrine ?? (fusionLoops?.state.doctrine || undefined);
 
     // Calculate cumulative preservation slots
     const hasAnyPreservation = hasRealityAnchor || hasPortalStabilizer;
@@ -49,6 +56,7 @@ export const PortalResetModal: React.FC<PortalResetModalProps> = ({
             setPreserveType('none');
             setSelectedBuildings([]);
             setSelectedHero('');
+            setChosenDoctrine(null);
         }
     }, [isOpen]);
 
@@ -78,7 +86,8 @@ export const PortalResetModal: React.FC<PortalResetModalProps> = ({
                     setTimeout(() => {
                         onConfirm(
                             preserveType === 'buildings' ? selectedBuildings : [],
-                            preserveType === 'hero' ? selectedHero : undefined
+                            preserveType === 'hero' ? selectedHero : undefined,
+                            fusionLoops ? doctrineId : undefined
                         );
                         setPhase('confirm');
                         setPortalSize(0);
@@ -93,7 +102,7 @@ export const PortalResetModal: React.FC<PortalResetModalProps> = ({
     return (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/90 backdrop-blur-sm">
             {phase === 'confirm' && (
-                <div className="bg-slate-900 border-4 border-purple-600 w-full max-w-md p-8 rounded-xl shadow-2xl text-center animate-fade-in">
+                <div className="bg-slate-900 border-4 border-purple-600 w-full max-w-md max-h-[90vh] overflow-y-auto p-8 rounded-xl shadow-2xl text-center animate-fade-in">
                     <div className="text-6xl mb-4">🌀</div>
                     <h2 className="text-purple-300 text-2xl font-bold mb-2 uppercase tracking-tighter">{title}</h2>
                     <p className="text-gray-300 mb-4">{message}</p>
@@ -193,11 +202,57 @@ export const PortalResetModal: React.FC<PortalResetModalProps> = ({
                         </div>
                     )}
 
+                    {fusionLoops && (
+                        <div className="bg-slate-800/80 border border-purple-700/60 rounded-lg p-4 mb-4 text-left text-sm">
+                            <h3 className="text-purple-300 font-bold mb-2 flex items-center gap-1.5">
+                                <span>⚖️</span> Doutrina da Ascensão
+                            </h3>
+                            <p className="text-gray-400 text-xs mb-3">
+                                Escolha a doutrina que guiará seu próximo ciclo e vale até a próxima ascensão:
+                            </p>
+                            <div className="space-y-2">
+                                {DOCTRINES.map(doctrine => {
+                                    const isSelected = doctrineId === doctrine.id;
+                                    return (
+                                        <button
+                                            key={doctrine.id}
+                                            type="button"
+                                            aria-pressed={isSelected}
+                                            onClick={() => setChosenDoctrine(doctrine.id)}
+                                            className={`w-full text-left p-2.5 rounded-lg border transition-all ${isSelected
+                                                ? 'bg-purple-900/50 border-purple-400 shadow-md shadow-purple-900/40'
+                                                : 'bg-slate-950/80 border-slate-700 hover:border-purple-500/60'
+                                                }`}
+                                        >
+                                            <div className="flex items-center justify-between gap-2">
+                                                <span className="font-bold text-white text-xs flex items-center gap-1.5">
+                                                    <span>{doctrine.icon}</span>
+                                                    <span>{doctrine.name}</span>
+                                                </span>
+                                                {isSelected && (
+                                                    <span className="px-1.5 py-0.5 rounded bg-purple-600 text-[10px] font-bold text-white uppercase">
+                                                        {fusionLoops.state.doctrine === doctrine.id ? 'Ativa' : 'Escolhida'}
+                                                    </span>
+                                                )}
+                                            </div>
+                                            <div className="text-[11px] text-emerald-400 mt-1">
+                                                + {doctrine.boon}
+                                            </div>
+                                            <div className="text-[11px] text-amber-400 mt-0.5">
+                                                − {doctrine.drawback}
+                                            </div>
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                        </div>
+                    )}
+
                     {warning && <p className="text-red-400 text-xs mb-4">⚠️ {warning}</p>}
 
                     <div className="flex gap-3">
                         <button onClick={onCancel} className="flex-1 py-2.5 bg-gray-800 hover:bg-gray-750 text-white rounded-lg font-bold text-sm transition-colors border border-gray-700">Cancelar</button>
-                        <button onClick={handleReset} className="flex-1 py-2.5 bg-purple-700 hover:bg-purple-650 text-white rounded-lg font-bold text-sm transition-colors border border-purple-500 shadow-lg shadow-purple-900/50">
+                        <button onClick={handleReset} disabled={Boolean(fusionLoops) && !doctrineId} className="flex-1 py-2.5 bg-purple-700 hover:bg-purple-650 disabled:opacity-40 disabled:cursor-not-allowed text-white rounded-lg font-bold text-sm transition-colors border border-purple-500 shadow-lg shadow-purple-900/50">
                             🌀 Atravessar Portal
                         </button>
                     </div>

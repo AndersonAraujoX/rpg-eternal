@@ -1,18 +1,21 @@
 import React from 'react';
 import { Castle, Skull } from 'lucide-react';
 import type { Tower } from '../../engine/types';
-import { getDailyMutator } from '../../engine/mutators';
+import { getDailyMutator, getTowerFloorMutator, PERMAFROST_FLOOR_INTERVAL, PERMAFROST_MUTATOR } from '../../engine/mutators';
 
 interface TowerModalProps {
     isOpen: boolean;
     onClose: () => void;
     tower: Tower;
+    freezeImmune?: boolean;
     actions: any;
     starlight: number;
 }
 
-export const TowerModal: React.FC<TowerModalProps> = ({ isOpen, onClose, tower, actions, starlight }) => {
+export const TowerModal: React.FC<TowerModalProps> = ({ isOpen, onClose, tower, freezeImmune = false, actions, starlight }) => {
     if (!isOpen) return null;
+    const nextGlacialFloor = Math.ceil(Math.max(1, tower.floor) / PERMAFROST_FLOOR_INTERVAL) * PERMAFROST_FLOOR_INTERVAL;
+    const isGlacial = Boolean(getTowerFloorMutator(tower.floor));
 
     return (
         <div className="absolute inset-0 z-40 flex items-center justify-center bg-black bg-opacity-95">
@@ -33,6 +36,15 @@ export const TowerModal: React.FC<TowerModalProps> = ({ isOpen, onClose, tower, 
                         <li>A dificuldade aumenta exponencialmente (x1.5 HP por andar).</li>
                         <li>Recompensas: Conhecimento Ancestral (Em breve).</li>
                     </ul>
+                </div>
+
+                <div className={`p-3 rounded mb-6 border text-xs ${isGlacial && !freezeImmune ? 'bg-cyan-950 border-cyan-400' : 'bg-cyan-950/40 border-cyan-800'}`}>
+                    <div className="text-cyan-300 font-bold text-sm mb-1">
+                        🧊 {PERMAFROST_MUTATOR.name}: {isGlacial ? 'este andar' : `andar ${nextGlacialFloor}`}
+                    </div>
+                    <p className="text-cyan-100">
+                        {freezeImmune ? 'Sua equipe está imune: o Caldo Vulcânico está ativo.' : PERMAFROST_MUTATOR.description}
+                    </p>
                 </div>
 
                 {/* Mutador Diário */}

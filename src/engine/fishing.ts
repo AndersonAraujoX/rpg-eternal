@@ -17,3 +17,22 @@ export const processFishingAdvanced = (amount: number = 1, luckBonus: number = 0
 
     return { fish: fishCaught, legendary: caughtLegendary };
 };
+
+export type FishSpecies = 'firefish' | 'golden_bream' | 'abyssal_pike';
+
+/** Espécies usadas na cozinha da Taverna. `chance` é por peixe capturado. */
+export const FISH_SPECIES: Record<FishSpecies, { name: string; emoji: string; chance: number }> = {
+    firefish: { name: 'Peixe-Fogo', emoji: '🐡', chance: 0.35 },
+    golden_bream: { name: 'Dourada', emoji: '🐠', chance: 0.25 },
+    abyssal_pike: { name: 'Lúcio Abissal', emoji: '🦈', chance: 0.15 }
+};
+
+/** Sorteia a espécie de um peixe capturado; `null` é um peixe comum, sem uso culinário. */
+export const rollFishSpecies = (rng: () => number = Math.random): FishSpecies | null => {
+    let roll = rng();
+    for (const id of Object.keys(FISH_SPECIES) as FishSpecies[]) {
+        if (roll < FISH_SPECIES[id].chance) return id;
+        roll -= FISH_SPECIES[id].chance;
+    }
+    return null;
+};

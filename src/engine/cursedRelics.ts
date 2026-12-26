@@ -185,3 +185,53 @@ export const calculateSelfDamageOnAttack = (
     if (totalDrainPct <= 0 || currentHp <= 0) return 0;
     return Math.max(1, Math.floor(currentHp * totalDrainPct));
 };
+
+/** Custo de desbloqueio (Almas) e de purificação (Matéria do Vazio) na Câmara de Relíquias. */
+export const CURSED_RELIC_UNLOCK_SOULS = 2500;
+export const CURSED_RELIC_PURIFY_VOID_MATTER = 25;
+
+export interface CursedCombatProfile {
+    attackMult: number;
+    critDamageBonus: number;
+    attackSpeedBonus: number;
+    /** Somado à taxa de recarga: -60% de cooldown equivale a recarregar 2.5x mais rápido (+1.5). */
+    cooldownRateBonus: number;
+    maxHpMult: number;
+    skillHealMult: number;
+    /** Regeneração natural restante. O pacto a suspende; purificar devolve metade. */
+    naturalRegenMult: number;
+}
+
+/**
+ * Consolida as relíquias equipadas para um herói.
+ *
+ * Heróis são imortais, então a maldição só custa algo se perder HP doer: as bênçãos
+ * escalam com a vitalidade (HP atual / máximo) e a regeneração natural é suspensa.
+ */
+export const resolveCursedCombatProfile = (
+    equippedRelics: CursedRelic[],
+    vitality: number = 1
+): CursedCombatProfile => {
+    const v = Math.max(0, Math.min(1, vitality));
+    const profile: CursedCombatProfile = {
+        attackMult: 1,
+        critDamageBonus: 0,
+        attackSpeedBonus: 0,
+        cooldownRateBonus: 0,
+        maxHpMult: 1,
+        skillHealMult: 1,
+        naturalRegenMult: 1
+    };
+
+    for (const { boon, curse, purified } of equippedRelics) {
+        if (boon.attackMultiplier) profile.attackMult *= 1 + (boon.attackMultiplier - 1) * v;
+        if (boon.critDamageMultiplier) profile.critDamageBonus += (boon.critDamageMultiplier - 1) * v;
+        if (boon.attackSpeedMultiplier) profile.attackSpeedBonus += (boon.attackSpeedMultiplier - 1) * v;
+        if (boon.cooldownReduction) profile.cooldownRateBonus += (1 / (1 - boon.cooldownReduction) - 1) * v;
+        if (curse.restriction === 'reduced_max_hp') profile.maxHpMult *= 1 - curse.penaltyValue;
+        if (curse.restriction === 'no_skill_healing') profile.skillHealMult *= 1 - curse.penaltyValue;
+        profile.naturalRegenMult = Math.min(profile.naturalRegenMult, purified ? 0.5 : 0);
+    }
+
+    return profile;
+};

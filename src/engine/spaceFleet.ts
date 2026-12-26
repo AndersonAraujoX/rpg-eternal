@@ -210,3 +210,29 @@ export const claimMissionCargo = (
         oreGained: { oreType: mission.oreType, amount: mission.collectedOre }
     };
 };
+
+/** Preço base (ouro) dos minérios espaciais no Mercado. */
+export const SPACE_ORES: Record<string, { name: string; emoji: string; price: number }> = {
+    starlight_ore: { name: 'Minério Estelar', emoji: '✨', price: 15 },
+    void_alloy: { name: 'Liga do Vazio', emoji: '🟣', price: 30 },
+    astral_platinum: { name: 'Platina Astral', emoji: '💠', price: 60 }
+};
+
+export interface ShipBlueprint {
+    id: string;
+    name: string;
+    hull: ShipHullType;
+    engine: ShipEngineType;
+    tool: ShipToolType;
+    goldCost: number;
+    /** Placas de Aço vindas da Indústria */
+    steelCost: number;
+}
+
+export const SHIP_BLUEPRINTS: ShipBlueprint[] = [
+    { id: 'scout', name: 'Batedor', hull: 'scout_chassis', engine: 'chemical_thruster', tool: 'plasma_cutter', goldCost: 5000, steelCost: 20 },
+    { id: 'corvette', name: 'Corveta', hull: 'corvette_chassis', engine: 'ion_engine', tool: 'subatomic_drill', goldCost: 50000, steelCost: 100 },
+    { id: 'dreadnought', name: 'Couraçado', hull: 'dreadnought_chassis', engine: 'tachyon_warp_drive', tool: 'tachyon_harvester', goldCost: 500000, steelCost: 500 }
+];
+
+export const MAX_FLEET_SIZE = 5;

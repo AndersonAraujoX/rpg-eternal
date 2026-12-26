@@ -1,6 +1,11 @@
 import React, { useState } from 'react';
 import { Heart, Sword, Shield, Star, Zap, PawPrint, TrendingUp, RefreshCw, Coins } from 'lucide-react';
 import type { Pet } from '../../engine/types';
+import type { BackroomsResources } from '../../engine/backrooms';
+import type { FusionLoops } from '../../hooks/useFusionLoops';
+import { getLiveGenomes, REINFORCE_ANOMALY_COST, STABILIZE_SEDATIVE_COST } from '../../hooks/useFusionLoops';
+import { CATALOG_GENES, GENE_ANOMALY_COST, calculateSiteStability, type GeneClassification } from '../../engine/geneHacking';
+import { SEDATIVE_ITEM_ID } from '../../engine/containmentBreach';
 import { formatNumber } from '../../utils';
 
 interface PetSpaceModalProps {
@@ -15,7 +20,16 @@ interface PetSpaceModalProps {
     onFeedSouls: (petId: string) => void;
     onAssignPet: (petId: string, assignment: 'combat' | 'industry' | 'expedition') => void;
     onBreed: () => void;
+    fusionLoops?: FusionLoops;
+    backroomsResources?: BackroomsResources;
+    industryInventory?: Record<string, number>;
 }
+
+const CONTAINMENT_BADGE_STYLE: Record<GeneClassification, string> = {
+    Safe: 'bg-emerald-950/60 border-emerald-500/60 text-emerald-300',
+    Euclid: 'bg-amber-950/60 border-amber-500/60 text-amber-300',
+    Keter: 'bg-red-950/60 border-red-500/60 text-red-300',
+};
 
 const RARITY_STYLE: Record<string, string> = {
     legendary: 'text-orange-400 border-orange-600 bg-orange-950/30',
@@ -26,12 +40,20 @@ const RARITY_STYLE: Record<string, string> = {
 };
 
 export const PetSpaceModal: React.FC<PetSpaceModalProps> = ({
-    isOpen, onClose, pets, gold, souls, autoFeedPets = false, onToggleAutoFeed, onFeedGold, onFeedSouls, onAssignPet, onBreed
+    isOpen, onClose, pets, gold, souls, autoFeedPets = false, onToggleAutoFeed, onFeedGold, onFeedSouls, onAssignPet, onBreed,
+    fusionLoops, backroomsResources, industryInventory
 }) => {
     const [selectedId, setSelectedId] = useState<string | null>(null);
+    const [activeTab, setActiveTab] = useState<'details' | 'genes'>('details');
     if (!isOpen) return null;
 
     const pet = selectedId ? (pets.find(p => p.id === selectedId) ?? pets[0]) : pets[0];
+    const genome = pet && fusionLoops ? fusionLoops.state.petGenomes[pet.id] : undefined;
+    const anomalyParts = backroomsResources?.anomalyParts ?? 0;
+    const panaceaCount = industryInventory?.['panacea_pill'] ?? 0;
+    const sedativeCount = industryInventory?.[SEDATIVE_ITEM_ID] ?? 0;
+    const canStabilize = Boolean(genome && genome.stability < 100 && (panaceaCount >= 1 || sedativeCount >= STABILIZE_SEDATIVE_COST));
+    const canReinforce = Boolean(fusionLoops && anomalyParts >= REINFORCE_ANOMALY_COST && fusionLoops.state.reinforcement < 50);
 
     // Aggregate stats from all pets (uses Stats object)
     const totalStats = pets.reduce((acc, p) => {
@@ -99,6 +121,175 @@ export const PetSpaceModal: React.FC<PetSpaceModalProps> = ({
 
                     {/* Detail + aggregate */}
                     <div className="flex-1 overflow-y-auto overflow-x-hidden custom-scroll p-4 space-y-4">
+                        {/* Internal Section Tabs */}
+                        <div className="flex gap-2 border-b border-gray-800 pb-2">
+                            <button
+                                type="button"
+                                onClick={() => setActiveTab('details')}
+                                className={`px-3 py-1 rounded text-xs font-bold border transition-all ${
+                                    activeTab === 'details'
+                                        ? 'bg-purple-700 border-purple-500 text-white'
+                                        : 'bg-gray-800 border-gray-700 text-gray-400 hover:text-white'
+                                }`}
+                            >
+                                🐾 Detalhes
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setActiveTab('genes')}
+                                className={`px-3 py-1 rounded text-xs font-bold border transition-all ${
+                                    activeTab === 'genes'
+                                        ? 'bg-cyan-700 border-cyan-500 text-white'
+                                        : 'bg-gray-800 border-gray-700 text-gray-400 hover:text-white'
+                                }`}
+                            >
+                                🧬 Gene-Hacking
+                            </button>
+                        </div>
+
+                        {activeTab === 'genes' ? (
+                            <div className="space-y-3">
+                                {!fusionLoops ? (
+                                    <div className="bg-gray-800/60 border border-gray-700 rounded-lg p-4 text-center text-xs text-gray-400">
+                                        Laboratório de Gene-Hacking indisponível.
+                                    </div>
+                                ) : !pet ? (
+                                    <div className="bg-gray-800/60 border border-gray-700 rounded-lg p-6 text-center text-xs text-gray-400">
+                                        Selecione ou invoque um pet para modificar seu genoma.
+                                    </div>
+                                ) : (
+                                    <>
+                                        {/* Genome Summary */}
+                                        <div className="bg-gray-800/80 border border-gray-700 rounded-lg p-3 space-y-2">
+                                            <div className="flex items-center justify-between gap-2">
+                                                <div className="flex items-center gap-2">
+                                                    <span className="text-2xl">{pet.emoji || '🐾'}</span>
+                                                    <div>
+                                                        <div className="font-bold text-white text-sm">{pet.name}</div>
+                                                        <div className="text-[10px] text-gray-400 font-mono">
+                                                            Peças de Anomalia: {anomalyParts} · Reforço: {fusionLoops.state.reinforcement}/50 · Sítio: {Math.round(calculateSiteStability(getLiveGenomes(fusionLoops.state, pets), fusionLoops.state.reinforcement))}% estável
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <span className={`px-2 py-0.5 rounded border text-[10px] font-bold uppercase ${CONTAINMENT_BADGE_STYLE[genome?.containmentClass ?? 'Safe']}`}>
+                                                    {genome?.containmentClass ?? 'Safe'}
+                                                </span>
+                                            </div>
+
+                                            <div>
+                                                <div className="flex justify-between text-[11px] mb-1">
+                                                    <span className="text-gray-400">Estabilidade</span>
+                                                    <span className="font-mono font-bold text-white">
+                                                        {Math.round(genome?.stability ?? 100)}%
+                                                    </span>
+                                                </div>
+                                                <div className="h-2 bg-gray-900 rounded-full overflow-hidden">
+                                                    <div
+                                                        className={`h-full transition-all ${
+                                                            (genome?.stability ?? 100) <= 30
+                                                                ? 'bg-red-500'
+                                                                : (genome?.stability ?? 100) <= 60
+                                                                    ? 'bg-amber-500'
+                                                                    : 'bg-emerald-500'
+                                                        }`}
+                                                        style={{ width: `${Math.max(0, Math.min(100, genome?.stability ?? 100))}%` }}
+                                                    />
+                                                </div>
+                                                {genome?.isBreached && (
+                                                    <div className="text-[11px] text-red-400 font-bold mt-1">
+                                                        🚨 Em Brecha de Contenção! Estabilize antes de injetar novos genes.
+                                                    </div>
+                                                )}
+                                            </div>
+
+                                            {/* Spliced Genes List */}
+                                            <div className="text-[10px] text-gray-400 uppercase font-bold pt-1">Genes Ativos</div>
+                                            {genome && genome.splicedGenes.length > 0 ? (
+                                                <div className="flex flex-wrap gap-1.5">
+                                                    {genome.splicedGenes.map(g => (
+                                                        <span
+                                                            key={g.id}
+                                                            className={`px-2 py-0.5 rounded border text-[10px] font-bold ${CONTAINMENT_BADGE_STYLE[g.classification]}`}
+                                                        >
+                                                            {g.name}
+                                                        </span>
+                                                    ))}
+                                                </div>
+                                            ) : (
+                                                <div className="text-xs text-gray-500 italic">Nenhum gene injetado.</div>
+                                            )}
+
+                                            {/* Genome Actions */}
+                                            <div className="grid grid-cols-3 gap-2 pt-2">
+                                                <button
+                                                    type="button"
+                                                    disabled={!canStabilize}
+                                                    onClick={() => fusionLoops.stabilizePet(pet.id)}
+                                                    className="py-1.5 px-2 rounded text-[11px] font-bold border border-emerald-600/60 bg-emerald-900/40 text-emerald-200 hover:bg-emerald-800/60 disabled:opacity-40 disabled:cursor-not-allowed transition-all"
+                                                >
+                                                    Estabilizar
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    disabled={!genome || genome.splicedGenes.length === 0}
+                                                    onClick={() => fusionLoops.purgeGenes(pet.id)}
+                                                    className="py-1.5 px-2 rounded text-[11px] font-bold border border-red-600/60 bg-red-900/40 text-red-200 hover:bg-red-800/60 disabled:opacity-40 disabled:cursor-not-allowed transition-all"
+                                                >
+                                                    Purgar Genes
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    disabled={!canReinforce}
+                                                    onClick={() => fusionLoops.reinforceContainment()}
+                                                    className="py-1.5 px-2 rounded text-[11px] font-bold border border-cyan-600/60 bg-cyan-900/40 text-cyan-200 hover:bg-cyan-800/60 disabled:opacity-40 disabled:cursor-not-allowed transition-all"
+                                                >
+                                                    Reforçar ({REINFORCE_ANOMALY_COST})
+                                                </button>
+                                            </div>
+                                            <div className="text-[10px] text-gray-500">
+                                                Estabilizar usa 1 Pílula Panaceia ({panaceaCount}) ou {STABILIZE_SEDATIVE_COST} Sedativos ({sedativeCount}).
+                                            </div>
+                                        </div>
+
+                                        {/* Gene Catalog */}
+                                        <div className="space-y-2">
+                                            <div className="text-xs font-bold text-cyan-400 uppercase tracking-wider">Catálogo de Genes</div>
+                                            {Object.values(CATALOG_GENES).map(gene => {
+                                                const cost = GENE_ANOMALY_COST[gene.classification];
+                                                const alreadySpliced = Boolean(genome?.splicedGenes.some(g => g.id === gene.id));
+                                                const canSplice = !alreadySpliced && !genome?.isBreached && anomalyParts >= cost;
+
+                                                return (
+                                                    <div key={gene.id} className="bg-gray-800/70 border border-gray-700 rounded-lg p-2.5 flex items-center justify-between gap-2">
+                                                        <div className="min-w-0 flex-1">
+                                                            <div className="flex items-center gap-1.5 flex-wrap">
+                                                                <span className="text-xs font-bold text-white">{gene.name}</span>
+                                                                <span className={`px-1.5 py-0.2 rounded border text-[9px] font-bold uppercase ${CONTAINMENT_BADGE_STYLE[gene.classification]}`}>
+                                                                    {gene.classification}
+                                                                </span>
+                                                            </div>
+                                                            <p className="text-[10px] text-gray-400 mt-0.5">{gene.description}</p>
+                                                            <div className="text-[10px] font-mono text-gray-500 mt-0.5">
+                                                                Custo: {cost} Peças · Estabilidade: -{gene.stabilityCost}
+                                                            </div>
+                                                        </div>
+                                                        <button
+                                                            type="button"
+                                                            disabled={!canSplice}
+                                                            onClick={() => fusionLoops.spliceGene(pet.id, gene.id)}
+                                                            className="px-2.5 py-1.5 rounded text-[11px] font-bold border border-cyan-500/60 bg-cyan-800/60 text-cyan-100 hover:bg-cyan-700 disabled:opacity-40 disabled:cursor-not-allowed shrink-0 transition-all"
+                                                        >
+                                                            {alreadySpliced ? 'Injetado' : 'Injetar'}
+                                                        </button>
+                                                    </div>
+                                                );
+                                            })}
+                                        </div>
+                                    </>
+                                )}
+                            </div>
+                        ) : (
+                        <>
                         {/* Selected pet detail */}
                         {pet ? (
                             <div className={`p-3 rounded-lg border ${RARITY_STYLE[pet.rarity] || RARITY_STYLE.common}`}>
@@ -236,6 +427,8 @@ export const PetSpaceModal: React.FC<PetSpaceModalProps> = ({
                             >
                                 <RefreshCw className="w-4 h-4" /> Abrir Fusão de Pets
                             </button>
+                        )}
+                        </>
                         )}
                     </div>
                 </div>

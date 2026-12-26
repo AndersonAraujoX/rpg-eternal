@@ -47,7 +47,7 @@ export const MARKET_TRENDS: Record<MarketTrendType, Omit<MarketTrend, 'endTime'>
 
 export const generateRandomTrend = (durationMinutes: number = 60): MarketTrend => {
     const types: MarketTrendType[] = ['neutral', 'bull', 'bear', 'volatile', 'crash', 'boom'];
-    const weights = [40, 20, 20, 10, 5, 5]; // Percentages
+    const weights = [30, 20, 20, 10, 10, 10]; // Percentages
     
     const totalWeight = weights.reduce((a, b) => a + b, 0);
     let random = Math.random() * totalWeight;
@@ -67,3 +67,19 @@ export const generateRandomTrend = (durationMinutes: number = 60): MarketTrend =
         endTime: Date.now() + (durationMinutes * 60 * 1000)
     };
 };
+
+export interface TrendEconomyEffects {
+    /** Multiplicador do custo de construir/evoluir prédios da Vila */
+    buildingCostMult: number;
+    /** Multiplicador do preço de venda de minérios e excedentes industriais */
+    surplusSellMult: number;
+}
+
+/** Custo de oportunidade do mercado: Crash é hora de construir, Boom é hora de vender. */
+export const getTrendEconomyEffects = (trend: MarketTrendType = 'neutral'): TrendEconomyEffects => ({
+    buildingCostMult: trend === 'crash' ? 0.6 : 1,
+    surplusSellMult: trend === 'boom' ? 2 : 1
+});
+
+export const getBuildingUpgradeCost = (baseCost: number, buildingCostMult: number = 1): number =>
+    Math.floor(baseCost * buildingCostMult);

@@ -7,8 +7,13 @@
  * principal de ticks, na Forja, no modal offline e na automação Starlight.
  */
 
-import type { Hero, Building, Item, IndustryLayer6Modifiers } from './types';
+import type { Hero, Building, Item, Pet, MarketTrendType, IndustryLayer6Modifiers } from './types';
 import type { Synergy } from './synergies';
+import { calculateCookingModifiers, type ActiveDishBuff } from './tavernCooking';
+import { resolveCursedCombatProfile, type CursedRelic } from './cursedRelics';
+import type { PetGenome } from './geneHacking';
+import { getTrendEconomyEffects } from './marketDynamics';
+import { getDoctrineEffects, type DoctrineEffects, type DoctrineId } from '../data/prestige.constants';
 import { calculateBackroomsTechnology, type BackroomsTechModifiers } from './backroomsTechnology';
 
 // ─────────────────────────────────────────────
@@ -72,6 +77,37 @@ export interface ModifiersState {
     mechanizedCardsFused?: boolean;
     /** Se o modal do World Boss está atualmente aberto/ativo */
     isWorldBossModalActive?: boolean;
+    // ── Ciclos Fechados ────────────────────────────────────────────────
+    /** Pratos ativos da cozinha da Taverna */
+    dishBuffs?: ActiveDishBuff[];
+    /** Relíquias amaldiçoadas equipadas */
+    cursedRelics?: CursedRelic[];
+    /** Pets do jogador (só os designados ao combate contam) */
+    pets?: Pet[];
+    /** Genomas modificados, por id do pet */
+    petGenomes?: Record<string, PetGenome>;
+    /** Tendência atual do mercado */
+    marketTrendType?: MarketTrendType;
+    /** Doutrina escolhida na última Ascensão */
+    doctrine?: DoctrineId | null;
+}
+
+/** Modificadores de combate vindos de Culinária, Relíquias Amaldiçoadas e Pets. */
+export interface FusionCombatModifiers {
+    freezeImmune: boolean;
+    attackSpeedBonus: number;
+    critDamageBonus: number;
+    /** Fração do HP máximo curada por turno (não é cura por magia) */
+    cookingRegen: number;
+    petRegen: number;
+    petLifesteal: number;
+    /** Aura de Euforia: bônus aditivo de dano do grupo */
+    petAuraDamage: number;
+    /** Bônus aditivo de ouro dos chefes */
+    bossGoldBonus: number;
+    /** Multiplicador das reações elementais */
+    reactionMult: number;
+    cursedRelics: CursedRelic[];
 }
 
 /**
@@ -86,6 +122,8 @@ export interface GlobalModifiers {
         dungeonFirstTickBonus: boolean;
         /** Flag se o modificador 'divine_retribution' está ativo */
         divineRetribution: boolean;
+        /** Culinária + Relíquias Amaldiçoadas + Pets */
+        fusion: FusionCombatModifiers;
     };
     crafting: {
         /** Bônus aditivo de taxa de sucesso na Forja / fusão de Runas (Sinergia 2) */
@@ -112,6 +150,10 @@ export interface GlobalModifiers {
         metalOrePriceBonus: number;
         /** Multiplicador de custo de consumíveis e minérios por escassez de guerra (Sinergia 5) */
         warEconomyPriceMultiplier: number;
+        /** Multiplicador do custo de prédios da Vila (Crash = 0.6) */
+        buildingCostMultiplier: number;
+        /** Multiplicador de venda de minérios e excedentes (Boom = 2) */
+        surplusSellMultiplier: number;
     };
     /** Sinergias Globais de Indústria (cross-system) */
     industry: {
@@ -145,6 +187,8 @@ export interface GlobalModifiers {
         /** Multiplicador de dano em combos elementais quando constelação sagrada ativa (2.0 = dobro) */
         elementalComboDamageMult: number;
     };
+    /** Efeitos da Doutrina de Ascensão */
+    doctrine: DoctrineEffects;
     /** Sinergias da 6ª Camada */
     layer6: IndustryLayer6Modifiers;
     /** Metadados de diagnóstico (quais sinergias estão ativas) */
@@ -239,6 +283,29 @@ function calcBotSpeedFromDust(cosmicDust: number): number {
     return 1.0 + batches * BOT_SPEED_PER_DUST_BATCH;
 }
 
+/** +20% de regeneração do prato equivale a 2% do HP máximo por turno */
+const COOKING_REGEN_TO_HP = 0.1;
+const PET_REGEN_HP = 0.02;
+const EUPHORIA_AURA_DAMAGE = 0.10;
+
+function calcPetFusion(pets: Pet[], genomes: Record<string, PetGenome>) {
+    let petRegen = 0;
+    let petLifesteal = 0;
+    let petAuraDamage = 0;
+    for (const pet of pets) {
+        if (pet.isDead || (pet.assignment && pet.assignment !== 'combat')) continue;
+        if (/regen/i.test(pet.bonus)) petRegen += PET_REGEN_HP;
+        const lifesteal = pet.bonus.match(/(\d+)% Life Steal/i);
+        if (lifesteal) petLifesteal += parseInt(lifesteal[1]) / 100;
+
+        const genome = genomes[pet.id];
+        if (!genome || genome.isBreached) continue;
+        if (genome.splicedGenes.some(g => g.id === 'panacea_dna')) petRegen += PET_REGEN_HP;
+        if (genome.splicedGenes.some(g => g.id === 'tickle_gel')) petAuraDamage += EUPHORIA_AURA_DAMAGE;
+    }
+    return { petRegen, petLifesteal, petAuraDamage };
+}
+
 // ─────────────────────────────────────────────
 // Função Principal
 // ─────────────────────────────────────────────
@@ -273,6 +340,13 @@ export function calculateGlobalModifiers(state: ModifiersState): GlobalModifiers
         // ── 6ª Camada ────────────────────────────────────────────────────
         mechanizedCardsFused = false,
         isWorldBossModalActive = false,
+        // ── Ciclos Fechados ──────────────────────────────────────────────
+        dishBuffs = [],
+        cursedRelics = [],
+        pets = [],
+        petGenomes = {},
+        marketTrendType = 'neutral',
+        doctrine = null,
     } = state;
 
     const activeIds: string[] = [];
@@ -525,8 +599,34 @@ export function calculateGlobalModifiers(state: ModifiersState): GlobalModifiers
     // ── Sinergia L6-4: Injetores Estabilizadores de Matéria (Indústria ⇄ VoidInfusionModal) ───
     const hasHydraulicInjectors = (industryInventory['Hydraulic_Matter_Injectors'] || 0) >= 1;
 
+    // ════════════════════════════════════════════════════════════════════
+    // CICLOS FECHADOS
+    // ════════════════════════════════════════════════════════════════════
+    const doctrineEffects = getDoctrineEffects(doctrine);
+    if (doctrine) activeIds.push(`doutrina_${doctrine}`);
+
+    const cooking = calculateCookingModifiers(dishBuffs);
+    const banquet = doctrineEffects.banquetMult;
+    if (dishBuffs.length > 0) activeIds.push('banquete_da_taverna');
+    if (cursedRelics.length > 0) activeIds.push('pacto_amaldicoado');
+
+    const petFusion = calcPetFusion(pets, petGenomes);
+    const trendEconomy = getTrendEconomyEffects(marketTrendType);
+    if (trendEconomy.buildingCostMult < 1) activeIds.push('crash_construcao_barata');
+    if (trendEconomy.surplusSellMult > 1) activeIds.push('boom_venda_excedentes');
+
     return {
         combat: {
+            fusion: {
+                freezeImmune: cooking.freezeImmune,
+                attackSpeedBonus: cooking.attackSpeedBonus * banquet,
+                critDamageBonus: cooking.critDamageBonus * banquet,
+                cookingRegen: cooking.regenBonus * COOKING_REGEN_TO_HP * banquet,
+                bossGoldBonus: cooking.goldDropBonus * banquet,
+                reactionMult: doctrineEffects.reactionMult,
+                ...petFusion,
+                cursedRelics,
+            },
             waterHeroCritDamageBonus,
             dungeonFirstTickBonus,
             divineRetribution,
@@ -540,13 +640,15 @@ export function calculateGlobalModifiers(state: ModifiersState): GlobalModifiers
             riftFragmentsPerHour,
         },
         collection: {
-            passiveFishPerHour,
+            passiveFishPerHour: passiveFishPerHour * doctrineEffects.automationMult,
             gardenSpeedMult,
             fishingLendaryChance: tech.modifiers.fishingLendaryChance,
         },
         market: {
             metalOrePriceBonus,
             warEconomyPriceMultiplier,
+            buildingCostMultiplier: trendEconomy.buildingCostMult,
+            surplusSellMultiplier: trendEconomy.surplusSellMult,
         },
         industry: {
             portalPreserveBuildingSlots,
@@ -565,6 +667,7 @@ export function calculateGlobalModifiers(state: ModifiersState): GlobalModifiers
             sacredConstellationUnlocked,
             elementalComboDamageMult,
         },
+        doctrine: doctrineEffects,
         layer6: {
             expeditionTimeReduction,
             doubleIronDrop,
@@ -612,4 +715,117 @@ export function consumeCosmicDustForTick(currentDust: number): {
     const speedMult = 1.0 + batches * BOT_SPEED_PER_DUST_BATCH;
 
     return { remainingDust: remaining, speedMult };
+}
+
+// ─────────────────────────────────────────────
+// Fontes de Poder
+// ─────────────────────────────────────────────
+
+/** Dano por origem, medido no combate real. */
+export interface DamageSources {
+    heroes: number;
+    reactions: number;
+    pets: number;
+}
+
+export interface PowerFactor {
+    id: string;
+    label: string;
+    icon: string;
+    /** Multiplicador aplicado ao dano dos heróis */
+    mult: number;
+}
+
+export interface PowerBreakdown {
+    /** Fatias do DPS; somam 1 */
+    shares: Array<{ id: string; label: string; icon: string; share: number }>;
+    /** Fatores que hoje reduzem o dano (mult < 1) */
+    penalties: PowerFactor[];
+}
+
+/**
+ * Reparte o DPS entre suas fontes.
+ *
+ * Reações e pets são somados ao dano, então a fatia é a medida em combate. Os demais
+ * multiplicam o dano dos heróis: a fatia base é o que restaria sem eles (1 / produto) e o
+ * ganho é dividido na proporção do log de cada um, o que independe da ordem dos fatores.
+ */
+export function calculatePowerBreakdown(sources: DamageSources, factors: PowerFactor[]): PowerBreakdown {
+    const total = sources.heroes + sources.reactions + sources.pets;
+    if (total <= 0) return { shares: [], penalties: [] };
+
+    const boosts = factors.filter(f => f.mult > 1.0001);
+    const penalties = factors.filter(f => f.mult < 0.9999);
+    const logTotal = boosts.reduce((sum, f) => sum + Math.log(f.mult), 0);
+    const heroShare = sources.heroes / total;
+    const baseShare = heroShare * Math.exp(-logTotal);
+
+    const shares = [
+        { id: 'heroes', label: 'Heróis', icon: '⚔️', share: baseShare },
+        ...boosts.map(({ id, label, icon, mult }) => ({
+            id, label, icon, share: (heroShare - baseShare) * (Math.log(mult) / logTotal)
+        })),
+        { id: 'reactions', label: 'Reações Elementais', icon: '🔥', share: sources.reactions / total },
+        { id: 'pets', label: 'Pets', icon: '🐾', share: sources.pets / total }
+    ];
+
+    return { shares: shares.filter(s => s.share > 0).sort((a, b) => b.share - a.share), penalties };
+}
+
+export interface PowerFactorInput {
+    /** Soma do ataque próprio e do ataque de equipamentos, antes da Doutrina */
+    heroAttack: number;
+    gearAttack: number;
+    synergies: { attackSpeed: number; critDamage: number };
+    resonance: { attackSpeed: number; critDamage: number; damageMult: number };
+    fusion: FusionCombatModifiers;
+    doctrine: DoctrineEffects;
+    /** HP atual / máximo médio do grupo */
+    vitality: number;
+    critChance: number;
+    legacyMult: number;
+    artifactMult: number;
+    monumentMult: number;
+    voidGearMult: number;
+    moraleMult: number;
+    divinity: number;
+}
+
+const MAX_ATTACK_SPEED_BONUS = 3;
+
+/** Traduz o estado do combate nos multiplicadores que o painel de Fontes de Poder exibe. */
+export function buildPowerFactors(i: PowerFactorInput): PowerFactor[] {
+    const speed = (bonus: number) => 1 + Math.min(bonus, MAX_ATTACK_SPEED_BONUS);
+    const crit = (bonus: number) => 1 + i.critChance * (1 + bonus);
+    const curse = resolveCursedCombatProfile(i.fusion.cursedRelics, i.vitality);
+
+    // Bônus aditivos são creditados em sequência: cada fonte leva o que acrescenta sobre as anteriores
+    const s1 = i.synergies.attackSpeed;
+    const s2 = s1 + i.resonance.attackSpeed;
+    const s3 = s2 + i.fusion.attackSpeedBonus;
+    const c1 = i.synergies.critDamage;
+    const c2 = c1 + i.resonance.critDamage;
+    const c3 = c2 + i.fusion.critDamageBonus;
+    const c4 = c3 + curse.critDamageBonus;
+
+    const rawAttack = i.heroAttack + i.gearAttack;
+    const gear = i.heroAttack > 0 ? rawAttack / i.heroAttack : 1;
+    const doctrine = rawAttack > 0
+        ? (i.heroAttack * i.doctrine.heroBaseMult + i.gearAttack * i.doctrine.gearMult) / rawAttack
+        : 1;
+
+    return [
+        { id: 'gear', label: 'Equipamentos', icon: '🛡️', mult: gear * i.voidGearMult },
+        { id: 'synergies', label: 'Sinergias', icon: '🔗', mult: speed(s1) * crit(c1) / crit(0) },
+        { id: 'resonance', label: 'Ressonância e Tecnologias', icon: '💎', mult: i.resonance.damageMult * speed(s2) / speed(s1) * crit(c2) / crit(c1) },
+        { id: 'banquet', label: 'Banquete', icon: '🍲', mult: speed(s3) / speed(s2) * crit(c3) / crit(c2) },
+        { id: 'cursed', label: 'Relíquia Amaldiçoada', icon: '🩸', mult: curse.attackMult * (1 + curse.attackSpeedBonus) * crit(c4) / crit(c3) },
+        { id: 'pet_aura', label: 'Aura de Pets', icon: '🧬', mult: 1 + i.fusion.petAuraDamage },
+        { id: 'legacy', label: 'Almas, Talentos e Conquistas', icon: '👻', mult: i.legacyMult },
+        { id: 'artifacts', label: 'Artefatos', icon: '🏺', mult: i.artifactMult },
+        { id: 'monuments', label: 'Monumentos e Padroeiro', icon: '🗿', mult: i.monumentMult },
+        { id: 'divinity', label: 'Divindade', icon: '✨', mult: 1 + i.divinity * 0.1 },
+        { id: 'doctrine', label: 'Doutrina', icon: '📜', mult: doctrine },
+        { id: 'morale', label: 'Moral da Equipe', icon: '🎺', mult: i.moraleMult }
+    ];
 }

@@ -2,7 +2,7 @@ export interface TowerMutator {
     id: string;
     name: string;
     description: string;
-    effectType: 'regen' | 'damage_conversion' | 'stat_mod' | 'element_boost';
+    effectType: 'regen' | 'damage_conversion' | 'stat_mod' | 'element_boost' | 'crowd_control';
     value: number; // e.g. 0.5 for 50%
     stat?: 'hp' | 'mp' | 'attack' | 'defense' | 'magic' | 'speed';
 }
@@ -53,3 +53,18 @@ export const getDailyMutator = (): TowerMutator => {
     const day = Math.floor(Date.now() / (1000 * 60 * 60 * 24));
     return MUTATORS[day % MUTATORS.length];
 };
+
+/** Mutador fixo dos andares glaciais: heróis sem imunidade perdem o turno. */
+export const PERMAFROST_MUTATOR: TowerMutator = {
+    id: 'permafrost',
+    name: 'Permafrost',
+    description: 'O chefe congela cada herói em 60% dos turnos. Caldo Vulcânico concede imunidade.',
+    effectType: 'crowd_control',
+    value: 0.6
+};
+
+export const PERMAFROST_FLOOR_INTERVAL = 10;
+
+/** Todo 10º andar da Torre é glacial. */
+export const getTowerFloorMutator = (floor: number): TowerMutator | undefined =>
+    floor > 0 && floor % PERMAFROST_FLOOR_INTERVAL === 0 ? PERMAFROST_MUTATOR : undefined;
