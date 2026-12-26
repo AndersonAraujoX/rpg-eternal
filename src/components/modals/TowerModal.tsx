@@ -18,19 +18,19 @@ export const TowerModal: React.FC<TowerModalProps> = ({ isOpen, onClose, tower, 
     const isGlacial = Boolean(getTowerFloorMutator(tower.floor));
 
     return (
-        <div className="absolute inset-0 z-40 flex items-center justify-center bg-black bg-opacity-95">
-            <div className="bg-indigo-950 border-4 border-indigo-500 w-full max-w-lg p-6 rounded-lg shadow-2xl relative text-center">
-                <button onClick={onClose} className="absolute top-2 right-2 text-white font-bold">X</button>
-                <h2 className="text-indigo-200 text-2xl font-bold mb-4 flex items-center justify-center gap-2"><Castle /> TORRE DA ETERNIDADE</h2>
+        <div className="absolute inset-0 z-40 flex items-center justify-center bg-stone-950">
+            <div className="bg-stone-900 border-2 border-stone-700 w-full max-w-lg p-6 rounded relative text-center">
+                <button onClick={onClose} className="absolute top-2 right-2 text-stone-100 font-bold">X</button>
+                <h2 className="text-stone-200 text-2xl font-bold mb-4 flex items-center justify-center gap-2"><Castle /> TORRE DA ETERNIDADE</h2>
 
                 <div className="mb-6">
-                    <div className="text-4xl font-bold text-white mb-2">ANDAR {tower.floor}</div>
-                    <div className="text-indigo-400 text-sm">Andar Máximo: {tower.maxFloor}</div>
+                    <div className="text-4xl font-bold text-stone-100 mb-2">ANDAR {tower.floor}</div>
+                    <div className="text-stone-200 text-sm">Andar Máximo: {tower.maxFloor}</div>
                 </div>
 
-                <div className="bg-black bg-opacity-50 p-4 rounded mb-6 border border-indigo-800">
-                    <p className="text-gray-300 text-sm mb-2">Regras da Torre:</p>
-                    <ul className="text-left text-xs text-indigo-300 list-disc pl-5 space-y-1">
+                <div className="bg-stone-950 p-4 rounded mb-6 border border-stone-700">
+                    <p className="text-stone-300 text-sm mb-2">Regras da Torre:</p>
+                    <ul className="text-left text-xs text-stone-200 list-disc pl-5 space-y-1">
                         <li>Os inimigos não respawnam.</li>
                         <li>Se seu grupo for aniquilado, você é ejetado.</li>
                         <li>A dificuldade aumenta exponencialmente (x1.5 HP por andar).</li>
@@ -38,40 +38,40 @@ export const TowerModal: React.FC<TowerModalProps> = ({ isOpen, onClose, tower, 
                     </ul>
                 </div>
 
-                <div className={`p-3 rounded mb-6 border text-xs ${isGlacial && !freezeImmune ? 'bg-cyan-950 border-cyan-400' : 'bg-cyan-950/40 border-cyan-800'}`}>
-                    <div className="text-cyan-300 font-bold text-sm mb-1">
-                        🧊 {PERMAFROST_MUTATOR.name}: {isGlacial ? 'este andar' : `andar ${nextGlacialFloor}`}
+                <div className={`p-3 rounded mb-6 border text-xs ${isGlacial && !freezeImmune ? 'bg-stone-900 border-amber-600' : 'bg-stone-900 border-stone-700'}`}>
+                    <div className="text-stone-200 font-bold text-sm mb-1">
+                        {PERMAFROST_MUTATOR.name}: {isGlacial ? 'este andar' : `andar ${nextGlacialFloor}`}
                     </div>
-                    <p className="text-cyan-100">
+                    <p className="text-stone-100">
                         {freezeImmune ? 'Sua equipe está imune: o Caldo Vulcânico está ativo.' : PERMAFROST_MUTATOR.description}
                     </p>
                 </div>
 
                 {/* Mutador Diário */}
-                <div className="bg-red-950 bg-opacity-40 p-3 rounded mb-6 border border-red-700">
-                    <div className="text-red-400 font-bold mb-1 uppercase tracking-wider flex items-center justify-center gap-2 text-sm">
-                        ☠️ Mutador Diário: {getDailyMutator().name}
+                <div className="bg-red-950 p-3 rounded mb-6 border border-red-800">
+                    <div className="text-red-400 font-bold mb-1 flex items-center justify-center gap-2 text-sm">
+                        Mutador Diário: {getDailyMutator().name}
                     </div>
-                    <p className="text-red-200 text-xs italic">{getDailyMutator().description}</p>
+                    <p className="text-red-200 text-xs">{getDailyMutator().description}</p>
                 </div>
 
                 <button
                     onClick={() => { actions.enterTower(); onClose(); }}
-                    className={`btn-retro w-full py-4 rounded text-xl font-bold flex items-center justify-center gap-2 ${tower.active ? 'bg-red-600 hover:bg-red-500' : 'bg-indigo-600 hover:bg-indigo-500'} text-white border-2 border-white`}
+                    className={`btn-retro w-full py-4 rounded text-xl font-bold flex items-center justify-center gap-2 ${tower.active ? 'bg-red-600 hover:bg-red-500' : 'bg-amber-600 hover:bg-amber-500 text-stone-950'} text-stone-100 border-2 border-stone-700`}
                 >
                     {tower.active ? <><Skull /> RECUAR</> : <><Castle /> ENTRAR NA TORRE</>}
                 </button>
 
-                <div className="mt-6 border-t border-indigo-800 pt-4">
-                    <div className="text-yellow-400 font-bold mb-2 text-xl">✨ Luz Estelar: {starlight || 0} ✨</div>
+                <div className="mt-6 border-t border-stone-700 pt-4">
+                    <div className="text-yellow-400 font-bold mb-2 text-xl">Luz Estelar: {starlight || 0}</div>
                     <button
                         onClick={() => { actions.prestigeTower(); onClose(); }}
-                        className="w-full bg-cyan-900 hover:bg-cyan-700 text-cyan-100 border border-cyan-500 py-3 rounded font-bold transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="w-full bg-stone-900 hover:bg-stone-700 text-stone-100 border border-stone-700 py-3 rounded font-bold transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                         disabled={tower.maxFloor < 20}
                     >
-                        🌌 ASCENDER (Req: Andar 20)
+                        ASCENDER (Req: Andar 20)
                     </button>
-                    <p className="text-xs text-cyan-400 mt-1">Reseta a Torre para ganhar Luz Estelar com base no Andar Máximo.</p>
+                    <p className="text-xs text-stone-200 mt-1">Reseta a Torre para ganhar Luz Estelar com base no Andar Máximo.</p>
                 </div>
             </div>
         </div>

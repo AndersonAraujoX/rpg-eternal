@@ -34,6 +34,7 @@ export const PowerBreakdownPanel: React.FC<PowerBreakdownPanelProps> = ({
 
     const fusion = globalModifiers.combat.fusion;
     const market = globalModifiers.market;
+    const avatar = globalModifiers.combat.avatar;
     const synergyCount = globalModifiers.activeSynergyIds.length;
     const activeDoctrine = doctrine ? DOCTRINES.find(d => d.id === doctrine) : undefined;
     const cursedSlotLimit = getDoctrineEffects(doctrine || null).cursedRelicSlots;
@@ -43,24 +44,25 @@ export const PowerBreakdownPanel: React.FC<PowerBreakdownPanelProps> = ({
         (cursedRelicsCount > 0 ? 1 : 0) +
         (fusion.petAuraDamage > 0 || fusion.petRegen > 0 || fusion.petLifesteal > 0 ? 1 : 0) +
         (synergyCount > 0 ? 1 : 0) +
+        (avatar?.name ? 1 : 0) +
         (activeDoctrine ? 1 : 0);
 
     return (
-        <div className="bg-gray-900/90 border border-gray-700/80 rounded-lg overflow-hidden text-xs">
+        <div className="bg-stone-900 border border-stone-700 rounded overflow-hidden text-xs">
             <button
                 type="button"
                 onClick={() => setExpanded(prev => !prev)}
                 aria-expanded={expanded}
-                className="w-full px-3 py-2 flex items-center justify-between gap-2 hover:bg-gray-800/70 transition-colors"
+                className="w-full px-3 py-2 flex items-center justify-between gap-2 hover:bg-stone-800 transition-colors"
             >
                 <div className="flex items-center gap-2 min-w-0">
-                    <Sparkles className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-                    <span className="font-bold text-gray-100 truncate">Fontes de Poder</span>
-                    <span className="text-[10px] font-mono bg-amber-900/40 border border-amber-700/50 text-amber-300 px-1.5 py-0.5 rounded shrink-0">
+                    <Sparkles className="w-3.5 h-3.5 text-stone-200 shrink-0" />
+                    <span className="font-bold text-stone-100 truncate">Fontes de Poder</span>
+                    <span className="text-[10px] tabular-nums bg-stone-900 border border-stone-700 text-stone-200 px-1.5 py-0.5 rounded shrink-0">
                         {totalSources} ativas
                     </span>
                 </div>
-                <div className="flex items-center gap-2 shrink-0 text-[10px] font-mono text-gray-400">
+                <div className="flex items-center gap-2 shrink-0 text-[10px] tabular-nums text-stone-400">
                     <span>Vel. {formatPct(fusion.attackSpeedBonus)}</span>
                     <span>Crit {formatPct(fusion.critDamageBonus)}</span>
                     {expanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
@@ -68,20 +70,20 @@ export const PowerBreakdownPanel: React.FC<PowerBreakdownPanelProps> = ({
             </button>
 
             {expanded && (
-                <div className="px-3 pb-3 pt-1 border-t border-gray-800 space-y-2 max-h-[45vh] overflow-y-auto">
+                <div className="px-3 pb-3 pt-1 border-t border-stone-700 space-y-2 max-h-[45vh] overflow-y-auto">
                     {/* Repartição do DPS */}
                     {breakdown && (
-                        <div className="bg-gray-950/50 border border-amber-800/60 rounded p-2">
-                            <div className="font-bold text-amber-300 mb-1">Seu DPS atual vem de</div>
-                            {breakdown.shares.length === 0 && <div className="text-[11px] text-gray-500 italic">Coloque heróis em combate para medir.</div>}
+                        <div className="bg-stone-950 border border-stone-700 rounded p-2">
+                            <div className="font-bold text-stone-200 mb-1">Seu DPS atual vem de</div>
+                            {breakdown.shares.length === 0 && <div className="text-[11px] text-stone-500">Coloque heróis em combate para medir.</div>}
                             {breakdown.shares.map(s => (
                                 <div key={s.id} className="mb-1">
-                                    <div className="flex justify-between text-[11px] text-gray-200">
+                                    <div className="flex justify-between text-[11px] text-stone-200">
                                         <span>{s.icon} {s.label}</span>
-                                        <span className="font-mono">{formatShare(s.share)}</span>
+                                        <span className="tabular-nums">{formatShare(s.share)}</span>
                                     </div>
-                                    <div className="h-1 bg-gray-800 rounded-full overflow-hidden">
-                                        <div className="h-full bg-amber-500" style={{ width: `${s.share * 100}%` }} />
+                                    <div className="h-1 bg-stone-800 rounded overflow-hidden">
+                                        <div className="h-full bg-amber-600" style={{ width: `${s.share * 100}%` }} />
                                     </div>
                                 </div>
                             ))}
@@ -92,12 +94,12 @@ export const PowerBreakdownPanel: React.FC<PowerBreakdownPanelProps> = ({
                     )}
 
                     {/* Cozinha */}
-                    <div className="bg-gray-950/50 border border-gray-800 rounded p-2">
-                        <div className="flex items-center justify-between font-bold text-orange-300 mb-1">
-                            <span>🍲 Cozinha</span>
-                            <span className="font-mono text-[10px]">{dishBuffsCount} prato{dishBuffsCount === 1 ? '' : 's'}</span>
+                    <div className="bg-stone-950 border border-stone-700 rounded p-2">
+                        <div className="flex items-center justify-between font-bold text-stone-200 mb-1">
+                            <span>Cozinha</span>
+                            <span className="tabular-nums text-[10px]">{dishBuffsCount} prato{dishBuffsCount === 1 ? '' : 's'}</span>
                         </div>
-                        <div className="grid grid-cols-2 gap-1 text-[11px] text-gray-300 font-mono">
+                        <div className="grid grid-cols-2 gap-1 text-[11px] text-stone-300 tabular-nums">
                             <span>Vel. Ataque: {formatPct(fusion.attackSpeedBonus)}</span>
                             <span>Dano Crítico: {formatPct(fusion.critDamageBonus)}</span>
                             <span>Ouro Chefe: {formatPct(fusion.bossGoldBonus)}</span>
@@ -106,19 +108,19 @@ export const PowerBreakdownPanel: React.FC<PowerBreakdownPanelProps> = ({
                     </div>
 
                     {/* Relíquias Amaldiçoadas */}
-                    <div className="bg-gray-950/50 border border-gray-800 rounded p-2">
-                        <div className="flex items-center justify-between font-bold text-red-300 mb-1">
-                            <span>🩸 Relíquias Amaldiçoadas</span>
-                            <span className="font-mono text-[10px]">{cursedRelicsCount}/{cursedSlotLimit} slots</span>
+                    <div className="bg-stone-950 border border-stone-700 rounded p-2">
+                        <div className="flex items-center justify-between font-bold text-red-400 mb-1">
+                            <span>Relíquias Amaldiçoadas</span>
+                            <span className="tabular-nums text-[10px]">{cursedRelicsCount}/{cursedSlotLimit} slots</span>
                         </div>
                         {fusion.cursedRelics.length === 0 ? (
-                            <div className="text-[11px] text-gray-500 italic">Nenhuma relíquia amaldiçoada equipada.</div>
+                            <div className="text-[11px] text-stone-500">Nenhuma relíquia amaldiçoada equipada.</div>
                         ) : (
                             <div className="flex flex-wrap gap-1">
                                 {fusion.cursedRelics.map(relic => (
                                     <span
                                         key={relic.id}
-                                        className="text-[10px] bg-red-950/40 border border-red-800/60 text-red-200 px-1.5 py-0.5 rounded"
+                                        className="text-[10px] bg-red-950 border border-red-800 text-red-200 px-1.5 py-0.5 rounded"
                                     >
                                         {relic.icon} {relic.name}
                                     </span>
@@ -128,9 +130,9 @@ export const PowerBreakdownPanel: React.FC<PowerBreakdownPanelProps> = ({
                     </div>
 
                     {/* Pets & Genoma */}
-                    <div className="bg-gray-950/50 border border-gray-800 rounded p-2">
-                        <div className="font-bold text-purple-300 mb-1">🐾 Pets & Genoma</div>
-                        <div className="grid grid-cols-2 gap-1 text-[11px] text-gray-300 font-mono">
+                    <div className="bg-stone-950 border border-stone-700 rounded p-2">
+                        <div className="font-bold text-stone-200 mb-1">Pets & Genoma</div>
+                        <div className="grid grid-cols-2 gap-1 text-[11px] text-stone-300 tabular-nums">
                             <span>Aura Dano: {formatPct(fusion.petAuraDamage)}</span>
                             <span>Reação Elem.: {formatMult(fusion.reactionMult)}</span>
                             <span>Regen Pet: {formatPct(fusion.petRegen)}</span>
@@ -138,22 +140,37 @@ export const PowerBreakdownPanel: React.FC<PowerBreakdownPanelProps> = ({
                         </div>
                     </div>
 
-                    {/* Sinergias */}
-                    <div className="bg-gray-950/50 border border-gray-800 rounded p-2">
-                        <div className="flex items-center justify-between font-bold text-cyan-300 mb-1">
-                            <span>⚡ Sinergias</span>
-                            <span className="font-mono text-[10px]">{synergyCount}</span>
+                    {/* Avatar Híbrido */}
+                    {avatar?.name && (
+                        <div className="bg-stone-950 border border-stone-700 rounded p-2">
+                            <div className="flex items-center justify-between font-bold text-stone-200 mb-1">
+                                <span>{avatar.name}</span>
+                                <span className="tabular-nums text-[10px]">Tier {avatar.tier}</span>
+                            </div>
+                            <div className="grid grid-cols-2 gap-1 text-[11px] text-stone-300 tabular-nums">
+                                <span>Ataque: {formatPct(avatar.attackBonus)}</span>
+                                <span>Defesa: {formatPct(avatar.defenseBonus)}</span>
+                                <span>Chance Crítica: {formatPct(avatar.critChanceBonus)}</span>
+                            </div>
                         </div>
-                        <div className="grid grid-cols-2 gap-1 text-[11px] text-gray-300 font-mono">
+                    )}
+
+                    {/* Sinergias */}
+                    <div className="bg-stone-950 border border-stone-700 rounded p-2">
+                        <div className="flex items-center justify-between font-bold text-stone-200 mb-1">
+                            <span>Sinergias</span>
+                            <span className="tabular-nums text-[10px]">{synergyCount}</span>
+                        </div>
+                        <div className="grid grid-cols-2 gap-1 text-[11px] text-stone-300 tabular-nums">
                             <span>Crit Água: {formatPct(globalModifiers.combat.waterHeroCritDamageBonus)}</span>
                             <span>Forja: {formatPct(globalModifiers.crafting.forgeSuccessRateBonus)}</span>
                         </div>
                     </div>
 
                     {/* Mercado */}
-                    <div className="bg-gray-950/50 border border-gray-800 rounded p-2">
-                        <div className="font-bold text-emerald-300 mb-1">📈 Mercado</div>
-                        <div className="grid grid-cols-2 gap-1 text-[11px] text-gray-300 font-mono">
+                    <div className="bg-stone-950 border border-stone-700 rounded p-2">
+                        <div className="font-bold text-emerald-400 mb-1">Mercado</div>
+                        <div className="grid grid-cols-2 gap-1 text-[11px] text-stone-300 tabular-nums">
                             <span>Venda Exced.: {formatMult(market.surplusSellMultiplier)}</span>
                             <span>Custo Vila: {formatMult(market.buildingCostMultiplier)}</span>
                         </div>
@@ -161,11 +178,11 @@ export const PowerBreakdownPanel: React.FC<PowerBreakdownPanelProps> = ({
 
                     {/* Doutrina */}
                     {activeDoctrine && (
-                        <div className="bg-indigo-950/30 border border-indigo-700/50 rounded p-2">
-                            <div className="font-bold text-indigo-200">
+                        <div className="bg-stone-900 border border-stone-700 rounded p-2">
+                            <div className="font-bold text-stone-200">
                                 {activeDoctrine.icon} {activeDoctrine.name}
                             </div>
-                            <div className="text-[10px] text-gray-300 mt-0.5">{activeDoctrine.boon}</div>
+                            <div className="text-[10px] text-stone-300 mt-0.5">{activeDoctrine.boon}</div>
                         </div>
                     )}
                 </div>

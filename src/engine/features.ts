@@ -29,6 +29,9 @@ export interface FeatureDefinition {
     getProgress: (state: GameStateForUnlocks) => { current: number; max: number; percentage: number };
 }
 
+const hasBuilding = (state: GameStateForUnlocks, id: string): boolean =>
+    (state.buildings ?? []).some(b => b.id === id && b.level > 0);
+
 export const FEATURES_LIST: FeatureDefinition[] = [
     {
         id: 'tavern',
@@ -65,11 +68,12 @@ export const FEATURES_LIST: FeatureDefinition[] = [
         name: 'Vila da Aliança',
         description: 'Construa edifícios e gerencie a economia local.',
         icon: '🏡',
-        unlockRequirementText: 'Atingir Nível de Chefe 10',
+        unlockRequirementText: 'Alcançar Andar 10 na Torre ou Nível de Chefe 10',
         tab: 'main',
-        checkUnlocked: (state) => state.bossLevel >= 10,
+        // Mesma regra da árvore de progressão; o andar recorde mantém a Vila aberta após renascer
+        checkUnlocked: (state) => state.bossLevel >= 10 || state.highestFloor >= 10,
         getProgress: (state) => {
-            const current = Math.min(10, state.bossLevel);
+            const current = Math.min(10, Math.max(state.bossLevel, state.highestFloor));
             return { current, max: 10, percentage: Math.floor((current / 10) * 100) };
         }
     },
@@ -156,7 +160,7 @@ export const FEATURES_LIST: FeatureDefinition[] = [
         name: 'Espaço Pet',
         description: 'Choque ovos, alimente e cruze companheiros leais.',
         icon: '🧬',
-        unlockRequirementText: 'Realizar 1 Ascensão Divina (Rebirth)',
+        unlockRequirementText: 'Realizar 1 Ascensão do Vazio (Andar 100 da Torre)',
         tab: 'skills',
         checkUnlocked: (state) => state.voidAscensions >= 1,
         getProgress: (state) => {
@@ -236,7 +240,7 @@ export const FEATURES_LIST: FeatureDefinition[] = [
         name: 'Árvore de Prestígio (Almas)',
         description: 'Desbloqueie poderes transcendentais permanentes.',
         icon: '⚡',
-        unlockRequirementText: 'Realizar 2 Ascensões Divinas (Rebirths)',
+        unlockRequirementText: 'Realizar 2 Ascensões do Vazio (Andar 100 da Torre)',
         tab: 'main',
         checkUnlocked: (state) => state.voidAscensions >= 2,
         getProgress: (state) => {
@@ -275,7 +279,7 @@ export const FEATURES_LIST: FeatureDefinition[] = [
         name: 'Forja do Vazio (Infusão)',
         description: 'Infundir equipamentos com Matéria do Vazio para obter atributos corrompidos.',
         icon: '🌌',
-        unlockRequirementText: 'Realizar 3 Ascensões Divinas (Rebirths)',
+        unlockRequirementText: 'Realizar 3 Ascensões do Vazio (Andar 100 da Torre)',
         tab: 'skills',
         checkUnlocked: (state) => state.voidAscensions >= 3,
         getProgress: (state) => {
@@ -319,8 +323,10 @@ export const FEATURES_LIST: FeatureDefinition[] = [
         icon: '🏢',
         unlockRequirementText: 'Atingir Nível de Chefe 30',
         tab: 'combat',
-        checkUnlocked: (state) => state.bossLevel >= 30,
+        // O tutorial da Aria ergue o posto antes do Chefe 30: quem já o tem está liberado
+        checkUnlocked: (state) => state.bossLevel >= 30 || hasBuilding(state, 'backrooms_manager'),
         getProgress: (state) => {
+            if (hasBuilding(state, 'backrooms_manager')) return { current: 30, max: 30, percentage: 100 };
             const current = Math.min(30, state.bossLevel);
             return { current, max: 30, percentage: Math.floor((current / 30) * 100) };
         }

@@ -1,6 +1,13 @@
 import React from 'react';
 import { X, Star, Zap, Lock, ArrowUpCircle } from 'lucide-react';
 import { STARLIGHT_UPGRADES, getStarlightUpgradeCost } from '../../engine/starlight';
+import { getStarlightDroneBonus } from '../../hooks/useLogistics';
+import type { LayerAutomationConfig, LayerAutomationToggleKey } from '../../engine/layerAutomation';
+
+export interface StarlightLayerAutomationProps {
+    config: LayerAutomationConfig;
+    onToggle: (key: LayerAutomationToggleKey) => void;
+}
 
 interface StarlightModalProps {
     isOpen: boolean;
@@ -9,9 +16,10 @@ interface StarlightModalProps {
     upgrades: Record<string, number>; // ID -> Level
     onBuy: (upgradeId: string) => void;
     industryInventory?: Record<string, number>;
+    layerAutomation?: StarlightLayerAutomationProps;
 }
 
-export const StarlightModal: React.FC<StarlightModalProps> = ({ isOpen, onClose, starlight, upgrades, onBuy, industryInventory }) => {
+export const StarlightModal: React.FC<StarlightModalProps> = ({ isOpen, onClose, starlight, upgrades, onBuy, industryInventory, layerAutomation }) => {
     if (!isOpen) return null;
 
     return (
@@ -38,6 +46,52 @@ export const StarlightModal: React.FC<StarlightModalProps> = ({ isOpen, onClose,
                 {/* Content */}
                 <div className="flex-1 overflow-y-auto p-6 bg-[url('https://images.unsplash.com/photo-1534796636912-3b95b3ab5980?q=80&w=2072&auto=format&fit=crop')] bg-cover bg-center">
                     <div className="absolute inset-0 bg-gray-900/80 backdrop-blur-sm fixed-attachment"></div>
+
+                    <div className="relative z-10 mb-6 p-3 rounded-lg border border-sky-500/40 bg-sky-900/20 text-sm text-sky-200 flex justify-between">
+                        <span>🚁 Drones da Logística (Indústria)</span>
+                        <strong data-testid="starlight-drone-bonus">+{Math.round(getStarlightDroneBonus(upgrades) * 100)}% de velocidade</strong>
+                    </div>
+
+                    {layerAutomation && (
+                        <section
+                            data-testid="layer-automation-section"
+                            className="relative z-10 mb-6 p-4 rounded-xl border border-purple-500/40 bg-gray-800/80"
+                        >
+                            <h3 className="text-base font-bold text-purple-200 mb-3">
+                                Automação de Camadas
+                            </h3>
+                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                {(
+                                    [
+                                        { key: 'autoGarden', label: 'Auto-Jardim', testId: 'toggle-auto-garden' },
+                                        { key: 'autoCook', label: 'Auto-Cozinha', testId: 'toggle-auto-cook' },
+                                        { key: 'autoSellSurplus', label: 'Auto-Venda no Boom', testId: 'toggle-auto-sell-surplus' }
+                                    ] as const
+                                ).map(({ key, label, testId }) => {
+                                    const active = layerAutomation.config[key];
+                                    return (
+                                        <button
+                                            key={key}
+                                            type="button"
+                                            data-testid={testId}
+                                            aria-pressed={active}
+                                            onClick={() => layerAutomation.onToggle(key)}
+                                            className={`flex items-center justify-between px-4 py-3 rounded-lg border text-sm font-semibold transition-colors ${
+                                                active
+                                                    ? 'border-emerald-400/70 bg-emerald-900/40 text-emerald-200'
+                                                    : 'border-gray-600 bg-gray-900/70 text-gray-300 hover:border-purple-400/60'
+                                            }`}
+                                        >
+                                            <span>{label}</span>
+                                            <span className={active ? 'text-emerald-300' : 'text-gray-500'}>
+                                                {active ? 'ON' : 'OFF'}
+                                            </span>
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                        </section>
+                    )}
 
                     <div className="relative grid grid-cols-1 md:grid-cols-2 gap-6 z-10">
                         {STARLIGHT_UPGRADES.map(upgrade => {

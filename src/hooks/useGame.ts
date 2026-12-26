@@ -73,6 +73,12 @@ import { calculateSplicedStats } from '../engine/geneHacking';
 import { SEDATIVE_ITEM_ID } from '../engine/containmentBreach';
 import { getTowerFloorMutator, type TowerMutator } from '../engine/mutators';
 import { getEquippedCursedRelics, useFusionLoops } from './useFusionLoops';
+import { useHybridAvatar } from './useHybridAvatar';
+import { useExpeditionModes } from './useExpeditionModes';
+import { useLogistics } from './useLogistics';
+import { useAriaMissions } from './useAriaMissions';
+import { useLiminalMarket } from './useLiminalMarket';
+import { runAutoGarden, selectNextAutoDish, shouldAutoSellSurplus } from '../engine/layerAutomation';
 import type { MarketTrend, TownState, AncientRelic } from '../engine/types';
 import { generateMarketStock } from '../engine/market';
 import { CHAMBER_RELICS } from '../engine/relics';
@@ -154,7 +160,8 @@ const autoAllocateHeroStats = (h: Hero): Hero => {
 export const useGame = (
     industryInventory?: Record<string, number>,
     setIndustryState?: React.Dispatch<React.SetStateAction<IndustryState>>,
-    isWorldBossModalActive?: boolean
+    isWorldBossModalActive?: boolean,
+    industryPowerSurplusMW: number = 0
 ) => {
     // CORE STATE
     const [heroes, setHeroes] = useState<Hero[]>(INITIAL_HEROES);
@@ -477,6 +484,83 @@ export const useGame = (
     const { addFishSpecies, addIndustryItem, chooseDoctrine } = fusion;
     const doctrine = fusion.state.doctrine || null;
 
+    const hybridAvatar = useHybridAvatar({
+        heroes, pets: petsState.pets, ownedRelics, equippedRelics, souls, voidMatter,
+        setPets: petsState.setPets, setOwnedRelics, setSouls, setVoidMatter, addLog
+    });
+
+    const expeditionModes = useExpeditionModes({
+        heroes, gold, backroomsResources: backrooms.backroomsResources,
+        setHeroes, setGold, setKeys, setRiftFragments,
+        setBackroomsResources: backrooms.setBackroomsResources, addLog
+    });
+
+    const logistics = useLogistics({
+        gold, resources, gardenPlots, starlightUpgrades,
+        industryInventory: finalIndustryInventory,
+        powerAvailableMW: industryPowerSurplusMW,
+        automationMult: getDoctrineEffects(doctrine).automationMult,
+        // Mesma conta que App.tsx passa ao GardenModal
+        gardenSpeedMult: (patronDeity === 'gaya' ? 1.15 + (deityLevel - 1) * 0.05 : 1)
+            * (backrooms.backroomsUnlockedTechs.includes('cult_rotation') ? 1.10 : 1)
+            * ((finalIndustryInventory['hydroponic_irrigation'] || 0) > 0 ? 1.25 : 1)
+            * ((finalIndustryInventory['almond_condenser'] || 0) >= 1 ? 1.20 : 1)
+            * (activeEvent?.type === 'festival' ? 1.43 : 1)
+            * (voidOvergrowthActive ? 0.5 : 1),
+        setGold, setResources, setGardenPlots, setIndustryState,
+        addHerbSpecies: fusion.addHerbSpecies, addLog
+    });
+
+    const ariaMissions = useAriaMissions({
+        bossLevel: boss.level, tower: world.tower, voidAscensions, buildings, outerSpaceUnlocked,
+        marketTrendType: marketTrend.type, gold, resources,
+        backroomsUnlockedTechs: backrooms.backroomsUnlockedTechs, backroomsFloor: backrooms.backroomsFloor,
+        backroomsFloorProgress: backrooms.backroomsFloorProgress, backroomsExplorers: backrooms.backroomsExplorers,
+        industryInventory: finalIndustryInventory, setGold, setSouls, setStarlight, addLog
+    });
+    const { trackProgress } = ariaMissions;
+
+    const liminalMarket = useLiminalMarket({
+        gold,
+        setGold,
+        unlockedTechs: backrooms.backroomsUnlockedTechs,
+        backroomsResources: backrooms.backroomsResources,
+        setBackroomsResources: backrooms.setBackroomsResources,
+        onDeliverGuildRewards: ({ defenseBonus, chaosMarks }) => {
+            if (chaosMarks > 0) {
+                addLog(`🕶️ Contrabando entregue à Guilda: +${chaosMarks} Marcas do Caos (Defesa +${Math.round(defenseBonus * 100)}%).`, 'success');
+            }
+        },
+        addLog
+    });
+
+    const automationRef = useRef({
+        logistics,
+        fusion,
+        gardenPlots,
+        gold,
+        marketTrend,
+        resources,
+        liminalMarket,
+        setGardenPlots,
+        setGold,
+        setResources,
+        addLog
+    });
+    automationRef.current = {
+        logistics,
+        fusion,
+        gardenPlots,
+        gold,
+        marketTrend,
+        resources,
+        liminalMarket,
+        setGardenPlots,
+        setGold,
+        setResources,
+        addLog
+    };
+
     /** Entradas dos ciclos fechados para o modifiersManager */
     const fusionInputs = useMemo(() => ({
         dishBuffs: fusion.state.dishBuffs,
@@ -484,9 +568,10 @@ export const useGame = (
         pets: petsState.pets,
         petGenomes: fusion.state.petGenomes,
         marketTrendType: marketTrend.type,
-        doctrine
+        doctrine,
+        activeAvatar: hybridAvatar.activeAvatar
         // eslint-disable-next-line react-hooks/exhaustive-deps -- o relógio muda `state` a cada segundo; só estas fatias importam
-    }), [fusion.state.dishBuffs, fusion.state.ownedCursedRelics, fusion.state.equippedCursedRelicIds, fusion.state.petGenomes, petsState.pets, marketTrend.type, doctrine]);
+    }), [fusion.state.dishBuffs, fusion.state.ownedCursedRelics, fusion.state.equippedCursedRelicIds, fusion.state.petGenomes, petsState.pets, marketTrend.type, doctrine, hybridAvatar.activeAvatar]);
 
     const activeHeroes = useMemo(() => (heroes || []).filter(h => h.assignment === 'combat' && h.unlocked), [heroes]);
 
@@ -1044,6 +1129,60 @@ export const useGame = (
                 ...prev,
                 playTime: (prev.playTime || 0) + 1
             }));
+
+            // Tick Mercado Negro & Contrabando (Liminal Innovations)
+            automationRef.current.liminalMarket.tick(1);
+
+            // Executa Automação de Camadas quando os toggles estão ativos
+            const autoCtx = automationRef.current;
+            const autoCfg = autoCtx.logistics.layerAutomation;
+            if (autoCfg) {
+                const now = Date.now();
+                if (autoCfg.autoGarden && Array.isArray(autoCtx.gardenPlots) && autoCtx.gardenPlots.length > 0) {
+                    const gardenRes = runAutoGarden(autoCtx.gardenPlots, autoCtx.gold, autoCfg.defaultSeed, now);
+                    if (gardenRes.harvestedCount > 0 || gardenRes.replantedCount > 0) {
+                        autoCtx.setGardenPlots(gardenRes.plots);
+                        if (gardenRes.goldSpent > 0) {
+                            autoCtx.setGold(g => Math.max(0, g - gardenRes.goldSpent));
+                        }
+                        if (gardenRes.herbsGained > 0) {
+                            autoCtx.setResources(r => ({ ...r, herbs: (r.herbs || 0) + gardenRes.herbsGained }));
+                        }
+                        Object.entries(gardenRes.herbSpeciesGained).forEach(([herbId, count]) => {
+                            if (count > 0) autoCtx.fusion.addHerbSpecies(herbId, count);
+                        });
+                    }
+                }
+                if (autoCfg.autoCook) {
+                    const nextRecipe = selectNextAutoDish(
+                        autoCtx.fusion.state.dishBuffs,
+                        autoCtx.fusion.state.fishSpecies,
+                        autoCtx.fusion.state.herbSpecies,
+                        autoCtx.gold,
+                        now
+                    );
+                    if (nextRecipe) {
+                        autoCtx.fusion.cook(nextRecipe.id);
+                    }
+                }
+                if (shouldAutoSellSurplus(autoCtx.marketTrend?.type, autoCfg.autoSellSurplus)) {
+                    const SURPLUS_BUFFER = 100;
+                    const mult = autoCtx.marketTrend?.multiplier || 1;
+                    const copperExcess = Math.max(0, (autoCtx.resources?.copper || 0) - SURPLUS_BUFFER);
+                    const ironExcess = Math.max(0, (autoCtx.resources?.iron || 0) - SURPLUS_BUFFER);
+                    if (copperExcess > 0 || ironExcess > 0) {
+                        const goldEarned = Math.floor((copperExcess * 10 + ironExcess * 20) * mult);
+                        if (goldEarned > 0) {
+                            autoCtx.setResources(r => ({
+                                ...r,
+                                copper: Math.max(0, (r.copper || 0) - copperExcess),
+                                iron: Math.max(0, (r.iron || 0) - ironExcess)
+                            }));
+                            autoCtx.setGold(g => g + goldEarned);
+                        }
+                    }
+                }
+            }
 
             // ── Sinergia 4 (Monopólio Industrial) ──
             const coilsCount = stateRef.current.industryInventory?.['magnetic_coil'] || 0;
@@ -1676,6 +1815,8 @@ export const useGame = (
                 }
             },
             breedPets: (p1: Pet, p2: Pet) => {
+                // A animação dura alguns segundos: um dos pais pode ter sido selado no Altar Híbrido
+                if (![p1, p2].every(p => stateRef.current.pets.some(x => x.id === p.id))) return;
                 const cost = 1000;
                 if (stateRef.current.gold < cost) {
                     addLog(`Not enough gold to breed pets! Need ${cost} Gold.`, 'error');
@@ -2232,6 +2373,7 @@ export const useGame = (
                         });
                         return n;
                     });
+                    trackProgress('alchemical_synthesis', 1);
                     if (pot.effect === 'sedative') {
                         addIndustryItem(SEDATIVE_ITEM_ID, 1);
                         addLog('💉 Sedativo Alquímico destilado e enviado ao estoque de contenção.', 'success');
@@ -2762,6 +2904,7 @@ export const useGame = (
                 const sellPrice = Math.floor(basePrice * bonus);
                 const totalGold = toSell * sellPrice;
                 setResources(r => ({ ...r, [oreType]: (r[oreType] || 0) - toSell }));
+                trackProgress('cosmic_trade', toSell);
                 setGold(g => g + totalGold);
                 addLog(`💰 Vendeu ${toSell} Minério de ${oreType === 'copper' ? 'Cobre' : 'Ferro'} por ${totalGold} Ouro!`, 'loot');
             },
@@ -2971,7 +3114,8 @@ export const useGame = (
             const fireResMult = 1 + (elementalResonance.fire || 0) * 0.025;
             const entropyDmgMult = 1 + voidDamageCount * 0.20;
             const legacyMult = calculateDamageMultiplier(souls, talents, constellations, artifacts, targetBoss, cards, achievements, pets, galaxyDamageMult);
-            const totalDmgMult = legacyMult * artifactMultipliers.damage * moraleDamageMult * monumentMults.attack * fireResMult * entropyDmgMult;
+            const { avatar } = globalMods.combat;
+            const totalDmgMult = legacyMult * artifactMultipliers.damage * moraleDamageMult * monumentMults.attack * fireResMult * entropyDmgMult * (1 + avatar.attackBonus);
             
             // Cópias: os bônus abaixo são somados no próprio objeto
             const synergiesForCombat = activeSynergies.map(s => ({ ...s }));
@@ -3048,7 +3192,7 @@ export const useGame = (
                 combatHeroes,
                 targetBoss,
                 totalDmgMult,
-                0.1,
+                0.1 + avatar.critChanceBonus,
                 ultimateCharge >= 100,
                 combatPets,
                 tick,
@@ -3059,7 +3203,7 @@ export const useGame = (
                 world.weather,
                 divinity,
                 heroBonds,
-                monumentMults,
+                { ...monumentMults, defense: monumentMults.defense * (1 + avatar.defenseBonus) },
                 stateRef.current.equippedRelics,
                 activeGlobalSynergyIds,
                 backrooms.backroomsFloor,
@@ -3097,7 +3241,8 @@ export const useGame = (
                 monumentMult: monumentMults.attack,
                 voidGearMult: entropyDmgMult,
                 moraleMult: moraleDamageMult,
-                divinity
+                divinity,
+                avatar
             });
             const turnSources = res.damageSources;
             if (turnSources) {
@@ -3166,6 +3311,7 @@ export const useGame = (
 
             if (res.totalDmg >= currentBoss.stats.hp) {
                 bossDefeated = true;
+                trackProgress('boss_hunt', 1);
 
                 // Aumenta a moral nas vitórias
                 if (stateRef.current.teamMorale < 100) {
@@ -3986,6 +4132,11 @@ export const useGame = (
         marketTimer, setMarketTimer,
         marketTrend, setMarketTrend,
         fusionState: fusion.state, hydrateFusion: fusion.hydrate,
+        hybridAvatarState: hybridAvatar.state, hydrateHybridAvatar: hybridAvatar.hydrate,
+        expeditionModesState: expeditionModes.state, hydrateExpeditionModes: expeditionModes.hydrate,
+        logisticsState: logistics.state, hydrateLogistics: logistics.hydrate,
+        ariaMissionsState: ariaMissions.state, hydrateAriaMissions: ariaMissions.hydrate,
+        liminalMarketState: liminalMarket.state, hydrateLiminalMarket: liminalMarket.hydrate,
         // Sinergias Transversais (modifiersManager)
         highestRiftFloor: gameStats.highestRiftFloor || 0,
         riftFragments,
@@ -4279,10 +4430,15 @@ export const useGame = (
             }),
             fusion,
             fusionLoops: fusion,
+            hybridAvatar,
+            expeditionModes,
+            logistics,
+            ariaMissions,
+            liminalMarket,
             marketTrend,
             powerBreakdown,
         };
-    }, [buildings, gold, items, heroes, souls, resources, divinity, activeEvent, starlight, starlightUpgrades, partyPower, artifacts, petsState, guildState, galaxyState, gameStats, activeHeroes, boss.level, lastDailyReset, voidMatter, voidActive, voidTimer, world, worldBossState, dungeonMastery, classMastery, town, marketTrend, teamMorale, heroBonds, monuments, patronDeity, deityLevel, deityFavor, deityEnergy, runes, roguelike.roguelikeRun, roguelike.emberFragments, roguelike.roguelikeUpgrades, roguelike.startPlanetaryRun, roguelike.preparePlanetaryRun, roguelike.clearPlanetaryExpedition, abandonRoguelikeRun, backrooms.backroomsExplorers, backrooms.backroomsOutpost, backrooms.backroomsResources, backrooms.backroomsLogs, backrooms.backroomsFloor, backrooms.backroomsFloorProgress, backrooms.backroomsBossHp, fakePlayers, currentTutorialIndex, globalSynergies, cosmicDust, riftFragments, diceLuckUntil, activeSynergies, finalIndustryInventory, setIndustryState, dungeonFirstTickBuff, isMiningFrenzy, starForgeDailyUses, lastStarForgeResetDate, arenaAdrenalineActive, hasDonatedHighTierIndustry, unpurifiedRelics, unlockedRiftPerks, voidOvergrowthActive, mechanizedCardsFused, isWorldBossModalActive, autoFeedPets, fusionInputs, fusion.state, powerBreakdown]);
+    }, [buildings, gold, items, heroes, souls, resources, divinity, activeEvent, starlight, starlightUpgrades, partyPower, artifacts, petsState, guildState, galaxyState, gameStats, activeHeroes, boss.level, lastDailyReset, voidMatter, voidActive, voidTimer, world, worldBossState, dungeonMastery, classMastery, town, marketTrend, teamMorale, heroBonds, monuments, patronDeity, deityLevel, deityFavor, deityEnergy, runes, roguelike.roguelikeRun, roguelike.emberFragments, roguelike.roguelikeUpgrades, roguelike.startPlanetaryRun, roguelike.preparePlanetaryRun, roguelike.clearPlanetaryExpedition, abandonRoguelikeRun, backrooms.backroomsExplorers, backrooms.backroomsOutpost, backrooms.backroomsResources, backrooms.backroomsLogs, backrooms.backroomsFloor, backrooms.backroomsFloorProgress, backrooms.backroomsBossHp, fakePlayers, currentTutorialIndex, globalSynergies, cosmicDust, riftFragments, diceLuckUntil, activeSynergies, finalIndustryInventory, setIndustryState, dungeonFirstTickBuff, isMiningFrenzy, starForgeDailyUses, lastStarForgeResetDate, arenaAdrenalineActive, hasDonatedHighTierIndustry, unpurifiedRelics, unlockedRiftPerks, voidOvergrowthActive, mechanizedCardsFused, isWorldBossModalActive, autoFeedPets, fusionInputs, fusion.state, powerBreakdown, hybridAvatar, expeditionModes.state, logistics, ariaMissions, liminalMarket]);
 
 
     return result;

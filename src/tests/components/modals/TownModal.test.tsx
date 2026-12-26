@@ -67,29 +67,29 @@ describe('TownModal', () => {
 
     it('navigates to construction mode and renders buildings', () => {
         render(<TownModal {...baseProps} />);
-        const gerenciarBtn = screen.getByText('🔨 Construção');
+        const gerenciarBtn = screen.getByText('Construção');
         fireEvent.click(gerenciarBtn);
         expect(screen.getByText('MODO CONSTRUÇÃO')).toBeDefined();
     });
 
     it('navigates to deities view and renders deity selection', () => {
         render(<TownModal {...baseProps} />);
-        const altarBtn = screen.getByText('⛪ Altar dos Deuses');
+        const altarBtn = screen.getByText('Altar dos Deuses');
         fireEvent.click(altarBtn);
         expect(screen.getByText('ALTAR DOS DEUSES')).toBeDefined();
-        expect(screen.getByText('ESCOLHA SEU DEUS PADROEIRO')).toBeDefined();
+        expect(screen.getByText(/Escolha seu deus padroeiro/i)).toBeDefined();
     });
 
     it('renders deity detail view when a patron is set', () => {
         render(<TownModal {...baseProps} patronDeity="aurelius" deityLevel={2} deityFavor={500} deityEnergy={50} souls={10000} divinity={200} />);
-        fireEvent.click(screen.getByText('⛪ Altar dos Deuses'));
-        expect(screen.getByText('TRIBUTOS E OFERENDAS')).toBeDefined();
-        expect(screen.getByText('RITUAL DO CLIMA')).toBeDefined();
+        fireEvent.click(screen.getByText('Altar dos Deuses'));
+        expect(screen.getByText(/Tributos e oferendas/i)).toBeDefined();
+        expect(screen.getByText(/Ritual do clima/i)).toBeDefined();
     });
 
     it('renders offerings and weather panels when deity is set', () => {
         render(<TownModal {...baseProps} patronDeity="aurelius" deityLevel={1} deityFavor={0} deityEnergy={100} souls={5000} divinity={100} resources={{ herbs: 15 } as any} />);
-        fireEvent.click(screen.getByText('⛪ Altar dos Deuses'));
+        fireEvent.click(screen.getByText('Altar dos Deuses'));
         expect(screen.getByText('Oferecer 5.000 Almas')).toBeDefined();
         expect(screen.getByText('Oferecer 100 Divindade')).toBeDefined();
         expect(screen.getByText('Estação das Chuvas')).toBeDefined();

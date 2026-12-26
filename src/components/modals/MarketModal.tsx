@@ -75,34 +75,34 @@ export const MarketModal: React.FC<MarketModalProps> = ({
     };
 
     return (
-        <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4 backdrop-blur-sm">
-            <div className="bg-gray-900 border-2 border-purple-900 rounded-xl w-full max-w-2xl max-h-[85vh] overflow-hidden flex flex-col shadow-2xl relative">
+        <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4 tabular-nums">
+            <div className="bg-stone-900 border-2 border-stone-700 rounded w-full max-w-2xl max-h-[85vh] overflow-hidden flex flex-col relative">
 
                 {/* Header */}
-                <div className="p-4 border-b border-purple-800 flex justify-between items-center bg-gradient-to-r from-gray-900 to-purple-950">
+                <div className="p-4 border-b border-stone-700 flex justify-between items-center bg-stone-900">
                     <div className="flex items-center gap-3">
-                        <div className="p-2 bg-purple-900/30 rounded-lg">
-                            <ShoppingBag className="w-6 h-6 text-purple-400" />
+                        <div className="p-2 bg-stone-900 rounded">
+                            <ShoppingBag className="w-6 h-6 text-stone-200" />
                         </div>
                         <div>
-                            <h2 className="text-xl font-bold text-purple-100">Black Market</h2>
-                            <div className="flex items-center gap-1 text-xs text-purple-300">
+                            <h2 className="text-xl font-bold text-stone-100">Black Market</h2>
+                            <div className="flex items-center gap-1 text-xs text-stone-200">
                                 <Clock className="w-3 h-3" />
                                 <span>Closing in: {formatTime(timer)}</span>
                             </div>
                         </div>
                     </div>
-                    <button onClick={onClose} className="p-1 hover:bg-white/10 rounded-lg transition-colors">
-                        <X className="w-6 h-6 text-gray-400" />
+                    <button onClick={onClose} className="p-1 hover:bg-white rounded transition-colors">
+                        <X className="w-6 h-6 text-stone-400" />
                     </button>
                 </div>
 
                 {/* War Economy Banner — L5-4 */}
                 {isWarEconomyActive && (
-                    <div className="px-4 py-2 bg-red-950/60 border-b border-red-800/50 flex items-center gap-2">
+                    <div className="px-4 py-2 bg-red-950 border-b border-red-800 flex items-center gap-2">
                         <AlertTriangle className="w-4 h-4 text-red-400 shrink-0" />
-                        <p className="text-xs text-red-300 font-semibold">
-                            ⚔️ Economia de Guerra Ativa — World Boss presente! Preços de minérios +{Math.round((warBonus - 1) * 100)}% por escassez.
+                        <p className="text-xs text-red-400 font-semibold">
+                            Economia de Guerra Ativa — World Boss presente! Preços de minérios +{Math.round((warBonus - 1) * 100)}% por escassez.
                         </p>
                     </div>
                 )}
@@ -111,24 +111,24 @@ export const MarketModal: React.FC<MarketModalProps> = ({
 
                 {/* Internal Tabs (only when fusionLoops is provided) */}
                 {fusionLoops && (
-                    <div className="px-4 py-2 bg-gray-950/70 border-b border-purple-900/50 flex gap-2">
+                    <div className="px-4 py-2 bg-stone-950 border-b border-stone-700 flex gap-2">
                         <button
                             onClick={() => setActiveTab('market')}
-                            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${currentTab === 'market'
-                                ? 'bg-purple-700 text-white'
-                                : 'bg-gray-800 text-gray-400 hover:text-white'
+                            className={`px-3 py-1.5 rounded text-xs font-bold transition-colors ${currentTab === 'market'
+                                ? 'bg-amber-600 text-stone-950'
+                                : 'bg-stone-800 text-stone-400 hover:text-stone-100'
                                 }`}
                         >
-                            🛒 Mercado Negro
+                            Mercado Negro
                         </button>
                         <button
                             onClick={() => setActiveTab('exchange')}
-                            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${currentTab === 'exchange'
-                                ? 'bg-emerald-700 text-white'
-                                : 'bg-gray-800 text-gray-400 hover:text-white'
+                            className={`px-3 py-1.5 rounded text-xs font-bold transition-colors ${currentTab === 'exchange'
+                                ? 'bg-amber-600 text-stone-950'
+                                : 'bg-stone-800 text-stone-400 hover:text-stone-100'
                                 }`}
                         >
-                            📈 Bolsa & Excedentes
+                            Bolsa & Excedentes
                         </button>
                     </div>
                 )}
@@ -138,7 +138,7 @@ export const MarketModal: React.FC<MarketModalProps> = ({
                 {/* Stock Grid */}
                 <div className="p-4 overflow-y-auto grid grid-cols-1 md:grid-cols-2 gap-4 flex-1">
                     {stock.length === 0 ? (
-                        <div className="col-span-2 text-center py-10 text-gray-500">
+                        <div className="col-span-2 text-center py-10 text-stone-500">
                             Sold Out
                         </div>
                     ) : (
@@ -149,13 +149,13 @@ export const MarketModal: React.FC<MarketModalProps> = ({
                                         item.currency === 'voidMatter' ? voidMatter >= item.cost : false;
 
                             return (
-                                <div key={item.id} className="bg-gray-800/50 border border-purple-900/30 p-4 rounded-lg flex items-center justify-between group hover:border-purple-500/50 transition-colors">
+                                <div key={item.id} className="bg-stone-800 border border-stone-700 p-4 rounded flex items-center justify-between group hover:border-stone-500 transition-colors">
                                     <div className="flex items-center gap-3">
-                                        <div className="text-3xl filter grayscale group-hover:grayscale-0 transition-all">{item.emoji}</div>
+                                        <div className="text-3xl grayscale group-hover:grayscale-0 transition-colors">{item.emoji}</div>
                                         <div>
-                                            <h3 className="font-bold text-gray-200">{item.name}</h3>
-                                            <p className="text-xs text-gray-400">{item.description}</p>
-                                            <p className={`text-sm font-mono mt-1 ${canAfford ? 'text-green-400' : 'text-red-400'}`}>
+                                            <h3 className="font-bold text-stone-200">{item.name}</h3>
+                                            <p className="text-xs text-stone-400">{item.description}</p>
+                                            <p className={`text-sm tabular-nums mt-1 ${canAfford ? 'text-emerald-400' : 'text-red-400'}`}>
                                                 {formatNumber(item.cost)} {item.currency === 'voidMatter' ? 'Void' : item.currency.charAt(0).toUpperCase() + item.currency.slice(1)}
                                             </p>
                                         </div>
@@ -163,9 +163,9 @@ export const MarketModal: React.FC<MarketModalProps> = ({
                                     <button
                                         onClick={() => buyItem(item)}
                                         disabled={!canAfford}
-                                        className={`px-3 py-1.5 rounded text-sm font-bold transition-all ${canAfford
-                                            ? 'bg-purple-700 hover:bg-purple-600 text-white shadow-lg shadow-purple-900/20'
-                                            : 'bg-gray-700 text-gray-500 cursor-not-allowed'
+                                        className={`px-3 py-1.5 rounded text-sm font-bold transition-colors ${canAfford
+                                            ? 'bg-amber-600 hover:bg-amber-500 text-stone-950'
+                                            : 'bg-stone-700 text-stone-500 cursor-not-allowed'
                                             }`}
                                     >
                                         Buy
@@ -177,11 +177,11 @@ export const MarketModal: React.FC<MarketModalProps> = ({
                 </div>
 
                 {/* Sell Raw Ores Section */}
-                <div className="p-4 border-t border-purple-900 bg-gray-950/40">
-                    <h3 className="text-sm font-bold text-purple-300 mb-3 flex items-center gap-2">
-                        <span>💰</span> Vender Minérios Brutos
+                <div className="p-4 border-t border-stone-700 bg-stone-950">
+                    <h3 className="text-sm font-bold text-stone-200 mb-3 flex items-center gap-2">
+                        Vender Minérios Brutos
                         {isWarEconomyActive && (
-                            <span className="ml-auto flex items-center gap-1 bg-red-950/70 border border-red-700/50 text-red-300 text-[10px] font-bold px-2 py-0.5 rounded-full animate-pulse">
+                            <span className="ml-auto flex items-center gap-1 bg-red-950 border border-red-800 text-red-400 text-[10px] font-bold px-2 py-0.5 rounded">
                                 <AlertTriangle className="w-3 h-3" />
                                 +{Math.round((warBonus - 1) * 100)}% Escassez
                             </span>
@@ -189,31 +189,31 @@ export const MarketModal: React.FC<MarketModalProps> = ({
                     </h3>
                     <div className="grid grid-cols-2 gap-4">
                         {/* Copper Ore */}
-                        <div className={`bg-gray-800/40 border p-3 rounded-lg flex items-center justify-between ${isWarEconomyActive ? 'border-red-900/60' : 'border-purple-950/60'}`}>
+                        <div className={`bg-stone-800 border p-3 rounded flex items-center justify-between ${isWarEconomyActive ? 'border-red-800' : 'border-stone-700'}`}>
                             <div>
-                                <div className="font-bold text-gray-300 text-xs flex items-center gap-1">
-                                    <span>🪨</span> Minério de Cobre
+                                <div className="font-bold text-stone-300 text-xs flex items-center gap-1">
+                                    Minério de Cobre
                                 </div>
-                                <div className="text-xs text-gray-500 font-mono mt-0.5">
+                                <div className="text-xs text-stone-500 tabular-nums mt-0.5">
                                     Estoque: {resources.copper || 0}
                                 </div>
-                                <div className={`text-xs font-mono mt-1 ${isWarEconomyActive ? 'text-red-400' : 'text-yellow-500'}`}>
+                                <div className={`text-xs tabular-nums mt-1 ${isWarEconomyActive ? 'text-red-400' : 'text-yellow-400'}`}>
                                     Preço: {Math.floor(10 * totalOreMultiplier)} Gold
-                                    {isWarEconomyActive && <span className="ml-1">🔥</span>}
+                                    
                                 </div>
                             </div>
                             <div className="flex flex-col gap-1">
                                 <button
                                     onClick={() => sellOre('copper', 100)}
                                     disabled={(resources.copper || 0) < 100}
-                                    className="px-2 py-1 bg-purple-900/40 hover:bg-purple-800/60 disabled:opacity-50 text-[10px] text-purple-300 font-bold rounded transition-colors"
+                                    className="px-2 py-1 bg-stone-900 hover:bg-stone-800 disabled:opacity-50 text-[10px] text-stone-200 font-bold rounded transition-colors"
                                 >
                                     Vender 100
                                 </button>
                                 <button
                                     onClick={() => sellOre('copper', resources.copper || 0)}
                                     disabled={!(resources.copper && resources.copper > 0)}
-                                    className="px-2 py-1 bg-purple-900/40 hover:bg-purple-800/60 disabled:opacity-50 text-[10px] text-purple-300 font-bold rounded transition-colors"
+                                    className="px-2 py-1 bg-stone-900 hover:bg-stone-800 disabled:opacity-50 text-[10px] text-stone-200 font-bold rounded transition-colors"
                                 >
                                     Tudo
                                 </button>
@@ -221,31 +221,31 @@ export const MarketModal: React.FC<MarketModalProps> = ({
                         </div>
 
                         {/* Iron Ore */}
-                        <div className={`bg-gray-800/40 border p-3 rounded-lg flex items-center justify-between ${isWarEconomyActive ? 'border-red-900/60' : 'border-purple-950/60'}`}>
+                        <div className={`bg-stone-800 border p-3 rounded flex items-center justify-between ${isWarEconomyActive ? 'border-red-800' : 'border-stone-700'}`}>
                             <div>
-                                <div className="font-bold text-gray-300 text-xs flex items-center gap-1">
-                                    <span>🪨</span> Minério de Ferro
+                                <div className="font-bold text-stone-300 text-xs flex items-center gap-1">
+                                    Minério de Ferro
                                 </div>
-                                <div className="text-xs text-gray-500 font-mono mt-0.5">
+                                <div className="text-xs text-stone-500 tabular-nums mt-0.5">
                                     Estoque: {resources.iron || 0}
                                 </div>
-                                <div className={`text-xs font-mono mt-1 ${isWarEconomyActive ? 'text-red-400' : 'text-yellow-500'}`}>
+                                <div className={`text-xs tabular-nums mt-1 ${isWarEconomyActive ? 'text-red-400' : 'text-yellow-400'}`}>
                                     Preço: {Math.floor(20 * totalOreMultiplier)} Gold
-                                    {isWarEconomyActive && <span className="ml-1">🔥</span>}
+                                    
                                 </div>
                             </div>
                             <div className="flex flex-col gap-1">
                                 <button
                                     onClick={() => sellOre('iron', 100)}
                                     disabled={(resources.iron || 0) < 100}
-                                    className="px-2 py-1 bg-purple-900/40 hover:bg-purple-800/60 disabled:opacity-50 text-[10px] text-purple-300 font-bold rounded transition-colors"
+                                    className="px-2 py-1 bg-stone-900 hover:bg-stone-800 disabled:opacity-50 text-[10px] text-stone-200 font-bold rounded transition-colors"
                                 >
                                     Vender 100
                                 </button>
                                 <button
                                     onClick={() => sellOre('iron', resources.iron || 0)}
                                     disabled={!(resources.iron && resources.iron > 0)}
-                                    className="px-2 py-1 bg-purple-900/40 hover:bg-purple-800/60 disabled:opacity-50 text-[10px] text-purple-300 font-bold rounded transition-colors"
+                                    className="px-2 py-1 bg-stone-900 hover:bg-stone-800 disabled:opacity-50 text-[10px] text-stone-200 font-bold rounded transition-colors"
                                 >
                                     Tudo
                                 </button>
@@ -257,23 +257,23 @@ export const MarketModal: React.FC<MarketModalProps> = ({
                 ) : (
                     <div className="p-4 overflow-y-auto flex-1 space-y-5">
                         {/* Market Trend / Surplus Multiplier Highlight */}
-                        <div className={`p-3 rounded-lg border flex items-center justify-between ${isBoomMarket
-                            ? 'bg-emerald-950/50 border-emerald-600/60'
-                            : 'bg-gray-800/50 border-purple-900/40'
+                        <div className={`p-3 rounded border flex items-center justify-between ${isBoomMarket
+                            ? 'bg-stone-900 border-stone-700'
+                            : 'bg-stone-800 border-stone-700'
                             }`}>
                             <div>
-                                <div className="text-xs font-bold text-gray-200">
+                                <div className="text-xs font-bold text-stone-200">
                                     Tendência Atual: {marketTrend?.name || 'Mercado Estável'}
                                 </div>
-                                <div className="text-[11px] text-gray-400">
+                                <div className="text-[11px] text-stone-400">
                                     {isBoomMarket
                                         ? 'Alta demanda! Excedentes e minérios espaciais estão valorizados.'
                                         : 'Venda de minérios espaciais e excedentes industriais pelo valor base.'}
                                 </div>
                             </div>
-                            <div className={`px-3 py-1 rounded-full font-mono text-xs font-bold border ${isBoomMarket
-                                ? 'bg-emerald-900/60 border-emerald-400 text-emerald-300'
-                                : 'bg-gray-900 border-gray-700 text-gray-300'
+                            <div className={`px-3 py-1 rounded tabular-nums text-xs font-bold border ${isBoomMarket
+                                ? 'bg-stone-900 border-emerald-400 text-emerald-400'
+                                : 'bg-stone-900 border-stone-700 text-stone-300'
                                 }`}>
                                 Multiplicador de Venda: {surplusSellMult}x
                             </div>
@@ -281,14 +281,14 @@ export const MarketModal: React.FC<MarketModalProps> = ({
 
                         {/* Stock Exchange Section */}
                         <section>
-                            <h3 className="text-sm font-bold text-emerald-300 mb-2 flex items-center gap-2">
-                                <span>📊</span> Bolsa de Valores
-                                <span className="ml-auto text-xs font-mono text-yellow-400">
+                            <h3 className="text-sm font-bold text-emerald-400 mb-2 flex items-center gap-2">
+                                Bolsa de Valores
+                                <span className="ml-auto text-xs tabular-nums text-yellow-400">
                                     Ouro: {formatNumber(gold)}
                                 </span>
                             </h3>
                             {companies.length === 0 ? (
-                                <div className="text-center py-4 text-xs text-gray-500 bg-gray-800/30 rounded-lg border border-gray-800">
+                                <div className="text-center py-4 text-xs text-stone-500 bg-stone-800 rounded border border-stone-700">
                                     Nenhuma empresa listada no momento.
                                 </div>
                             ) : (
@@ -305,26 +305,26 @@ export const MarketModal: React.FC<MarketModalProps> = ({
                                         return (
                                             <div
                                                 key={company.id}
-                                                className="bg-gray-800/50 border border-gray-700/70 rounded-lg p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                                                className="bg-stone-800 border border-stone-700 rounded p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                                             >
                                                 <div className="min-w-0">
                                                     <div className="flex items-center gap-2">
-                                                        <span className="px-1.5 py-0.5 rounded bg-purple-900/50 border border-purple-700/50 text-[10px] font-mono font-bold text-purple-200">
+                                                        <span className="px-1.5 py-0.5 rounded bg-stone-900 border border-stone-700 text-[10px] tabular-nums font-bold text-stone-200">
                                                             {company.symbol}
                                                         </span>
-                                                        <span className="font-bold text-sm text-gray-100 truncate">
+                                                        <span className="font-bold text-sm text-stone-100 truncate">
                                                             {company.name}
                                                         </span>
                                                     </div>
-                                                    <div className="flex items-center gap-3 mt-1 text-xs font-mono flex-wrap">
-                                                        <span className="text-yellow-300">
+                                                    <div className="flex items-center gap-3 mt-1 text-xs tabular-nums flex-wrap">
+                                                        <span className="text-yellow-400">
                                                             {formatNumber(company.currentPrice)} Ouro
                                                         </span>
-                                                        <span className={`inline-flex items-center gap-0.5 ${diff > 0 ? 'text-emerald-400' : diff < 0 ? 'text-red-400' : 'text-gray-400'}`}>
+                                                        <span className={`inline-flex items-center gap-0.5 ${diff > 0 ? 'text-emerald-400' : diff < 0 ? 'text-red-400' : 'text-stone-400'}`}>
                                                             {diff > 0 ? <TrendingUp className="w-3 h-3" /> : diff < 0 ? <TrendingDown className="w-3 h-3" /> : <Minus className="w-3 h-3" />}
                                                             {diff > 0 ? '+' : ''}{diff} ({diff > 0 ? '+' : ''}{diffPct.toFixed(1)}%)
                                                         </span>
-                                                        <span className="text-cyan-300">
+                                                        <span className="text-stone-200">
                                                             Ações: {owned}
                                                         </span>
                                                     </div>
@@ -333,28 +333,28 @@ export const MarketModal: React.FC<MarketModalProps> = ({
                                                     <button
                                                         onClick={() => fusionLoops?.tradeShares(company.id, 1)}
                                                         disabled={!canBuy1}
-                                                        className="px-2.5 py-1 rounded bg-emerald-700 hover:bg-emerald-600 disabled:bg-gray-700 disabled:text-gray-500 text-white text-[11px] font-bold transition-colors"
+                                                        className="px-2.5 py-1 rounded bg-amber-600 hover:bg-amber-500 disabled:bg-stone-700 disabled:text-stone-950 text-stone-950 text-[11px] font-bold transition-colors"
                                                     >
                                                         Comprar 1
                                                     </button>
                                                     <button
                                                         onClick={() => fusionLoops?.tradeShares(company.id, 10)}
                                                         disabled={!canBuy10}
-                                                        className="px-2.5 py-1 rounded bg-emerald-800 hover:bg-emerald-700 disabled:bg-gray-700 disabled:text-gray-500 text-white text-[11px] font-bold transition-colors"
+                                                        className="px-2.5 py-1 rounded bg-stone-900 hover:bg-stone-700 disabled:bg-stone-700 disabled:text-stone-500 text-stone-100 text-[11px] font-bold transition-colors"
                                                     >
                                                         Comprar 10
                                                     </button>
                                                     <button
                                                         onClick={() => fusionLoops?.tradeShares(company.id, -1)}
                                                         disabled={owned < 1}
-                                                        className="px-2.5 py-1 rounded bg-rose-700 hover:bg-rose-600 disabled:bg-gray-700 disabled:text-gray-500 text-white text-[11px] font-bold transition-colors"
+                                                        className="px-2.5 py-1 rounded bg-amber-600 hover:bg-amber-500 disabled:bg-stone-700 disabled:text-stone-950 text-stone-950 text-[11px] font-bold transition-colors"
                                                     >
                                                         Vender 1
                                                     </button>
                                                     <button
                                                         onClick={() => fusionLoops?.tradeShares(company.id, -owned)}
                                                         disabled={owned <= 0}
-                                                        className="px-2.5 py-1 rounded bg-rose-900 hover:bg-rose-800 disabled:bg-gray-700 disabled:text-gray-500 text-white text-[11px] font-bold transition-colors"
+                                                        className="px-2.5 py-1 rounded bg-stone-900 hover:bg-stone-800 disabled:bg-stone-700 disabled:text-stone-500 text-stone-100 text-[11px] font-bold transition-colors"
                                                     >
                                                         Vender Tudo
                                                     </button>
@@ -368,11 +368,11 @@ export const MarketModal: React.FC<MarketModalProps> = ({
 
                         {/* Space Ores Section */}
                         <section>
-                            <h3 className="text-sm font-bold text-cyan-300 mb-2 flex items-center gap-2">
-                                <span>🛸</span> Minérios Espaciais
+                            <h3 className="text-sm font-bold text-stone-200 mb-2 flex items-center gap-2">
+                                Minérios Espaciais
                             </h3>
                             {!hasAnySpaceOre ? (
-                                <div className="text-center py-3 text-xs text-gray-500 bg-gray-800/30 rounded-lg border border-gray-800">
+                                <div className="text-center py-3 text-xs text-stone-500 bg-stone-800 rounded border border-stone-700">
                                     Nenhum minério espacial em estoque. Despache sua frota na Galáxia!
                                 </div>
                             ) : (
@@ -380,23 +380,23 @@ export const MarketModal: React.FC<MarketModalProps> = ({
                                     {spaceOreEntries.map(({ oreId, meta, qty }) => {
                                         const unitPrice = Math.floor(meta.price * surplusSellMult);
                                         return (
-                                            <div key={oreId} className="bg-gray-800/50 border border-cyan-900/40 rounded-lg p-3 flex flex-col justify-between gap-2">
+                                            <div key={oreId} className="bg-stone-800 border border-stone-700 rounded p-3 flex flex-col justify-between gap-2">
                                                 <div>
-                                                    <div className="text-xs font-bold text-gray-200 flex items-center gap-1">
+                                                    <div className="text-xs font-bold text-stone-200 flex items-center gap-1">
                                                         <span>{meta.emoji}</span>
                                                         <span>{meta.name}</span>
                                                     </div>
-                                                    <div className="text-[11px] font-mono text-gray-400 mt-1">
+                                                    <div className="text-[11px] tabular-nums text-stone-400 mt-1">
                                                         Estoque: {qty}
                                                     </div>
-                                                    <div className="text-[11px] font-mono text-yellow-400">
+                                                    <div className="text-[11px] tabular-nums text-yellow-400">
                                                         {unitPrice} Ouro/un
                                                     </div>
                                                 </div>
                                                 <button
                                                     onClick={() => fusionLoops?.sellSpaceOre(oreId)}
                                                     disabled={qty <= 0}
-                                                    className="w-full py-1 rounded bg-cyan-700 hover:bg-cyan-600 disabled:bg-gray-700 disabled:text-gray-500 text-white text-[11px] font-bold transition-colors"
+                                                    className="w-full py-1 rounded bg-amber-600 hover:bg-amber-500 disabled:bg-stone-700 disabled:text-stone-950 text-stone-950 text-[11px] font-bold transition-colors"
                                                 >
                                                     Vender Minério
                                                 </button>
@@ -409,11 +409,11 @@ export const MarketModal: React.FC<MarketModalProps> = ({
 
                         {/* Industry Surplus Section */}
                         <section>
-                            <h3 className="text-sm font-bold text-amber-300 mb-2 flex items-center gap-2">
-                                <span>🏭</span> Excedentes da Indústria
+                            <h3 className="text-sm font-bold text-stone-200 mb-2 flex items-center gap-2">
+                                Excedentes da Indústria
                             </h3>
                             {sellableSurplusItems.length === 0 ? (
-                                <div className="text-center py-3 text-xs text-gray-500 bg-gray-800/30 rounded-lg border border-gray-800">
+                                <div className="text-center py-3 text-xs text-stone-500 bg-stone-800 rounded border border-stone-700">
                                     Nenhum excedente industrial disponível para venda.
                                 </div>
                             ) : (
@@ -421,13 +421,13 @@ export const MarketModal: React.FC<MarketModalProps> = ({
                                     {sellableSurplusItems.map(({ item, qty, basePrice }) => {
                                         const unitPrice = Math.floor(basePrice * surplusSellMult);
                                         return (
-                                            <div key={item.id} className="bg-gray-800/50 border border-amber-900/40 rounded-lg p-3 flex items-center justify-between gap-2">
+                                            <div key={item.id} className="bg-stone-800 border border-stone-700 rounded p-3 flex items-center justify-between gap-2">
                                                 <div className="min-w-0">
-                                                    <div className="text-xs font-bold text-gray-200 flex items-center gap-1 truncate">
+                                                    <div className="text-xs font-bold text-stone-200 flex items-center gap-1 truncate">
                                                         <span>{item.emoji}</span>
                                                         <span className="truncate">{item.name}</span>
                                                     </div>
-                                                    <div className="text-[11px] font-mono text-gray-400 mt-0.5">
+                                                    <div className="text-[11px] tabular-nums text-stone-400 mt-0.5">
                                                         Estoque: {qty} • {unitPrice} Ouro/un
                                                     </div>
                                                 </div>
@@ -435,14 +435,14 @@ export const MarketModal: React.FC<MarketModalProps> = ({
                                                     <button
                                                         onClick={() => fusionLoops?.sellSurplus(item.id, 10)}
                                                         disabled={qty < 10}
-                                                        className="px-2 py-1 rounded bg-amber-700 hover:bg-amber-600 disabled:bg-gray-700 disabled:text-gray-500 text-white text-[10px] font-bold transition-colors"
+                                                        className="px-2 py-1 rounded bg-amber-600 hover:bg-amber-500 disabled:bg-stone-700 disabled:text-stone-950 text-stone-950 text-[10px] font-bold transition-colors"
                                                     >
                                                         Vender 10
                                                     </button>
                                                     <button
                                                         onClick={() => fusionLoops?.sellSurplus(item.id, qty)}
                                                         disabled={qty <= 0}
-                                                        className="px-2 py-1 rounded bg-amber-800 hover:bg-amber-700 disabled:bg-gray-700 disabled:text-gray-500 text-white text-[10px] font-bold transition-colors"
+                                                        className="px-2 py-1 rounded bg-stone-800 hover:bg-stone-700 disabled:bg-stone-700 disabled:text-stone-500 text-stone-100 text-[10px] font-bold transition-colors"
                                                     >
                                                         Vender Tudo
                                                     </button>
@@ -457,7 +457,7 @@ export const MarketModal: React.FC<MarketModalProps> = ({
                 )}
 
                 {/* Footer */}
-                <div className="p-3 bg-gray-950 border-t border-purple-900/50 text-center text-xs text-gray-500 font-mono">
+                <div className="p-3 bg-stone-950 border-t border-stone-700 text-center text-xs text-stone-500 tabular-nums">
                     "No refunds. No questions."
                 </div>
 

@@ -50,7 +50,7 @@ describe('TownModal Construction Unlock Verification', () => {
         render(<TownModal {...baseProps} bossLevel={10} />);
         
         // Go to construction tab
-        const constructionTab = screen.getByText('🔨 Construção');
+        const constructionTab = screen.getByText('Construção');
         fireEvent.click(constructionTab);
 
         // Should show "BLOQUEADO" button
@@ -62,7 +62,7 @@ describe('TownModal Construction Unlock Verification', () => {
         render(<TownModal {...baseProps} bossLevel={30} />);
         
         // Go to construction tab
-        const constructionTab = screen.getByText('🔨 Construção');
+        const constructionTab = screen.getByText('Construção');
         fireEvent.click(constructionTab);
 
         // Should show "CONSTRUIR" button

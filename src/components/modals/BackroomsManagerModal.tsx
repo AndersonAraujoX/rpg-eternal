@@ -15,6 +15,7 @@ import {
 import { NpcInstructorWidget } from '../NpcInstructorWidget';
 import { BackroomsTechTree } from '../backrooms/BackroomsTechTree';
 import { BackroomsMilestones } from '../backrooms/BackroomsMilestones';
+import type { LiminalMarketHook } from '../../hooks/useLiminalMarket';
 
 interface BackroomsManagerModalProps {
     isOpen: boolean;
@@ -48,16 +49,19 @@ interface BackroomsManagerModalProps {
         unlockExplorerTalent?: (explorerId: string, talentId: string) => boolean | void;
     };
     currentTutorialIndex?: number;
+    liminalMarket?: LiminalMarketHook;
 }
 
 export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
     isOpen, onClose, explorers, outpost, resources, logs, unlockedTechs = [],
     floor, floorProgress, bossHp, containedEntities = [], sectorModules = {},
     activeNoclipEvent = null, dimensionalInstability = 0, heroPower = 50,
-    actions, currentTutorialIndex
+    actions, currentTutorialIndex, liminalMarket
 }) => {
     const [selectedLevelForExp, setSelectedLevelForExp] = useState<Record<string, string>>({});
-    const [activeTab, setActiveTab] = useState<'exploradores' | 'entidades' | 'conquista' | 'noclip' | 'instabilidade' | 'techTree' | 'marcos'>('exploradores');
+    const [activeTab, setActiveTab] = useState<'exploradores' | 'entidades' | 'conquista' | 'noclip' | 'instabilidade' | 'techTree' | 'marcos' | 'contrabando'>('exploradores');
+    const [bidAmounts, setBidAmounts] = useState<Record<string, string>>({});
+    const [marketFeedback, setMarketFeedback] = useState<string | null>(null);
     const [enableCrt, setEnableCrt] = useState<boolean>(true);
     const [selectedTalentsExplorerId, setSelectedTalentsExplorerId] = useState<string | null>(null);
 
@@ -84,11 +88,11 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
                     onClose();
                 }
             }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-sm p-2 sm:p-4 overflow-y-auto"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-2 sm:p-4 overflow-y-auto tabular-nums"
         >
             {/* Main Terminal Container */}
             <div 
-                className="bg-slate-950 border-2 sm:border-4 border-amber-600 rounded-xl shadow-[0_0_50px_rgba(217,119,6,0.35)] relative text-amber-500 flex flex-col font-mono w-full max-w-6xl h-[92vh] max-h-[92vh] my-auto overflow-hidden animate-fade-in"
+                className="bg-stone-950 border-2 sm:border-2 border-amber-600 rounded relative text-stone-300 flex flex-col tabular-nums w-full max-w-6xl h-[92vh] max-h-[92vh] my-auto overflow-hidden"
             >
                 {/* CRT Scanline Effect */}
                 {enableCrt && (
@@ -96,21 +100,21 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
                 )}
 
                 {/* Fixed Top Header Bar */}
-                <div className="bg-gradient-to-r from-amber-950/90 via-stone-900/95 to-amber-950/90 px-3 sm:px-4 py-2 sm:py-2.5 border-b-2 sm:border-b-4 border-amber-600 flex flex-wrap justify-between items-center gap-2 shrink-0 z-30 shadow-md">
+                <div className="bg-stone-900 px-3 sm:px-4 py-2 sm:py-2.5 border-b-2 sm:border-b-4 border-amber-600 flex flex-wrap justify-between items-center gap-2 shrink-0 z-30">
                     <div className="flex items-center gap-2.5">
-                        <div className="w-7 h-7 sm:w-8 sm:h-8 rounded bg-amber-950 border border-amber-500 flex items-center justify-center text-sm sm:text-base shadow-[0_0_10px_rgba(245,158,11,0.4)]">
+                        <div className="w-7 h-7 sm:w-8 sm:h-8 rounded bg-stone-900 border border-amber-600 flex items-center justify-center text-sm sm:text-base">
                             🏢
                         </div>
                         <div>
                             <div className="flex items-center gap-2">
-                                <h2 className="text-xs sm:text-sm font-black uppercase tracking-widest text-amber-300">
+                                <h2 className="text-xs sm:text-sm font-bold text-stone-200">
                                     Terminal M.E.G. V2.0 - Matriz de Operações
                                 </h2>
-                                <span className="text-[9px] bg-red-950/80 text-red-400 border border-red-800 px-1.5 py-0.2 rounded uppercase font-bold animate-pulse">
+                                <span className="text-[10px] bg-red-950 text-red-400 border border-red-800 px-1.5 py-0.2 rounded font-bold">
                                     Classificado
                                 </span>
                             </div>
-                            <span className="text-[9px] text-amber-600 font-bold hidden sm:inline">
+                            <span className="text-[10px] text-stone-300 font-bold hidden sm:inline">
                                 Major Explorer Group • Bestiário • Conquista • Fendas Dimensionais
                             </span>
                         </div>
@@ -119,37 +123,37 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
                     {/* Resources & Status Display */}
                     <div className="flex items-center gap-2 sm:gap-3 flex-wrap">
                         <div className="flex gap-1.5 text-xs font-bold flex-wrap">
-                            <span className="bg-black/80 px-2 py-0.5 rounded border border-amber-600 text-amber-400 flex items-center gap-1 text-[11px]" title="Sucata Metálica">
-                                🔧 <span className="text-white font-black">{resources.scrap}</span>
+                            <span className="bg-stone-950 px-2 py-0.5 rounded border border-amber-600 text-stone-200 flex items-center gap-1 text-[11px]" title="Sucata Metálica">
+                                <span className="text-stone-100 font-bold">{resources.scrap}</span>
                             </span>
-                            <span className="bg-black/80 px-2 py-0.5 rounded border border-emerald-600 text-emerald-400 flex items-center gap-1 text-[11px]" title="Água de Amêndoa">
-                                🧴 <span className="text-white font-black">{resources.almondWater}</span>
+                            <span className="bg-stone-950 px-2 py-0.5 rounded border border-emerald-600 text-emerald-400 flex items-center gap-1 text-[11px]" title="Água de Amêndoa">
+                                <span className="text-stone-100 font-bold">{resources.almondWater}</span>
                             </span>
-                            <span className="bg-black/80 px-2 py-0.5 rounded border border-purple-600 text-purple-400 flex items-center gap-1 text-[11px]" title="Peças de Anomalia">
-                                🦠 <span className="text-white font-black">{resources.anomalyParts}</span>
+                            <span className="bg-stone-950 px-2 py-0.5 rounded border border-stone-700 text-stone-200 flex items-center gap-1 text-[11px]" title="Peças de Anomalia">
+                                <span className="text-stone-100 font-bold">{resources.anomalyParts}</span>
                             </span>
-                            <span className="bg-black/80 px-2 py-0.5 rounded border border-cyan-500 text-cyan-300 flex items-center gap-1 text-[11px]" title="Fluido Liminar (Recurso Exótico)">
-                                🧪 <span className="text-white font-black">{resources.liminalFluid || 0}</span>
+                            <span className="bg-stone-950 px-2 py-0.5 rounded border border-stone-700 text-stone-200 flex items-center gap-1 text-[11px]" title="Fluido Liminar (Recurso Exótico)">
+                                <span className="text-stone-100 font-bold">{resources.liminalFluid || 0}</span>
                             </span>
-                            <span className="bg-black/80 px-2 py-0.5 rounded border border-indigo-500 text-indigo-300 flex items-center gap-1 text-[11px]" title="Liga do Vazio (Recurso Cósmico)">
-                                🌌 <span className="text-white font-black">{resources.voidAlloy || 0}</span>
+                            <span className="bg-stone-950 px-2 py-0.5 rounded border border-stone-700 text-stone-200 flex items-center gap-1 text-[11px]" title="Liga do Vazio (Recurso Cósmico)">
+                                <span className="text-stone-100 font-bold">{resources.voidAlloy || 0}</span>
                             </span>
-                            <span className={`px-2 py-0.5 rounded border flex items-center gap-1 text-[11px] font-mono ${
+                            <span className={`px-2 py-0.5 rounded border flex items-center gap-1 text-[11px] tabular-nums ${
                                 dimensionalInstability >= 80 
-                                    ? 'bg-red-950/80 border-red-600 text-red-300 animate-pulse' 
+                                    ? 'bg-red-950 border-red-600 text-red-400' 
                                     : dimensionalInstability >= 40 
-                                        ? 'bg-amber-950/80 border-amber-600 text-amber-300' 
-                                        : 'bg-emerald-950/80 border-emerald-600 text-emerald-300'
+                                        ? 'bg-stone-900 border-amber-600 text-stone-200' 
+                                        : 'bg-stone-900 border-emerald-600 text-emerald-400'
                             }`} title="Instabilidade da Membrana Dimensional (0% = Perfeita, 100% = Invasão Iminente)">
-                                ⚡ Instabilidade: <strong className="text-white font-black">{dimensionalInstability.toFixed(0)}%</strong>
+                                Instabilidade: <strong className="text-stone-100 font-bold">{dimensionalInstability.toFixed(0)}%</strong>
                             </span>
                         </div>
 
                         {/* CRT Effect Toggle Button */}
                         <button 
                             onClick={() => setEnableCrt(prev => !prev)}
-                            className={`p-1 sm:px-2 sm:py-1 rounded border text-[9px] flex items-center gap-1 transition-all ${
-                                enableCrt ? 'bg-amber-950 text-amber-300 border-amber-600' : 'bg-black/40 text-stone-600 border-stone-800'
+                            className={`p-1 sm:px-2 sm:py-1 rounded border text-[10px] flex items-center gap-1 transition-colors ${
+                                enableCrt ? 'bg-stone-900 text-stone-200 border-amber-600' : 'bg-stone-950 text-stone-500 border-stone-700'
                             }`}
                             title="Alternar efeito de monitor CRT"
                         >
@@ -160,103 +164,115 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
                         {/* Exit Button */}
                         <button 
                             onClick={onClose} 
-                            className="bg-red-600 hover:bg-red-500 text-white px-3 sm:px-4 py-1 sm:py-1.5 rounded-lg border-2 border-red-400 hover:border-white cursor-pointer shadow-[0_0_15px_rgba(239,68,68,0.5)] flex items-center gap-1.5 text-xs font-black tracking-wider active:scale-95 uppercase transition-all shrink-0"
+                            className="bg-red-600 hover:bg-red-500 text-stone-100 px-3 sm:px-4 py-1 sm:py-1.5 rounded border-2 border-red-400 hover:border-stone-700 cursor-pointer flex items-center gap-1.5 text-xs font-bold transition-colors shrink-0"
                             title="Fechar Terminal (ESC)"
                         >
-                            <X size={16} className="stroke-[3] text-white" />
+                            <X size={16} className="stroke-[3] text-stone-100" />
                             <span>FECHAR</span>
-                            <span className="text-[9px] bg-red-950/80 px-1 py-0.2 rounded text-red-200 border border-red-800 font-mono">ESC</span>
+                            <span className="text-[10px] bg-red-950 px-1 py-0.2 rounded text-red-200 border border-red-800 tabular-nums">ESC</span>
                         </button>
                     </div>
                 </div>
 
                 {/* Fixed Terminal Navigation Tabs */}
-                <div className="bg-black/95 px-3 md:px-4 py-1.5 border-b border-amber-800 flex flex-wrap justify-between items-center gap-2 text-[10px] md:text-xs font-bold shrink-0 z-20 overflow-x-auto">
+                <div className="bg-stone-950 px-3 md:px-4 py-1.5 border-b border-stone-700 flex flex-wrap justify-between items-center gap-2 text-[10px] md:text-xs font-bold shrink-0 z-20 overflow-x-auto">
                     <div className="flex flex-wrap gap-1 md:gap-1.5">
                         <button
                             onClick={() => setActiveTab('exploradores')}
-                            className={`px-2.5 py-1 rounded-t border-t-2 border-x-2 transition-all flex items-center gap-1 ${
+                            className={`px-2.5 py-1 rounded-t border-t-2 border-x-2 transition-colors flex items-center gap-1 ${
                                 activeTab === 'exploradores'
-                                    ? 'bg-amber-600 text-black border-amber-300 font-black shadow-md'
-                                    : 'bg-transparent text-amber-600 border-amber-950 hover:border-amber-800'
+                                    ? 'bg-amber-600 text-stone-950 border-amber-500 font-bold'
+                                    : 'bg-transparent text-stone-300 border-stone-700 hover:border-stone-500'
                             }`}
                         >
                             <Radio size={12} /> [01] ESQUADRÃO ({explorers.length})
                         </button>
                         <button
                             onClick={() => setActiveTab('entidades')}
-                            className={`px-2.5 py-1 rounded-t border-t-2 border-x-2 transition-all flex items-center gap-1 ${
+                            className={`px-2.5 py-1 rounded-t border-t-2 border-x-2 transition-colors flex items-center gap-1 ${
                                 activeTab === 'entidades'
-                                    ? 'bg-amber-600 text-black border-amber-300 font-black shadow-md'
-                                    : 'bg-transparent text-amber-600 border-amber-950 hover:border-amber-800'
+                                    ? 'bg-amber-600 text-stone-950 border-amber-500 font-bold'
+                                    : 'bg-transparent text-stone-300 border-stone-700 hover:border-stone-500'
                             }`}
                         >
                             <Skull size={12} /> [02] BESTIÁRIO ({containedEntities.length}/6)
                         </button>
                         <button
                             onClick={() => setActiveTab('conquista')}
-                            className={`px-2.5 py-1 rounded-t border-t-2 border-x-2 transition-all flex items-center gap-1 ${
+                            className={`px-2.5 py-1 rounded-t border-t-2 border-x-2 transition-colors flex items-center gap-1 ${
                                 activeTab === 'conquista'
-                                    ? 'bg-amber-600 text-black border-amber-300 font-black shadow-md'
-                                    : 'bg-transparent text-amber-600 border-amber-950 hover:border-amber-800'
+                                    ? 'bg-amber-600 text-stone-950 border-amber-500 font-bold'
+                                    : 'bg-transparent text-stone-300 border-stone-700 hover:border-stone-500'
                             }`}
                         >
                             <Layers size={12} /> [03] FORTIFICAÇÕES
                         </button>
                         <button
                             onClick={() => setActiveTab('noclip')}
-                            className={`px-2.5 py-1 rounded-t border-t-2 border-x-2 transition-all flex items-center gap-1 ${
+                            className={`px-2.5 py-1 rounded-t border-t-2 border-x-2 transition-colors flex items-center gap-1 ${
                                 activeTab === 'noclip'
-                                    ? 'bg-cyan-500 text-black border-cyan-300 font-black shadow-md'
-                                    : 'bg-transparent text-cyan-500 border-cyan-950 hover:border-cyan-800'
+                                    ? 'bg-amber-600 text-stone-950 border-amber-500 font-bold'
+                                    : 'bg-transparent text-stone-300 border-stone-700 hover:border-stone-500'
                             }`}
                         >
                             <Globe size={12} /> [04] SALAS SECRETAS {activeNoclipEvent ? '🌀' : ''}
                         </button>
                         <button
                             onClick={() => setActiveTab('instabilidade')}
-                            className={`px-2.5 py-1 rounded-t border-t-2 border-x-2 transition-all flex items-center gap-1 ${
+                            className={`px-2.5 py-1 rounded-t border-t-2 border-x-2 transition-colors flex items-center gap-1 ${
                                 activeTab === 'instabilidade'
-                                    ? 'bg-red-600 text-white border-red-300 font-black shadow-md'
-                                    : 'bg-transparent text-red-400 border-red-950 hover:border-red-800'
+                                    ? 'bg-red-600 text-stone-100 border-red-300 font-bold'
+                                    : 'bg-transparent text-red-400 border-red-800 hover:border-red-800'
                             }`}
                         >
                             <AlertTriangle size={12} /> [05] FENDAS & VILA
                         </button>
                         <button
                             onClick={() => setActiveTab('techTree')}
-                            className={`px-2.5 py-1 rounded-t border-t-2 border-x-2 transition-all flex items-center gap-1 ${
+                            className={`px-2.5 py-1 rounded-t border-t-2 border-x-2 transition-colors flex items-center gap-1 ${
                                 activeTab === 'techTree'
-                                    ? 'bg-amber-600 text-black border-amber-300 font-black shadow-md'
-                                    : 'bg-transparent text-amber-600 border-amber-950 hover:border-amber-800'
+                                    ? 'bg-amber-600 text-stone-950 border-amber-500 font-bold'
+                                    : 'bg-transparent text-stone-300 border-stone-700 hover:border-stone-500'
                             }`}
                         >
                             <Zap size={12} /> [06] TECH TREE
                         </button>
                         <button
                             onClick={() => setActiveTab('marcos')}
-                            className={`px-2.5 py-1 rounded-t border-t-2 border-x-2 transition-all flex items-center gap-1 ${
+                            className={`px-2.5 py-1 rounded-t border-t-2 border-x-2 transition-colors flex items-center gap-1 ${
                                 activeTab === 'marcos'
-                                    ? 'bg-amber-600 text-black border-amber-300 font-black shadow-md'
-                                    : 'bg-transparent text-amber-600 border-amber-950 hover:border-amber-800'
+                                    ? 'bg-amber-600 text-stone-950 border-amber-500 font-bold'
+                                    : 'bg-transparent text-stone-300 border-stone-700 hover:border-stone-500'
                             }`}
                         >
                             <Award size={12} /> [07] MARCOS
                         </button>
+                        {liminalMarket && (
+                            <button
+                                onClick={() => setActiveTab('contrabando')}
+                                className={`px-2.5 py-1 rounded-t border-t-2 border-x-2 transition-colors flex items-center gap-1 ${
+                                    activeTab === 'contrabando'
+                                        ? 'bg-amber-600 text-stone-950 border-amber-500 font-bold'
+                                        : 'bg-transparent text-stone-200 border-stone-700 hover:border-stone-500'
+                                }`}
+                            >
+                                Contrabando
+                            </button>
+                        )}
                     </div>
 
                     {/* Status: Depth & Progress */}
                     <div className="flex items-center gap-2 text-[10px] md:text-xs">
-                        <span className="text-amber-400 font-bold uppercase">Andar:</span>
-                        <span className="bg-amber-950/80 px-2 py-0.5 rounded border border-amber-700 text-amber-300 font-black text-[11px]">
+                        <span className="text-stone-200 font-bold">Andar:</span>
+                        <span className="bg-stone-900 px-2 py-0.5 rounded border border-stone-700 text-stone-200 font-bold text-[11px]">
                             {floor}/100
                         </span>
-                        <div className="w-24 sm:w-32 bg-black/80 h-3 border border-amber-800 rounded-full overflow-hidden relative p-0.5">
+                        <div className="w-24 sm:w-32 bg-stone-950 h-3 border border-stone-700 rounded overflow-hidden relative p-0.5">
                             <div 
-                                className="bg-gradient-to-r from-amber-600 to-amber-400 h-full rounded-full transition-all duration-300"
+                                className="bg-amber-600 h-full rounded transition-all duration-300"
                                 style={{ width: `${Math.min(100, floorProgress)}%` }}
                             />
-                            <span className="absolute inset-0 flex items-center justify-center text-[8px] text-amber-100 font-black drop-shadow">
+                            <span className="absolute inset-0 flex items-center justify-center text-[10px] text-stone-100 font-bold">
                                 {floorProgress.toFixed(1)}%
                             </span>
                         </div>
@@ -264,20 +280,19 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
                 </div>
 
                 {/* Body Container */}
-                <div className="flex-1 min-h-0 overflow-y-auto custom-scroll bg-black flex flex-col z-10">
+                <div className="flex-1 min-h-0 overflow-y-auto custom-scroll bg-stone-950 flex flex-col z-10">
                     
                     {/* Active Noclip Event Pulsing Alert Banner */}
                     {activeNoclipEvent && (
-                        <div className="bg-cyan-950/70 border-b-2 border-cyan-400 p-3 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs font-mono text-cyan-200 animate-pulse z-20">
+                        <div className="bg-stone-900 border-b-2 border-amber-600 p-3 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs tabular-nums text-stone-200 z-20">
                             <div className="flex items-center gap-2">
-                                <span className="text-2xl">🌀</span>
                                 <div>
-                                    <div className="font-black uppercase tracking-wider text-cyan-300 flex items-center gap-1.5">
+                                    <div className="font-bold text-stone-200 flex items-center gap-1.5">
                                         EVENTO DE NOCLIP EM ANDAMENTO!
                                     </div>
-                                    <div className="text-[11px] text-cyan-300">
+                                    <div className="text-[11px] text-stone-200">
                                         Uma falha na matriz revelou acesso imediato a: 
-                                        <strong className="text-white ml-1">
+                                        <strong className="text-stone-100 ml-1">
                                             {NOCLIP_LEVELS.find(l => l.id === activeNoclipEvent.secretLevelId)?.name || 'Sala Secreta'}
                                         </strong>
                                     </div>
@@ -286,15 +301,15 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
                             <div className="flex gap-2 shrink-0">
                                 <button 
                                     onClick={() => actions.resolveNoclip && actions.resolveNoclip('enter')}
-                                    className="bg-cyan-500 hover:bg-cyan-400 text-black px-3 py-1.5 rounded font-black text-xs uppercase cursor-pointer transition-all shadow-[0_0_10px_rgba(6,182,212,0.6)] active:scale-95"
+                                    className="bg-amber-600 hover:bg-amber-500 text-stone-950 px-3 py-1.5 rounded font-bold text-xs cursor-pointer transition-colors"
                                 >
-                                    🚪 Entrar na Sala Secreta
+                                    Entrar na Sala Secreta
                                 </button>
                                 <button 
                                     onClick={() => actions.resolveNoclip && actions.resolveNoclip('ignore')}
-                                    className="bg-stone-800 hover:bg-stone-700 text-stone-300 px-3 py-1.5 rounded font-bold text-xs uppercase cursor-pointer active:scale-95"
+                                    className="bg-stone-800 hover:bg-stone-700 text-stone-300 px-3 py-1.5 rounded font-bold text-xs cursor-pointer"
                                 >
-                                    ✖ Ignorar e Selar
+                                    Ignorar e Selar
                                 </button>
                             </div>
                         </div>
@@ -302,14 +317,14 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
 
                     {/* Critical Dimensional Rift Warning Banner */}
                     {dimensionalInstability >= 80 && (
-                        <div className="bg-red-950/80 border-b-2 border-red-500 p-3 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs font-mono text-red-200 animate-pulse z-20">
+                        <div className="bg-red-950 border-b-2 border-red-500 p-3 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs tabular-nums text-red-200 z-20">
                             <div className="flex items-center gap-2">
-                                <AlertTriangle size={22} className="text-red-400 animate-bounce shrink-0" />
+                                <AlertTriangle size={22} className="text-red-400 shrink-0" />
                                 <div>
-                                    <div className="font-black uppercase tracking-wider text-red-300 flex items-center gap-1.5">
-                                        🚨 ALERTA: INVASÃO DE FENDA NA VILA IMINENTE!
+                                    <div className="font-bold text-red-400 flex items-center gap-1.5">
+                                        ALERTA: INVASÃO DE FENDA NA VILA IMINENTE!
                                     </div>
-                                    <div className="text-[11px] text-red-300">
+                                    <div className="text-[11px] text-red-400">
                                         Instabilidade dimensional em {dimensionalInstability.toFixed(0)}%. Entidades liminares estão prestes a romper a membrana e atacar a superfície!
                                     </div>
                                 </div>
@@ -318,21 +333,21 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
                                 <button 
                                     onClick={() => actions.sealDimensionalRift && actions.sealDimensionalRift('scrap')}
                                     disabled={resources.scrap < 50 || resources.almondWater < 2}
-                                    className={`px-3 py-1.5 rounded font-black text-xs uppercase flex items-center gap-1 transition-all ${
+                                    className={`px-3 py-1.5 rounded font-bold text-xs flex items-center gap-1 transition-colors ${
                                         resources.scrap >= 50 && resources.almondWater >= 2
-                                            ? 'bg-amber-500 hover:bg-amber-400 text-black cursor-pointer shadow-[0_0_10px_rgba(245,158,11,0.5)]'
-                                            : 'bg-stone-900 text-stone-600 border border-stone-800 cursor-not-allowed'
+                                            ? 'bg-amber-600 hover:bg-amber-500 text-stone-950 cursor-pointer'
+                                            : 'bg-stone-900 text-stone-500 border border-stone-700 cursor-not-allowed'
                                     }`}
                                     title="Gasta 50 Sucatas e 2 Águas de Amêndoa (-35% instabilidade)"
                                 >
-                                    🔧 Âncora de Sucata (-35%)
+                                    Âncora de Sucata (-35%)
                                 </button>
                                 <button 
                                     onClick={() => actions.sealDimensionalRift && actions.sealDimensionalRift('heroCombat')}
-                                    className="bg-red-600 hover:bg-red-500 text-white px-3 py-1.5 rounded font-black text-xs uppercase cursor-pointer flex items-center gap-1 shadow-[0_0_12px_rgba(239,68,68,0.7)] active:scale-95"
+                                    className="bg-red-600 hover:bg-red-500 text-stone-100 px-3 py-1.5 rounded font-bold text-xs cursor-pointer flex items-center gap-1"
                                     title="Envia heróis para derrotar os monstros da fenda (-50% instabilidade, concede Peças e Liga do Vazio)"
                                 >
-                                    ⚔️ Patrulha Militar (-50%)
+                                    Patrulha Militar (-50%)
                                 </button>
                             </div>
                         </div>
@@ -340,28 +355,28 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
 
                     {/* Boss Battle Conflict Banner */}
                     {bossHp !== null && transitionBoss && (
-                        <div className="bg-red-950/30 border-b-2 border-red-700 p-3 flex flex-col gap-2 z-10 font-mono text-[10px] md:text-xs text-red-400 animate-pulse">
+                        <div className="bg-red-950 border-b-2 border-red-800 p-3 flex flex-col gap-2 z-10 tabular-nums text-[10px] md:text-xs text-red-400">
                             <div className="flex justify-between items-center font-bold">
-                                <span className="flex items-center gap-1.5 text-red-300 font-black">
-                                    <Skull size={14} className="animate-bounce" /> CONFLITO ATIVO: Chefe de Transição (Andar {floor})
+                                <span className="flex items-center gap-1.5 text-red-400 font-bold">
+                                    <Skull size={14} /> CONFLITO ATIVO: Chefe de Transição (Andar {floor})
                                 </span>
-                                <span className="px-2 py-0.5 border border-red-700 bg-red-950/80 text-[9px] rounded uppercase font-black">
+                                <span className="px-2 py-0.5 border border-red-800 bg-red-950 text-[10px] rounded font-bold">
                                     Bloqueio de Setor
                                 </span>
                             </div>
                             <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-                                <div className="font-black text-red-200 flex items-center gap-1.5">
+                                <div className="font-bold text-red-200 flex items-center gap-1.5">
                                     <span>{transitionBoss.emoji}</span>
                                     <span>{transitionBoss.name}</span>
                                 </div>
                                 <div className="flex-1 flex items-center gap-2">
                                     <span className="text-[10px] font-bold">HP:</span>
-                                    <div className="flex-1 bg-black/80 h-3.5 border border-red-700 rounded-full overflow-hidden relative p-0.5">
+                                    <div className="flex-1 bg-stone-950 h-3.5 border border-red-800 rounded overflow-hidden relative p-0.5">
                                         <div 
-                                            className="bg-gradient-to-r from-red-700 to-red-500 h-full rounded-full transition-all duration-300"
+                                            className="bg-red-600 h-full rounded transition-all duration-300"
                                             style={{ width: `${Math.max(0, (bossHp / transitionBoss.maxHp) * 100)}%` }}
                                         />
-                                        <span className="absolute inset-0 flex items-center justify-center text-[9px] text-white font-black drop-shadow">
+                                        <span className="absolute inset-0 flex items-center justify-center text-[10px] text-stone-100 font-bold">
                                             {bossHp} / {transitionBoss.maxHp}
                                         </span>
                                     </div>
@@ -377,59 +392,59 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
 
                     {/* TAB 1: Exploradores & Esquadrão */}
                     {activeTab === 'exploradores' && (
-                        <div className="p-3 md:p-4 flex flex-col lg:flex-row gap-4 animate-fade-in">
+                        <div className="p-3 md:p-4 flex flex-col lg:flex-row gap-4">
                             {/* Column 1: Recruitment & Explorers list */}
                             <div className="flex-1 flex flex-col gap-4">
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                     {/* Recruitment */}
-                                    <div className="border-2 border-amber-700/60 bg-amber-950/10 p-3 rounded-lg flex flex-col gap-2 shadow-sm">
-                                        <div className="flex justify-between items-center border-b border-amber-800 pb-1">
-                                            <h3 className="text-xs font-bold uppercase text-amber-400 flex items-center gap-1">
+                                    <div className="border-2 border-stone-700 bg-stone-900 p-3 rounded flex flex-col gap-2">
+                                        <div className="flex justify-between items-center border-b border-stone-700 pb-1">
+                                            <h3 className="text-xs font-bold text-stone-200 flex items-center gap-1">
                                                 <UserPlus size={13} /> Recrutamento
                                             </h3>
-                                            <span className="text-[9px] text-amber-600">MEG Squad</span>
+                                            <span className="text-[10px] text-stone-300">MEG Squad</span>
                                         </div>
-                                        <p className="text-[10px] text-amber-650 leading-tight">
+                                        <p className="text-[10px] text-stone-300 leading-tight">
                                             Contrate agentes (Scout, Scientist, Soldier). Eles ganham XP e talentos exclusivos em campo.
                                         </p>
                                         <button
                                             onClick={actions.recruitExplorer}
                                             disabled={resources.scrap < 15}
-                                            className={`mt-auto px-3 py-2 rounded text-xs font-bold border transition-all flex items-center justify-center gap-1.5 shadow-sm ${
+                                            className={`mt-auto px-3 py-2 rounded text-xs font-bold border transition-colors flex items-center justify-center gap-1.5 ${
                                                 resources.scrap >= 15 
-                                                ? 'bg-amber-600 border-amber-400 text-black hover:bg-amber-500 cursor-pointer active:scale-95' 
-                                                : 'bg-black text-amber-800 border-amber-900 cursor-not-allowed'
+                                                ? 'bg-amber-600 border-amber-500 text-stone-950 hover:bg-amber-500 cursor-pointer' 
+                                                : 'bg-stone-950 text-stone-300 border-stone-700 cursor-not-allowed'
                                             }`}
                                         >
-                                            <UserPlus size={14} /> Recrutar Agente (🔧 15)
+                                            <UserPlus size={14} /> Recrutar Agente (15)
                                         </button>
                                     </div>
 
                                     {/* Infrastructure */}
-                                    <div className="border-2 border-amber-700/60 bg-amber-950/10 p-3 rounded-lg flex flex-col gap-2 shadow-sm">
-                                        <div className="flex justify-between items-center border-b border-amber-800 pb-1">
-                                            <h3 className="text-xs font-bold uppercase text-amber-400 flex items-center gap-1">
+                                    <div className="border-2 border-stone-700 bg-stone-900 p-3 rounded flex flex-col gap-2">
+                                        <div className="flex justify-between items-center border-b border-stone-700 pb-1">
+                                            <h3 className="text-xs font-bold text-stone-200 flex items-center gap-1">
                                                 <Wrench size={13} /> Instalações do Posto
                                             </h3>
-                                            <span className="text-[9px] text-amber-600">M.E.G. Base</span>
+                                            <span className="text-[10px] text-stone-300">M.E.G. Base</span>
                                         </div>
                                         <div className="flex flex-col gap-2 text-[10px]">
-                                            <div className="flex justify-between items-center bg-black/50 p-1.5 rounded border border-amber-900/60">
-                                                <span>🧴 Refinaria (Nv {outpost.refinery})</span>
+                                            <div className="flex justify-between items-center bg-stone-950 p-1.5 rounded border border-stone-700">
+                                                <span>Refinaria (Nv {outpost.refinery})</span>
                                                 <button 
                                                     onClick={() => actions.upgradeOutpost('refinery')}
                                                     disabled={resources.scrap < (outpost.refinery + 1) * 20 || resources.anomalyParts < outpost.refinery * 2}
-                                                    className="px-2 py-1 rounded border border-amber-600 bg-amber-950/60 text-amber-300 text-[9px] hover:bg-amber-900 disabled:opacity-50 font-bold"
+                                                    className="px-2 py-1 rounded border border-amber-600 bg-stone-900 text-stone-200 text-[10px] hover:bg-stone-800 disabled:opacity-50 font-bold"
                                                 >
                                                     🔧{(outpost.refinery + 1) * 20} 🦠{outpost.refinery * 2}
                                                 </button>
                                             </div>
-                                            <div className="flex justify-between items-center bg-black/50 p-1.5 rounded border border-amber-900/60">
-                                                <span>⛺ Dormitórios (Nv {outpost.quarters})</span>
+                                            <div className="flex justify-between items-center bg-stone-950 p-1.5 rounded border border-stone-700">
+                                                <span>Dormitórios (Nv {outpost.quarters})</span>
                                                 <button 
                                                     onClick={() => actions.upgradeOutpost('quarters')}
                                                     disabled={resources.scrap < (outpost.quarters + 1) * 20 || resources.anomalyParts < outpost.quarters * 2}
-                                                    className="px-2 py-1 rounded border border-amber-600 bg-amber-950/60 text-amber-300 text-[9px] hover:bg-amber-900 disabled:opacity-50 font-bold"
+                                                    className="px-2 py-1 rounded border border-amber-600 bg-stone-900 text-stone-200 text-[10px] hover:bg-stone-800 disabled:opacity-50 font-bold"
                                                 >
                                                     🔧{(outpost.quarters + 1) * 20} 🦠{outpost.quarters * 2}
                                                 </button>
@@ -440,15 +455,15 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
 
                                 {/* Explorers List */}
                                 <div className="flex flex-col gap-3">
-                                    <div className="flex justify-between items-center border-b border-amber-700/60 pb-1">
-                                        <h3 className="text-xs font-bold uppercase text-amber-400 flex items-center gap-1.5">
+                                    <div className="flex justify-between items-center border-b border-stone-700 pb-1">
+                                        <h3 className="text-xs font-bold text-stone-200 flex items-center gap-1.5">
                                             <Radio size={13} /> Agentes do Esquadrão ({explorers.length})
                                         </h3>
-                                        <span className="text-[9px] text-amber-600">Nível & Talentos Ativos</span>
+                                        <span className="text-[10px] text-stone-300">Nível & Talentos Ativos</span>
                                     </div>
                                     
                                     {explorers.length === 0 ? (
-                                        <div className="text-center py-6 text-xs text-amber-800 border border-dashed border-amber-900/60 rounded-lg">
+                                        <div className="text-center py-6 text-xs text-stone-300 border border-dashed border-stone-700 rounded">
                                             Nenhum explorador contratado. Recrute agentes no painel acima!
                                         </div>
                                     ) : (
@@ -465,26 +480,26 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
                                                 return (
                                                     <div 
                                                         key={exp.id} 
-                                                        className={`border-2 p-3 rounded-lg flex flex-col gap-2 bg-slate-950 transition-all ${
-                                                            isLost ? 'border-red-900 opacity-50 bg-red-950/5' : 'border-amber-850 hover:border-amber-600 shadow-sm'
+                                                        className={`border-2 p-3 rounded flex flex-col gap-2 bg-stone-950 transition-colors ${
+                                                            isLost ? 'border-red-800 opacity-50 bg-red-950' : 'border-stone-700 hover:border-amber-600'
                                                         }`}
                                                     >
                                                         {/* Header Line */}
                                                         <div className="flex justify-between items-center text-xs">
                                                             <span className="font-bold flex items-center gap-1.5">
                                                                 <span className="text-lg">{exp.emoji}</span>
-                                                                <span className="text-amber-300 font-bold">{exp.name}</span>
-                                                                <span className="text-[9px] bg-amber-950 text-amber-400 px-1.5 py-0.5 rounded uppercase font-bold border border-amber-800">
+                                                                <span className="text-stone-200 font-bold">{exp.name}</span>
+                                                                <span className="text-[10px] bg-stone-900 text-stone-200 px-1.5 py-0.5 rounded font-bold border border-stone-700">
                                                                     {exp.classType}
                                                                 </span>
-                                                                <span className="text-[9px] bg-indigo-950 text-indigo-300 px-1.5 py-0.5 rounded font-black border border-indigo-700">
+                                                                <span className="text-[10px] bg-stone-900 text-stone-200 px-1.5 py-0.5 rounded font-bold border border-stone-700">
                                                                     Nv. {expLevel}
                                                                 </span>
                                                             </span>
-                                                            <span className={`text-[10px] uppercase font-black px-2 py-0.5 rounded border ${
-                                                                exp.status === 'exploring' ? 'bg-cyan-950 text-cyan-400 border-cyan-700 animate-pulse' :
-                                                                exp.status === 'resting' ? 'bg-emerald-950 text-emerald-400 border-emerald-700' :
-                                                                exp.status === 'lost' ? 'bg-red-950 text-red-500 border-red-800 font-black' : 'bg-black text-amber-600 border-amber-900'
+                                                            <span className={`text-[10px] font-bold px-2 py-0.5 rounded border ${
+                                                                exp.status === 'exploring' ? 'bg-stone-900 text-stone-200 border-stone-700' :
+                                                                exp.status === 'resting' ? 'bg-stone-900 text-emerald-400 border-stone-700' :
+                                                                exp.status === 'lost' ? 'bg-red-950 text-red-400 border-red-800 font-bold' : 'bg-stone-950 text-stone-300 border-stone-700'
                                                             }`}>
                                                                 {exp.status === 'lost' ? '💀 Perdido' : exp.status === 'exploring' ? '🧭 Explorando' : exp.status === 'resting' ? '⛺ Descansando' : '⏸️ Ocioso'}
                                                             </span>
@@ -492,10 +507,10 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
 
                                                         {/* XP Progress Bar */}
                                                         {!isLost && (
-                                                            <div className="flex items-center gap-2 text-[9px] font-mono text-indigo-300">
+                                                            <div className="flex items-center gap-2 text-[10px] tabular-nums text-stone-200">
                                                                 <span>XP:</span>
-                                                                <div className="flex-1 bg-black h-2 rounded-full overflow-hidden border border-indigo-900 p-0.5">
-                                                                    <div className="bg-indigo-500 h-full rounded-full transition-all duration-300" style={{ width: `${Math.min(100, (currentXp / nextXp) * 100)}%` }} />
+                                                                <div className="flex-1 bg-stone-950 h-2 rounded overflow-hidden border border-stone-700 p-0.5">
+                                                                    <div className="bg-amber-600 h-full rounded transition-all duration-300" style={{ width: `${Math.min(100, (currentXp / nextXp) * 100)}%` }} />
                                                                 </div>
                                                                 <span>{currentXp}/{nextXp}</span>
                                                             </div>
@@ -503,23 +518,23 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
 
                                                         {/* HP & Sanity Bars */}
                                                         {!isLost && (
-                                                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[10px] font-mono">
+                                                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[10px] tabular-nums">
                                                                 <div className="flex flex-col gap-0.5">
                                                                     <div className="flex justify-between text-red-400 font-bold">
                                                                         <span>HP: {Math.ceil(exp.hp)}/{exp.maxHp}</span>
                                                                         <span>{Math.round((exp.hp / exp.maxHp) * 100)}%</span>
                                                                     </div>
-                                                                    <div className="w-full bg-black h-2 rounded-full overflow-hidden border border-red-900 p-0.5">
-                                                                        <div className="bg-red-600 h-full rounded-full transition-all duration-300" style={{ width: `${(exp.hp / exp.maxHp) * 100}%` }} />
+                                                                    <div className="w-full bg-stone-950 h-2 rounded overflow-hidden border border-red-800 p-0.5">
+                                                                        <div className="bg-red-600 h-full rounded transition-all duration-300" style={{ width: `${(exp.hp / exp.maxHp) * 100}%` }} />
                                                                     </div>
                                                                 </div>
                                                                 <div className="flex flex-col gap-0.5">
-                                                                    <div className="flex justify-between text-cyan-400 font-bold">
+                                                                    <div className="flex justify-between text-stone-200 font-bold">
                                                                         <span>Sanidade: {Math.ceil(exp.sanity)}/{exp.maxSanity}</span>
                                                                         <span>{Math.round((exp.sanity / exp.maxSanity) * 100)}%</span>
                                                                     </div>
-                                                                    <div className="w-full bg-black h-2 rounded-full overflow-hidden border border-cyan-900 p-0.5">
-                                                                        <div className="bg-cyan-500 h-full rounded-full transition-all duration-300" style={{ width: `${(exp.sanity / exp.maxSanity) * 100}%` }} />
+                                                                    <div className="w-full bg-stone-950 h-2 rounded overflow-hidden border border-stone-700 p-0.5">
+                                                                        <div className="bg-sky-500 h-full rounded transition-all duration-300" style={{ width: `${(exp.sanity / exp.maxSanity) * 100}%` }} />
                                                                     </div>
                                                                 </div>
                                                             </div>
@@ -527,15 +542,15 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
 
                                                         {/* Gear bar & Talents Button */}
                                                         {!isLost && (
-                                                            <div className="flex flex-wrap items-center justify-between gap-2 bg-black/60 p-2 rounded border border-amber-900/50 text-[9px] font-mono">
+                                                            <div className="flex flex-wrap items-center justify-between gap-2 bg-stone-950 p-2 rounded border border-stone-700 text-[10px] tabular-nums">
                                                                 <div className="flex gap-3">
-                                                                    <span>🔦 L.{exp.equipment.flashlight}/3</span>
-                                                                    <span>🛡️ L.{exp.equipment.suit}/3</span>
-                                                                    <span>📡 L.{exp.equipment.tracker}/3</span>
+                                                                    <span>L.{exp.equipment.flashlight}/3</span>
+                                                                    <span>L.{exp.equipment.suit}/3</span>
+                                                                    <span>L.{exp.equipment.tracker}/3</span>
                                                                 </div>
                                                                 <button
                                                                     onClick={() => setSelectedTalentsExplorerId(isTalentExpanded ? null : exp.id)}
-                                                                    className="px-2 py-0.5 rounded border border-amber-500 bg-amber-950 text-amber-300 font-bold hover:bg-amber-900 flex items-center gap-1 cursor-pointer"
+                                                                    className="px-2 py-0.5 rounded border border-amber-600 bg-stone-900 text-stone-200 font-bold hover:bg-stone-800 flex items-center gap-1 cursor-pointer"
                                                                 >
                                                                     <Sparkles size={11} /> {isTalentExpanded ? 'Fechar Talentos' : `Talentos (${(exp.talents || []).length}/3)`}
                                                                 </button>
@@ -544,10 +559,10 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
 
                                                         {/* Expandable Talent Tree Section */}
                                                         {!isLost && isTalentExpanded && (
-                                                            <div className="bg-black/90 p-2.5 rounded border border-amber-600/70 flex flex-col gap-2 animate-fade-in text-[10px]">
-                                                                <div className="text-[10px] font-bold text-amber-400 uppercase border-b border-amber-900 pb-1 flex justify-between">
+                                                            <div className="bg-stone-950 p-2.5 rounded border border-stone-700 flex flex-col gap-2 text-[10px]">
+                                                                <div className="text-[10px] font-bold text-stone-200 border-b border-stone-700 pb-1 flex justify-between">
                                                                     <span>Árvore de Especialização • {exp.classType.toUpperCase()}</span>
-                                                                    <span className="text-amber-500">Nível do Agente: {expLevel}</span>
+                                                                    <span className="text-stone-300">Nível do Agente: {expLevel}</span>
                                                                 </div>
                                                                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                                                                     {classTalents.map(tal => {
@@ -557,31 +572,31 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
                                                                         return (
                                                                             <div key={tal.id} className={`p-2 rounded border flex flex-col justify-between gap-1.5 ${
                                                                                 isUnlocked 
-                                                                                    ? 'border-emerald-600 bg-emerald-950/20 text-emerald-200' 
+                                                                                    ? 'border-emerald-600 bg-stone-900 text-emerald-200' 
                                                                                     : canUnlock 
-                                                                                        ? 'border-amber-600 bg-amber-950/30 text-amber-200' 
-                                                                                        : 'border-stone-800 bg-stone-950 text-stone-600 opacity-60'
+                                                                                        ? 'border-amber-600 bg-stone-900 text-stone-200' 
+                                                                                        : 'border-stone-700 bg-stone-950 text-stone-500 opacity-60'
                                                                             }`}>
                                                                                 <div>
                                                                                     <div className="font-bold text-[10px] flex items-center justify-between">
                                                                                         <span>{tal.name}</span>
-                                                                                        <span className="text-[8px]">{tal.icon || '⚡'}</span>
+                                                                                        <span className="text-[10px]">{tal.icon || '⚡'}</span>
                                                                                     </div>
-                                                                                    <p className="text-[9px] leading-tight text-stone-300 mt-1">{tal.description}</p>
+                                                                                    <p className="text-[10px] leading-tight text-stone-300 mt-1">{tal.description}</p>
                                                                                 </div>
                                                                                 <div className="mt-1">
                                                                                     {isUnlocked ? (
-                                                                                        <span className="text-[9px] text-emerald-400 font-bold flex items-center gap-1">
+                                                                                        <span className="text-[10px] text-emerald-400 font-bold flex items-center gap-1">
                                                                                             <CheckCircle2 size={11} /> Desbloqueado
                                                                                         </span>
                                                                                     ) : (
                                                                                         <button
                                                                                             onClick={() => actions.unlockExplorerTalent && actions.unlockExplorerTalent(exp.id, tal.id)}
                                                                                             disabled={!canUnlock}
-                                                                                            className={`w-full py-1 rounded text-[9px] font-bold uppercase border transition-all ${
+                                                                                            className={`w-full py-1 rounded text-[10px] font-bold border transition-colors ${
                                                                                                 canUnlock 
-                                                                                                    ? 'bg-amber-600 hover:bg-amber-500 text-black border-amber-400 cursor-pointer' 
-                                                                                                    : 'bg-black text-stone-700 border-stone-800 cursor-not-allowed'
+                                                                                                    ? 'bg-amber-600 hover:bg-amber-500 text-stone-950 border-amber-500 cursor-pointer' 
+                                                                                                    : 'bg-stone-950 text-stone-500 border-stone-700 cursor-not-allowed'
                                                                                             }`}
                                                                                         >
                                                                                             {expLevel < tal.requiredLevel ? `Requer Nv. ${tal.requiredLevel}` : 'Desbloquear'}
@@ -603,7 +618,7 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
                                                                         <select
                                                                             value={lvlSelected}
                                                                             onChange={(e) => setSelectedLevelForExp(prev => ({ ...prev, [exp.id]: e.target.value }))}
-                                                                            className="bg-black border border-amber-700 text-amber-400 rounded p-1 text-[10px] focus:outline-none"
+                                                                            className="bg-stone-950 border border-stone-700 text-stone-200 rounded p-1 text-[10px] focus:outline-none"
                                                                         >
                                                                             {BACKROOMS_LEVELS.map(l => (
                                                                                 <option key={l.id} value={l.id}>{l.name} ({l.dangerLevel})</option>
@@ -611,7 +626,7 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
                                                                         </select>
                                                                         <button
                                                                             onClick={() => actions.sendExplorer(exp.id, lvlSelected)}
-                                                                            className="bg-amber-600 text-black border border-amber-400 hover:bg-amber-500 px-3 py-1 rounded font-black cursor-pointer shadow-sm"
+                                                                            className="bg-amber-600 text-stone-950 border border-amber-500 hover:bg-amber-500 px-3 py-1 rounded font-bold cursor-pointer"
                                                                         >
                                                                             Explorar
                                                                         </button>
@@ -621,7 +636,7 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
                                                                 {exp.status === 'exploring' && (
                                                                     <button
                                                                         onClick={() => actions.recallExplorer(exp.id)}
-                                                                        className="bg-black border border-cyan-500 text-cyan-400 hover:bg-cyan-950 px-3 py-1 rounded text-[10px] font-bold cursor-pointer"
+                                                                        className="bg-stone-950 border border-stone-700 text-stone-200 hover:bg-stone-900 px-3 py-1 rounded text-[10px] font-bold cursor-pointer"
                                                                     >
                                                                         Chamar de Volta
                                                                     </button>
@@ -630,7 +645,7 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
                                                                 {exp.status === 'resting' && (
                                                                     <button
                                                                         onClick={() => actions.recallExplorer(exp.id)}
-                                                                        className="bg-black border border-emerald-500 text-emerald-400 hover:bg-emerald-950 px-3 py-1 rounded text-[10px] font-bold cursor-pointer"
+                                                                        className="bg-stone-950 border border-emerald-500 text-emerald-400 hover:bg-stone-800 px-3 py-1 rounded text-[10px] font-bold cursor-pointer"
                                                                     >
                                                                         Despertar Agente
                                                                     </button>
@@ -639,7 +654,7 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
                                                                 {exp.status === 'idle' && (
                                                                     <button
                                                                         onClick={() => actions.restExplorer(exp.id)}
-                                                                        className="bg-amber-950/40 border border-emerald-600 text-emerald-400 hover:bg-emerald-950 px-3 py-1 rounded text-[10px] font-bold cursor-pointer"
+                                                                        className="bg-stone-900 border border-emerald-600 text-emerald-400 hover:bg-stone-800 px-3 py-1 rounded text-[10px] font-bold cursor-pointer"
                                                                     >
                                                                         Mandar Descansar
                                                                     </button>
@@ -648,9 +663,9 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
                                                                 {exp.sanity < exp.maxSanity && resources.almondWater >= 1 && (
                                                                     <button
                                                                         onClick={() => actions.useAlmondWater(exp.id)}
-                                                                        className="bg-black border border-blue-500 text-blue-400 hover:bg-blue-950 px-3 py-1 rounded text-[10px] font-bold flex items-center gap-1 cursor-pointer"
+                                                                        className="bg-stone-950 border border-stone-700 text-stone-200 hover:bg-stone-900 px-3 py-1 rounded text-[10px] font-bold flex items-center gap-1 cursor-pointer"
                                                                     >
-                                                                        🧴 Beber Almond Water
+                                                                        Beber Almond Water
                                                                     </button>
                                                                 )}
                                                             </div>
@@ -665,25 +680,25 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
 
                             {/* Column 2: Live feed log & Levels description */}
                             <div className="w-full md:w-80 flex flex-col gap-4">
-                                <div className="border-2 border-amber-600 bg-black rounded-lg p-3 flex flex-col gap-2 h-64 md:h-[42vh] shadow-inner">
-                                    <div className="flex justify-between items-center text-[10px] font-bold text-amber-400 border-b border-amber-800 pb-1">
+                                <div className="border-2 border-amber-600 bg-stone-950 rounded p-3 flex flex-col gap-2 h-64 md:h-[42vh]">
+                                    <div className="flex justify-between items-center text-[10px] font-bold text-stone-200 border-b border-stone-700 pb-1">
                                         <span className="flex items-center gap-1.5">
-                                            <Radio size={12} className="text-amber-500" /> LIVE RADAR FEED
+                                            <Radio size={12} className="text-stone-300" /> LIVE RADAR FEED
                                         </span>
-                                        <span className="animate-pulse flex items-center gap-1 text-emerald-400">
-                                            <span className="w-1.5 h-1.5 bg-emerald-500 rounded-full animate-ping" /> ONLINE
+                                        <span className="flex items-center gap-1 text-emerald-400">
+                                            <span className="w-1.5 h-1.5 bg-emerald-500 rounded-full" /> ONLINE
                                         </span>
                                     </div>
                                     
-                                    <div className="flex-1 overflow-y-auto flex flex-col-reverse gap-1 text-[9px] font-mono leading-tight pr-1 custom-scroll">
+                                    <div className="flex-1 overflow-y-auto flex flex-col-reverse gap-1 text-[10px] tabular-nums leading-tight pr-1 custom-scroll">
                                         {logs.length === 0 ? (
-                                            <div className="text-amber-850 italic">Nenhum sinal detectado...</div>
+                                            <div className="text-stone-300">Nenhum sinal detectado...</div>
                                         ) : (
                                             logs.map((log, idx) => (
                                                 <div key={idx} className={`p-1 rounded ${
-                                                    log.includes('⚠️') || log.includes('PERIGO') || log.includes('💀') ? 'text-red-400 bg-red-950/20' :
-                                                    log.includes('🛡️') || log.includes('🧭') ? 'text-cyan-400 bg-cyan-950/10' :
-                                                    log.includes('🧴') || log.includes('⛺') ? 'text-emerald-400 bg-emerald-950/10' : 'text-amber-500'
+                                                    log.includes('⚠️') || log.includes('PERIGO') || log.includes('💀') ? 'text-red-400 bg-red-950' :
+                                                    log.includes('🛡️') || log.includes('🧭') ? 'text-stone-200 bg-stone-900' :
+                                                    log.includes('🧴') || log.includes('⛺') ? 'text-emerald-400 bg-stone-900' : 'text-stone-300'
                                                 }`}>
                                                     {log}
                                                 </div>
@@ -692,24 +707,24 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
                                     </div>
                                 </div>
 
-                                <div className="border border-amber-800/80 bg-amber-950/10 p-3 rounded-lg flex flex-col gap-2 text-[10px] text-amber-600 shadow-sm">
-                                    <div className="font-bold text-amber-400 flex items-center gap-1 uppercase border-b border-amber-900 pb-1">
+                                <div className="border border-stone-700 bg-stone-900 p-3 rounded flex flex-col gap-2 text-[10px] text-stone-300">
+                                    <div className="font-bold text-stone-200 flex items-center gap-1 border-b border-stone-700 pb-1">
                                         <Compass size={13} /> Setores Liminares Conhecidos
                                     </div>
                                     <div className="flex flex-col gap-2 max-h-[22vh] overflow-y-auto pr-1 custom-scroll">
                                         {BACKROOMS_LEVELS.map(lvl => (
-                                            <div key={lvl.id} className="border-b border-amber-950 pb-1.5 flex flex-col gap-0.5">
-                                                <div className="font-bold text-amber-400 flex justify-between">
+                                            <div key={lvl.id} className="border-b border-stone-700 pb-1.5 flex flex-col gap-0.5">
+                                                <div className="font-bold text-stone-200 flex justify-between">
                                                     <span>{lvl.emoji} {lvl.name}</span>
-                                                    <span className={`text-[8px] uppercase px-1.5 py-0.2 border rounded font-bold ${
+                                                    <span className={`text-[10px] px-1.5 py-0.2 border rounded font-bold ${
                                                         lvl.dangerLevel === 'deadly' ? 'bg-red-950 text-red-400 border-red-800' :
-                                                        lvl.dangerLevel === 'high' ? 'bg-orange-950 text-orange-400 border-orange-800' :
-                                                        'bg-amber-950 text-amber-400 border-amber-800'
+                                                        lvl.dangerLevel === 'high' ? 'bg-stone-900 text-stone-200 border-stone-700' :
+                                                        'bg-stone-900 text-stone-200 border-stone-700'
                                                     }`}>
                                                         {lvl.dangerLevel}
                                                     </span>
                                                 </div>
-                                                <p className="text-[9px] leading-relaxed text-amber-650">{lvl.description}</p>
+                                                <p className="text-[10px] leading-relaxed text-stone-300">{lvl.description}</p>
                                             </div>
                                         ))}
                                     </div>
@@ -720,18 +735,18 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
 
                     {/* TAB 2: Bestiário & Câmaras de Contenção */}
                     {activeTab === 'entidades' && (
-                        <div className="p-3 md:p-4 flex flex-col gap-4 animate-fade-in">
-                            <div className="border-b border-amber-800 pb-2 flex justify-between items-center flex-wrap gap-2">
+                        <div className="p-3 md:p-4 flex flex-col gap-4">
+                            <div className="border-b border-stone-700 pb-2 flex justify-between items-center flex-wrap gap-2">
                                 <div>
-                                    <h3 className="text-sm font-black uppercase text-amber-300 flex items-center gap-2">
+                                    <h3 className="text-sm font-bold text-stone-200 flex items-center gap-2">
                                         <Skull size={16} /> Câmaras de Contenção & Bestiário M.E.G.
                                     </h3>
-                                    <p className="text-[11px] text-amber-600">
+                                    <p className="text-[11px] text-stone-300">
                                         Isole e contenha anomalias liminares icônicas. Entidades contidas geram sinergias ativas na Indústria, na Vila e na Galáxia.
                                     </p>
                                 </div>
-                                <div className="text-xs bg-amber-950/80 px-3 py-1 rounded border border-amber-700 text-amber-300 font-bold">
-                                    Contidas: <strong className="text-white">{containedEntities.length}</strong> / {BACKROOMS_ENTITIES.length}
+                                <div className="text-xs bg-stone-900 px-3 py-1 rounded border border-stone-700 text-stone-200 font-bold">
+                                    Contidas: <strong className="text-stone-100">{containedEntities.length}</strong> / {BACKROOMS_ENTITIES.length}
                                 </div>
                             </div>
 
@@ -747,10 +762,10 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
                                     return (
                                         <div 
                                             key={entity.id} 
-                                            className={`border-2 p-3 rounded-lg flex flex-col justify-between gap-3 transition-all ${
+                                            className={`border-2 p-3 rounded flex flex-col justify-between gap-3 transition-colors ${
                                                 isContained 
-                                                    ? 'border-emerald-500 bg-emerald-950/15 shadow-[0_0_15px_rgba(16,185,129,0.2)]' 
-                                                    : 'border-amber-800/80 bg-black/60 hover:border-amber-600'
+                                                    ? 'border-emerald-500 bg-stone-900' 
+                                                    : 'border-stone-700 bg-stone-950 hover:border-amber-600'
                                             }`}
                                         >
                                             <div className="flex flex-col gap-2">
@@ -758,55 +773,55 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
                                                     <div className="flex items-center gap-2">
                                                         <span className="text-2xl">{entity.emoji}</span>
                                                         <div>
-                                                            <h4 className="font-black text-xs text-amber-200">{entity.name}</h4>
-                                                            <span className="text-[9px] text-stone-400 font-mono">ID: {entity.id}</span>
+                                                            <h4 className="font-bold text-xs text-stone-200">{entity.name}</h4>
+                                                            <span className="text-[10px] text-stone-400 tabular-nums">ID: {entity.id}</span>
                                                         </div>
                                                     </div>
-                                                    <span className={`text-[8px] uppercase px-1.5 py-0.5 rounded font-black border ${
-                                                        (entity.threat || entity.danger) === 'extreme' || (entity.threat || entity.danger) === 'deadly' ? 'bg-red-950 text-red-400 border-red-800 animate-pulse' :
-                                                        (entity.threat || entity.danger) === 'high' ? 'bg-orange-950 text-orange-400 border-orange-800' :
-                                                        'bg-amber-950 text-amber-400 border-amber-800'
+                                                    <span className={`text-[10px] px-1.5 py-0.5 rounded font-bold border ${
+                                                        (entity.threat || entity.danger) === 'extreme' || (entity.threat || entity.danger) === 'deadly' ? 'bg-red-950 text-red-400 border-red-800' :
+                                                        (entity.threat || entity.danger) === 'high' ? 'bg-stone-900 text-stone-200 border-stone-700' :
+                                                        'bg-stone-900 text-stone-200 border-stone-700'
                                                     }`}>
                                                         Ameaça: {entity.threat || entity.danger}
                                                     </span>
                                                 </div>
 
-                                                <p className="text-[10px] text-stone-300 leading-relaxed italic border-l-2 border-amber-700/60 pl-2">
+                                                <p className="text-[10px] text-stone-300 leading-relaxed border-l-2 border-stone-700 pl-2">
                                                     "{entity.description}"
                                                 </p>
 
-                                                <div className="bg-black/80 p-2 rounded border border-amber-900/60 flex flex-col gap-1 text-[10px]">
-                                                    <span className="text-[9px] uppercase font-bold text-amber-400 flex items-center gap-1">
+                                                <div className="bg-stone-950 p-2 rounded border border-stone-700 flex flex-col gap-1 text-[10px]">
+                                                    <span className="text-[10px] font-bold text-stone-200 flex items-center gap-1">
                                                         <Sparkles size={11} /> Sinergia Ativa:
                                                     </span>
-                                                    <span className="text-emerald-300 font-medium leading-tight">
+                                                    <span className="text-emerald-400 font-medium leading-tight">
                                                         {entity.synergyEffect || entity.synergyBonusText}
                                                     </span>
                                                 </div>
                                             </div>
 
-                                            <div className="border-t border-amber-950 pt-2 flex flex-col gap-2">
+                                            <div className="border-t border-stone-700 pt-2 flex flex-col gap-2">
                                                 <div className="flex items-center justify-between text-[10px] text-stone-400">
                                                     <span>Custo de Contenção:</span>
                                                     <div className="flex gap-1.5 font-bold">
-                                                        <span className="text-emerald-400">🧴 {cost.almondWater}</span>
-                                                        <span className="text-purple-400">🦠 {cost.anomalyParts}</span>
-                                                        {cost.liminalFluid ? <span className="text-cyan-400">🧪 {cost.liminalFluid}</span> : null}
+                                                        <span className="text-emerald-400">{cost.almondWater}</span>
+                                                        <span className="text-stone-200">{cost.anomalyParts}</span>
+                                                        {cost.liminalFluid ? <span className="text-stone-200">{cost.liminalFluid}</span> : null}
                                                     </div>
                                                 </div>
 
                                                 {isContained ? (
-                                                    <div className="bg-emerald-950/80 border border-emerald-500 text-emerald-300 py-1.5 rounded text-center text-xs font-black flex items-center justify-center gap-1.5">
+                                                    <div className="bg-stone-900 border border-emerald-500 text-emerald-400 py-1.5 rounded text-center text-xs font-bold flex items-center justify-center gap-1.5">
                                                         <CheckCircle2 size={14} className="text-emerald-400" /> CÂMARA ATIVA & OPERACIONAL
                                                     </div>
                                                 ) : (
                                                     <button
                                                         onClick={() => actions.captureEntity && actions.captureEntity(entity.id)}
                                                         disabled={!canAfford}
-                                                        className={`w-full py-1.5 rounded text-xs font-black uppercase border transition-all flex items-center justify-center gap-1.5 ${
+                                                        className={`w-full py-1.5 rounded text-xs font-bold border transition-colors flex items-center justify-center gap-1.5 ${
                                                             canAfford 
-                                                                ? 'bg-amber-600 hover:bg-amber-500 text-black border-amber-400 cursor-pointer shadow-sm active:scale-95' 
-                                                                : 'bg-black text-stone-700 border-stone-800 cursor-not-allowed'
+                                                                ? 'bg-amber-600 hover:bg-amber-500 text-stone-950 border-amber-500 cursor-pointer' 
+                                                                : 'bg-stone-950 text-stone-500 border-stone-700 cursor-not-allowed'
                                                         }`}
                                                     >
                                                         <Lock size={12} /> Conter Entidade
@@ -822,12 +837,12 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
 
                     {/* TAB 3: Conquista de Andares & Fortificações */}
                     {activeTab === 'conquista' && (
-                        <div className="p-3 md:p-4 flex flex-col gap-4 animate-fade-in">
-                            <div className="border-b border-amber-800 pb-2">
-                                <h3 className="text-sm font-black uppercase text-amber-300 flex items-center gap-2">
+                        <div className="p-3 md:p-4 flex flex-col gap-4">
+                            <div className="border-b border-stone-700 pb-2">
+                                <h3 className="text-sm font-bold text-stone-200 flex items-center gap-2">
                                     <Layers size={16} /> Fortificação & Conquista de Setores
                                 </h3>
-                                <p className="text-[11px] text-amber-600">
+                                <p className="text-[11px] text-stone-300">
                                     Instale módulos de defesa e apoio nos setores liminares. Setores com 100% de progresso e módulos operam como postos fortificados.
                                 </p>
                             </div>
@@ -838,75 +853,75 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
                                     const stabilized = isSectorStabilized(lvl.id, sectorModules);
 
                                     return (
-                                        <div key={lvl.id} className="border-2 border-amber-800/80 bg-slate-950 p-3 rounded-lg flex flex-col gap-3 shadow-sm">
-                                            <div className="flex justify-between items-center border-b border-amber-900 pb-1.5">
+                                        <div key={lvl.id} className="border-2 border-stone-700 bg-stone-950 p-3 rounded flex flex-col gap-3">
+                                            <div className="flex justify-between items-center border-b border-stone-700 pb-1.5">
                                                 <div className="flex items-center gap-2">
                                                     <span className="text-xl">{lvl.emoji}</span>
                                                     <div>
-                                                        <h4 className="font-bold text-xs text-amber-300">{lvl.name}</h4>
-                                                        <span className="text-[9px] text-stone-500">Perigo: {lvl.dangerLevel}</span>
+                                                        <h4 className="font-bold text-xs text-stone-200">{lvl.name}</h4>
+                                                        <span className="text-[10px] text-stone-500">Perigo: {lvl.dangerLevel}</span>
                                                     </div>
                                                 </div>
-                                                <span className={`text-[9px] font-black uppercase px-2 py-0.5 rounded border ${
+                                                <span className={`text-[10px] font-bold px-2 py-0.5 rounded border ${
                                                     stabilized 
-                                                        ? 'bg-emerald-950 text-emerald-300 border-emerald-600 animate-pulse' 
-                                                        : 'bg-black text-stone-600 border-stone-800'
+                                                        ? 'bg-stone-900 text-emerald-400 border-emerald-600' 
+                                                        : 'bg-stone-950 text-stone-500 border-stone-700'
                                                 }`}>
-                                                    {stabilized ? '🛡️ Setor Conquistado' : '⚙️ Operação Inicial'}
+                                                    {stabilized ? 'Setor Conquistado' : 'Operação Inicial'}
                                                 </span>
                                             </div>
 
                                             {/* Modules List */}
                                             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[10px]">
                                                 {/* Radio Tower */}
-                                                <div className="bg-black/70 p-2 rounded border border-amber-900/60 flex flex-col justify-between gap-1.5">
+                                                <div className="bg-stone-950 p-2 rounded border border-stone-700 flex flex-col justify-between gap-1.5">
                                                     <div>
-                                                        <div className="font-bold text-amber-300 flex items-center justify-between">
-                                                            <span>📡 Rádio SOS</span>
-                                                            <span className="text-amber-500 font-mono">Nv.{mods.radioTower}/3</span>
+                                                        <div className="font-bold text-stone-200 flex items-center justify-between">
+                                                            <span>Rádio SOS</span>
+                                                            <span className="text-stone-300 tabular-nums">Nv.{mods.radioTower}/3</span>
                                                         </div>
-                                                        <p className="text-[9px] text-stone-400 mt-0.5">Evita perdição/morte de agentes no setor.</p>
+                                                        <p className="text-[10px] text-stone-400 mt-0.5">Evita perdição/morte de agentes no setor.</p>
                                                     </div>
                                                     <button
                                                         onClick={() => actions.upgradeSectorModule && actions.upgradeSectorModule(lvl.id, 'radioTower')}
                                                         disabled={mods.radioTower >= 3 || resources.scrap < 50 * (mods.radioTower + 1)}
-                                                        className="w-full py-1 rounded bg-amber-950/80 hover:bg-amber-900 border border-amber-600 text-[9px] text-amber-300 font-bold disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                                                        className="w-full py-1 rounded bg-stone-900 hover:bg-stone-800 border border-amber-600 text-[10px] text-stone-200 font-bold disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
                                                     >
                                                         {mods.radioTower >= 3 ? 'MAX' : `🔧${50 * (mods.radioTower + 1)}`}
                                                     </button>
                                                 </div>
 
                                                 {/* Water Condenser */}
-                                                <div className="bg-black/70 p-2 rounded border border-amber-900/60 flex flex-col justify-between gap-1.5">
+                                                <div className="bg-stone-950 p-2 rounded border border-stone-700 flex flex-col justify-between gap-1.5">
                                                     <div>
-                                                        <div className="font-bold text-cyan-300 flex items-center justify-between">
-                                                            <span>💧 Condensador</span>
-                                                            <span className="text-cyan-500 font-mono">Nv.{mods.waterCondenser}/3</span>
+                                                        <div className="font-bold text-stone-200 flex items-center justify-between">
+                                                            <span>Condensador</span>
+                                                            <span className="text-stone-300 tabular-nums">Nv.{mods.waterCondenser}/3</span>
                                                         </div>
-                                                        <p className="text-[9px] text-stone-400 mt-0.5">Purifica Água de Amêndoa passiva.</p>
+                                                        <p className="text-[10px] text-stone-400 mt-0.5">Purifica Água de Amêndoa passiva.</p>
                                                     </div>
                                                     <button
                                                         onClick={() => actions.upgradeSectorModule && actions.upgradeSectorModule(lvl.id, 'waterCondenser')}
                                                         disabled={mods.waterCondenser >= 3 || resources.scrap < 35 * (mods.waterCondenser + 1)}
-                                                        className="w-full py-1 rounded bg-cyan-950/80 hover:bg-cyan-900 border border-cyan-600 text-[9px] text-cyan-300 font-bold disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                                                        className="w-full py-1 rounded bg-stone-900 hover:bg-stone-800 border border-stone-700 text-[10px] text-stone-200 font-bold disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
                                                     >
                                                         {mods.waterCondenser >= 3 ? 'MAX' : `🔧${35 * (mods.waterCondenser + 1)}`}
                                                     </button>
                                                 </div>
 
                                                 {/* Scrap Beacon */}
-                                                <div className="bg-black/70 p-2 rounded border border-amber-900/60 flex flex-col justify-between gap-1.5">
+                                                <div className="bg-stone-950 p-2 rounded border border-stone-700 flex flex-col justify-between gap-1.5">
                                                     <div>
-                                                        <div className="font-bold text-amber-400 flex items-center justify-between">
-                                                            <span>⚙️ Baliza</span>
-                                                            <span className="text-amber-500 font-mono">Nv.{mods.scrapBeacon}/3</span>
+                                                        <div className="font-bold text-stone-200 flex items-center justify-between">
+                                                            <span>Baliza</span>
+                                                            <span className="text-stone-300 tabular-nums">Nv.{mods.scrapBeacon}/3</span>
                                                         </div>
-                                                        <p className="text-[9px] text-stone-400 mt-0.5">+25% de sucata extraída por nível.</p>
+                                                        <p className="text-[10px] text-stone-400 mt-0.5">+25% de sucata extraída por nível.</p>
                                                     </div>
                                                     <button
                                                         onClick={() => actions.upgradeSectorModule && actions.upgradeSectorModule(lvl.id, 'scrapBeacon')}
                                                         disabled={mods.scrapBeacon >= 3 || resources.scrap < 40 * (mods.scrapBeacon + 1)}
-                                                        className="w-full py-1 rounded bg-amber-950/80 hover:bg-amber-900 border border-amber-600 text-[9px] text-amber-300 font-bold disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                                                        className="w-full py-1 rounded bg-stone-900 hover:bg-stone-800 border border-amber-600 text-[10px] text-stone-200 font-bold disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
                                                     >
                                                         {mods.scrapBeacon >= 3 ? 'MAX' : `🔧${40 * (mods.scrapBeacon + 1)}`}
                                                     </button>
@@ -921,44 +936,44 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
 
                     {/* TAB 4: Salas Secretas & Noclip */}
                     {activeTab === 'noclip' && (
-                        <div className="p-3 md:p-4 flex flex-col gap-4 animate-fade-in">
-                            <div className="border-b border-cyan-800 pb-2">
-                                <h3 className="text-sm font-black uppercase text-cyan-300 flex items-center gap-2">
+                        <div className="p-3 md:p-4 flex flex-col gap-4">
+                            <div className="border-b border-stone-700 pb-2">
+                                <h3 className="text-sm font-bold text-stone-200 flex items-center gap-2">
                                     <Globe size={16} /> Arquivo de Salas Secretas & Noclip Dimensional
                                 </h3>
-                                <p className="text-[11px] text-cyan-600">
+                                <p className="text-[11px] text-stone-300">
                                     Falhas dimensionais (Noclip) abrem caminhos raros para níveis além da rota convencional. Risco elevado, recompensas supremas em recursos exóticos.
                                 </p>
                             </div>
 
                             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                                 {NOCLIP_LEVELS.map(sec => (
-                                    <div key={sec.id} className="border-2 border-cyan-800/80 bg-slate-950 p-3 rounded-lg flex flex-col justify-between gap-3 shadow-sm">
+                                    <div key={sec.id} className="border-2 border-stone-700 bg-stone-950 p-3 rounded flex flex-col justify-between gap-3">
                                         <div className="flex flex-col gap-2">
                                             <div className="flex items-center gap-2">
                                                 <span className="text-2xl">{sec.emoji}</span>
                                                 <div>
-                                                    <h4 className="font-bold text-xs text-cyan-200">{sec.name}</h4>
-                                                    <span className={`text-[8px] uppercase px-1.5 py-0.2 rounded font-bold border ${
+                                                    <h4 className="font-bold text-xs text-stone-200">{sec.name}</h4>
+                                                    <span className={`text-[10px] px-1.5 py-0.2 rounded font-bold border ${
                                                         (sec.hazardLevel || sec.danger) === 'critical' || (sec.hazardLevel || sec.danger) === 'deadly' ? 'bg-red-950 text-red-400 border-red-800' :
-                                                        (sec.hazardLevel || sec.danger) === 'safe' || (sec.hazardLevel || sec.danger) === 'peaceful' ? 'bg-emerald-950 text-emerald-400 border-emerald-800' :
-                                                        'bg-amber-950 text-amber-400 border-amber-800'
+                                                        (sec.hazardLevel || sec.danger) === 'safe' || (sec.hazardLevel || sec.danger) === 'peaceful' ? 'bg-stone-900 text-emerald-400 border-stone-700' :
+                                                        'bg-stone-900 text-stone-200 border-stone-700'
                                                     }`}>
                                                         Perigo: {sec.hazardLevel || sec.danger}
                                                     </span>
                                                 </div>
                                             </div>
-                                            <p className="text-[10px] text-stone-300 leading-relaxed italic">
+                                            <p className="text-[10px] text-stone-300 leading-relaxed">
                                                 {sec.description}
                                             </p>
                                         </div>
 
-                                        <div className="bg-black/80 p-2 rounded border border-cyan-900 text-[10px]">
-                                            <div className="text-cyan-400 font-bold mb-1">Recompensas Exóticas:</div>
+                                        <div className="bg-stone-950 p-2 rounded border border-stone-700 text-[10px]">
+                                            <div className="text-stone-200 font-bold mb-1">Recompensas Exóticas:</div>
                                             <div className="flex flex-wrap gap-1">
                                                 {(sec.exoticDrops || []).map((d: string, i: number) => (
-                                                    <span key={i} className="bg-cyan-950/80 px-2 py-0.5 rounded border border-cyan-700 text-cyan-300 text-[9px]">
-                                                        ✨ {d}
+                                                    <span key={i} className="bg-stone-900 px-2 py-0.5 rounded border border-stone-700 text-stone-200 text-[10px]">
+                                                        {d}
                                                     </span>
                                                 ))}
                                             </div>
@@ -971,32 +986,32 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
 
                     {/* TAB 5: Instabilidade Dimensional & Invasões de Fenda */}
                     {activeTab === 'instabilidade' && (
-                        <div className="p-3 md:p-4 flex flex-col gap-4 animate-fade-in">
+                        <div className="p-3 md:p-4 flex flex-col gap-4">
                             <div className="border-b border-red-800 pb-2">
-                                <h3 className="text-sm font-black uppercase text-red-300 flex items-center gap-2">
+                                <h3 className="text-sm font-bold text-red-400 flex items-center gap-2">
                                     <AlertTriangle size={16} /> Matriz Dimensional & Fendas na Vila
                                 </h3>
-                                <p className="text-[11px] text-red-500">
+                                <p className="text-[11px] text-red-400">
                                     A exploração contínua das Backrooms desgasta a membrana de contenção entre o labirinto e a superfície.
                                 </p>
                             </div>
 
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 {/* Membrane Meter */}
-                                <div className="border-2 border-red-900 bg-slate-950 p-4 rounded-lg flex flex-col gap-3">
+                                <div className="border-2 border-red-800 bg-stone-950 p-4 rounded flex flex-col gap-3">
                                     <div className="flex justify-between items-center text-xs font-bold">
-                                        <span className="text-red-400 uppercase">Status da Membrana Dimensional</span>
-                                        <span className="font-mono text-white text-sm">{dimensionalInstability.toFixed(1)}%</span>
+                                        <span className="text-red-400">Status da Membrana Dimensional</span>
+                                        <span className="tabular-nums text-stone-100 text-sm">{dimensionalInstability.toFixed(1)}%</span>
                                     </div>
 
-                                    <div className="w-full bg-black h-4 rounded-full overflow-hidden border border-red-800 p-0.5">
+                                    <div className="w-full bg-stone-950 h-4 rounded overflow-hidden border border-red-800 p-0.5">
                                         <div 
-                                            className={`h-full rounded-full transition-all duration-500 ${
+                                            className={`h-full rounded transition-all duration-500 ${
                                                 dimensionalInstability >= 80 
-                                                    ? 'bg-gradient-to-r from-orange-600 to-red-600 animate-pulse' 
+                                                    ? 'bg-stone-900' 
                                                     : dimensionalInstability >= 40 
-                                                        ? 'bg-gradient-to-r from-yellow-600 to-amber-600' 
-                                                        : 'bg-gradient-to-r from-emerald-600 to-teal-600'
+                                                        ? 'bg-stone-900' 
+                                                        : 'bg-stone-900'
                                             }`}
                                             style={{ width: `${Math.min(100, dimensionalInstability)}%` }}
                                         />
@@ -1004,25 +1019,25 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
 
                                     <div className="text-[10px] text-stone-300 leading-relaxed">
                                         {dimensionalInstability >= 80 ? (
-                                            <span className="text-red-400 font-bold animate-pulse">
-                                                🚨 ESTADO CRÍTICO: Fendas se abriram na Vila! Invasores atacam distritos terrestres até que a fenda seja selada.
+                                            <span className="text-red-400 font-bold">
+                                                ESTADO CRÍTICO: Fendas se abriram na Vila! Invasores atacam distritos terrestres até que a fenda seja selada.
                                             </span>
                                         ) : dimensionalInstability >= 40 ? (
-                                            <span className="text-amber-400 font-medium">
-                                                ⚠️ AVISO: Micro-tremores liminares detectados. Instabilidade moderada acumulada.
+                                            <span className="text-stone-200 font-medium">
+                                                AVISO: Micro-tremores liminares detectados. Instabilidade moderada acumulada.
                                             </span>
                                         ) : (
                                             <span className="text-emerald-400 font-medium">
-                                                ✅ ESTÁVEL: A membrana resiste sem fissuras visíveis.
+                                                ESTÁVEL: A membrana resiste sem fissuras visíveis.
                                             </span>
                                         )}
                                     </div>
                                 </div>
 
                                 {/* Sealing Actions */}
-                                <div className="border-2 border-amber-800/80 bg-slate-950 p-4 rounded-lg flex flex-col justify-between gap-3">
+                                <div className="border-2 border-stone-700 bg-stone-950 p-4 rounded flex flex-col justify-between gap-3">
                                     <div>
-                                        <h4 className="text-xs font-bold uppercase text-amber-300 mb-2">Protocolos de Estabilização</h4>
+                                        <h4 className="text-xs font-bold text-stone-200 mb-2">Protocolos de Estabilização</h4>
                                         <p className="text-[10px] text-stone-400 leading-relaxed mb-3">
                                             Selecione uma estratégia para reforçar a membrana e fechar brechas liminares:
                                         </p>
@@ -1032,23 +1047,23 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
                                         <button
                                             onClick={() => actions.sealDimensionalRift && actions.sealDimensionalRift('scrap')}
                                             disabled={resources.scrap < 50 || resources.almondWater < 2 || dimensionalInstability <= 0}
-                                            className="p-2 rounded border border-amber-600 bg-amber-950/40 hover:bg-amber-900/60 text-amber-300 text-xs font-bold flex justify-between items-center disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-all"
+                                            className="p-2 rounded border border-amber-600 bg-stone-900 hover:bg-stone-800 text-stone-200 text-xs font-bold flex justify-between items-center disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
                                         >
                                             <span className="flex items-center gap-1.5">
                                                 <Wrench size={13} /> Instalar Âncora de Sucata (-35%)
                                             </span>
-                                            <span className="text-[10px] font-mono text-amber-400">🔧50 🧴2</span>
+                                            <span className="text-[10px] tabular-nums text-stone-200">🔧50 🧴2</span>
                                         </button>
 
                                         <button
                                             onClick={() => actions.sealDimensionalRift && actions.sealDimensionalRift('heroCombat')}
                                             disabled={dimensionalInstability <= 0}
-                                            className="p-2 rounded border border-red-600 bg-red-950/40 hover:bg-red-900/60 text-red-300 text-xs font-bold flex justify-between items-center disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-all shadow-sm"
+                                            className="p-2 rounded border border-red-600 bg-red-950 hover:bg-red-950 text-red-400 text-xs font-bold flex justify-between items-center disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
                                         >
                                             <span className="flex items-center gap-1.5">
                                                 <Skull size={13} /> Despachar Patrulha da Guilda (-50%)
                                             </span>
-                                            <span className="text-[10px] font-mono text-red-400">+2 🦠 / +1 🌌</span>
+                                            <span className="text-[10px] tabular-nums text-red-400">+2 🦠 / +1</span>
                                         </button>
                                     </div>
                                 </div>
@@ -1058,7 +1073,7 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
 
                     {/* TAB 6: Backrooms Tech Tree */}
                     {activeTab === 'techTree' && (
-                        <div className="p-3 md:p-4 animate-fade-in">
+                        <div className="p-3 md:p-4">
                             <BackroomsTechTree
                                 floor={floor}
                                 resources={resources}
@@ -1070,30 +1085,213 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
 
                     {/* TAB 7: Marcos & Sinergias Globais */}
                     {activeTab === 'marcos' && (
-                        <div className="p-3 md:p-4 animate-fade-in">
+                        <div className="p-3 md:p-4">
                             <BackroomsMilestones
                                 floor={floor}
                                 isUnlocked={true}
                             />
                         </div>
                     )}
+
+                    {/* TAB 8: Mercado Negro & Contrabando */}
+                    {activeTab === 'contrabando' && liminalMarket && (
+                        <div className="p-3 md:p-4 flex flex-col gap-4">
+                            <div className="border-b border-stone-700 pb-2 flex flex-wrap justify-between items-center gap-2">
+                                <div>
+                                    <h3 className="text-sm font-bold text-stone-200 flex items-center gap-2">
+                                        Mercado Negro & Contrabando Liminar
+                                    </h3>
+                                    <p className="text-[11px] text-stone-200">
+                                        Leilões clandestinos e comboios entre as Backrooms e a Guerra de Guildas.
+                                    </p>
+                                </div>
+                                <div className="flex flex-wrap gap-2 text-[11px] font-bold">
+                                    <span className="bg-stone-900 border border-stone-700 text-stone-200 px-2.5 py-1 rounded">
+                                        Marcas do Caos: <strong className="text-stone-100">{liminalMarket.state.chaosMarks}</strong>
+                                    </span>
+                                    <span className="bg-stone-900 border border-emerald-600 text-emerald-200 px-2.5 py-1 rounded">
+                                        Defesa Guilda: <strong className="text-stone-100">+{(liminalMarket.state.guildDefenseBonus * 100).toFixed(0)}%</strong>
+                                    </span>
+                                </div>
+                            </div>
+
+                            {!liminalMarket.isBlackMarketUnlocked && (
+                                <div className="bg-stone-900 border border-amber-600 text-stone-200 p-3 rounded text-xs">
+                                    Pesquise <strong>"Rotas do Mercado Negro"</strong> (<code>tech_black_market</code>) na aba TECH TREE para liberar lances e despacho de comboios.
+                                </div>
+                            )}
+
+                            {marketFeedback && (
+                                <div className="bg-stone-900 border border-stone-700 text-stone-100 px-3 py-2 rounded text-xs flex justify-between items-center">
+                                    <span>{marketFeedback}</span>
+                                    <button
+                                        onClick={() => setMarketFeedback(null)}
+                                        className="text-stone-200 hover:text-stone-100 text-[10px] font-bold cursor-pointer"
+                                    >
+                                        OK
+                                    </button>
+                                </div>
+                            )}
+
+                            {/* Leilões Clandestinos */}
+                            <div className="flex flex-col gap-2">
+                                <h4 className="text-xs font-bold text-stone-200">Leilões Ativos</h4>
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                    {liminalMarket.state.auctions.map(auction => {
+                                        const minNextBid = auction.currentBid + 1;
+                                        const bidValue = Number(bidAmounts[auction.id] ?? minNextBid);
+                                        const closed = auction.isWon || auction.timeLeftSeconds <= 0;
+                                        const currencyLabel = auction.currency === 'gold' ? 'Ouro' : auction.currency === 'chaos_marks' ? 'Marcas' : 'Liga do Vazio';
+                                        return (
+                                            <div key={auction.id} className="border-2 border-stone-700 bg-stone-950 p-3 rounded flex flex-col justify-between gap-2">
+                                                <div>
+                                                    <div className="flex justify-between items-start gap-2">
+                                                        <span className="font-bold text-xs text-stone-200">{auction.icon} {auction.name}</span>
+                                                        <span className={`text-[10px] px-1.5 py-0.5 rounded font-bold border ${
+                                                            auction.isWon
+                                                                ? 'bg-stone-900 text-emerald-400 border-stone-700'
+                                                                : closed
+                                                                    ? 'bg-stone-900 text-stone-400 border-stone-700'
+                                                                    : 'bg-stone-900 text-stone-200 border-stone-700'
+                                                        }`}>
+                                                            {auction.isWon ? 'Vencido' : closed ? 'Encerrado' : `${Math.ceil(auction.timeLeftSeconds)}s`}
+                                                        </span>
+                                                    </div>
+                                                    <p className="text-[10px] text-stone-400 mt-1">{auction.description}</p>
+                                                </div>
+                                                <div className="flex flex-wrap justify-between items-center text-[10px] bg-stone-950 p-2 rounded border border-stone-700 gap-2">
+                                                    <span>Lance atual: <strong className="text-stone-200">{auction.currentBid} {currencyLabel}</strong></span>
+                                                    <span className={auction.highestBidder === 'player' ? 'text-emerald-400 font-bold' : 'text-stone-400'}>
+                                                        Maior: {auction.highestBidder === 'player' ? 'Você' : 'NPC'}
+                                                    </span>
+                                                </div>
+                                                <div className="flex gap-2">
+                                                    <input
+                                                        type="number"
+                                                        min={minNextBid}
+                                                        value={bidAmounts[auction.id] ?? String(minNextBid)}
+                                                        disabled={closed || !liminalMarket.isBlackMarketUnlocked}
+                                                        onChange={(e) => setBidAmounts(prev => ({ ...prev, [auction.id]: e.target.value }))}
+                                                        className="w-28 bg-stone-950 border border-stone-700 rounded px-2 py-1 text-xs text-stone-100 disabled:opacity-40"
+                                                    />
+                                                    <button
+                                                        disabled={closed || !liminalMarket.isBlackMarketUnlocked}
+                                                        onClick={() => {
+                                                            const res = liminalMarket.placeBid(auction.id, bidValue);
+                                                            setMarketFeedback(res.message);
+                                                        }}
+                                                        className="flex-1 px-3 py-1 rounded bg-amber-600 hover:bg-amber-500 text-stone-950 text-xs font-bold disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                                                    >
+                                                        Dar Lance
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                            </div>
+
+                            {/* Rotas de Comboio */}
+                            <div className="flex flex-col gap-2">
+                                <h4 className="text-xs font-bold text-stone-200">Rotas de Contrabando</h4>
+                                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                                    {liminalMarket.convoyRoutes.map(route => (
+                                        <div key={route.id} className="border-2 border-stone-700 bg-stone-950 p-3 rounded flex flex-col justify-between gap-2">
+                                            <div>
+                                                <div className="flex justify-between items-center gap-1">
+                                                    <span className="font-bold text-xs text-stone-200">{route.name}</span>
+                                                    <span className={`text-[10px] px-1.5 py-0.5 rounded font-bold border ${
+                                                        route.riskLevel === 'high'
+                                                            ? 'bg-red-950 text-red-400 border-red-800'
+                                                            : route.riskLevel === 'medium'
+                                                                ? 'bg-stone-900 text-stone-200 border-stone-700'
+                                                                : 'bg-stone-900 text-emerald-400 border-stone-700'
+                                                    }`}>
+                                                        Risco {route.riskLevel}
+                                                    </span>
+                                                </div>
+                                                <div className="text-[10px] text-stone-400 mt-1">
+                                                    Carga: {Object.entries(route.cargoRequired).map(([k, v]) => `${v}x ${k}`).join(', ')}
+                                                </div>
+                                                <div className="text-[10px] text-emerald-400 mt-1">
+                                                    Recompensa: +{route.rewardChaosMarks} Marcas • +{route.rewardGold} Ouro • {route.durationSeconds}s
+                                                </div>
+                                            </div>
+                                            <button
+                                                disabled={!liminalMarket.isBlackMarketUnlocked}
+                                                onClick={() => {
+                                                    const res = liminalMarket.dispatchConvoy(route.id);
+                                                    setMarketFeedback(res.message);
+                                                }}
+                                                className="w-full py-1.5 rounded bg-amber-600 hover:bg-amber-500 text-stone-950 text-xs font-bold disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                                            >
+                                                Despachar Comboio
+                                            </button>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+
+                            {/* Comboios Despachados */}
+                            {liminalMarket.state.convoys.length > 0 && (
+                                <div className="flex flex-col gap-2">
+                                    <h4 className="text-xs font-bold text-stone-200">Comboios em Operação</h4>
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                                        {liminalMarket.state.convoys.map(convoy => {
+                                            const elapsed = Math.max(0, (Date.now() - convoy.dispatchedAt) / 1000);
+                                            const ready = !convoy.completed && elapsed >= convoy.durationSeconds;
+                                            const remaining = Math.max(0, Math.ceil(convoy.durationSeconds - elapsed));
+                                            return (
+                                                <div key={convoy.id} className="bg-stone-950 border border-stone-700 rounded p-2.5 flex justify-between items-center gap-2 text-[11px]">
+                                                    <div>
+                                                        <div className="font-bold text-stone-200">{convoy.name}</div>
+                                                        <div className="text-[10px] text-stone-400">
+                                                            {convoy.completed
+                                                                ? convoy.intercepted
+                                                                    ? 'Interceptado (50% resgatado)'
+                                                                    : 'Concluído'
+                                                                : ready
+                                                                    ? 'Pronto para coleta!'
+                                                                    : `Em trânsito (${remaining}s)`}
+                                                        </div>
+                                                    </div>
+                                                    {!convoy.completed && (
+                                                        <button
+                                                            disabled={!ready}
+                                                            onClick={() => {
+                                                                const res = liminalMarket.claimConvoy(convoy.id);
+                                                                setMarketFeedback(res.message);
+                                                            }}
+                                                            className="px-2.5 py-1 rounded bg-amber-600 hover:bg-amber-500 text-stone-950 font-bold text-[10px] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                                                        >
+                                                            Coletar
+                                                        </button>
+                                                    )}
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+                    )}
                 </div>
 
                 {/* Fixed Bottom Status Footer */}
-                <div className="bg-stone-950/95 px-4 py-2 border-t-2 border-amber-800/80 flex flex-wrap justify-between items-center gap-2 text-[10px] text-amber-500 font-mono shrink-0 z-30 shadow-lg">
+                <div className="bg-stone-950 px-4 py-2 border-t-2 border-stone-700 flex flex-wrap justify-between items-center gap-2 text-[10px] text-stone-300 tabular-nums shrink-0 z-30">
                     <div className="flex items-center gap-3">
                         <span className="flex items-center gap-1 text-emerald-400 font-bold">
-                            <Activity size={12} className="animate-pulse" /> SISTEMA OPERACIONAL M.E.G. V2.0 ONLINE
+                            <Activity size={12} /> SISTEMA OPERACIONAL M.E.G. V2.0 ONLINE
                         </span>
-                        <span className="text-stone-600 hidden sm:inline">•</span>
-                        <span className="text-amber-600 hidden sm:inline">
-                            Pressione <kbd className="bg-black border border-amber-700 px-1 py-0.2 rounded text-[9px] text-amber-300 font-bold">ESC</kbd> para fechar
+                        <span className="text-stone-500 hidden sm:inline">•</span>
+                        <span className="text-stone-300 hidden sm:inline">
+                            Pressione <kbd className="bg-stone-950 border border-stone-700 px-1 py-0.2 rounded text-[10px] text-stone-200 font-bold">ESC</kbd> para fechar
                         </span>
                     </div>
 
                     <button
                         onClick={onClose}
-                        className="bg-red-950/90 hover:bg-red-900 text-red-200 hover:text-white border-2 border-red-600 hover:border-red-400 px-3 py-1 rounded-md text-[11px] font-black uppercase flex items-center gap-1.5 transition-all shadow-sm active:scale-95 cursor-pointer ml-auto"
+                        className="bg-red-950 hover:bg-red-950 text-red-200 hover:text-stone-100 border-2 border-red-600 hover:border-red-400 px-3 py-1 rounded text-[11px] font-bold flex items-center gap-1.5 transition-colors cursor-pointer ml-auto"
                         title="Sair das Backrooms (ESC)"
                     >
                         <X size={14} className="text-red-400" /> Sair das Backrooms [ESC]

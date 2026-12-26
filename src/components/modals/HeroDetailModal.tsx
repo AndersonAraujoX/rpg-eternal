@@ -121,8 +121,8 @@ export const HeroDetailModal: React.FC<HeroDetailModalProps> = ({ isOpen, onClos
     }[hero.element || 'neutral'];
 
     const statsConfig: { key: keyof Stats; label: string; icon: React.ReactNode; color: string }[] = [
-        { key: 'hp', label: 'Vida Máxima', icon: <Heart size={14} />, color: 'text-green-400' },
-        { key: 'mp', label: 'Mana Máxima', icon: <Zap size={14} />, color: 'text-blue-400' },
+        { key: 'maxHp', label: 'Vida Máxima', icon: <Heart size={14} />, color: 'text-green-400' },
+        { key: 'maxMp', label: 'Mana Máxima', icon: <Zap size={14} />, color: 'text-blue-400' },
         { key: 'attack', label: 'Ataque', icon: <Sword size={14} />, color: 'text-red-400' },
         { key: 'defense', label: 'Defesa', icon: <Shield size={14} />, color: 'text-yellow-400' },
         { key: 'magic', label: 'Magia', icon: <Zap size={14} />, color: 'text-purple-400' },

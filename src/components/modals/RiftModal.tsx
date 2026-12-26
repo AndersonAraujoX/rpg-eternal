@@ -3,6 +3,11 @@ import { Shield, Sword, Zap, Heart, TrendingUp, Gem, Clock } from 'lucide-react'
 import type { RiftState, RiftBlessing, Stats } from '../../engine/types';
 import { generateBlessings } from '../../engine/rifts';
 import { soundManager } from '../../engine/sound';
+import type { MoralOption } from '../../engine/abyssalExpedition';
+import {
+    ABYSSAL_MAX_DEPTH, ABYSSAL_SCRAP_COST, ABYSSAL_WIPE_FATIGUE, ABYSSAL_WIPE_INSANITY, EXPEDITION_DAILY_LIMIT,
+    MENTAL_DAMAGE_MULT, getAbyssalForecast, getRemainingEntries, type ExpeditionModes
+} from '../../hooks/useExpeditionModes';
 
 interface RiftModalProps {
     isOpen: boolean;
@@ -12,12 +17,157 @@ interface RiftModalProps {
     selectBlessing: (blessing: RiftBlessing) => void;
     exitRift: (success: boolean) => void;
     gameStats: any;
+    /** Habilita a aba "Expedição Abissal" */
+    expeditionModes?: ExpeditionModes;
 }
 
+const MENTAL_LABELS = {
+    focused: { label: '🧠 Focado', color: 'text-green-300' },
+    paranoid: { label: '👁️ Paranoico', color: 'text-yellow-300' },
+    hysterical: { label: '😱 Histérico', color: 'text-red-400' }
+} as const;
+
+const signed = (n: number) => (n > 0 ? `+${n}` : `${n}`);
+
+const describeMoralOption = (o: MoralOption): string => [
+    o.sanityImpact !== 0 && `Sanidade ${signed(o.sanityImpact)}`,
+    o.hpImpact !== 0 && `Vida ${signed(o.hpImpact)}`,
+    `Sucata +${o.scrapsReward}`,
+    `Moral ${signed(o.moralShift)}`
+].filter(Boolean).join(' · ');
+
+const Meter: React.FC<{ label: string; value: number; max: number; color: string }> = ({ label, value, max, color }) => (
+    <div>
+        <div className="flex justify-between text-[11px] text-slate-400"><span>{label}</span><span>{Math.ceil(value)}/{max}</span></div>
+        <div className="h-1.5 bg-slate-700 rounded overflow-hidden">
+            <div className={`h-full ${color}`} style={{ width: `${(value / max) * 100}%` }} />
+        </div>
+    </div>
+);
+
+const AbyssalPanel: React.FC<{ modes: ExpeditionModes }> = ({ modes }) => {
+    const { abyssal: run, lastReport } = modes.state;
+
+    if (!run) {
+        const remaining = getRemainingEntries(modes.state, 'abyssal');
+        return (
+            <div className="text-center space-y-4 max-w-xl">
+                <h3 className="text-2xl font-semibold text-white">Expedição Abissal</h3>
+                <p className="text-slate-400">
+                    Até quatro heróis em combate descem por {ABYSSAL_MAX_DEPTH} andares de dilemas e anomalias.
+                    Sanidade baixa aumenta o dano sofrido, e o saque só é pago na saída.
+                </p>
+                <ul className="text-sm text-slate-400 text-left list-disc pl-5">
+                    <li>Evacuar após o guardião: 100% do saque.</li>
+                    <li>Recuar no meio do andar: metade do saque.</li>
+                    <li>Equipe derrotada: 30% da sucata, +{ABYSSAL_WIPE_FATIGUE} de fadiga e +{ABYSSAL_WIPE_INSANITY} de insanidade.</li>
+                </ul>
+                {lastReport?.mode === 'abyssal' && (
+                    <div className="bg-slate-800/60 border border-white/10 rounded p-3 text-sm text-slate-200">
+                        {lastReport.message} Sucata +{lastReport.scraps} · Fragmentos de Fenda +{lastReport.riftFragments}
+                    </div>
+                )}
+                <button
+                    onClick={modes.startAbyssal}
+                    disabled={remaining <= 0}
+                    className="px-6 py-3 bg-purple-600 hover:bg-purple-500 disabled:opacity-40 disabled:cursor-not-allowed text-white rounded-lg font-bold"
+                >
+                    Descer ao Abismo ({ABYSSAL_SCRAP_COST} Sucata)
+                </button>
+                <p className="text-xs text-slate-500">Entradas hoje: {remaining}/{EXPEDITION_DAILY_LIMIT}</p>
+            </div>
+        );
+    }
+
+    const node = run.nodes.find(n => n.id === run.currentNodeId);
+    const forecast = node && getAbyssalForecast(node, run.currentDepth, run.moralCompass);
+    const moral = node?.moralChoice;
+
+    return (
+        <div className="w-full space-y-4">
+            <div className="flex flex-wrap justify-between gap-2 bg-slate-800/50 p-3 rounded-lg border border-white/5 text-sm text-slate-300">
+                <span className="font-bold text-purple-300">Andar {run.currentDepth}/{ABYSSAL_MAX_DEPTH}</span>
+                <span>🔩 Sucata reunida: {run.collectedScraps}</span>
+                <span>⚖️ Moral: {signed(run.moralCompass)}</span>
+                {run.moralCompass >= 50 && <span className="text-green-300">Luz Benevolente: +20% de cura no descanso</span>}
+                {run.moralCompass <= -50 && <span className="text-red-300">Sombra Pragmática: -15% de dano do guardião</span>}
+            </div>
+
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                {run.party.map(m => (
+                    <div key={m.id} className={`bg-slate-800/60 border border-white/10 rounded p-3 space-y-1 ${m.hp <= 0 ? 'opacity-40' : ''}`}>
+                        <div className="text-sm font-bold text-white truncate">{m.name}</div>
+                        <div className={`text-xs ${MENTAL_LABELS[m.mentalState].color}`}>
+                            {m.hp <= 0 ? '💀 Caído' : MENTAL_LABELS[m.mentalState].label}
+                            {m.hp > 0 && m.mentalState !== 'focused' && ` (dano x${MENTAL_DAMAGE_MULT[m.mentalState]})`}
+                        </div>
+                        <Meter label="Vida" value={m.hp} max={m.maxHp} color="bg-red-500" />
+                        <Meter label="Sanidade" value={m.sanity} max={m.maxSanity} color="bg-cyan-500" />
+                    </div>
+                ))}
+            </div>
+
+            {node && forecast ? (
+                <div className="bg-slate-800/40 border border-purple-500/30 rounded-lg p-4 space-y-3">
+                    <h3 className="text-lg font-bold text-purple-200">{node.title}</h3>
+                    <p className="text-sm text-slate-400">{moral ? moral.scenario : node.description}</p>
+                    {moral ? (
+                        <div className="grid md:grid-cols-2 gap-3">
+                            {(['optionA', 'optionB'] as const).map(key => (
+                                <button
+                                    key={key}
+                                    onClick={() => modes.chooseMoral(node.id, key)}
+                                    className="text-left p-3 rounded border border-white/10 bg-slate-800 hover:bg-slate-700 space-y-1"
+                                >
+                                    <div className="font-bold text-white">{moral[key].label}</div>
+                                    <div className="text-xs text-slate-400">{moral[key].description}</div>
+                                    <div className="text-xs text-yellow-200">{describeMoralOption(moral[key])}</div>
+                                </button>
+                            ))}
+                        </div>
+                    ) : (
+                        <>
+                            <p className="text-xs text-yellow-200">
+                                {[
+                                    forecast.damage > 0 && `Dano por herói ~${forecast.damage}`,
+                                    forecast.heal > 0 && `Vida +${forecast.heal}`,
+                                    `Sanidade ${signed(forecast.sanity)}`,
+                                    forecast.scraps > 0 && `Sucata +${forecast.scraps}`
+                                ].filter(Boolean).join(' · ')}
+                            </p>
+                            <button onClick={() => modes.advanceAbyssal(node.id)} className="px-4 py-2 bg-purple-600 hover:bg-purple-500 text-white rounded font-bold">
+                                {node.type === 'liminal_boss' ? 'Enfrentar Guardião' : node.type === 'rest_haven' ? 'Descansar' : 'Avançar'}
+                            </button>
+                        </>
+                    )}
+                    <button onClick={modes.retreatAbyssal} className="block px-3 py-1 bg-red-900/30 hover:bg-red-900/50 text-red-200 rounded text-sm border border-red-500/30">
+                        Recuar (perde metade do saque)
+                    </button>
+                </div>
+            ) : (
+                <div className="bg-slate-800/40 border border-green-500/30 rounded-lg p-4 space-y-3 text-center">
+                    <h3 className="text-lg font-bold text-green-200">Guardião vencido! O andar está livre.</h3>
+                    <div className="flex justify-center gap-3">
+                        {run.currentDepth < ABYSSAL_MAX_DEPTH && (
+                            <button onClick={() => modes.descendAbyssal(run.currentDepth)} className="px-4 py-2 bg-purple-600 hover:bg-purple-500 text-white rounded font-bold">
+                                Descer ao Andar {run.currentDepth + 1}
+                            </button>
+                        )}
+                        <button onClick={modes.concludeAbyssal} className="px-4 py-2 bg-green-700 hover:bg-green-600 text-white rounded font-bold">
+                            Concluir e Evacuar
+                        </button>
+                    </div>
+                </div>
+            )}
+        </div>
+    );
+};
+
 export const RiftModal: React.FC<RiftModalProps> = ({
-    isOpen, onClose, riftState, startRift, selectBlessing, exitRift, gameStats
+    isOpen, onClose, riftState, startRift, selectBlessing, exitRift, gameStats, expeditionModes
 }) => {
     const [blessingOptions, setBlessingOptions] = useState<RiftBlessing[]>([]);
+    const [tab, setTab] = useState<'rift' | 'abyssal'>('rift');
 
     // Generate blessings when entering a new floor (if active and options empty)
     useEffect(() => {
@@ -75,7 +225,7 @@ export const RiftModal: React.FC<RiftModalProps> = ({
 
     return (
         <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 backdrop-blur-sm">
-            <div className="bg-slate-900 border border-purple-500/30 rounded-xl p-8 max-w-4xl w-full mx-4 shadow-[0_0_50px_rgba(168,85,247,0.2)] relative min-h-[600px] flex flex-col">
+            <div className="bg-slate-900 border border-purple-500/30 rounded-xl p-8 max-w-4xl w-full mx-4 shadow-[0_0_50px_rgba(168,85,247,0.2)] relative min-h-[600px] max-h-[95vh] overflow-y-auto flex flex-col">
                 <button
                     onClick={onClose}
                     className="absolute top-4 right-4 text-slate-400 hover:text-white"
@@ -93,10 +243,28 @@ export const RiftModal: React.FC<RiftModalProps> = ({
                     The fabric of time is weak here. Step into the rift to claim power from other timelines.
                 </p>
 
+                {expeditionModes && (
+                    <div role="tablist" className="flex gap-2 mb-4">
+                        {([['rift', '⏳ Fenda Temporal'], ['abyssal', '🌀 Expedição Abissal']] as const).map(([id, label]) => (
+                            <button
+                                key={id}
+                                role="tab"
+                                aria-selected={tab === id}
+                                onClick={() => setTab(id)}
+                                className={`px-4 py-2 rounded text-sm font-bold ${tab === id ? 'bg-purple-700 text-white' : 'bg-slate-800 text-slate-400 hover:bg-slate-700'}`}
+                            >
+                                {label}
+                            </button>
+                        ))}
+                    </div>
+                )}
+
                 {/* MAIN CONTENT */}
                 <div className="flex-1 flex flex-col items-center justify-center">
 
-                    {!riftState?.active ? (
+                    {expeditionModes && tab === 'abyssal' ? (
+                        <AbyssalPanel modes={expeditionModes} />
+                    ) : !riftState?.active ? (
                         // LOBBY
                         <div className="text-center space-y-8 animate-in fade-in zoom-in duration-300">
                             <div className="p-6 bg-purple-500/10 rounded-full border-2 border-dashed border-purple-500/30 animate-spin-slow">

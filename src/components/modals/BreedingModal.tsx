@@ -2,6 +2,11 @@ import { useState } from 'react';
 import { X, Heart, Sparkles, Dna, Info } from 'lucide-react';
 import type { Pet } from '../../engine/types';
 import { calculateBreedingResult } from '../../engine/breeding';
+import {
+    AVATAR_MIN_HERO_LEVEL, AVATAR_SOULS_COST, AVATAR_VOID_MATTER_COST,
+    type AvatarCandidate, type AvatarSelection, type HybridAvatarSystem
+} from '../../hooks/useHybridAvatar';
+import { AVATAR_BONUS_CAP, type AvatarModifiers } from '../../engine/modifiersManager';
 
 interface BreedingModalProps {
     isOpen: boolean;
@@ -9,15 +14,24 @@ interface BreedingModalProps {
     pets: Pet[];
     breedPets: (p1: Pet, p2: Pet) => void;
     gold: number;
+    /** Altar Híbrido; sem a prop, a aba não aparece */
+    hybridAvatar?: HybridAvatarSystem;
 }
 
-export function BreedingModal({ isOpen, onClose, pets, breedPets, gold }: BreedingModalProps) {
-    const [parent1, setParent1] = useState<Pet | null>(null);
-    const [parent2, setParent2] = useState<Pet | null>(null);
+export function BreedingModal({ isOpen, onClose, pets, breedPets, gold, hybridAvatar }: BreedingModalProps) {
+    const [selected1, setParent1] = useState<Pet | null>(null);
+    const [selected2, setParent2] = useState<Pet | null>(null);
+    const [activeTab, setActiveTab] = useState<'breeding' | 'altar'>('breeding');
     const [isHatching, setIsHatching] = useState(false);
     const [hatchedPet, setHatchedPet] = useState<Pet | null>(null);
 
     if (!isOpen) return null;
+
+    // Um pet selado no Altar deixa de existir na lista e não pode seguir selecionado aqui
+    const stillOwned = (pet: Pet | null) => pet && pets.some(p => p.id === pet.id) ? pet : null;
+    const parent1 = stillOwned(selected1);
+    const parent2 = stillOwned(selected2);
+    const showAltar = hybridAvatar !== undefined && activeTab === 'altar';
 
     const breedingCost = 5000;
     const canBreed = parent1 && parent2 && parent1.id !== parent2.id && gold >= breedingCost && !isHatching;
@@ -61,9 +75,29 @@ export function BreedingModal({ isOpen, onClose, pets, breedPets, gold }: Breedi
                         Chimera Fusion Lab
                     </h2>
                     <p className="text-gray-400 text-sm mt-1">Fuse two pets to create a powerful Chimera. <span className="text-red-400 font-bold">WARNING: Parents will be consumed!</span></p>
+                    {hybridAvatar && (
+                        <div className="flex gap-2 mt-4">
+                            {([['breeding', '🧬 Fusão de Pets'], ['altar', '✨ Altar Híbrido']] as const).map(([id, label]) => (
+                                <button
+                                    key={id}
+                                    type="button"
+                                    aria-pressed={activeTab === id}
+                                    disabled={isHatching}
+                                    onClick={() => setActiveTab(id)}
+                                    className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-all disabled:opacity-50 ${activeTab === id
+                                        ? 'bg-purple-700 border-purple-500 text-white'
+                                        : 'bg-gray-800 border-gray-700 text-gray-400 hover:text-white'}`}
+                                >
+                                    {label}
+                                </button>
+                            ))}
+                        </div>
+                    )}
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-8 flex-1 overflow-hidden">
+                {showAltar && <HybridAltarSection system={hybridAvatar} />}
+
+                <div className={showAltar ? 'hidden' : 'grid grid-cols-1 md:grid-cols-3 gap-8 flex-1 overflow-hidden'}>
                     {/* Parent Selection */}
                     <div className="col-span-1 flex flex-col min-h-0 bg-gray-950/30 rounded-lg p-4 border border-gray-800">
                         <h3 className="font-bold text-gray-300 mb-3 flex items-center gap-2"><Sparkles size={16} /> Select Specimens</h3>
@@ -260,6 +294,146 @@ const StatPreview = ({ label, val, oldVal }: { label: string, val: number, oldVa
                 {increase > 0 && <span className="text-[9px] text-green-500">(+{increase})</span>}
             </div>
         </div>
+    );
+};
+
+const EMPTY_SELECTION: AvatarSelection = { heroId: '', petId: '', relicId: '' };
+
+const percent = (value: number) => `+${+(value * 100).toFixed(1)}%`;
+
+const AvatarBonusList = ({ bonus }: { bonus: AvatarModifiers }) => (
+    <ul className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-center text-sm">
+        {[
+            { label: 'Ataque', value: bonus.attackBonus, cap: AVATAR_BONUS_CAP.attack },
+            { label: 'Defesa', value: bonus.defenseBonus, cap: AVATAR_BONUS_CAP.defense },
+            { label: 'Chance Crítica', value: bonus.critChanceBonus, cap: AVATAR_BONUS_CAP.critChance }
+        ].map(({ label, value, cap }) => (
+            <li key={label} className="bg-gray-950 border border-gray-800 rounded p-2">
+                <div className="text-xs text-gray-400">{label}</div>
+                <div className="font-bold text-green-400">{percent(value)}</div>
+                <div className="text-[10px] text-gray-500">{value >= cap ? 'Teto atingido' : `Teto ${percent(cap)}`}</div>
+            </li>
+        ))}
+    </ul>
+);
+
+const CandidateSelect = ({ label, value, options, emptyText, onChange }: {
+    label: string; value: string; options: AvatarCandidate[]; emptyText: string; onChange: (id: string) => void;
+}) => (
+    <label className="flex flex-col gap-1 text-sm font-bold text-gray-300">
+        {label}
+        <select
+            value={value}
+            onChange={e => onChange(e.target.value)}
+            className="bg-gray-800 border border-gray-700 rounded-lg p-2 text-sm font-normal text-gray-200"
+        >
+            <option value="">{options.length > 0 ? 'Selecione...' : emptyText}</option>
+            {options.map(o => (
+                <option key={o.id} value={o.id} disabled={o.blockedReason !== null}>
+                    {o.emoji} {o.name} ({o.blockedReason ?? o.detail})
+                </option>
+            ))}
+        </select>
+    </label>
+);
+
+const HybridAltarSection = ({ system }: { system: HybridAvatarSystem }) => {
+    const [selection, setSelection] = useState<AvatarSelection>(EMPTY_SELECTION);
+    const [confirming, setConfirming] = useState(false);
+    const { avatar, sealedPet } = system.state;
+
+    const pick = (changes: Partial<AvatarSelection>) => {
+        setSelection(prev => ({ ...prev, ...changes }));
+        setConfirming(false);
+    };
+
+    if (avatar) {
+        const relic = system.sealedRelic;
+        return (
+            <section aria-label="Altar Híbrido" className="flex-1 overflow-y-auto space-y-4">
+                <div className="bg-gray-950 border border-purple-500/50 rounded-xl p-6 space-y-4">
+                    <div className="text-center">
+                        <div className="text-xs uppercase font-bold text-purple-300">Avatar ativo · Tier {avatar.tier}</div>
+                        <h3 className="text-2xl font-bold text-white">{avatar.name}</h3>
+                        <p className="text-purple-300 text-sm">{avatar.title}</p>
+                        <p className="text-gray-400 text-xs mt-1">{avatar.uniqueAura}</p>
+                    </div>
+                    <AvatarBonusList bonus={system.avatarBonus} />
+                    {!system.activeAvatar && (
+                        <p role="status" className="text-amber-400 text-sm text-center">Bônus suspenso: coloque o herói do avatar na formação de combate.</p>
+                    )}
+                    <p className="text-gray-400 text-sm text-center">
+                        Selados no altar: {sealedPet ? `${sealedPet.emoji} ${sealedPet.name}` : 'nenhum pet'} e {relic ? `${relic.emoji} ${relic.name}` : 'nenhuma relíquia'}.
+                    </p>
+                    {confirming ? (
+                        <div role="alert" className="border border-red-500/50 bg-red-950/30 rounded-lg p-4 text-center space-y-3">
+                            <p className="text-sm text-red-200">O bônus acaba e a quimera e a relíquia voltam para você. Almas e Matéria do Vazio não são devolvidas.</p>
+                            <div className="flex justify-center gap-2">
+                                <button type="button" onClick={() => { system.dissolve(); setConfirming(false); setSelection(EMPTY_SELECTION); }} className="px-4 py-2 rounded-lg bg-red-700 hover:bg-red-600 text-white text-sm font-bold">Confirmar dissolução</button>
+                                <button type="button" onClick={() => setConfirming(false)} className="px-4 py-2 rounded-lg bg-gray-800 text-gray-300 text-sm font-bold">Cancelar</button>
+                            </div>
+                        </div>
+                    ) : (
+                        <div className="text-center">
+                            <button type="button" onClick={() => setConfirming(true)} className="px-4 py-2 rounded-lg bg-gray-800 border border-gray-700 hover:border-red-500 text-gray-300 text-sm font-bold">Dissolver avatar</button>
+                        </div>
+                    )}
+                </div>
+            </section>
+        );
+    }
+
+    const { preview, bonus, reason } = system.evaluate(selection);
+    const { heroes, pets, relics } = system.candidates;
+
+    return (
+        <section aria-label="Altar Híbrido" className="flex-1 overflow-y-auto space-y-4">
+            <p className="text-gray-400 text-sm">
+                Una um herói, uma quimera e uma relíquia em um avatar que fortalece todo o grupo enquanto o herói estiver em combate.
+                O herói continua seu. A quimera e a relíquia ficam seladas no altar e voltam se você dissolver o avatar.
+            </p>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <CandidateSelect label={`Herói (nível ${AVATAR_MIN_HERO_LEVEL}+)`} value={selection.heroId} options={heroes} emptyText="Nenhum herói desbloqueado" onChange={heroId => pick({ heroId })} />
+                <CandidateSelect label="Pet Quimera" value={selection.petId} options={pets} emptyText="Nenhuma quimera: crie uma na Fusão de Pets" onChange={petId => pick({ petId })} />
+                <CandidateSelect label="Relíquia" value={selection.relicId} options={relics} emptyText="Nenhuma relíquia: compre na Câmara" onChange={relicId => pick({ relicId })} />
+            </div>
+            <p className="text-xs text-gray-500">
+                O tier vem do nível do herói (1 a cada 50) somado à geração da quimera e fica fixo após a fusão. A relíquia define só o nome da aura: escolha a que menos usa.
+            </p>
+
+            {preview && bonus && (
+                <div className="bg-gray-950 border border-purple-500/40 rounded-xl p-4 space-y-3">
+                    <div className="text-center">
+                        <div className="text-xs uppercase font-bold text-purple-300">Prévia · Tier {preview.tier}</div>
+                        <h3 className="text-xl font-bold text-white">{preview.name}</h3>
+                        <p className="text-sm text-purple-300">Afinidade: {preview.title}</p>
+                        <p className="text-xs text-gray-400">{preview.uniqueAura}</p>
+                    </div>
+                    <AvatarBonusList bonus={bonus} />
+                </div>
+            )}
+
+            <p className="text-sm text-gray-300 text-center">
+                Custo: {AVATAR_SOULS_COST.toLocaleString('pt-BR')} Almas e {AVATAR_VOID_MATTER_COST} Matéria do Vazio
+            </p>
+            {reason && <p role="status" className="text-amber-400 text-sm text-center">{reason}</p>}
+
+            {confirming && !reason ? (
+                <div role="alert" className="border border-red-500/50 bg-red-950/30 rounded-lg p-4 text-center space-y-3">
+                    <p className="text-sm text-red-200">
+                        A quimera e a relíquia saem do seu inventário e deixam de dar seus bônus próprios até a dissolução. O custo não é devolvido.
+                    </p>
+                    <div className="flex justify-center gap-2">
+                        <button type="button" onClick={() => { system.fuse(selection); setConfirming(false); setSelection(EMPTY_SELECTION); }} className="px-4 py-2 rounded-lg bg-purple-700 hover:bg-purple-600 text-white text-sm font-bold">Confirmar fusão</button>
+                        <button type="button" onClick={() => setConfirming(false)} className="px-4 py-2 rounded-lg bg-gray-800 text-gray-300 text-sm font-bold">Cancelar</button>
+                    </div>
+                </div>
+            ) : (
+                <div className="text-center">
+                    <button type="button" disabled={reason !== null} onClick={() => setConfirming(true)} className="px-6 py-3 rounded-xl bg-purple-700 hover:bg-purple-600 disabled:bg-gray-800 disabled:text-gray-600 disabled:cursor-not-allowed text-white font-bold">Fundir avatar</button>
+                </div>
+            )}
+        </section>
     );
 };
 

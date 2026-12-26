@@ -33,13 +33,13 @@ interface Walker {
 }
 
 const RPG_DIALOGUES = [
-    "A cerveja da taverna está ótima! 🍺",
-    "Preciso forjar nova armadura! ⚔️",
-    "Nossa cidade está crescendo rápido! 🏛️",
-    "Rezei no altar e recebi uma bênção! ✨",
+    "A cerveja da taverna está ótima!",
+    "Preciso forjar nova armadura!",
+    "Nossa cidade está crescendo rápido!",
+    "Rezei no altar e recebi uma bênção!",
     "Pronto para a próxima dungeon!",
     "Os impostos estão rendendo bem!",
-    "Belo dia na praça central! ⛲"
+    "Belo dia na praça central!"
 ];
 
 export const IsometricTownGrid: React.FC<IsometricTownGridProps> = ({
@@ -244,7 +244,7 @@ export const IsometricTownGrid: React.FC<IsometricTownGridProps> = ({
         <div className="flex flex-col items-center select-none">
             {/* ── MAP CONTAINER (EXACT 400x400) ──────────────────────────────── */}
             <div 
-                className="relative bg-gradient-to-b from-emerald-950/70 via-stone-900 to-stone-950 rounded-2xl border-2 border-amber-600/40 shadow-[0_0_30px_rgba(0,0,0,0.8)] overflow-hidden"
+                className="relative bg-stone-900 rounded border-2 border-stone-700 overflow-hidden"
                 style={{
                     width: `${GRID_SIZE * CELL_SIZE}px`,
                     height: `${GRID_SIZE * CELL_SIZE}px`,
@@ -257,22 +257,22 @@ export const IsometricTownGrid: React.FC<IsometricTownGridProps> = ({
                     const decor = getTileDecoration(x, y, isRoad);
                     const isHovered = hoveredTile?.x === x && hoveredTile?.y === y;
 
-                    let cellBg = isRoad ? roadStyles.bg : 'bg-emerald-950/35 hover:bg-emerald-900/40';
-                    let cellBorder = isRoad ? roadStyles.border : 'border-emerald-900/25';
+                    let cellBg = isRoad ? roadStyles.bg : 'bg-stone-900 hover:bg-stone-800';
+                    let cellBorder = isRoad ? roadStyles.border : 'border-stone-700';
 
                     if (placingBuilding && isHovered) {
                         const isValid = canPlaceBuildingAt(placingBuilding, x, y);
-                        cellBg = isValid ? 'bg-emerald-500/40' : 'bg-red-500/40';
+                        cellBg = isValid ? 'bg-stone-900' : 'bg-red-950';
                         cellBorder = isValid ? 'border-emerald-400 z-20 ring-2 ring-emerald-400' : 'border-red-400 z-20 ring-2 ring-red-400';
                     } else if (isHovered) {
-                        cellBorder = 'border-amber-400/80 z-10 ring-1 ring-amber-400/50';
+                        cellBorder = 'border-stone-700 z-10 ring-1 ring-stone-700';
                     }
 
                     return (
                         <div
                             key={`tile-${x}-${y}`}
                             data-testid={`tile-${x}-${y}`}
-                            className={`absolute border transition-all duration-100 flex items-center justify-center cursor-pointer ${cellBg} ${cellBorder}`}
+                            className={`absolute border transition-colors duration-100 flex items-center justify-center cursor-pointer ${cellBg} ${cellBorder}`}
                             style={{
                                 left: `${x * CELL_SIZE}px`,
                                 top: `${y * CELL_SIZE}px`,
@@ -298,7 +298,7 @@ export const IsometricTownGrid: React.FC<IsometricTownGridProps> = ({
 
                             {/* Road Props: Street Lamps */}
                             {isRoad && roadInfo?.hasLamp && (
-                                <div className="absolute -top-1 -right-1 z-10 animate-pulse pointer-events-none">
+                                <div className="absolute -top-1 -right-1 z-10 pointer-events-none">
                                     <span className="text-xs">{roadStyles.lampEmoji}</span>
                                 </div>
                             )}
@@ -318,12 +318,12 @@ export const IsometricTownGrid: React.FC<IsometricTownGridProps> = ({
                     }}
                     title="Chafariz Central da Praça (Clique para fazer um pedido de sorte!)"
                 >
-                    <div className="text-2xl group-hover:scale-125 transition-transform duration-300 drop-shadow-[0_0_8px_rgba(59,130,246,0.9)]">
+                    <div className="text-2xl transition-transform duration-300">
                         ⛲
                     </div>
                     {fountainSparkle && (
-                        <span className="absolute -top-5 text-[10px] text-amber-300 font-mono font-bold animate-bounce whitespace-nowrap bg-black/80 px-1.5 py-0.5 rounded border border-amber-400/60 shadow">
-                            +✨ Sorte!
+                        <span className="absolute -top-5 text-[10px] text-stone-200 tabular-nums font-bold whitespace-nowrap bg-stone-950 px-1.5 py-0.5 rounded border border-stone-700">
+                            +Sorte!
                         </span>
                     )}
                 </div>
@@ -331,9 +331,9 @@ export const IsometricTownGrid: React.FC<IsometricTownGridProps> = ({
                 {/* LAYER 2: PLACED BUILDINGS */}
                 {placedBuildingsList.map(building => {
                     const levelBadgeColor = building.level >= 10 
-                        ? 'bg-gradient-to-r from-amber-500 to-yellow-400 text-stone-950 font-black border-amber-300' 
+                        ? 'bg-stone-900 text-stone-950 font-bold border-amber-600' 
                         : building.level >= 5 
-                        ? 'bg-blue-600 text-white font-bold border-blue-400' 
+                        ? 'bg-amber-600 text-stone-950 font-bold border-amber-500' 
                         : 'bg-stone-800 text-stone-300 border-stone-600';
 
                     return (
@@ -343,7 +343,7 @@ export const IsometricTownGrid: React.FC<IsometricTownGridProps> = ({
                                 e.stopPropagation();
                                 onBuildingClick(building.id);
                             }}
-                            className="absolute z-30 flex flex-col items-center justify-center cursor-pointer transition-all duration-150 hover:scale-105 group"
+                            className="absolute z-30 flex flex-col items-center justify-center cursor-pointer transition-colors duration-150 group"
                             style={{
                                 left: `${building.x! * CELL_SIZE}px`,
                                 top: `${building.y! * CELL_SIZE}px`,
@@ -352,17 +352,17 @@ export const IsometricTownGrid: React.FC<IsometricTownGridProps> = ({
                             }}
                         >
                             {/* Building Frame */}
-                            <div className="absolute inset-1 rounded-xl bg-stone-900/95 border-2 border-amber-600/70 group-hover:border-amber-400 group-hover:shadow-[0_0_20px_rgba(245,158,11,0.6)] transition-all flex flex-col items-center justify-center p-1 overflow-hidden">
-                                <div className="text-2xl mb-0.5 group-hover:scale-110 transition-transform">
+                            <div className="absolute inset-1 rounded bg-stone-900 border-2 border-stone-700 group-hover:border-amber-600 transition-colors flex flex-col items-center justify-center p-1 overflow-hidden">
+                                <div className="text-2xl mb-0.5 transition-transform">
                                     {building.emoji}
                                 </div>
-                                <span className="text-[9px] font-bold text-stone-200 truncate max-w-full px-1 text-center font-mono leading-tight">
+                                <span className="text-[10px] font-bold text-stone-200 truncate max-w-full px-1 text-center tabular-nums leading-tight">
                                     {building.name}
                                 </span>
                             </div>
 
                             {/* Building Level Badge */}
-                            <span className={`absolute -top-1.5 -right-1.5 text-[8px] px-1 py-0.2 rounded-full border shadow-md font-mono z-40 ${levelBadgeColor}`}>
+                            <span className={`absolute -top-1.5 -right-1.5 text-[10px] px-1 py-0.2 rounded border tabular-nums z-40 ${levelBadgeColor}`}>
                                 Lvl {building.level}
                             </span>
                         </div>
@@ -384,7 +384,7 @@ export const IsometricTownGrid: React.FC<IsometricTownGridProps> = ({
                         >
                             {/* Speech Bubble */}
                             {walker.bubbleText && (
-                                <div className="absolute -top-7 bg-black/95 text-amber-300 border border-amber-500/80 text-[8px] font-mono px-1.5 py-0.5 rounded shadow-lg whitespace-nowrap z-50">
+                                <div className="absolute -top-7 bg-stone-950 text-stone-200 border border-stone-700 text-[10px] tabular-nums px-1.5 py-0.5 rounded whitespace-nowrap z-50">
                                     {walker.bubbleText}
                                 </div>
                             )}
@@ -398,7 +398,7 @@ export const IsometricTownGrid: React.FC<IsometricTownGridProps> = ({
                             </div>
 
                             {/* Hero Name Badge */}
-                            <span className="text-[7px] font-mono font-bold text-white bg-black/80 px-1 rounded -mt-1 leading-none shadow">
+                            <span className="text-[10px] tabular-nums font-bold text-stone-100 bg-stone-950 px-1 rounded -mt-1 leading-none">
                                 {walker.name}
                             </span>
                         </div>

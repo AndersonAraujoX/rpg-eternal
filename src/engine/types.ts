@@ -478,7 +478,7 @@ export interface StarlightUpgrade {
     cost: number;
     description: string;
     maxLevel: number;
-    effectType: 'galaxy_difficulty' | 'crafting_cost' | 'auto_equip' | 'auto_sell' | 'offline_cargo_capacity';
+    effectType: 'galaxy_difficulty' | 'crafting_cost' | 'auto_equip' | 'auto_sell' | 'offline_cargo_capacity' | 'logistics_speed';
     effectValue: number; // e.g. 0.2 for 20%
     icon: string; // Emoji
 }

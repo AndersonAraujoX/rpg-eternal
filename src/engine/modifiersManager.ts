@@ -12,6 +12,7 @@ import type { Synergy } from './synergies';
 import { calculateCookingModifiers, type ActiveDishBuff } from './tavernCooking';
 import { resolveCursedCombatProfile, type CursedRelic } from './cursedRelics';
 import type { PetGenome } from './geneHacking';
+import { calculateAvatarPartyBonus, type HybridAvatar } from './hybridAvatar';
 import { getTrendEconomyEffects } from './marketDynamics';
 import { getDoctrineEffects, type DoctrineEffects, type DoctrineId } from '../data/prestige.constants';
 import { calculateBackroomsTechnology, type BackroomsTechModifiers } from './backroomsTechnology';
@@ -90,6 +91,25 @@ export interface ModifiersState {
     marketTrendType?: MarketTrendType;
     /** Doutrina escolhida na última Ascensão */
     doctrine?: DoctrineId | null;
+    /** Avatar Híbrido cujo herói está na formação de combate (null = sem bônus) */
+    activeAvatar?: HybridAvatar | null;
+}
+
+/**
+ * Bônus do Avatar Híbrido para o grupo, já com o teto aplicado (0 = neutro).
+ * Ainda NÃO estão embutidos em nenhum outro campo: quem calcula o combate aplica cada um uma única vez.
+ */
+export interface AvatarModifiers {
+    /** Nome do avatar ativo; null quando não há bônus */
+    name: string | null;
+    title: string | null;
+    tier: number;
+    /** Fração somada ao dano: dano × (1 + attackBonus) */
+    attackBonus: number;
+    /** Fração somada à defesa: defesa × (1 + defenseBonus) */
+    defenseBonus: number;
+    /** Somado à chance de crítico (0.1 = +10 pontos percentuais) */
+    critChanceBonus: number;
 }
 
 /** Modificadores de combate vindos de Culinária, Relíquias Amaldiçoadas e Pets. */
@@ -124,6 +144,8 @@ export interface GlobalModifiers {
         divineRetribution: boolean;
         /** Culinária + Relíquias Amaldiçoadas + Pets */
         fusion: FusionCombatModifiers;
+        /** Avatar Híbrido (Herói + Quimera + Relíquia) */
+        avatar: AvatarModifiers;
     };
     crafting: {
         /** Bônus aditivo de taxa de sucesso na Forja / fusão de Runas (Sinergia 2) */
@@ -245,6 +267,30 @@ const SACRED_CONSTELLATION_ELEMENTAL_MULT = 2.0;
 /** Multiplicador de preço (escassez) quando World Boss está vivo */
 const WAR_ECONOMY_PRICE_MULT = 3.0; // preços triplicam (200% mais caro)
 
+/**
+ * Teto do bônus do Avatar Híbrido. O tier do motor cresce sem limite (nível do herói / 50 + geração
+ * da quimera); o ataque para no tier 7, a defesa e o crítico no tier 6.
+ */
+export const AVATAR_BONUS_CAP = { attack: 0.50, defense: 0.40, critChance: 0.20 } as const;
+
+const NEUTRAL_AVATAR: AvatarModifiers = {
+    name: null, title: null, tier: 0, attackBonus: 0, defenseBonus: 0, critChanceBonus: 0
+};
+
+/** Bônus de grupo do avatar com o teto aplicado; neutro sem avatar. */
+export function resolveAvatarModifiers(avatar?: HybridAvatar | null): AvatarModifiers {
+    if (!avatar || !avatar.isAscended) return NEUTRAL_AVATAR;
+    const bonus = calculateAvatarPartyBonus(avatar);
+    return {
+        name: avatar.name,
+        title: avatar.title,
+        tier: avatar.tier,
+        attackBonus: Math.min(bonus.attackBonus, AVATAR_BONUS_CAP.attack),
+        defenseBonus: Math.min(bonus.defenseBonus, AVATAR_BONUS_CAP.defense),
+        critChanceBonus: Math.min(bonus.critChanceBonus, AVATAR_BONUS_CAP.critChance)
+    };
+}
+
 // ─────────────────────────────────────────────
 // Helpers Internos
 // ─────────────────────────────────────────────
@@ -347,6 +393,7 @@ export function calculateGlobalModifiers(state: ModifiersState): GlobalModifiers
         petGenomes = {},
         marketTrendType = 'neutral',
         doctrine = null,
+        activeAvatar = null,
     } = state;
 
     const activeIds: string[] = [];
@@ -611,6 +658,9 @@ export function calculateGlobalModifiers(state: ModifiersState): GlobalModifiers
     if (cursedRelics.length > 0) activeIds.push('pacto_amaldicoado');
 
     const petFusion = calcPetFusion(pets, petGenomes);
+    const avatar = resolveAvatarModifiers(activeAvatar);
+    if (avatar.name !== null) activeIds.push('avatar_hibrido');
+
     const trendEconomy = getTrendEconomyEffects(marketTrendType);
     if (trendEconomy.buildingCostMult < 1) activeIds.push('crash_construcao_barata');
     if (trendEconomy.surplusSellMult > 1) activeIds.push('boom_venda_excedentes');
@@ -627,6 +677,7 @@ export function calculateGlobalModifiers(state: ModifiersState): GlobalModifiers
                 ...petFusion,
                 cursedRelics,
             },
+            avatar,
             waterHeroCritDamageBonus,
             dungeonFirstTickBonus,
             divineRetribution,
@@ -782,6 +833,7 @@ export interface PowerFactorInput {
     doctrine: DoctrineEffects;
     /** HP atual / máximo médio do grupo */
     vitality: number;
+    /** Chance de crítico base, SEM o bônus do avatar (ele entra por `avatar`) */
     critChance: number;
     legacyMult: number;
     artifactMult: number;
@@ -789,6 +841,8 @@ export interface PowerFactorInput {
     voidGearMult: number;
     moraleMult: number;
     divinity: number;
+    /** Saída `combat.avatar` do GlobalModifiers; ausente = neutro */
+    avatar?: AvatarModifiers;
 }
 
 const MAX_ATTACK_SPEED_BONUS = 3;
@@ -796,7 +850,8 @@ const MAX_ATTACK_SPEED_BONUS = 3;
 /** Traduz o estado do combate nos multiplicadores que o painel de Fontes de Poder exibe. */
 export function buildPowerFactors(i: PowerFactorInput): PowerFactor[] {
     const speed = (bonus: number) => 1 + Math.min(bonus, MAX_ATTACK_SPEED_BONUS);
-    const crit = (bonus: number) => 1 + i.critChance * (1 + bonus);
+    const crit = (bonus: number, chance = i.critChance) => 1 + chance * (1 + bonus);
+    const avatar = i.avatar ?? NEUTRAL_AVATAR;
     const curse = resolveCursedCombatProfile(i.fusion.cursedRelics, i.vitality);
 
     // Bônus aditivos são creditados em sequência: cada fonte leva o que acrescenta sobre as anteriores
@@ -820,6 +875,8 @@ export function buildPowerFactors(i: PowerFactorInput): PowerFactor[] {
         { id: 'resonance', label: 'Ressonância e Tecnologias', icon: '💎', mult: i.resonance.damageMult * speed(s2) / speed(s1) * crit(c2) / crit(c1) },
         { id: 'banquet', label: 'Banquete', icon: '🍲', mult: speed(s3) / speed(s2) * crit(c3) / crit(c2) },
         { id: 'cursed', label: 'Relíquia Amaldiçoada', icon: '🩸', mult: curse.attackMult * (1 + curse.attackSpeedBonus) * crit(c4) / crit(c3) },
+        // Último na sequência do crítico: a chance extra vale sobre todo o dano crítico acumulado
+        { id: 'avatar', label: 'Avatar Híbrido', icon: '🌟', mult: (1 + avatar.attackBonus) * crit(c4, i.critChance + avatar.critChanceBonus) / crit(c4) },
         { id: 'pet_aura', label: 'Aura de Pets', icon: '🧬', mult: 1 + i.fusion.petAuraDamage },
         { id: 'legacy', label: 'Almas, Talentos e Conquistas', icon: '👻', mult: i.legacyMult },
         { id: 'artifacts', label: 'Artefatos', icon: '🏺', mult: i.artifactMult },

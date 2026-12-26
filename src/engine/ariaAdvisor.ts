@@ -5,10 +5,14 @@ import {
     type EvaluatedProgressionNode,
     type ProgressionGameState
 } from './progressionTree';
+import { detectActiveBottlenecks, type BottleneckAlert } from './smartTutorial';
+
+export type TacticalAxis = 'combat' | 'build' | 'empire' | 'cosmic';
 
 export interface TacticalAction {
     id: string;
-    category: 'quest' | 'tower' | 'town' | 'forge' | 'backrooms' | 'tavern' | 'guild' | 'galaxy';
+    category: 'quest' | 'tower' | 'town' | 'forge' | 'backrooms' | 'tavern' | 'guild' | 'galaxy' | 'market' | 'industry';
+    axis?: TacticalAxis;
     title: string;
     description: string;
     actionLabel: string;
@@ -119,8 +123,108 @@ export function getProgressionStage(state: any): 'early' | 'mid' | 'advanced' | 
     return 'early';
 }
 
+const PRIORITY_RANK: Record<TacticalAction['priority'], number> = {
+    high: 0,
+    medium: 1,
+    low: 2
+};
+
+function mapBottleneckToTacticalAction(alert: BottleneckAlert, isStalled: boolean): TacticalAction | null {
+    switch (alert.id) {
+        case 'bottleneck_power_deficit':
+            return {
+                id: 'action_power_deficit',
+                category: 'industry',
+                axis: 'empire',
+                title: 'Estabilizar Rede Elétrica (Indústria)',
+                description: alert.message,
+                actionLabel: alert.actionLabel,
+                targetModal: alert.targetModal,
+                priority: 'high',
+                icon: alert.icon
+            };
+        case 'bottleneck_scp_breach':
+        case 'bottleneck_scp_unstable':
+            return {
+                id: alert.id === 'bottleneck_scp_breach' ? 'action_scp_breach' : 'action_scp_unstable',
+                category: 'industry',
+                axis: 'cosmic',
+                title: alert.id === 'bottleneck_scp_breach' ? 'Conter Brecha no Sítio-19' : 'Reforçar Câmara SCP',
+                description: alert.message,
+                actionLabel: alert.actionLabel,
+                targetModal: alert.targetModal,
+                priority: 'high',
+                icon: alert.icon
+            };
+        case 'bottleneck_backrooms_sanity':
+            return {
+                id: 'action_backrooms_sanity',
+                category: 'backrooms',
+                axis: 'cosmic',
+                title: 'Restaurar Sanidade dos Batedores',
+                description: alert.message,
+                actionLabel: alert.actionLabel,
+                targetModal: alert.targetModal,
+                priority: 'high',
+                icon: alert.icon
+            };
+        case 'bottleneck_aria_contract_ready':
+            return {
+                id: 'action_aria_contract_ready',
+                category: 'quest',
+                axis: 'combat',
+                title: 'Resgatar Recompensa de Contrato',
+                description: alert.message,
+                actionLabel: alert.actionLabel,
+                targetModal: alert.targetModal,
+                priority: 'high',
+                icon: alert.icon
+            };
+        case 'bottleneck_cooking_idle':
+            return {
+                id: 'action_cooking_idle',
+                category: 'tavern',
+                axis: 'build',
+                title: 'Preparar Prato na Taverna',
+                description: alert.message,
+                actionLabel: alert.actionLabel,
+                targetModal: alert.targetModal,
+                priority: isStalled ? 'high' : 'medium',
+                icon: alert.icon
+            };
+        case 'bottleneck_market_boom_surplus':
+            return {
+                id: 'action_market_boom_surplus',
+                category: 'market',
+                axis: 'empire',
+                title: 'Aproveitar Boom no Mercado',
+                description: alert.message,
+                actionLabel: alert.actionLabel,
+                targetModal: alert.targetModal,
+                priority: 'high',
+                icon: alert.icon
+            };
+        case 'bottleneck_idle_fleet':
+            return {
+                id: 'action_idle_fleet',
+                category: 'galaxy',
+                axis: 'cosmic',
+                title: 'Despachar Frota Estelar',
+                description: alert.message,
+                actionLabel: alert.actionLabel,
+                targetModal: alert.targetModal,
+                priority: isStalled ? 'high' : 'medium',
+                icon: alert.icon
+            };
+        default:
+            return null;
+    }
+}
+
 /**
- * Gera um checklist tático de ações imediatas com base nos recursos e estado do jogador
+ * Gera um checklist tático de ações imediatas alinhado aos 4 eixos
+ * (Combate, Build & Equipe, Império & Economia, Anômalo & Cósmico),
+ * priorizando gargalos reais e ações de continuidade quando o jogador trava.
  */
 export function generateTacticalChecklist(state: any, currentTutorialIndex: number = 0): TacticalAction[] {
     const actions: TacticalAction[] = [];
@@ -137,17 +241,28 @@ export function generateTacticalChecklist(state: any, currentTutorialIndex: numb
     const hasBackrooms = buildings.some((b: any) => b.id === 'backrooms_manager' && (b.level ?? 0) > 0);
     const hasTown = towerFloor >= 10 || (safeState.bossLevel ?? 0) >= 10;
     const hasGuild = safeState.hasGuild || buildings.some((b: any) => b.id === 'guild_hall' && (b.level ?? 0) > 0);
+    const isStalled = Boolean(safeState.isStalled || safeState.ariaMissions?.isStalled);
 
-    // 1. Torre da Eternidade (se ainda estiver nos andares iniciais)
+    // 0. Gargalos reais detectados (priorizam continuidade entre camadas)
+    const bottlenecks = detectActiveBottlenecks(safeState);
+    for (const alert of bottlenecks) {
+        const mapped = mapBottleneckToTacticalAction(alert, isStalled);
+        if (mapped) {
+            actions.push(mapped);
+        }
+    }
+
+    // 1. Eixo Combate: Torre da Eternidade (se ainda estiver nos andares iniciais)
     if (towerFloor < 10) {
         actions.push({
             id: 'climb_tower',
             category: 'tower',
+            axis: 'combat',
             title: 'Subir a Torre da Eternidade',
             description: `Atualmente no Andar ${towerFloor}. Alcance o Andar 10 para liberar a Vila da Aliança!`,
             actionLabel: 'Desafiar Torre',
             targetModal: 'tower',
-            priority: 'high',
+            priority: isStalled ? 'medium' : 'high',
             icon: '🏰',
             progress: {
                 current: towerFloor,
@@ -158,40 +273,43 @@ export function generateTacticalChecklist(state: any, currentTutorialIndex: numb
         });
     }
 
-    // 2. Taverna & Recrutamento (se o jogador tiver ouro acumulado)
+    // 2. Eixo Build & Equipe: Taverna & Recrutamento (se o jogador tiver ouro acumulado)
     const unlockedHeroesCount = heroes.filter((h: any) => h.unlocked).length;
     if (gold >= 1000 && unlockedHeroesCount < heroes.length) {
         actions.push({
             id: 'recruit_heroes',
             category: 'tavern',
+            axis: 'build',
             title: 'Recrutar Heróis na Taverna',
             description: `Você possui ${gold.toLocaleString()} de Ouro. Recrute novos aventureiros para sinergias elementais!`,
             actionLabel: 'Ir à Taverna',
             targetModal: 'tavern',
-            priority: gold >= 10000 ? 'high' : 'medium',
+            priority: gold >= 10000 || isStalled ? 'high' : 'medium',
             icon: '👥'
         });
     }
 
-    // 3. Forja de Equipamentos (se houver minérios acumulados)
+    // 3. Eixo Combate / Build: Forja de Equipamentos (se houver minérios acumulados)
     if (copper >= 10 || iron >= 5) {
         actions.push({
             id: 'forge_gear',
             category: 'forge',
+            axis: 'combat',
             title: 'Aprimorar Armas na Forja',
             description: `Minérios prontos para refino (${copper} Cobres, ${iron} Ferros). Aumente o DPS de todos os heróis!`,
             actionLabel: 'Abrir Forja',
             targetModal: 'forge',
-            priority: 'medium',
+            priority: isStalled ? 'high' : 'medium',
             icon: '⚒️'
         });
     }
 
-    // 4. Vila da Aliança (se liberada)
+    // 4. Eixo Império & Economia: Vila da Aliança (se liberada)
     if (hasTown) {
         actions.push({
             id: 'visit_town',
             category: 'town',
+            axis: 'empire',
             title: 'Gerenciar Edifícios da Vila',
             description: 'Aprimore o Salão da Vila, Mercado e Centro de Pesquisas para acelerar sua economia.',
             actionLabel: 'Entrar na Vila',
@@ -201,11 +319,12 @@ export function generateTacticalChecklist(state: any, currentTutorialIndex: numb
         });
     }
 
-    // 5. Backrooms M.E.G. (se desbloqueado)
+    // 5. Eixo Anômalo & Cósmico: Backrooms M.E.G. (se desbloqueado)
     if (hasBackrooms) {
         actions.push({
             id: 'backrooms_expedition',
             category: 'backrooms',
+            axis: 'cosmic',
             title: 'Operações Liminares M.E.G.',
             description: `Seus exploradores estão no Andar ${backroomsFloor}. Verifique a Sanidade e colete novas sucatas!`,
             actionLabel: 'Terminal M.E.G.',
@@ -215,11 +334,12 @@ export function generateTacticalChecklist(state: any, currentTutorialIndex: numb
         });
     }
 
-    // 6. Guilda e Territórios (se disponível)
+    // 6. Eixo Império & Economia: Guilda e Territórios (se disponível)
     if (hasGuild) {
         actions.push({
             id: 'guild_operations',
             category: 'guild',
+            axis: 'empire',
             title: 'Guerras & Missões de Guilda',
             description: 'Contribua com a aliança e dispute territórios estratégicos para tributos globais.',
             actionLabel: 'Abrir Guilda',
@@ -229,7 +349,7 @@ export function generateTacticalChecklist(state: any, currentTutorialIndex: numb
         });
     }
 
-    return actions;
+    return actions.sort((a, b) => PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority]);
 }
 
 /**

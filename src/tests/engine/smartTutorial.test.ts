@@ -8,6 +8,7 @@ import {
     quickSanityRestore,
     JOURNEY_STEPS
 } from '../../engine/smartTutorial';
+import { generateTacticalChecklist } from '../../engine/ariaAdvisor';
 import type { Territory, Pet, Item } from '../../engine/types';
 
 describe('Smart Tutorial & QoL Engine (AAA Pattern)', () => {
@@ -196,6 +197,249 @@ describe('Smart Tutorial & QoL Engine (AAA Pattern)', () => {
 
             // Assert
             expect(alerts.length).toBe(0);
+        });
+
+        it('deve retornar lista vazia para estado nulo, indefinido ou vazio (Edge Case)', () => {
+            // Arrange & Act
+            const fromNull = detectActiveBottlenecks(null);
+            const fromUndefined = detectActiveBottlenecks(undefined);
+            const fromEmpty = detectActiveBottlenecks({});
+
+            // Assert
+            expect(fromNull).toEqual([]);
+            expect(fromUndefined).toEqual([]);
+            expect(fromEmpty).toEqual([]);
+        });
+
+        it('deve detectar peixe + erva disponíveis sem prato ativo (bottleneck_cooking_idle)', () => {
+            // Arrange
+            const state = {
+                fusionState: {
+                    fishSpecies: { salmon: 2 },
+                    herbSpecies: { mint: 3 },
+                    dishBuffs: []
+                }
+            };
+
+            // Act
+            const alerts = detectActiveBottlenecks(state);
+
+            // Assert
+            const alert = alerts.find(a => a.id === 'bottleneck_cooking_idle');
+            expect(alert).toBeDefined();
+            expect(alert?.severity).toBe('opportunity');
+            expect(alert?.targetModal).toBe('tavern');
+        });
+
+        it('não deve alertar culinária se já houver prato ativo ou faltar ingrediente', () => {
+            // Arrange
+            const withActiveDish = {
+                fusionState: {
+                    fishSpecies: { salmon: 2 },
+                    herbSpecies: { mint: 3 },
+                    dishBuffs: [{ recipeId: 'soup', remainingSeconds: 120 }]
+                }
+            };
+            const missingHerb = {
+                fusionState: {
+                    fishSpecies: { salmon: 2 },
+                    herbSpecies: {},
+                    dishBuffs: []
+                }
+            };
+
+            // Act & Assert
+            expect(detectActiveBottlenecks(withActiveDish).find(a => a.id === 'bottleneck_cooking_idle')).toBeUndefined();
+            expect(detectActiveBottlenecks(missingHerb).find(a => a.id === 'bottleneck_cooking_idle')).toBeUndefined();
+        });
+
+        it('deve detectar mercado em boom com excedente industrial parado', () => {
+            // Arrange
+            const state = {
+                marketTrend: { type: 'boom' },
+                industryInventory: { steel_plate: 15, basic_circuit: 5 }
+            };
+
+            // Act
+            const alerts = detectActiveBottlenecks(state);
+
+            // Assert
+            const alert = alerts.find(a => a.id === 'bottleneck_market_boom_surplus');
+            expect(alert).toBeDefined();
+            expect(alert?.severity).toBe('opportunity');
+            expect(alert?.targetModal).toBe('market');
+        });
+
+        it('não deve alertar excedente industrial se mercado não estiver em boom ou inventário vazio', () => {
+            // Arrange
+            const crashState = {
+                marketTrend: { type: 'crash' },
+                industryInventory: { steel_plate: 15 }
+            };
+            const emptyInventoryBoom = {
+                marketTrend: { type: 'boom' },
+                industryInventory: { steel_plate: 0 }
+            };
+
+            // Act & Assert
+            expect(detectActiveBottlenecks(crashState).find(a => a.id === 'bottleneck_market_boom_surplus')).toBeUndefined();
+            expect(detectActiveBottlenecks(emptyInventoryBoom).find(a => a.id === 'bottleneck_market_boom_surplus')).toBeUndefined();
+        });
+
+        it('deve detectar frota espacial ociosa com combustível disponível', () => {
+            // Arrange
+            const state = {
+                fusionState: {
+                    ships: [{ id: 'ship_1', name: 'Miner I' }],
+                    missions: []
+                },
+                spaceship: { fuel: 50 }
+            };
+
+            // Act
+            const alerts = detectActiveBottlenecks(state);
+
+            // Assert
+            const alert = alerts.find(a => a.id === 'bottleneck_idle_fleet');
+            expect(alert).toBeDefined();
+            expect(alert?.severity).toBe('opportunity');
+            expect(alert?.targetModal).toBe('galaxy');
+        });
+
+        it('não deve alertar frota ociosa se todas as naves estiverem em missão ou sem combustível', () => {
+            // Arrange
+            const allBusy = {
+                fusionState: {
+                    ships: [{ id: 'ship_1', name: 'Miner I' }],
+                    missions: [{ shipId: 'ship_1', completed: false }]
+                },
+                spaceship: { fuel: 50 }
+            };
+            const noFuel = {
+                fusionState: {
+                    ships: [{ id: 'ship_1', name: 'Miner I' }],
+                    missions: []
+                },
+                spaceship: { fuel: 0 }
+            };
+
+            // Act & Assert
+            expect(detectActiveBottlenecks(allBusy).find(a => a.id === 'bottleneck_idle_fleet')).toBeUndefined();
+            expect(detectActiveBottlenecks(noFuel).find(a => a.id === 'bottleneck_idle_fleet')).toBeUndefined();
+        });
+
+        it('deve detectar contrato da Aria concluído e pronto para resgate', () => {
+            // Arrange
+            const state = {
+                ariaMissions: {
+                    state: {
+                        contracts: [
+                            { id: 'c1', title: 'Contrato A', completed: true, claimed: false },
+                            { id: 'c2', title: 'Contrato B', completed: false, claimed: false }
+                        ]
+                    }
+                }
+            };
+
+            // Act
+            const alerts = detectActiveBottlenecks(state);
+
+            // Assert
+            const alert = alerts.find(a => a.id === 'bottleneck_aria_contract_ready');
+            expect(alert).toBeDefined();
+            expect(alert?.severity).toBe('opportunity');
+        });
+
+        it('não deve alertar contrato se estiver incompleto ou já resgatado', () => {
+            // Arrange
+            const state = {
+                ariaMissions: {
+                    state: {
+                        contracts: [
+                            { id: 'c1', completed: true, claimed: true },
+                            { id: 'c2', completed: false, claimed: false }
+                        ]
+                    }
+                }
+            };
+
+            // Act
+            const alerts = detectActiveBottlenecks(state);
+
+            // Assert
+            expect(alerts.find(a => a.id === 'bottleneck_aria_contract_ready')).toBeUndefined();
+        });
+
+        it('deve ordenar alertas por severidade: critical > warning > opportunity', () => {
+            // Arrange
+            const mixedState = {
+                gold: 50000,
+                highestFloor: 20,
+                marketTrend: { type: 'boom' },
+                industryInventory: { steel_plate: 10 },
+                industryMetrics: { powerGenerated: 10, powerConsumed: 100 },
+                backroomsExplorers: [{ id: 'e1', sanity: 10 }]
+            };
+
+            // Act
+            const alerts = detectActiveBottlenecks(mixedState);
+
+            // Assert
+            expect(alerts.length).toBeGreaterThanOrEqual(4);
+            expect(alerts[0].severity).toBe('critical');
+            expect(alerts[1].severity).toBe('warning');
+            expect(alerts.slice(2).every(a => a.severity === 'opportunity')).toBe(true);
+        });
+    });
+
+    describe('ariaAdvisor generateTacticalChecklist (4 eixos & continuidade)', () => {
+        it('deve alinhar ações recomendadas aos 4 eixos e priorizar gargalos críticos/continuidade', () => {
+            // Arrange
+            const state = {
+                highestFloor: 5,
+                gold: 2000,
+                resources: { copper: 20, iron: 10 },
+                marketTrend: { type: 'boom' },
+                industryInventory: { steel_plate: 8 },
+                fusionState: {
+                    fishSpecies: { trout: 1 },
+                    herbSpecies: { mint: 1 },
+                    dishBuffs: [],
+                    ships: [{ id: 's1' }],
+                    missions: []
+                },
+                spaceship: { fuel: 20 },
+                ariaMissions: {
+                    isStalled: true,
+                    state: {
+                        contracts: [{ id: 'c1', completed: true, claimed: false }]
+                    }
+                }
+            };
+
+            // Act
+            const actions = generateTacticalChecklist(state);
+
+            // Assert
+            const axes = new Set(actions.map(a => a.axis));
+            expect(axes.has('combat')).toBe(true);
+            expect(axes.has('build')).toBe(true);
+            expect(axes.has('empire')).toBe(true);
+            expect(axes.has('cosmic')).toBe(true);
+            expect(actions[0].priority).toBe('high');
+            expect(actions.some(a => a.id === 'action_aria_contract_ready')).toBe(true);
+            expect(actions.some(a => a.id === 'action_market_boom_surplus')).toBe(true);
+            expect(actions.some(a => a.id === 'action_cooking_idle')).toBe(true);
+            expect(actions.some(a => a.id === 'action_idle_fleet')).toBe(true);
+        });
+
+        it('deve tratar estado nulo/indefinido com resiliência no generateTacticalChecklist', () => {
+            // Arrange & Act
+            const actions = generateTacticalChecklist(null);
+
+            // Assert
+            expect(Array.isArray(actions)).toBe(true);
+            expect(actions.some(a => a.id === 'climb_tower')).toBe(true);
         });
     });
 

@@ -1,6 +1,11 @@
 import { useEffect, useRef } from 'react';
 import type { Hero, Boss, Item, Pet, Talent, Artifact, MonsterCard, ConstellationNode, Tower, Guild, Achievement, GalaxySector, GameStats, Resources, Building, Quest, ArenaOpponent, Expedition, DailyQuest, ActivePotion, Rune, GardenPlot, ElementType, Territory, Spaceship, Formation, ClassMastery, TownState, RiftState, Rift, WorldBoss, MarketItem, MarketTrend } from '../engine/types';
 import type { FusionState } from './useFusionLoops';
+import type { HybridAvatarState } from './useHybridAvatar';
+import type { ExpeditionModesState } from './useExpeditionModes';
+import type { LogisticsState } from './useLogistics';
+import type { AriaMissionsState } from './useAriaMissions';
+import type { LiminalMarketState } from './useLiminalMarket';
 import { calcOfflineRiftFragments } from '../engine/modifiersManager';
 import type { DungeonState } from '../engine/dungeon';
 import type { WeatherType } from '../engine/weather';
@@ -187,6 +192,16 @@ export interface PersistenceProps {
     setMarketTrend: React.Dispatch<React.SetStateAction<MarketTrend>>;
     fusionState: FusionState;
     hydrateFusion: (saved: unknown) => void;
+    hybridAvatarState: HybridAvatarState;
+    hydrateHybridAvatar: (saved: unknown) => void;
+    expeditionModesState: ExpeditionModesState;
+    hydrateExpeditionModes: (saved: unknown) => void;
+    logisticsState: LogisticsState;
+    hydrateLogistics: (saved: unknown) => void;
+    ariaMissionsState: AriaMissionsState;
+    hydrateAriaMissions: (saved: unknown) => void;
+    liminalMarketState?: LiminalMarketState;
+    hydrateLiminalMarket?: (saved: unknown) => void;
     setMarketTimer: React.Dispatch<React.SetStateAction<number>>;
     // ── Sinergias Transversais (modifiersManager) ──
     highestRiftFloor?: number;
@@ -318,7 +333,7 @@ export const usePersistence = (props: PersistenceProps) => {
         marketStock,
         setMarketStock,
         marketTimer,
-        setMarketTrend, hydrateFusion,
+        setMarketTrend, hydrateFusion, hydrateHybridAvatar, hydrateExpeditionModes, hydrateLogistics, hydrateAriaMissions, hydrateLiminalMarket,
         setMarketTimer,
         dungeonFirstTickBuff,
         setDungeonFirstTickBuff,
@@ -565,6 +580,12 @@ export const usePersistence = (props: PersistenceProps) => {
                 if (state.marketTimer !== undefined) setMarketTimer(state.marketTimer);
                 if (state.marketTrend) setMarketTrend(state.marketTrend);
                 if (state.fusionState) hydrateFusion(state.fusionState);
+                if (state.hybridAvatarState) hydrateHybridAvatar(state.hybridAvatarState);
+                if (state.expeditionModesState) hydrateExpeditionModes(state.expeditionModesState);
+                if (state.logisticsState) hydrateLogistics(state.logisticsState);
+                if (state.ariaMissionsState) hydrateAriaMissions(state.ariaMissionsState);
+                if (state.liminalMarketState) hydrateLiminalMarket?.(state.liminalMarketState);
+                if (typeof state.riftFragments === 'number') props.setRiftFragments?.(state.riftFragments);
                 if (state.dungeonFirstTickBuff !== undefined) setDungeonFirstTickBuff(state.dungeonFirstTickBuff);
                 if (state.starForgeDailyUses !== undefined) setStarForgeDailyUses(state.starForgeDailyUses);
                 if (state.lastStarForgeResetDate !== undefined) setLastStarForgeResetDate(state.lastStarForgeResetDate);
@@ -636,11 +657,14 @@ export const usePersistence = (props: PersistenceProps) => {
     }, [props]);
 
     useEffect(() => {
+        let lastSaved = localStorage.getItem('rpg_eternal_save_v6');
         const saveState = () => {
             const p = saveRef.current;
             // Compactar heróis: salvar apenas o estritamente necessário
             const compactHeroes = (p.heroes || []).map((h: Hero) => ({
                 id: h.id,
+                // Sem a classe, o herói evoluído voltaria à base e a evolução automática zeraria seu nível
+                class: h.class,
                 level: h.level,
                 xp: h.xp,
                 unlocked: h.unlocked,
@@ -724,6 +748,12 @@ export const usePersistence = (props: PersistenceProps) => {
                 marketTimer: p.marketTimer,
                 marketTrend: p.marketTrend,
                 fusionState: p.fusionState,
+                hybridAvatarState: p.hybridAvatarState,
+                expeditionModesState: p.expeditionModesState,
+                logisticsState: p.logisticsState,
+                ariaMissionsState: p.ariaMissionsState,
+                liminalMarketState: p.liminalMarketState,
+                riftFragments: p.riftFragments,
                 dungeonFirstTickBuff: p.dungeonFirstTickBuff,
                 starForgeDailyUses: p.starForgeDailyUses,
                 lastStarForgeResetDate: p.lastStarForgeResetDate,
@@ -738,12 +768,22 @@ export const usePersistence = (props: PersistenceProps) => {
             try {
                 const json = JSON.stringify(state);
                 localStorage.setItem('rpg_eternal_save_v6', json);
+                lastSaved = json;
                 if (json.length > 500000) console.warn("Save size is large:", (json.length / 1024).toFixed(2), "KB");
             } catch (e) {
                 console.error("Critical Save Error", e);
             }
         };
+        // A Indústria salva a cada mudança; sem isto, fechar o jogo duplicaria ou perderia a carga dos drones.
+        // Se o save mudou por fora (importar ou resetar), a página que sai não pode sobrescrevê-lo.
+        const saveOnLeave = () => {
+            if (lastSaved !== null && localStorage.getItem('rpg_eternal_save_v6') === lastSaved) saveState();
+        };
+        window.addEventListener('pagehide', saveOnLeave);
         const timer = setInterval(saveState, 60000);
-        return () => clearInterval(timer);
+        return () => {
+            clearInterval(timer);
+            window.removeEventListener('pagehide', saveOnLeave);
+        };
     }, []); // RUN ONCE NEVER RESTART
 };

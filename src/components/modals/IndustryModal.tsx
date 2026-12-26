@@ -2,6 +2,11 @@ import React, { useState } from 'react';
 import { Settings, Zap, Package, Beaker, Plus, Trash2, Cpu, Rocket, CheckCircle2, Lock, Play, Layers, ShieldAlert, AlertTriangle, Activity, Skull, Flame, Radio, Wrench } from 'lucide-react';
 import { MACHINES, RECIPES, INDUSTRY_ITEMS, FACTORIO_TECHS, type MachineNode, type TechNode } from '../../engine/industry';
 import type { IndustryState } from '../../hooks/useIndustry';
+import {
+    DRONE_CATALOG, LOGISTICS_ROUTES, MAX_DRONES, MAX_STORAGE_LEVEL, ROUTE_STATUS_LABELS,
+    formatLogisticsCost, getDroneCost, getStorageCost, type Logistics
+} from '../../hooks/useLogistics';
+import { DRONE_SPECS, type DroneTier } from '../../engine/logisticsNetwork';
 import type { Scp914Mode, ScpAnomaly } from '../../engine/types';
 import { INITIAL_SCP_STATE, checkScpUnlockCondition, calculateScpPassiveBuffs } from '../../engine/scpFoundation';
 
@@ -32,7 +37,139 @@ interface IndustryModalProps {
     backroomsUnlockedTechs?: string[];
     heroes?: any[];
     partyPower?: number;
+    /** Rede de drones; sem ela a aba Logística não aparece */
+    logistics?: Logistics;
 }
+
+const LogisticsPanel: React.FC<{ logistics: Logistics }> = ({ logistics }) => {
+    const { state, hubs, reports, power, starlightBonus, automationMult, canAfford } = logistics;
+    const tiers = Object.keys(DRONE_CATALOG) as DroneTier[];
+    const droneCount = tiers.reduce((sum, tier) => sum + state.drones[tier], 0);
+    const storageCost = getStorageCost(state.storageLevel);
+    const storageMaxed = state.storageLevel >= MAX_STORAGE_LEVEL;
+    const buttonClass = 'bg-stone-900 hover:bg-stone-700 text-stone-100 text-[11px] font-bold px-3 py-1.5 rounded transition-colors disabled:opacity-40 disabled:cursor-not-allowed';
+
+    return (
+        <div className="space-y-5 tabular-nums" data-testid="logistics-panel">
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs">
+                <div className="bg-stone-900 border border-stone-700 rounded p-3">
+                    <div className="text-stone-400">Frota</div>
+                    <div className="text-stone-100 font-bold">{droneCount}/{MAX_DRONES} drones</div>
+                </div>
+                <div className="bg-stone-900 border border-stone-700 rounded p-3">
+                    <div className="text-stone-400">Energia dos drones</div>
+                    <div className={`font-bold ${power.availableMW > 0 && power.efficiency >= 1 ? 'text-emerald-400' : 'text-stone-200'}`}>
+                        {power.usedMW.toFixed(1)} / {power.availableMW.toFixed(1)} MW excedentes
+                    </div>
+                </div>
+                <div className="bg-stone-900 border border-stone-700 rounded p-3">
+                    <div className="text-stone-400">Bônus Starlight</div>
+                    <div className="text-stone-200 font-bold">+{Math.round(starlightBonus * 100)}% velocidade</div>
+                </div>
+                <div className="bg-stone-900 border border-stone-700 rounded p-3">
+                    <div className="text-stone-400">Automação (Doutrina)</div>
+                    <div className={`font-bold ${automationMult < 1 ? 'text-red-400' : 'text-stone-100'}`}>{Math.round(automationMult * 100)}%</div>
+                </div>
+            </div>
+
+            <div className="space-y-1.5">
+                <h4 className="text-xs font-bold text-stone-400">Rotas de Suprimento:</h4>
+                {reports.map(({ id, status, drones, ratePerSecond }) => {
+                    const def = LOGISTICS_ROUTES[id];
+                    const route = state.routes[id];
+                    const isGarden = def.from === 'garden';
+                    return (
+                        <div key={id} data-testid={`logistics-route-${id}`} className="bg-stone-900 border border-stone-700 rounded p-3 flex flex-wrap items-center justify-between gap-3">
+                            <div>
+                                <div className="text-sm font-bold text-sky-400">{def.name}</div>
+                                <div className="text-[10px] text-stone-400">
+                                    {isGarden ? 'Colhe canteiros maduros' : `Conversão: ${def.give} → ${def.get}`}
+                                    {route && ` • Entregue: ${route.delivered.toLocaleString()}`}
+                                </div>
+                                <div className={`text-[11px] font-bold ${status === 'running' ? 'text-emerald-400' : route?.active ? 'text-stone-200' : 'text-stone-500'}`}>
+                                    {ROUTE_STATUS_LABELS[status]}
+                                    {status === 'running' && ` • ${drones} drone(s) • até ${ratePerSecond.toFixed(2)} ${isGarden ? 'canteiros' : 'un.'}/s`}
+                                </div>
+                            </div>
+                            <div className="flex items-center gap-2">
+                                {isGarden && route && (
+                                    <label className="text-[11px] text-stone-300 flex items-center gap-1.5">
+                                        <input type="checkbox" checked={state.autoReplant} onChange={logistics.toggleAutoReplant} />
+                                        Replantar (paga a semente)
+                                    </label>
+                                )}
+                                {route ? (
+                                    <button onClick={() => logistics.toggleRoute(id)} className={buttonClass}>
+                                        {route.active ? 'Desligar' : 'Ligar'}
+                                    </button>
+                                ) : (
+                                    <>
+                                        <span className="text-[10px] text-yellow-400">{formatLogisticsCost(def.cost)}</span>
+                                        <button onClick={() => logistics.openRoute(id)} disabled={!canAfford(def.cost)} className={buttonClass}>
+                                            Criar rota
+                                        </button>
+                                    </>
+                                )}
+                            </div>
+                        </div>
+                    );
+                })}
+            </div>
+
+            <div className="space-y-1.5">
+                <h4 className="text-xs font-bold text-stone-400">Hangar de Drones:</h4>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                    {tiers.map(tier => {
+                        const spec = DRONE_SPECS[tier];
+                        const cost = getDroneCost(tier, state.drones[tier]);
+                        return (
+                            <div key={tier} className="bg-stone-900 border border-stone-700 rounded p-3 space-y-1.5">
+                                <div className="text-sm font-bold text-stone-100">{DRONE_CATALOG[tier].emoji} {DRONE_CATALOG[tier].name} × {state.drones[tier]}</div>
+                                <div className="text-[10px] text-stone-400">Carga {spec.capacity} • Velocidade {spec.speed} • {spec.energyUsage} MW</div>
+                                <div className="text-[10px] text-yellow-400">{formatLogisticsCost(cost)}</div>
+                                <button
+                                    data-testid={`logistics-build-${tier}`}
+                                    onClick={() => logistics.buildDrone(tier)}
+                                    disabled={droneCount >= MAX_DRONES || !canAfford(cost)}
+                                    className={buttonClass}
+                                >
+                                    Construir
+                                </button>
+                            </div>
+                        );
+                    })}
+                </div>
+            </div>
+
+            <div className="space-y-1.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h4 className="text-xs font-bold text-stone-400">Hubs de Estoque (Armazém Nv. {state.storageLevel}):</h4>
+                    <div className="flex items-center gap-2">
+                        {!storageMaxed && <span className="text-[10px] text-yellow-400">{formatLogisticsCost(storageCost)}</span>}
+                        <button onClick={logistics.upgradeStorage} disabled={storageMaxed || !canAfford(storageCost)} className={buttonClass}>
+                            {storageMaxed ? 'Armazém no máximo' : 'Ampliar armazém'}
+                        </button>
+                    </div>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                    {hubs.map(hub => (
+                        <div key={hub.id} className="bg-stone-900 border border-stone-700 rounded p-3 text-[11px]">
+                            <div className="flex justify-between gap-2">
+                                <span className="text-stone-300">{hub.emoji} {hub.name}</span>
+                                <span className="text-stone-100 font-bold">{Math.floor(hub.stock).toLocaleString()}/{hub.capacity.toLocaleString()}</span>
+                            </div>
+                            <div className="h-1.5 bg-stone-800 rounded overflow-hidden mt-1.5">
+                                <div className="h-full bg-sky-500" style={{ width: `${Math.min(100, (hub.stock / hub.capacity) * 100)}%` }} />
+                            </div>
+                            {hub.reserve > 0 && <div className="text-[10px] text-stone-500 mt-1">Reserva mínima: {hub.reserve}</div>}
+                        </div>
+                    ))}
+                </div>
+                <p className="text-[10px] text-stone-500">A capacidade limita só as entregas dos drones; o que você já tem nunca é descartado.</p>
+            </div>
+        </div>
+    );
+};
 
 export const IndustryModal: React.FC<IndustryModalProps> = ({ 
     isOpen, 
@@ -45,9 +182,10 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
     backroomsFloor = 1,
     backroomsUnlockedTechs = [],
     heroes = [],
-    partyPower = 1000
+    partyPower = 1000,
+    logistics
 }) => {
-    const [activeTab, setActiveTab] = useState<'machines' | 'inventory' | 'research' | 'power' | 'rocket' | 'scp_site'>('machines');
+    const [activeTab, setActiveTab] = useState<'machines' | 'inventory' | 'research' | 'power' | 'rocket' | 'scp_site' | 'logistics'>('machines');
     const [itemFilter, setItemFilter] = useState<'all' | 'raw' | 'intermediate' | 'science' | 'advanced'>('all');
     const [launchMessage, setLaunchMessage] = useState<string | null>(null);
     const [scp914Item, setScp914Item] = useState<string>('iron_ingot');
@@ -98,7 +236,7 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
     const handleLaunch = () => {
         const success = launchRocket();
         if (success) {
-            setLaunchMessage('🚀 FOGUETE LANÇADO COM SUCESSO! +1.000 Ciência Espacial Branca obtida!');
+            setLaunchMessage('FOGUETE LANÇADO COM SUCESSO! +1.000 Ciência Espacial Branca obtida!');
             setTimeout(() => setLaunchMessage(null), 6000);
         }
     };
@@ -123,53 +261,53 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
     };
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/95 backdrop-blur-md">
-            <div className="bg-stone-900 border-2 border-orange-500 w-full max-w-6xl h-[88vh] p-4 rounded-xl flex flex-col shadow-[0_0_50px_rgba(255,165,0,0.3)]">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 tabular-nums">
+            <div className="bg-stone-900 border-2 border-amber-600 w-full max-w-6xl h-[88vh] p-4 rounded flex flex-col">
                 {/* Header */}
-                <div className="flex justify-between items-center mb-4 border-b border-orange-800/80 pb-3">
+                <div className="flex justify-between items-center mb-4 border-b border-stone-700 pb-3">
                     <div className="flex items-center gap-3">
-                        <div className="bg-orange-950/80 p-2 rounded-lg border border-orange-500/50">
-                            <Cpu className="text-orange-400 w-7 h-7 animate-pulse" />
+                        <div className="bg-stone-900 p-2 rounded border border-stone-700">
+                            <Cpu className="text-stone-200 w-7 h-7" />
                         </div>
                         <div>
-                            <h2 className="text-2xl font-black text-orange-400 tracking-wider font-mono flex items-center gap-2">
-                                COMPLEXO INDUSTRIAL <span className="text-xs bg-orange-900/80 text-orange-200 px-2 py-0.5 rounded border border-orange-500/40">FACTORIO EXPANSION</span>
+                            <h2 className="text-2xl font-bold text-stone-200 tabular-nums flex items-center gap-2">
+                                COMPLEXO INDUSTRIAL <span className="text-xs bg-stone-900 text-stone-200 px-2 py-0.5 rounded border border-stone-700">FACTORIO EXPANSION</span>
                             </h2>
-                            <p className="text-xs text-stone-400 font-mono">Automação • Petroquímica • Pesquisa • Foguete Espacial</p>
+                            <p className="text-xs text-stone-400 tabular-nums">Automação • Petroquímica • Pesquisa • Foguete Espacial</p>
                         </div>
                     </div>
 
                     <div className="flex items-center gap-3">
                         {assignedPet && (
-                            <div className="bg-black/50 px-3 py-1.5 rounded border border-orange-500/30 flex flex-col items-center min-w-[130px] justify-center">
-                                <span className="text-[9px] text-orange-400 font-bold uppercase tracking-wider font-mono">Pet Operário</span>
-                                <span className="text-xs font-bold text-white flex items-center gap-1 mt-0.5">
+                            <div className="bg-stone-950 px-3 py-1.5 rounded border border-stone-700 flex flex-col items-center min-w-[130px] justify-center">
+                                <span className="text-[10px] text-stone-200 font-bold tabular-nums">Pet Operário</span>
+                                <span className="text-xs font-bold text-stone-100 flex items-center gap-1 mt-0.5">
                                     {assignedPet.emoji} {assignedPet.name}
                                 </span>
-                                <span className="text-[9px] text-green-400 font-black">
+                                <span className="text-[10px] text-emerald-400 font-bold">
                                     {assignedPet.element === 'fire' 
                                         ? `+${(assignedPet.level * 2)}% Velocidade` 
                                         : 'Sem Bônus (Não é Fogo)'}
                                 </span>
                             </div>
                         )}
-                        <div className="bg-black/60 px-3 py-1.5 rounded border border-stone-700 flex flex-col items-center min-w-[110px]">
-                            <span className="text-[10px] text-stone-400 font-mono uppercase">Geração</span>
-                            <span className="text-emerald-400 font-bold font-mono text-sm">{metrics.powerGenerated.toFixed(0)} MW</span>
+                        <div className="bg-stone-950 px-3 py-1.5 rounded border border-stone-700 flex flex-col items-center min-w-[110px]">
+                            <span className="text-[10px] text-stone-400 tabular-nums">Geração</span>
+                            <span className="text-emerald-400 font-bold tabular-nums text-sm">{metrics.powerGenerated.toFixed(0)} MW</span>
                         </div>
-                        <div className="bg-black/60 px-3 py-1.5 rounded border border-stone-700 flex flex-col items-center min-w-[110px]">
-                            <span className="text-[10px] text-stone-400 font-mono uppercase">Consumo</span>
-                            <span className="text-red-400 font-bold font-mono text-sm">{metrics.powerConsumed.toFixed(0)} MW</span>
+                        <div className="bg-stone-950 px-3 py-1.5 rounded border border-stone-700 flex flex-col items-center min-w-[110px]">
+                            <span className="text-[10px] text-stone-400 tabular-nums">Consumo</span>
+                            <span className="text-red-400 font-bold tabular-nums text-sm">{metrics.powerConsumed.toFixed(0)} MW</span>
                         </div>
-                        <div className="bg-black/60 px-3 py-1.5 rounded border border-stone-700 flex flex-col items-center min-w-[110px]">
-                            <span className="text-[10px] text-stone-400 font-mono uppercase">Eficiência</span>
-                            <span className={`font-bold font-mono text-sm ${(metrics.powerEfficiency * 100) < 100 ? 'text-amber-400' : 'text-cyan-400'}`}>
+                        <div className="bg-stone-950 px-3 py-1.5 rounded border border-stone-700 flex flex-col items-center min-w-[110px]">
+                            <span className="text-[10px] text-stone-400 tabular-nums">Eficiência</span>
+                            <span className={`font-bold tabular-nums text-sm ${(metrics.powerEfficiency * 100) < 100 ? 'text-stone-200' : 'text-stone-200'}`}>
                                 {(metrics.powerEfficiency * 100).toFixed(1)}%
                             </span>
                         </div>
                         <button 
                             onClick={onClose} 
-                            className="bg-stone-800 hover:bg-stone-700 border border-stone-600 text-stone-300 px-3.5 py-1.5 rounded-lg font-bold text-sm transition-colors"
+                            className="bg-stone-800 hover:bg-stone-700 border border-stone-600 text-stone-300 px-3.5 py-1.5 rounded font-bold text-sm transition-colors"
                         >
                             ✕
                         </button>
@@ -180,40 +318,49 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                 <div className="flex gap-2 mb-3">
                     <button 
                         onClick={() => setActiveTab('machines')} 
-                        className={`px-4 py-2 rounded-lg font-bold text-xs flex items-center gap-2 transition-all ${activeTab === 'machines' ? 'bg-orange-600 text-white shadow-[0_0_15px_rgba(234,88,12,0.4)]' : 'bg-stone-800/80 text-stone-400 hover:bg-stone-700'}`}
+                        className={`px-4 py-2 rounded font-bold text-xs flex items-center gap-2 transition-colors ${activeTab === 'machines' ? 'bg-amber-600 text-stone-950' : 'bg-stone-800 text-stone-400 hover:bg-stone-700'}`}
                     >
                         <Settings size={16} /> Fábricas & Montagem
                     </button>
                     <button 
                         onClick={() => setActiveTab('power')} 
-                        className={`px-4 py-2 rounded-lg font-bold text-xs flex items-center gap-2 transition-all ${activeTab === 'power' ? 'bg-emerald-600 text-white shadow-[0_0_15px_rgba(16,185,129,0.4)]' : 'bg-stone-800/80 text-stone-400 hover:bg-stone-700'}`}
+                        className={`px-4 py-2 rounded font-bold text-xs flex items-center gap-2 transition-colors ${activeTab === 'power' ? 'bg-amber-600 text-stone-950' : 'bg-stone-800 text-stone-400 hover:bg-stone-700'}`}
                     >
                         <Zap size={16} /> Energia & Matriz
                     </button>
                     <button 
                         onClick={() => setActiveTab('research')} 
-                        className={`px-4 py-2 rounded-lg font-bold text-xs flex items-center gap-2 transition-all relative ${activeTab === 'research' ? 'bg-cyan-600 text-white shadow-[0_0_15px_rgba(6,182,212,0.4)]' : 'bg-stone-800/80 text-stone-400 hover:bg-stone-700'}`}
+                        className={`px-4 py-2 rounded font-bold text-xs flex items-center gap-2 transition-colors relative ${activeTab === 'research' ? 'bg-amber-600 text-stone-950' : 'bg-stone-800 text-stone-400 hover:bg-stone-700'}`}
                     >
                         <Beaker size={16} /> Pesquisa & Tecnologias
                         {activeTech && (
-                            <span className="w-2 h-2 rounded-full bg-cyan-400 animate-ping" />
+                            <span className="w-2 h-2 rounded-full bg-amber-500" />
                         )}
                     </button>
                     <button 
                         onClick={() => setActiveTab('inventory')} 
-                        className={`px-4 py-2 rounded-lg font-bold text-xs flex items-center gap-2 transition-all ${activeTab === 'inventory' ? 'bg-amber-600 text-white shadow-[0_0_15px_rgba(217,119,6,0.4)]' : 'bg-stone-800/80 text-stone-400 hover:bg-stone-700'}`}
+                        className={`px-4 py-2 rounded font-bold text-xs flex items-center gap-2 transition-colors ${activeTab === 'inventory' ? 'bg-amber-600 text-stone-950' : 'bg-stone-800 text-stone-400 hover:bg-stone-700'}`}
                     >
                         <Package size={16} /> Estoque & Métricas
                     </button>
                     <button 
                         onClick={() => setActiveTab('rocket')} 
-                        className={`px-4 py-2 rounded-lg font-bold text-xs flex items-center gap-2 transition-all ${activeTab === 'rocket' ? 'bg-purple-600 text-white shadow-[0_0_15px_rgba(147,51,234,0.4)]' : 'bg-stone-800/80 text-stone-400 hover:bg-stone-700'}`}
+                        className={`px-4 py-2 rounded font-bold text-xs flex items-center gap-2 transition-colors ${activeTab === 'rocket' ? 'bg-amber-600 text-stone-950' : 'bg-stone-800 text-stone-400 hover:bg-stone-700'}`}
                     >
                         <Rocket size={16} /> Silo de Foguete
                         {rocketPartsBuilt >= 100 && (
-                            <span className="bg-purple-400 text-black text-[9px] font-black px-1.5 rounded-full">PRONTO</span>
+                            <span className="bg-amber-600 text-black text-[10px] font-bold px-1.5 rounded">PRONTO</span>
                         )}
                     </button>
+                    {logistics && (
+                        <button
+                            data-testid="industry-logistics-tab-btn"
+                            onClick={() => setActiveTab('logistics')}
+                            className={`px-4 py-2 rounded font-bold text-xs flex items-center gap-2 transition-colors ${activeTab === 'logistics' ? 'bg-sky-600 text-stone-100' : 'bg-stone-800 text-stone-400 hover:bg-stone-700'}`}
+                        >
+                            Logística
+                        </button>
+                    )}
                     <button 
                         data-testid="industry-scp-tab-btn"
                         onClick={() => {
@@ -226,49 +373,49 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                         }} 
                         disabled={!isScpUnlocked}
                         title={isScpUnlocked ? "Acessar Instalação Subterrânea de Contenção SCP" : "Requer Automação I ou ao menos 1 Máquina Operacional"}
-                        className={`px-4 py-2 rounded-lg font-bold text-xs flex items-center gap-2 transition-all relative ${
+                        className={`px-4 py-2 rounded font-bold text-xs flex items-center gap-2 transition-colors relative ${
                             !isScpUnlocked
-                                ? 'bg-stone-900/60 text-stone-600 border border-stone-800 cursor-not-allowed opacity-60'
+                                ? 'bg-stone-900 text-stone-500 border border-stone-700 cursor-not-allowed opacity-60'
                                 : activeTab === 'scp_site'
-                                    ? 'bg-red-700 text-white shadow-[0_0_15px_rgba(220,38,38,0.5)] border border-red-500'
-                                    : 'bg-stone-800/80 text-red-300 border border-red-950 hover:bg-red-950/40 hover:text-red-200'
+                                    ? 'bg-red-700 text-stone-100 border border-red-500'
+                                    : 'bg-stone-800 text-red-400 border border-red-800 hover:bg-red-950 hover:text-red-200'
                         }`}
                     >
-                        <ShieldAlert size={16} className={isScpUnlocked ? 'text-red-400' : 'text-stone-600'} />
+                        <ShieldAlert size={16} className={isScpUnlocked ? 'text-red-400' : 'text-stone-500'} />
                         <span>Subsolo: Sítio-19</span>
                         {!isScpUnlocked && <Lock size={12} className="text-stone-500" />}
                         {isScpUnlocked && scpFoundation.activeBreach && (
-                            <span className="w-2 h-2 rounded-full bg-red-500 animate-ping" />
+                            <span className="w-2 h-2 rounded-full bg-red-500" />
                         )}
                     </button>
                 </div>
 
                 {/* Content Area */}
-                <div className="flex-1 overflow-y-auto bg-black/60 p-4 rounded-xl border border-stone-800 custom-scrollbar">
+                <div className="flex-1 overflow-y-auto bg-stone-950 p-4 rounded border border-stone-700 custom-scrollbar">
 
                     {/* ── TAB 1: FÁBRICAS & MONTAGEM ──────────────────────────────── */}
                     {activeTab === 'machines' && (
                         <div className="space-y-5">
                             {costReduction > 0 && (
-                                <div className="bg-orange-500/20 border border-orange-500/50 text-orange-300 px-4 py-2 rounded-lg flex items-center justify-between text-xs font-mono">
-                                    <span>⚙️ Bônus do Museu Ativo: -{(costReduction * 100).toFixed(0)}% de custo de insumos para armas de cerco!</span>
+                                <div className="bg-stone-900 border border-stone-700 text-stone-200 px-4 py-2 rounded flex items-center justify-between text-xs tabular-nums">
+                                    <span>Bônus do Museu Ativo: -{(costReduction * 100).toFixed(0)}% de custo de insumos para armas de cerco!</span>
                                 </div>
                             )}
 
                             {/* Machines Purchase Bar */}
                             <div className="space-y-1.5">
-                                <div className="text-xs font-bold text-stone-400 font-mono uppercase tracking-wider">Comprar Novas Instalações:</div>
+                                <div className="text-xs font-bold text-stone-400 tabular-nums">Comprar Novas Instalações:</div>
                                 <div className="flex gap-2 overflow-x-auto pb-2">
                                     {MACHINES.filter(m => m.type !== 'generator' && m.type !== 'silo').map(machine => (
                                         <button
                                             key={machine.id}
                                             onClick={() => buyMachine(machine.cost.gold, () => addNode(machine.id))}
-                                            className="bg-stone-800/90 border border-orange-900/50 p-2 rounded-lg min-w-[130px] flex flex-col items-center hover:bg-stone-700 hover:border-orange-500 transition-all disabled:opacity-40 disabled:cursor-not-allowed group"
+                                            className="bg-stone-800 border border-stone-700 p-2 rounded min-w-[130px] flex flex-col items-center hover:bg-stone-700 hover:border-amber-600 transition-colors disabled:opacity-40 disabled:cursor-not-allowed group"
                                             disabled={gold < machine.cost.gold}
                                         >
-                                            <div className="text-2xl mb-1 group-hover:scale-110 transition-transform">{machine.emoji}</div>
+                                            <div className="text-2xl mb-1 transition-transform">{machine.emoji}</div>
                                             <div className="text-[11px] font-bold text-stone-200 text-center leading-tight">{machine.name}</div>
-                                            <div className="text-[10px] text-amber-400 font-mono mt-1 font-bold">{machine.cost.gold.toLocaleString()}g</div>
+                                            <div className="text-[10px] text-yellow-400 tabular-nums mt-1 font-bold">{machine.cost.gold.toLocaleString()}g</div>
                                         </button>
                                     ))}
                                 </div>
@@ -291,27 +438,27 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                                     if (!machine) return null;
 
                                     return (
-                                        <div key={node.id} className="bg-stone-900/90 border border-stone-700 rounded-xl p-3.5 flex flex-col justify-between shadow-lg">
+                                        <div key={node.id} className="bg-stone-900 border border-stone-700 rounded p-3.5 flex flex-col justify-between">
                                             <div>
                                                 <div className="flex justify-between items-start mb-2">
                                                     <div className="flex items-center gap-2">
                                                         <span className="text-2xl">{machine.emoji}</span>
                                                         <div>
-                                                            <div className="font-bold text-sm text-orange-400">{machine.name}</div>
-                                                            <div className="text-[10px] text-stone-400 font-mono">Linhas Ativas: <span className="text-white font-bold">{node.count}</span></div>
+                                                            <div className="font-bold text-sm text-stone-200">{machine.name}</div>
+                                                            <div className="text-[10px] text-stone-400 tabular-nums">Linhas Ativas: <span className="text-stone-100 font-bold">{node.count}</span></div>
                                                         </div>
                                                     </div>
-                                                    <button onClick={() => removeNode(node.id)} className="text-red-400 hover:text-red-300 p-1 transition-colors">
+                                                    <button onClick={() => removeNode(node.id)} className="text-red-400 hover:text-red-400 p-1 transition-colors">
                                                         <Trash2 size={15} />
                                                     </button>
                                                 </div>
 
-                                                <div className="bg-black/60 p-2 rounded-lg border border-stone-800">
-                                                    <div className="text-[10px] text-stone-500 mb-1 font-mono uppercase">Receita de Produção:</div>
+                                                <div className="p-2">
+                                                    <div className="text-[10px] text-stone-500 mb-1 tabular-nums">Receita de Produção:</div>
                                                     <select
                                                         value={node.recipeId}
                                                         onChange={(e) => updateNode(node.id, { recipeId: e.target.value })}
-                                                        className="w-full bg-stone-950 text-xs text-stone-200 border border-stone-700 rounded p-1 mb-2 font-mono focus:border-orange-500 outline-none"
+                                                        className="w-full bg-stone-950 text-xs text-stone-200 border border-stone-700 rounded p-1 mb-2 tabular-nums focus:border-amber-600 outline-none"
                                                     >
                                                         <option value="">-- Parado --</option>
                                                         {compatibleRecipes.map(r => (
@@ -320,7 +467,7 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                                                     </select>
 
                                                     {currentRecipe && (
-                                                        <div className="text-[10px] space-y-1 font-mono">
+                                                        <div className="text-[10px] space-y-1 tabular-nums">
                                                             {currentRecipe.powerDraw > 0 ? (
                                                                 <div className="text-red-400 font-bold">Gasto Elétrico: {currentRecipe.powerDraw * node.count} MW</div>
                                                             ) : (
@@ -334,7 +481,7 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                                                                     }).join(', ')}
                                                                 </div>
                                                             )}
-                                                            <div className="text-green-400 font-bold truncate">
+                                                            <div className="text-emerald-400 font-bold truncate">
                                                                 Out: {Object.entries(currentRecipe.outputs).map(([id, am]) => {
                                                                     const item = INDUSTRY_ITEMS.find(i => i.id === id);
                                                                     return `${am * node.count} ${item?.emoji || id}`;
@@ -349,7 +496,7 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                                                 <button
                                                     onClick={() => buyMachine(machine.cost.gold, () => updateNode(node.id, { count: node.count + 1 }))}
                                                     disabled={gold < machine.cost.gold}
-                                                    className="w-full bg-stone-800 hover:bg-stone-700 border border-stone-600 text-stone-200 text-xs py-1.5 rounded-lg flex items-center justify-center gap-1 font-mono font-bold transition-colors disabled:opacity-40"
+                                                    className="w-full bg-stone-800 hover:bg-stone-700 border border-stone-600 text-stone-200 text-xs py-1.5 rounded flex items-center justify-center gap-1 tabular-nums font-bold transition-colors disabled:opacity-40"
                                                 >
                                                     <Plus size={13} /> Expandir Linha (+1 Linha por {machine.cost.gold.toLocaleString()}g)
                                                 </button>
@@ -361,11 +508,14 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                         </div>
                     )}
 
+                    {/* ── LOGÍSTICA ───────────────────────────────────────────────── */}
+                    {activeTab === 'logistics' && logistics && <LogisticsPanel logistics={logistics} />}
+
                     {/* ── TAB 2: ENERGIA & MATRIZ ─────────────────────────────────── */}
                     {activeTab === 'power' && (
                         <div className="space-y-6">
                             <div className="space-y-1.5">
-                                <div className="text-xs font-bold text-stone-400 font-mono uppercase tracking-wider">Adicionar Gerador à Matriz:</div>
+                                <div className="text-xs font-bold text-stone-400 tabular-nums">Adicionar Gerador à Matriz:</div>
                                 <div className="flex gap-2 overflow-x-auto pb-2">
                                     {MACHINES.filter(m => m.type === 'generator').map(machine => (
                                         <button
@@ -378,12 +528,12 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                                                 ));
                                                 addNode(machine.id, genRecipe?.id);
                                             })}
-                                            className="bg-stone-800/90 border border-emerald-900/50 p-2.5 rounded-lg min-w-[150px] flex flex-col items-center hover:bg-stone-700 hover:border-emerald-500 transition-all disabled:opacity-40"
+                                            className="bg-stone-800 border border-stone-700 p-2.5 rounded min-w-[150px] flex flex-col items-center hover:bg-stone-700 hover:border-emerald-500 transition-colors disabled:opacity-40"
                                             disabled={gold < machine.cost.gold}
                                         >
                                             <div className="text-2xl mb-1">{machine.emoji}</div>
-                                            <div className="text-xs font-bold text-emerald-300 text-center">{machine.name}</div>
-                                            <div className="text-[10px] text-amber-400 font-mono mt-1 font-bold">{machine.cost.gold.toLocaleString()}g</div>
+                                            <div className="text-xs font-bold text-emerald-400 text-center">{machine.name}</div>
+                                            <div className="text-[10px] text-yellow-400 tabular-nums mt-1 font-bold">{machine.cost.gold.toLocaleString()}g</div>
                                         </button>
                                     ))}
                                 </div>
@@ -399,23 +549,23 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                                     if (!machine) return null;
 
                                     return (
-                                        <div key={node.id} className="bg-emerald-950/20 border border-emerald-800/60 rounded-xl p-3.5 flex flex-col justify-between shadow-lg">
+                                        <div key={node.id} className="bg-stone-900 border border-stone-700 rounded p-3.5 flex flex-col justify-between">
                                             <div>
                                                 <div className="flex justify-between items-start mb-2">
                                                     <div className="flex items-center gap-2">
                                                         <span className="text-2xl">{machine.emoji}</span>
                                                         <div>
                                                             <div className="font-bold text-sm text-emerald-400">{machine.name}</div>
-                                                            <div className="text-[10px] text-stone-400 font-mono">Unidades: <span className="text-white font-bold">{node.count}</span></div>
+                                                            <div className="text-[10px] text-stone-400 tabular-nums">Unidades: <span className="text-stone-100 font-bold">{node.count}</span></div>
                                                         </div>
                                                     </div>
-                                                    <button onClick={() => removeNode(node.id)} className="text-red-400 hover:text-red-300 p-1">
+                                                    <button onClick={() => removeNode(node.id)} className="text-red-400 hover:text-red-400 p-1">
                                                         <Trash2 size={15} />
                                                     </button>
                                                 </div>
 
                                                 {currentRecipe && (
-                                                    <div className="bg-black/50 p-2.5 rounded-lg border border-emerald-900/60 text-[10px] font-mono space-y-1 mb-2">
+                                                    <div className="p-2.5 text-[10px] tabular-nums space-y-1 mb-2">
                                                         <div className="text-emerald-400 font-bold">Geração: +{Math.abs(currentRecipe.powerDraw) * node.count} MW</div>
                                                         {Object.keys(currentRecipe.inputs).length > 0 ? (
                                                             <div className="text-stone-400 truncate">
@@ -426,7 +576,7 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                                                                 }).join(', ')}
                                                             </div>
                                                         ) : (
-                                                            <div className="text-cyan-400">Combustível: 100% Limpo (Sem Consumo)</div>
+                                                            <div className="text-stone-200">Combustível: 100% Limpo (Sem Consumo)</div>
                                                         )}
                                                     </div>
                                                 )}
@@ -435,7 +585,7 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                                             <button
                                                 onClick={() => buyMachine(machine.cost.gold, () => updateNode(node.id, { count: node.count + 1 }))}
                                                 disabled={gold < machine.cost.gold}
-                                                className="w-full bg-emerald-900/40 hover:bg-emerald-800 border border-emerald-700/50 text-emerald-300 text-xs py-1.5 rounded-lg flex items-center justify-center gap-1 font-mono font-bold transition-colors disabled:opacity-40"
+                                                className="w-full bg-stone-900 hover:bg-stone-800 border border-stone-700 text-emerald-400 text-xs py-1.5 rounded flex items-center justify-center gap-1 tabular-nums font-bold transition-colors disabled:opacity-40"
                                             >
                                                 <Plus size={13} /> Adicionar Unidade ({machine.cost.gold.toLocaleString()}g)
                                             </button>
@@ -450,32 +600,32 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                     {activeTab === 'research' && (
                         <div className="space-y-6">
                             {/* Active Research Progress */}
-                            <div className="bg-cyan-950/30 border border-cyan-700/60 rounded-xl p-4 shadow-lg">
+                            <div className="bg-stone-900 border border-stone-700 rounded p-4">
                                 <div className="flex justify-between items-center mb-2">
                                     <div className="flex items-center gap-2">
-                                        <Beaker className="text-cyan-400 w-5 h-5 animate-pulse" />
-                                        <span className="font-bold text-sm text-cyan-300 font-mono">
+                                        <Beaker className="text-stone-200 w-5 h-5" />
+                                        <span className="font-bold text-sm text-stone-200 tabular-nums">
                                             {activeTech ? `PESQUISA ATIVA: ${activeTech.name}` : 'NENHUMA PESQUISA SELECIONADA'}
                                         </span>
                                     </div>
-                                    <div className="text-xs font-mono text-stone-400">
+                                    <div className="text-xs tabular-nums text-stone-400">
                                         {metrics.labsActiveCount > 0 ? (
-                                            <span className="text-emerald-400 font-bold">🔬 {metrics.labsActiveCount} Laboratório(s) em Operação</span>
+                                            <span className="text-emerald-400 font-bold">{metrics.labsActiveCount} Laboratório(s) em Operação</span>
                                         ) : (
-                                            <span className="text-amber-400 font-bold">⚠️ Construa Laboratórios para pesquisar!</span>
+                                            <span className="text-stone-200 font-bold">Construa Laboratórios para pesquisar!</span>
                                         )}
                                     </div>
                                 </div>
 
                                 {activeTech && (
                                     <div className="space-y-2">
-                                        <div className="w-full bg-black/60 rounded-full h-3.5 border border-cyan-800 overflow-hidden">
+                                        <div className="w-full h-3.5 overflow-hidden">
                                             <div 
-                                                className="bg-gradient-to-r from-cyan-500 to-blue-500 h-full transition-all duration-300"
+                                                className="bg-sky-500 h-full transition-all duration-300"
                                                 style={{ width: `${activePercent}%` }}
                                             />
                                         </div>
-                                        <div className="flex justify-between text-xs font-mono text-stone-400">
+                                        <div className="flex justify-between text-xs tabular-nums text-stone-400">
                                             <span>{activeProgress.toFixed(1)} / {activeTech.pointsRequired} Pontos ({activePercent.toFixed(1)}%)</span>
                                             <span>Consumo por ciclo: {Object.entries(activeTech.cost).map(([sci, am]) => {
                                                 const item = INDUSTRY_ITEMS.find(i => i.id === sci);
@@ -488,7 +638,7 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
 
                             {/* Tech Tree Grid */}
                             <div className="space-y-2">
-                                <div className="text-xs font-bold text-stone-400 font-mono uppercase tracking-wider">Árvore Tecnológica de Factorio:</div>
+                                <div className="text-xs font-bold text-stone-400 tabular-nums">Árvore Tecnológica de Factorio:</div>
                                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
                                     {FACTORIO_TECHS.map(tech => {
                                         const isUnlocked = unlockedTechs.includes(tech.id);
@@ -500,14 +650,14 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                                         return (
                                             <div 
                                                 key={tech.id} 
-                                                className={`rounded-xl p-3.5 border flex flex-col justify-between transition-all ${
+                                                className={`rounded p-3.5 border flex flex-col justify-between transition-colors ${
                                                     isUnlocked 
-                                                        ? 'bg-emerald-950/20 border-emerald-600/50' 
+                                                        ? 'bg-stone-900 border-stone-700' 
                                                         : isCurrent 
-                                                        ? 'bg-cyan-950/30 border-cyan-500 shadow-[0_0_15px_rgba(6,182,212,0.3)]' 
+                                                        ? 'bg-stone-900 border-stone-700' 
                                                         : hasPrereqs 
-                                                        ? 'bg-stone-900/90 border-stone-700' 
-                                                        : 'bg-stone-950/60 border-stone-800 opacity-60'
+                                                        ? 'bg-stone-900 border-stone-700' 
+                                                        : 'bg-stone-950 border-stone-700 opacity-60'
                                                 }`}
                                             >
                                                 <div>
@@ -516,19 +666,19 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                                                             <span className="text-2xl">{tech.emoji}</span>
                                                             <div>
                                                                 <div className="font-bold text-sm text-stone-200">{tech.name}</div>
-                                                                <div className="text-[10px] text-stone-500 font-mono">Tier {tech.tier}</div>
+                                                                <div className="text-[10px] text-stone-500 tabular-nums">Tier {tech.tier}</div>
                                                             </div>
                                                         </div>
                                                         {isUnlocked ? (
-                                                            <span className="text-emerald-400 text-xs flex items-center gap-1 font-mono font-bold">
+                                                            <span className="text-emerald-400 text-xs flex items-center gap-1 tabular-nums font-bold">
                                                                 <CheckCircle2 size={14} /> Desbloqueado
                                                             </span>
                                                         ) : isCurrent ? (
-                                                            <span className="text-cyan-400 text-xs flex items-center gap-1 font-mono font-bold animate-pulse">
+                                                            <span className="text-stone-200 text-xs flex items-center gap-1 tabular-nums font-bold">
                                                                 <Play size={12} /> Pesquisando
                                                             </span>
                                                         ) : !hasPrereqs ? (
-                                                            <span className="text-stone-500 text-xs flex items-center gap-1 font-mono">
+                                                            <span className="text-stone-500 text-xs flex items-center gap-1 tabular-nums">
                                                                 <Lock size={12} /> Bloqueado
                                                             </span>
                                                         ) : null}
@@ -537,18 +687,18 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                                                     <p className="text-xs text-stone-400 mb-2 leading-relaxed">{tech.description}</p>
                                                     
                                                     {tech.bonusDescription && (
-                                                        <div className="text-[10px] text-orange-400 font-mono font-bold mb-2">
-                                                            ★ {tech.bonusDescription}
+                                                        <div className="text-[10px] text-stone-200 tabular-nums font-bold mb-2">
+                                                            {tech.bonusDescription}
                                                         </div>
                                                     )}
 
-                                                    <div className="bg-black/50 p-2 rounded-lg border border-stone-800 text-[10px] font-mono text-stone-400 space-y-1 mb-3">
+                                                    <div className="bg-stone-950 p-2 rounded border border-stone-700 text-[10px] tabular-nums text-stone-400 space-y-1 mb-3">
                                                         <div>Custo: {Object.entries(tech.cost).map(([sci, am]) => {
                                                             const item = INDUSTRY_ITEMS.find(i => i.id === sci);
                                                             return `${am} ${item?.name || sci}`;
                                                         }).join(' + ')}</div>
                                                         {!isUnlocked && progress > 0 && (
-                                                            <div className="text-cyan-400">Progresso: {progress.toFixed(0)}/{tech.pointsRequired} ({percent.toFixed(0)}%)</div>
+                                                            <div className="text-stone-200">Progresso: {progress.toFixed(0)}/{tech.pointsRequired} ({percent.toFixed(0)}%)</div>
                                                         )}
                                                     </div>
                                                 </div>
@@ -556,7 +706,7 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                                                 {!isUnlocked && hasPrereqs && !isCurrent && (
                                                     <button
                                                         onClick={() => startResearch(tech.id)}
-                                                        className="w-full bg-cyan-600 hover:bg-cyan-500 text-black font-bold text-xs py-1.5 rounded-lg flex items-center justify-center gap-1 font-mono transition-colors shadow-sm"
+                                                        className="w-full bg-amber-600 hover:bg-amber-500 text-stone-950 font-bold text-xs py-1.5 rounded flex items-center justify-center gap-1 tabular-nums transition-colors"
                                                     >
                                                         <Play size={12} /> Iniciar Pesquisa
                                                     </button>
@@ -584,8 +734,8 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                                     <button
                                         key={f.id}
                                         onClick={() => setItemFilter(f.id)}
-                                        className={`px-3 py-1 rounded-lg text-xs font-mono font-bold transition-colors ${
-                                            itemFilter === f.id ? 'bg-orange-600 text-white' : 'bg-stone-800 text-stone-400 hover:bg-stone-700'
+                                        className={`px-3 py-1 rounded text-xs tabular-nums font-bold transition-colors ${
+                                            itemFilter === f.id ? 'bg-amber-600 text-stone-950' : 'bg-stone-800 text-stone-400 hover:bg-stone-700'
                                         }`}
                                     >
                                         {f.label}
@@ -607,12 +757,12 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                                     const rate = metrics.flowPerSecond[item.id] || 0;
 
                                     return (
-                                        <div key={item.id} className="bg-stone-900/90 p-3 rounded-xl border border-stone-800 flex flex-col items-center justify-between shadow-md">
+                                        <div key={item.id} className="bg-stone-900 p-3 rounded border border-stone-700 flex flex-col items-center justify-between">
                                             <div className="text-3xl mb-1">{item.emoji}</div>
                                             <div className="font-bold text-stone-200 text-xs text-center line-clamp-1">{item.name}</div>
-                                            <div className="text-orange-400 font-mono text-base font-bold my-1">{Math.floor(amount).toLocaleString()}</div>
-                                            <div className={`text-[10px] font-mono font-bold px-1.5 py-0.5 rounded ${
-                                                rate > 0 ? 'bg-emerald-950 text-emerald-400' : rate < 0 ? 'bg-red-950 text-red-400' : 'text-stone-500'
+                                            <div className="text-stone-200 tabular-nums text-base font-bold my-1">{Math.floor(amount).toLocaleString()}</div>
+                                            <div className={`text-[10px] tabular-nums font-bold px-1.5 py-0.5 rounded ${
+                                                rate > 0 ? 'bg-stone-900 text-emerald-400' : rate < 0 ? 'bg-red-950 text-red-400' : 'text-stone-500'
                                             }`}>
                                                 {formatRate(rate)}
                                             </div>
@@ -627,35 +777,35 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                     {activeTab === 'rocket' && (
                         <div className="max-w-3xl mx-auto space-y-6 py-4">
                             {launchMessage && (
-                                <div className="bg-purple-950/80 border border-purple-500 text-purple-200 px-4 py-3 rounded-xl text-center font-mono font-bold text-sm animate-bounce">
+                                <div className="bg-stone-900 border border-stone-700 text-stone-200 px-4 py-3 rounded text-center tabular-nums font-bold text-sm">
                                     {launchMessage}
                                 </div>
                             )}
 
-                            <div className="bg-stone-900 border border-purple-700/60 rounded-2xl p-6 shadow-[0_0_40px_rgba(147,51,234,0.2)] flex flex-col items-center text-center">
-                                <div className="bg-purple-950 p-4 rounded-full border border-purple-500/50 mb-3">
-                                    <Rocket className="text-purple-400 w-12 h-12" />
+                            <div className="bg-stone-900 border border-stone-700 rounded p-6 flex flex-col items-center text-center">
+                                <div className="p-4 mb-3">
+                                    <Rocket className="text-stone-200 w-12 h-12" />
                                 </div>
-                                <h3 className="text-2xl font-black text-purple-300 font-mono">SILO DE LANÇAMENTO ORBITAL</h3>
+                                <h3 className="text-2xl font-bold text-stone-200 tabular-nums">SILO DE LANÇAMENTO ORBITAL</h3>
                                 <p className="text-xs text-stone-400 max-w-md mt-1">
                                     Construa as 100 Peças de Foguete, insira o Satélite de Telecomunicações e envie cargas espaciais para obter Ciência Branca e multiplicadores globais permanentes!
                                 </p>
 
-                                <div className="w-full mt-6 bg-black/60 p-4 rounded-xl border border-stone-800 space-y-3">
-                                    <div className="flex justify-between text-xs font-mono font-bold">
+                                <div className="w-full mt-6 p-4 space-y-3">
+                                    <div className="flex justify-between text-xs tabular-nums font-bold">
                                         <span className="text-stone-300">Estrutura do Foguete:</span>
-                                        <span className="text-purple-400">{rocketPartsBuilt} / 100 Peças ({rocketPartsBuilt}%)</span>
+                                        <span className="text-stone-200">{rocketPartsBuilt} / 100 Peças ({rocketPartsBuilt}%)</span>
                                     </div>
-                                    <div className="w-full bg-stone-950 rounded-full h-4 border border-purple-900 overflow-hidden">
+                                    <div className="w-full bg-stone-950 rounded h-4 border border-stone-700 overflow-hidden">
                                         <div 
-                                            className="bg-gradient-to-r from-purple-600 via-pink-500 to-indigo-500 h-full transition-all duration-300"
+                                            className="bg-amber-600 h-full transition-all duration-300"
                                             style={{ width: `${rocketPartsBuilt}%` }}
                                         />
                                     </div>
 
-                                    <div className="flex justify-between items-center text-xs font-mono pt-2 border-t border-stone-800 text-stone-400">
-                                        <span>Satélites em Estoque: <strong className="text-white">{(inventory['satellite'] || 0)}</strong></span>
-                                        <span>Total de Foguetes Lançados: <strong className="text-purple-300">{rocketsLaunched}</strong></span>
+                                    <div className="flex justify-between items-center text-xs tabular-nums pt-2 border-t border-stone-700 text-stone-400">
+                                        <span>Satélites em Estoque: <strong className="text-stone-100">{(inventory['satellite'] || 0)}</strong></span>
+                                        <span>Total de Foguetes Lançados: <strong className="text-stone-200">{rocketsLaunched}</strong></span>
                                     </div>
                                 </div>
 
@@ -668,7 +818,7 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                                             (inventory['rocket_fuel'] || 0) < 1 || 
                                             (inventory['rocket_control_unit'] || 0) < 1
                                         }
-                                        className="flex-1 bg-stone-800 hover:bg-stone-700 border border-purple-700/50 text-purple-300 text-xs py-3 rounded-xl font-mono font-bold transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+                                        className="flex-1 bg-stone-800 hover:bg-stone-700 border border-stone-700 text-stone-200 text-xs py-3 rounded tabular-nums font-bold transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                                     >
                                         +1 Peça de Foguete (1 Estrutura + 1 Combustível + 1 Controle)
                                     </button>
@@ -676,7 +826,7 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                                     <button
                                         onClick={handleLaunch}
                                         disabled={rocketPartsBuilt < 100 || (inventory['satellite'] || 0) < 1}
-                                        className="flex-1 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 text-white text-xs py-3 rounded-xl font-mono font-black transition-all shadow-[0_0_20px_rgba(168,85,247,0.4)] disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                                        className="flex-1 bg-amber-600 hover:bg-amber-500 text-stone-950 text-xs py-3 rounded tabular-nums font-bold transition-colors disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2"
                                     >
                                         <Rocket size={16} /> LANÇAR FOGUETE COM SATÉLITE
                                     </button>
@@ -689,21 +839,21 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                     {activeTab === 'scp_site' && (
                         <div className="space-y-6">
                             {/* Header do Sítio-19 */}
-                            <div className="bg-gradient-to-r from-red-950/80 via-stone-900 to-black p-4 rounded-xl border border-red-900/60 shadow-lg flex flex-col md:flex-row md:items-center justify-between gap-4">
+                            <div className="bg-stone-900 p-4 rounded border border-red-800 flex flex-col md:flex-row md:items-center justify-between gap-4">
                                 <div className="flex items-center gap-3">
-                                    <div className="w-12 h-12 rounded-xl bg-red-950 border border-red-500/60 flex items-center justify-center text-2xl shadow-[0_0_20px_rgba(220,38,38,0.4)]">
+                                    <div className="w-12 h-12 rounded bg-red-950 border border-red-800 flex items-center justify-center text-2xl">
                                         🛡️
                                     </div>
                                     <div>
                                         <div className="flex items-center gap-2">
-                                            <h3 className="text-lg font-black text-red-400 font-mono tracking-wider uppercase">
+                                            <h3 className="text-lg font-bold text-red-400 tabular-nums">
                                                 SÍTIO-19 • INSTALAÇÃO SUBTERRÂNEA SCP
                                             </h3>
-                                            <span className="text-[10px] bg-red-900/60 text-red-200 border border-red-700/50 px-2 py-0.5 rounded font-mono font-bold">
+                                            <span className="text-[10px] bg-red-950 text-red-200 border border-red-800 px-2 py-0.5 rounded tabular-nums font-bold">
                                                 NÍVEL -4 FACTORIO
                                             </span>
                                         </div>
-                                        <p className="text-xs text-stone-400 font-mono">
+                                        <p className="text-xs text-stone-400 tabular-nums">
                                             Contenção de Anomalias • Estação de Transmutação SCP-914 • Comandantes MTF
                                         </p>
                                     </div>
@@ -711,66 +861,66 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
 
                                 {/* Status em tempo real do Sítio */}
                                 <div className="flex items-center gap-2 flex-wrap">
-                                    <div className="bg-black/60 px-3 py-1.5 rounded-lg border border-red-900/50 text-center">
-                                        <div className="text-[9px] text-stone-400 font-mono uppercase">Câmaras Ativas</div>
-                                        <div className="text-sm font-bold font-mono text-red-300">
+                                    <div className="px-3 py-1.5 border-red-800 text-center">
+                                        <div className="text-[10px] text-stone-400 tabular-nums">Câmaras Ativas</div>
+                                        <div className="text-sm font-bold tabular-nums text-red-400">
                                             {scpFoundation.anomalies.filter(a => a.active).length} / {scpFoundation.anomalies.length}
                                         </div>
                                     </div>
-                                    <div className="bg-black/60 px-3 py-1.5 rounded-lg border border-red-900/50 text-center">
-                                        <div className="text-[9px] text-stone-400 font-mono uppercase">Dreno da Rede</div>
-                                        <div className="text-sm font-bold font-mono text-amber-400">
+                                    <div className="px-3 py-1.5 border-red-800 text-center">
+                                        <div className="text-[10px] text-stone-400 tabular-nums">Dreno da Rede</div>
+                                        <div className="text-sm font-bold tabular-nums text-stone-200">
                                             {scpFoundation.anomalies.filter(a => a.active).reduce((sum, a) => sum + a.powerRequired, 0)} MW
                                         </div>
                                     </div>
-                                    <div className="bg-black/60 px-3 py-1.5 rounded-lg border border-red-900/50 text-center">
-                                        <div className="text-[9px] text-stone-400 font-mono uppercase">Status de Alerta</div>
-                                        <div className={`text-sm font-bold font-mono ${scpFoundation.activeBreach ? 'text-red-400 animate-pulse' : 'text-emerald-400'}`}>
-                                            {scpFoundation.activeBreach ? '🚨 BRECHA ATIVA' : '🔒 CONTIDO'}
+                                    <div className="px-3 py-1.5 border-red-800 text-center">
+                                        <div className="text-[10px] text-stone-400 tabular-nums">Status de Alerta</div>
+                                        <div className={`text-sm font-bold tabular-nums ${scpFoundation.activeBreach ? 'text-red-400 animate-pulse' : 'text-emerald-400'}`}>
+                                            {scpFoundation.activeBreach ? 'BRECHA ATIVA' : 'CONTIDO'}
                                         </div>
                                     </div>
                                 </div>
                             </div>
 
                             {/* Bônus Passivos Globais Ativos */}
-                            <div className="bg-stone-900/80 border border-stone-800 p-3 rounded-lg flex items-center justify-between gap-2 text-xs font-mono text-stone-300 flex-wrap">
-                                <span className="font-bold text-stone-400 uppercase flex items-center gap-1.5">
+                            <div className="bg-stone-900 border border-stone-700 p-3 rounded flex items-center justify-between gap-2 text-xs tabular-nums text-stone-300 flex-wrap">
+                                <span className="font-bold text-stone-400 flex items-center gap-1.5">
                                     <Activity size={14} className="text-red-400" /> Bônus Globais do Sítio:
                                 </span>
                                 <div className="flex gap-4 flex-wrap">
                                     <span className={scpPassiveBuffs.attackSpeedBonus > 0 ? 'text-emerald-400' : 'text-stone-500'}>
-                                        ⚡ +{(scpPassiveBuffs.attackSpeedBonus * 100).toFixed(0)}% Velocidade (SCP-999)
+                                        +{(scpPassiveBuffs.attackSpeedBonus * 100).toFixed(0)}% Velocidade (SCP-999)
                                     </span>
-                                    <span className={scpPassiveBuffs.defenseBonus > 0 ? 'text-cyan-400' : 'text-stone-500'}>
-                                        🛡️ +{(scpPassiveBuffs.defenseBonus * 100).toFixed(0)}% Defesa (SCP-173)
+                                    <span className={scpPassiveBuffs.defenseBonus > 0 ? 'text-stone-200' : 'text-stone-500'}>
+                                        +{(scpPassiveBuffs.defenseBonus * 100).toFixed(0)}% Defesa (SCP-173)
                                     </span>
-                                    <span className={scpPassiveBuffs.lifestealBonus > 0 ? 'text-purple-400' : 'text-stone-500'}>
-                                        🩸 +{(scpPassiveBuffs.lifestealBonus * 100).toFixed(0)}% Roubo de Vida (SCP-049)
+                                    <span className={scpPassiveBuffs.lifestealBonus > 0 ? 'text-stone-200' : 'text-stone-500'}>
+                                        +{(scpPassiveBuffs.lifestealBonus * 100).toFixed(0)}% Roubo de Vida (SCP-049)
                                     </span>
                                     <span className={scpPassiveBuffs.siegeDamageBonus > 0 ? 'text-red-400' : 'text-stone-500'}>
-                                        💥 +{(scpPassiveBuffs.siegeDamageBonus * 100).toFixed(0)}% Cerco (SCP-682)
+                                        +{(scpPassiveBuffs.siegeDamageBonus * 100).toFixed(0)}% Cerco (SCP-682)
                                     </span>
                                 </div>
                             </div>
 
                             {/* Banner de Brecha de Contenção (Se Ativa) */}
                             {scpFoundation.activeBreach && (
-                                <div className="bg-red-950/90 border-2 border-red-500 p-4 rounded-xl shadow-[0_0_30px_rgba(239,68,68,0.5)] animate-pulse space-y-3">
+                                <div className="bg-red-950 border-2 border-red-500 p-4 rounded space-y-3">
                                     <div className="flex justify-between items-center">
                                         <div className="flex items-center gap-2">
-                                            <AlertTriangle size={24} className="text-red-400 animate-bounce" />
+                                            <AlertTriangle size={24} className="text-red-400" />
                                             <div>
-                                                <h4 className="text-sm font-black text-white font-mono uppercase tracking-wider">
+                                                <h4 className="text-sm font-bold text-stone-100 tabular-nums">
                                                     ALARME CÓDIGO VERMELHO: BRECHA DE CONTENÇÃO ATIVA!
                                                 </h4>
-                                                <p className="text-xs text-red-300 font-mono">
+                                                <p className="text-xs text-red-400 tabular-nums">
                                                     {scpFoundation.activeBreach.penaltyDescription}
                                                 </p>
                                             </div>
                                         </div>
-                                        <div className="bg-black/80 px-3 py-1.5 rounded-lg border border-red-500 font-mono text-center">
-                                            <div className="text-[9px] text-stone-400 uppercase">Tempo Restante</div>
-                                            <div className="text-lg font-black text-red-400">
+                                        <div className="bg-stone-950 px-3 py-1.5 rounded border border-red-500 tabular-nums text-center">
+                                            <div className="text-[10px] text-stone-400">Tempo Restante</div>
+                                            <div className="text-lg font-bold text-red-400">
                                                 {Math.ceil(scpFoundation.activeBreach.timer)}s
                                             </div>
                                         </div>
@@ -784,10 +934,10 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                                                 const res = respondToBreach?.(scpFoundation.activeBreach!.anomalyId, 'blast_doors', partyPower);
                                                 if (res) setBreachResponseMsg(res.message);
                                             }}
-                                            className="bg-stone-900 hover:bg-stone-800 border border-red-700/80 p-2.5 rounded-lg flex flex-col items-center text-center transition-all group"
+                                            className="bg-stone-900 hover:bg-stone-800 border border-red-800 p-2.5 rounded flex flex-col items-center text-center transition-colors group"
                                         >
-                                            <span className="text-sm">🛡️ Comportas Pneumáticas</span>
-                                            <span className="text-[10px] text-stone-400 font-mono mt-0.5">Custo: 15 Placas de Aço</span>
+                                            <span className="text-sm">Comportas Pneumáticas</span>
+                                            <span className="text-[10px] text-stone-400 tabular-nums mt-0.5">Custo: 15 Placas de Aço</span>
                                         </button>
 
                                         <button
@@ -796,10 +946,10 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                                                 const res = respondToBreach?.(scpFoundation.activeBreach!.anomalyId, 'mtf_strike', partyPower);
                                                 if (res) setBreachResponseMsg(res.message);
                                             }}
-                                            className="bg-stone-900 hover:bg-stone-800 border border-red-700/80 p-2.5 rounded-lg flex flex-col items-center text-center transition-all group"
+                                            className="bg-stone-900 hover:bg-stone-800 border border-red-800 p-2.5 rounded flex flex-col items-center text-center transition-colors group"
                                         >
-                                            <span className="text-sm">🪖 Força-Tarefa MTF</span>
-                                            <span className="text-[10px] text-stone-400 font-mono mt-0.5">Requer: Poder {partyPower}/800</span>
+                                            <span className="text-sm">Força-Tarefa MTF</span>
+                                            <span className="text-[10px] text-stone-400 tabular-nums mt-0.5">Requer: Poder {partyPower}/800</span>
                                         </button>
 
                                         <button
@@ -808,15 +958,15 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                                                 const res = respondToBreach?.(scpFoundation.activeBreach!.anomalyId, 'sedative', partyPower);
                                                 if (res) setBreachResponseMsg(res.message);
                                             }}
-                                            className="bg-stone-900 hover:bg-stone-800 border border-red-700/80 p-2.5 rounded-lg flex flex-col items-center text-center transition-all group"
+                                            className="bg-stone-900 hover:bg-stone-800 border border-red-800 p-2.5 rounded flex flex-col items-center text-center transition-colors group"
                                         >
-                                            <span className="text-sm">🧪 Sedativo Químico</span>
-                                            <span className="text-[10px] text-stone-400 font-mono mt-0.5">Custo: 2 Sedativos (Alquimia) ou 5 Ácido Sulfúrico</span>
+                                            <span className="text-sm">Sedativo Químico</span>
+                                            <span className="text-[10px] text-stone-400 tabular-nums mt-0.5">Custo: 2 Sedativos (Alquimia) ou 5 Ácido Sulfúrico</span>
                                         </button>
                                     </div>
 
                                     {breachResponseMsg && (
-                                        <div className="text-xs font-mono text-center p-2 rounded bg-black/60 border border-red-800/80 text-white">
+                                        <div className="text-xs tabular-nums text-center p-2 rounded bg-stone-950 border border-red-800 text-stone-100">
                                             {breachResponseMsg}
                                         </div>
                                     )}
@@ -826,10 +976,10 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                             {/* Câmaras de Contenção Especial */}
                             <div className="space-y-3">
                                 <div className="flex items-center justify-between">
-                                    <h4 className="text-xs font-bold text-stone-400 font-mono uppercase tracking-wider flex items-center gap-1.5">
+                                    <h4 className="text-xs font-bold text-stone-400 tabular-nums flex items-center gap-1.5">
                                         <Radio size={14} className="text-red-400" /> Câmaras de Contenção de Anomalias:
                                     </h4>
-                                    <span className="text-[10px] font-mono text-stone-500">
+                                    <span className="text-[10px] tabular-nums text-stone-500">
                                         Mantenha a rede elétrica estável para evitar perdas de contenção.
                                     </span>
                                 </div>
@@ -838,27 +988,27 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                                     {scpFoundation.anomalies.map(anomaly => {
                                         const classColor = 
                                             anomaly.classification === 'Safe' 
-                                                ? 'bg-emerald-950 text-emerald-300 border-emerald-500/50' 
+                                                ? 'bg-stone-900 text-emerald-400 border-stone-700' 
                                                 : anomaly.classification === 'Euclid' 
-                                                    ? 'bg-amber-950 text-amber-300 border-amber-500/50' 
-                                                    : 'bg-red-950 text-red-300 border-red-500/50';
+                                                    ? 'bg-stone-900 text-stone-200 border-stone-700' 
+                                                    : 'bg-red-950 text-red-400 border-red-800';
 
                                         const stabilityColor = 
                                             anomaly.stability > 60 
-                                                ? 'from-emerald-500 to-green-400' 
+                                                ? '' 
                                                 : anomaly.stability > 30 
-                                                    ? 'from-amber-500 to-yellow-400' 
-                                                    : 'from-red-600 to-red-400';
+                                                    ? '' 
+                                                    : '';
 
                                         return (
                                             <div
                                                 key={anomaly.id}
-                                                className={`bg-stone-900/90 border rounded-xl p-3.5 flex flex-col justify-between transition-all ${
+                                                className={`bg-stone-900 border rounded p-3.5 flex flex-col justify-between transition-colors ${
                                                     anomaly.breached 
-                                                        ? 'border-red-500 ring-2 ring-red-500/50 shadow-lg shadow-red-900/30 animate-pulse' 
+                                                        ? 'border-red-500 ring-2 ring-red-800' 
                                                         : anomaly.active 
-                                                            ? 'border-stone-700 shadow-md' 
-                                                            : 'border-stone-800 opacity-65'
+                                                            ? 'border-stone-700' 
+                                                            : 'border-stone-700 opacity-65'
                                                 }`}
                                             >
                                                 <div className="space-y-2">
@@ -867,13 +1017,13 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                                                         <div className="flex items-center gap-2">
                                                             <span className="text-xl">{anomaly.icon}</span>
                                                             <div>
-                                                                <div className="text-xs font-black font-mono text-white flex items-center gap-1.5">
+                                                                <div className="text-xs font-bold tabular-nums text-stone-100 flex items-center gap-1.5">
                                                                     <span>{anomaly.itemNumber}</span>
                                                                     <span className="text-[10px] text-stone-400 truncate max-w-[120px] font-normal">{anomaly.name}</span>
                                                                 </div>
                                                             </div>
                                                         </div>
-                                                        <span className={`text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded border ${classColor}`}>
+                                                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded border ${classColor}`}>
                                                             {anomaly.classification}
                                                         </span>
                                                     </div>
@@ -885,47 +1035,47 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
 
                                                     {/* Barra de Estabilidade */}
                                                     <div className="space-y-1 pt-1">
-                                                        <div className="flex justify-between text-[9px] font-mono">
+                                                        <div className="flex justify-between text-[10px] tabular-nums">
                                                             <span className="text-stone-400">Estabilidade da Câmara:</span>
                                                             <span className={anomaly.stability < 30 ? 'text-red-400 font-bold' : 'text-stone-300'}>
                                                                 {anomaly.stability.toFixed(0)}%
                                                             </span>
                                                         </div>
-                                                        <div className="w-full bg-stone-950 rounded-full h-1.5 overflow-hidden border border-stone-800">
+                                                        <div className="w-full bg-stone-950 rounded h-1.5 overflow-hidden border border-stone-700">
                                                             <div
-                                                                className={`h-full bg-gradient-to-r ${stabilityColor} transition-all duration-300`}
+                                                                className={`h-full bg-amber-600 ${stabilityColor} transition-all duration-300`}
                                                                 style={{ width: `${Math.max(0, Math.min(100, anomaly.stability))}%` }}
                                                             />
                                                         </div>
                                                     </div>
 
                                                     {/* Requisitos & Produção */}
-                                                    <div className="bg-black/50 p-2 rounded-lg border border-stone-800/80 space-y-1 text-[10px] font-mono">
+                                                    <div className="bg-stone-950 p-2 rounded border border-stone-700 space-y-1 text-[10px] tabular-nums">
                                                         <div className="flex justify-between text-stone-400">
                                                             <span>Consumo de Energia:</span>
-                                                            <span className="text-amber-400 font-bold">{anomaly.powerRequired} MW</span>
+                                                            <span className="text-stone-200 font-bold">{anomaly.powerRequired} MW</span>
                                                         </div>
                                                         <div className="flex justify-between text-stone-400">
                                                             <span>Subproduto:</span>
-                                                            <span className="text-emerald-300 font-bold">
+                                                            <span className="text-emerald-400 font-bold">
                                                                 {anomaly.outputItemIcon} {anomaly.outputItemName} (+{anomaly.outputRate})
                                                             </span>
                                                         </div>
-                                                        <div className="flex justify-between text-stone-400 pt-0.5 border-t border-stone-850">
+                                                        <div className="flex justify-between text-stone-400 pt-0.5 border-t border-stone-700">
                                                             <span>No Estoque:</span>
-                                                            <span className="text-white font-bold">{inventory[anomaly.outputItemId] || 0}</span>
+                                                            <span className="text-stone-100 font-bold">{inventory[anomaly.outputItemId] || 0}</span>
                                                         </div>
                                                     </div>
 
                                                     {/* Oficial MTF Designado */}
                                                     <div className="pt-1">
-                                                        <label className="text-[9px] text-stone-400 font-mono uppercase block mb-1">
+                                                        <label className="text-[10px] text-stone-400 tabular-nums block mb-1">
                                                             Oficial MTF Designado:
                                                         </label>
                                                         <select
                                                             value={anomaly.assignedHeroId || ''}
                                                             onChange={(e) => assignHeroToScp?.(anomaly.id, e.target.value || null)}
-                                                            className="w-full bg-stone-950 border border-stone-700 text-stone-200 text-xs rounded p-1.5 font-mono focus:outline-none focus:border-red-500"
+                                                            className="w-full bg-stone-950 border border-stone-700 text-stone-200 text-xs rounded p-1.5 tabular-nums focus:outline-none focus:border-red-500"
                                                         >
                                                             <option value="">Nenhum Oficial Designado</option>
                                                             {heroes.map(hero => (
@@ -940,9 +1090,9 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                                                 {/* Botão Ligar/Desligar */}
                                                 <button
                                                     onClick={() => toggleScpChamber?.(anomaly.id)}
-                                                    className={`mt-3 w-full py-1.5 rounded-lg font-mono text-xs font-bold transition-all ${
+                                                    className={`mt-3 w-full py-1.5 rounded tabular-nums text-xs font-bold transition-colors ${
                                                         anomaly.active
-                                                            ? 'bg-red-950/80 hover:bg-red-900 border border-red-700 text-red-200'
+                                                            ? 'bg-red-950 hover:bg-red-950 border border-red-800 text-red-200'
                                                             : 'bg-stone-800 hover:bg-stone-700 border border-stone-600 text-stone-300'
                                                     }`}
                                                 >
@@ -955,22 +1105,22 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                             </div>
 
                             {/* ── SEÇÃO 2: ESTAÇÃO SCP-914 (THE CLOCKWORKS) ── */}
-                            <div className="bg-stone-900/90 border-2 border-amber-800/70 p-4 rounded-xl space-y-4 shadow-lg shadow-amber-950/20">
-                                <div className="flex items-center justify-between border-b border-amber-900/50 pb-3">
+                            <div className="bg-stone-900 border-2 border-stone-700 p-4 rounded space-y-4">
+                                <div className="flex items-center justify-between border-b border-stone-700 pb-3">
                                     <div className="flex items-center gap-3">
-                                        <div className="w-10 h-10 rounded-lg bg-amber-950 border border-amber-600/50 flex items-center justify-center text-xl">
+                                        <div className="w-10 h-10 rounded bg-stone-900 border border-stone-700 flex items-center justify-center text-xl">
                                             ⚙️
                                         </div>
                                         <div>
-                                            <h4 className="text-sm font-black text-amber-400 font-mono tracking-wider uppercase">
+                                            <h4 className="text-sm font-bold text-stone-200 tabular-nums">
                                                 SCP-914 • "O MECANISMO DE TRANSMUTAÇÃO"
                                             </h4>
-                                            <p className="text-xs text-stone-400 font-mono">
+                                            <p className="text-xs text-stone-400 tabular-nums">
                                                 Insira um item industrial no compartimento de entrada e regule o mostrador mecânico.
                                             </p>
                                         </div>
                                     </div>
-                                    <span className="text-xs font-mono text-amber-300 bg-amber-950/60 px-3 py-1 rounded border border-amber-700/50">
+                                    <span className="text-xs tabular-nums text-stone-200 bg-stone-900 px-3 py-1 rounded border border-stone-700">
                                         CLASSIFICAÇÃO: SAFE
                                     </span>
                                 </div>
@@ -979,14 +1129,14 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                                     {/* Entrada & Mostrador */}
                                     <div className="space-y-3">
                                         <div>
-                                            <label className="text-xs font-mono text-stone-300 block mb-1 font-bold">
+                                            <label className="text-xs tabular-nums text-stone-300 block mb-1 font-bold">
                                                 1. Compartimento de Entrada (Item a Inserir):
                                             </label>
                                             <select
                                                 data-testid="scp914-item-select"
                                                 value={scp914Item}
                                                 onChange={(e) => setScp914Item(e.target.value)}
-                                                className="w-full bg-stone-950 border border-stone-700 text-stone-200 text-xs rounded-lg p-2 font-mono focus:outline-none focus:border-amber-500"
+                                                className="w-full bg-stone-950 border border-stone-700 text-stone-200 text-xs rounded p-2 tabular-nums focus:outline-none focus:border-amber-600"
                                             >
                                                 {Object.keys(inventory).filter(k => (inventory[k] || 0) > 0 && k !== 'gold').map(k => (
                                                     <option key={k} value={k}>
@@ -1000,7 +1150,7 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                                         </div>
 
                                         <div>
-                                            <label className="text-xs font-mono text-stone-300 block mb-1 font-bold">
+                                            <label className="text-xs tabular-nums text-stone-300 block mb-1 font-bold">
                                                 2. Regulagem da Chave (Mostrador dos 5 Modos):
                                             </label>
                                             <div className="grid grid-cols-5 gap-1.5">
@@ -1009,10 +1159,10 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                                                         key={mode}
                                                         data-testid={`scp914-mode-${mode.toLowerCase().replace(' ', '-')}`}
                                                         onClick={() => setScp914Mode(mode)}
-                                                        className={`py-2 px-1 rounded-lg text-xs font-mono font-bold transition-all border text-center ${
+                                                        className={`py-2 px-1 rounded text-xs tabular-nums font-bold transition-colors border text-center ${
                                                             scp914Mode === mode
-                                                                ? 'bg-amber-600 text-black border-amber-300 shadow-[0_0_12px_rgba(245,158,11,0.5)] scale-105'
-                                                                : 'bg-stone-950 text-stone-400 border-stone-800 hover:text-white hover:bg-stone-800'
+                                                                ? 'bg-amber-600 text-stone-950 border-amber-500 scale-105'
+                                                                : 'bg-stone-950 text-stone-400 border-stone-700 hover:text-stone-100 hover:bg-stone-800'
                                                         }`}
                                                     >
                                                         {mode}
@@ -1032,42 +1182,42 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                                                 }
                                             }}
                                             disabled={!scp914Item || (inventory[scp914Item] || 0) < 1}
-                                            className="w-full bg-gradient-to-r from-amber-600 to-amber-700 hover:from-amber-500 hover:to-amber-600 text-black font-mono font-black py-2.5 rounded-lg text-xs uppercase tracking-wider transition-all shadow-md disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                                            className="w-full bg-amber-600 hover:bg-amber-500 text-stone-950 tabular-nums font-bold py-2.5 rounded text-xs transition-colors disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2"
                                         >
                                             <Wrench size={16} /> GIRAR A CHAVE DO SCP-914
                                         </button>
                                     </div>
 
                                     {/* Saída & Histórico */}
-                                    <div className="bg-black/60 p-3 rounded-lg border border-stone-800 flex flex-col justify-between space-y-2 font-mono">
-                                        <div className="text-xs font-bold text-stone-400 uppercase tracking-wider">
+                                    <div className="bg-stone-950 p-3 rounded border border-stone-700 flex flex-col justify-between space-y-2 tabular-nums">
+                                        <div className="text-xs font-bold text-stone-400">
                                             Resultado da Câmara de Saída:
                                         </div>
 
-                                        <div className="flex-1 flex items-center justify-center p-3 text-center rounded bg-stone-950 border border-stone-850">
+                                        <div className="flex-1 flex items-center justify-center p-3 text-center">
                                             {scp914Message ? (
-                                                <div className="text-xs text-amber-200">
+                                                <div className="text-xs text-stone-200">
                                                     {scp914Message}
                                                 </div>
                                             ) : (
-                                                <div className="text-xs text-stone-600">
+                                                <div className="text-xs text-stone-500">
                                                     Aguardando acionamento da engrenagem central...
                                                 </div>
                                             )}
                                         </div>
 
                                         {/* Histórico recente */}
-                                        <div className="pt-2 border-t border-stone-850">
-                                            <div className="text-[9px] text-stone-500 uppercase mb-1">Últimos Registros:</div>
+                                        <div className="pt-2 border-t border-stone-700">
+                                            <div className="text-[10px] text-stone-500 mb-1">Últimos Registros:</div>
                                             <div className="space-y-1 max-h-20 overflow-y-auto">
                                                 {(scpFoundation.transmuterHistory || []).slice(0, 3).map((hist, idx) => (
-                                                    <div key={idx} className="text-[9px] text-stone-400 flex justify-between">
-                                                        <span>{hist.inputItem} ➔ {hist.outputItem}</span>
-                                                        <span className="text-amber-400 font-bold">[{hist.mode}]</span>
+                                                    <div key={idx} className="text-[10px] text-stone-400 flex justify-between">
+                                                        <span>{hist.inputItem} {hist.outputItem}</span>
+                                                        <span className="text-stone-200 font-bold">[{hist.mode}]</span>
                                                     </div>
                                                 ))}
                                                 {(scpFoundation.transmuterHistory || []).length === 0 && (
-                                                    <div className="text-[9px] text-stone-600">Nenhuma transmutação no registro.</div>
+                                                    <div className="text-[10px] text-stone-500">Nenhuma transmutação no registro.</div>
                                                 )}
                                             </div>
                                         </div>

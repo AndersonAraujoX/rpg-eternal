@@ -12,6 +12,16 @@ export const STARLIGHT_UPGRADES: StarlightUpgrade[] = [
         icon: '📡'
     },
     {
+        id: 'drone_overdrive',
+        name: 'Drone Overdrive',
+        description: 'Acelera os drones da Logística industrial em +20% por nível.',
+        cost: 20,
+        maxLevel: 5,
+        effectType: 'logistics_speed',
+        effectValue: 0.2,
+        icon: '🚁'
+    },
+    {
         id: 'stellar_forge',
         name: 'Stellar Forge',
         description: 'Infuses crafting with starlight heat. Reduces crafting material costs.',

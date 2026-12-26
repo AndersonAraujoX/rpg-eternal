@@ -1,8 +1,10 @@
 @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Outfit:wght@300;400;500;600;700;800;900&display=swap');
 
 :root {
-  --color-bg: #111116;
-  --color-text: #e2e8f0;
+  /* Orçamento visual: stone-950 (fundo), stone-100 (texto), amber-600 (acento) */
+  --color-bg: #0c0a09;
+  --color-text: #f5f5f4;
+  --color-focus: #f59e0b;
 }
 
 body {
@@ -15,8 +17,14 @@ body {
   padding: 0;
 }
 
-h1, h2, h3, h4, .font-retro {
+/* Fonte retrô só no título de cada tela; h3/h4 usam a fonte de leitura */
+h1, h2, .font-retro {
   font-family: 'Press Start 2P', cursive;
+}
+
+:where(button, a, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
 }
 
 /* Animations from User Prototype */
@@ -94,18 +102,6 @@ h1, h2, h3, h4, .font-retro {
   }
 }
 
-@keyframes pulse-gold {
-
-  0%,
-  100% {
-    box-shadow: 0 0 0 0 rgba(250, 204, 21, 0.7);
-  }
-
-  70% {
-    box-shadow: 0 0 0 10px rgba(250, 204, 21, 0);
-  }
-}
-
 .shake-anim {
   animation: shake 0.5s;
 }
@@ -116,10 +112,6 @@ h1, h2, h3, h4, .font-retro {
 
 .attack-down {
   animation: attackEnemy 0.2s ease-in-out;
-}
-
-.pulse-gold {
-  animation: pulse-gold 2s infinite;
 }
 
 @keyframes impactFlash {
@@ -187,21 +179,34 @@ h1, h2, h3, h4, .font-retro {
 }
 
 .custom-scroll::-webkit-scrollbar-track {
-  background: #111;
+  background: #0c0a09;
 }
 
 .custom-scroll::-webkit-scrollbar-thumb {
-  background: #4b5563;
+  background: #57534e;
+}
+
+* {
+  scrollbar-color: #57534e #0c0a09;
+}
+
+/* Ação primária indisponível: sempre neutra, nunca âmbar apagado */
+button.bg-amber-600:disabled {
+  background-color: #292524;
+  border-color: #44403c;
+  color: #a8a29e;
+  cursor: not-allowed;
+  opacity: 1;
 }
 
 .btn-retro {
-  box-shadow: 4px 4px 0px 0px #000000;
-  transition: all 0.1s;
+  box-shadow: 2px 2px 0px 0px #000000;
+  transition: background-color 0.1s, color 0.1s, border-color 0.1s;
 }
 
 .btn-retro:active {
-  transform: translate(2px, 2px);
-  box-shadow: 2px 2px 0px 0px #000000;
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0px 0px #000000;
 }
 
 
@@ -299,16 +304,6 @@ h1, h2, h3, h4, .font-retro {
   100% {
     transform: rotate(360deg);
   }
-}
-
-.text-rift {
-  color: #c084fc;
-  text-shadow: 0 0 10px #a855f7;
-}
-
-.rift-border {
-  border-color: #a855f7;
-  box-shadow: 0 0 15px rgba(168, 85, 247, 0.3);
 }
 
 /* Weather Animations */

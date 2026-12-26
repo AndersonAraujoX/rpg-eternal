@@ -186,6 +186,136 @@ export interface BottleneckAlert {
     icon: string;
 }
 
+const SEVERITY_RANK: Record<BottleneckAlert['severity'], number> = {
+    critical: 0,
+    warning: 1,
+    opportunity: 2
+};
+
+function sumPositiveCounts(record: unknown): number {
+    if (!record || typeof record !== 'object' || Array.isArray(record)) return 0;
+    return Object.values(record as Record<string, unknown>).reduce<number>(
+        (sum, val) => sum + (typeof val === 'number' && Number.isFinite(val) && val > 0 ? val : 0),
+        0
+    );
+}
+
+function detectCookingOpportunity(gameState: any): BottleneckAlert | null {
+    const fusion = gameState.fusionState ?? gameState.fusion;
+    const fishSpecies = fusion?.fishSpecies ?? gameState.fishSpecies;
+    const herbSpecies = fusion?.herbSpecies ?? gameState.herbSpecies;
+    const dishBuffs = fusion?.dishBuffs ?? gameState.dishBuffs;
+
+    const totalFish = sumPositiveCounts(fishSpecies);
+    const totalHerbs = sumPositiveCounts(herbSpecies);
+    const hasActiveDish = Array.isArray(dishBuffs) && dishBuffs.length > 0;
+
+    if (totalFish > 0 && totalHerbs > 0 && !hasActiveDish) {
+        return {
+            id: 'bottleneck_cooking_idle',
+            severity: 'opportunity',
+            title: 'Ingredientes Prontos para a Cozinha',
+            message: `Você tem ${totalFish} peixe(s) e ${totalHerbs} erva(s) sem nenhum prato ativo. Cozinhe na Taverna para ganhar bônus de combate!`,
+            targetModal: 'tavern',
+            actionLabel: 'Cozinhar na Taverna',
+            icon: '🍲'
+        };
+    }
+    return null;
+}
+
+function detectMarketBoomSurplus(gameState: any): BottleneckAlert | null {
+    const marketTrendType =
+        gameState.marketTrend?.type ??
+        gameState.marketTrendType ??
+        (typeof gameState.marketTrend === 'string' ? gameState.marketTrend : undefined);
+
+    if (marketTrendType !== 'boom') return null;
+
+    const inventory = gameState.industryInventory ?? gameState.industry?.inventory;
+    const totalSurplus = sumPositiveCounts(inventory);
+
+    if (totalSurplus > 0) {
+        return {
+            id: 'bottleneck_market_boom_surplus',
+            severity: 'opportunity',
+            title: 'Boom de Mercado: Venda Excedentes',
+            message: `O mercado está em alta (Boom)! Você possui ${totalSurplus} item(ns) industrial(is) parado(s) pronto(s) para lucro ampliado.`,
+            targetModal: 'market',
+            actionLabel: 'Vender no Mercado',
+            icon: '📈'
+        };
+    }
+    return null;
+}
+
+function detectIdleSpaceFleet(gameState: any): BottleneckAlert | null {
+    const fusion = gameState.fusionState ?? gameState.fusion;
+    const ships = fusion?.ships ?? gameState.ships ?? gameState.fleetShips;
+    if (!Array.isArray(ships) || ships.length === 0) return null;
+
+    const missions = fusion?.missions ?? gameState.missions ?? gameState.fleetMissions;
+    const busyShipIds = new Set<string>(
+        Array.isArray(missions)
+            ? missions
+                .filter((m: any) => m && !m.completed && typeof m.shipId === 'string')
+                .map((m: any) => m.shipId)
+            : []
+    );
+
+    const idleShipsCount = ships.filter((ship: any) => {
+        if (!ship || typeof ship !== 'object') return false;
+        if (typeof ship.id === 'string' && busyShipIds.has(ship.id)) return false;
+        if (ship.status === 'deployed' || ship.status === 'in_mission' || ship.status === 'mining') return false;
+        return true;
+    }).length;
+
+    const fuel =
+        gameState.spaceship?.fuel ??
+        gameState.industryInventory?.fuel ??
+        gameState.industry?.inventory?.fuel ??
+        gameState.resources?.fuel ??
+        gameState.fuel ??
+        0;
+
+    if (idleShipsCount > 0 && typeof fuel === 'number' && Number.isFinite(fuel) && fuel > 0) {
+        return {
+            id: 'bottleneck_idle_fleet',
+            severity: 'opportunity',
+            title: 'Frota Espacial Ociosa',
+            message: `${idleShipsCount} nave(s) aguardando ordens com ${Math.floor(fuel)} de combustível disponível. Despache para minerar setores estelares!`,
+            targetModal: 'galaxy',
+            actionLabel: 'Despachar Frota',
+            icon: '🚀'
+        };
+    }
+    return null;
+}
+
+function detectReadyAriaContract(gameState: any): BottleneckAlert | null {
+    const contracts =
+        gameState.ariaMissions?.state?.contracts ??
+        gameState.ariaMissions?.contracts ??
+        gameState.ariaContracts ??
+        gameState.contracts;
+
+    if (!Array.isArray(contracts) || contracts.length === 0) return null;
+
+    const readyCount = contracts.filter((c: any) => c && c.completed === true && !c.claimed).length;
+    if (readyCount > 0) {
+        return {
+            id: 'bottleneck_aria_contract_ready',
+            severity: 'opportunity',
+            title: 'Contrato da Aria Pronto para Resgate',
+            message: `${readyCount} contrato(s) concluído(s) aguardando resgate de recompensas na barra da Aria.`,
+            targetModal: 'journey',
+            actionLabel: 'Resgatar Contrato',
+            icon: '📜'
+        };
+    }
+    return null;
+}
+
 export function detectActiveBottlenecks(gameState: any): BottleneckAlert[] {
     const alerts: BottleneckAlert[] = [];
     if (!gameState) return alerts;
@@ -211,7 +341,7 @@ export function detectActiveBottlenecks(gameState: any): BottleneckAlert[] {
         }
     }
 
-    // 2. Brecha ou Instabilidade SCP (Crítico)
+    // 2. Brecha ou Instabilidade SCP (Crítico / Aviso)
     const scpState = gameState.scpFoundation || gameState.industry?.scpFoundation;
     if (scpState && scpState.unlocked) {
         if (scpState.activeBreach) {
@@ -255,7 +385,20 @@ export function detectActiveBottlenecks(gameState: any): BottleneckAlert[] {
         });
     }
 
-    // 4. Tributos Territoriais Prontos para Coleta (Oportunidade)
+    // 4. Continuidade & Sinergias entre Camadas (Oportunidades)
+    const contractAlert = detectReadyAriaContract(gameState);
+    if (contractAlert) alerts.push(contractAlert);
+
+    const cookingAlert = detectCookingOpportunity(gameState);
+    if (cookingAlert) alerts.push(cookingAlert);
+
+    const marketBoomAlert = detectMarketBoomSurplus(gameState);
+    if (marketBoomAlert) alerts.push(marketBoomAlert);
+
+    const fleetAlert = detectIdleSpaceFleet(gameState);
+    if (fleetAlert) alerts.push(fleetAlert);
+
+    // 5. Tributos Territoriais Prontos para Coleta (Oportunidade)
     const territories: Territory[] = Array.isArray(gameState.territories) ? gameState.territories : [];
     const playerTerritories = territories.filter(t => t.owner === 'player');
     const unclaimedTributes = playerTerritories.filter(t => (t.defenseBonus ?? 0) > 0 || (t.isLiminalRift && t.exoticYield)).length;
@@ -271,7 +414,7 @@ export function detectActiveBottlenecks(gameState: any): BottleneckAlert[] {
         });
     }
 
-    // 5. Ouro Excessivo Ocioso (Oportunidade)
+    // 6. Ouro Excessivo Ocioso (Oportunidade)
     if (gold > 10000 && towerFloor > 10) {
         alerts.push({
             id: 'bottleneck_excess_gold',
@@ -284,7 +427,7 @@ export function detectActiveBottlenecks(gameState: any): BottleneckAlert[] {
         });
     }
 
-    return alerts;
+    return alerts.sort((a, b) => SEVERITY_RANK[a.severity] - SEVERITY_RANK[b.severity]);
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════

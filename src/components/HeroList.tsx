@@ -42,17 +42,17 @@ export const HeroList: React.FC<HeroListProps> = ({ heroes, actions, activeSyner
 
     const getSynergyIcon = (type: string) => {
         switch (type) {
-            case 'burn': return <Flame size={10} className="text-orange-500" />;
-            case 'freeze': return <Droplets size={10} className="text-cyan-400" />;
-            case 'mitigation': return <Shield size={10} className="text-yellow-500" />;
-            case 'cd_reduction': return <Zap size={10} className="text-purple-400" />;
-            case 'crit_dmg': return <Sword size={10} className="text-red-500" />;
+            case 'burn': return <Flame size={10} className="text-orange-400" />;
+            case 'freeze': return <Droplets size={10} className="text-sky-400" />;
+            case 'mitigation': return <Shield size={10} className="text-yellow-400" />;
+            case 'cd_reduction': return <Zap size={10} className="text-stone-200" />;
+            case 'crit_dmg': return <Sword size={10} className="text-red-400" />;
             default: return <Zap size={10} className="text-yellow-200" />;
         }
     };
 
     return (
-        <div className="w-full bg-gray-800 p-2 grid grid-cols-2 md:grid-cols-3 gap-2">
+        <div className="w-full bg-stone-800 p-2 grid grid-cols-2 md:grid-cols-3 gap-2">
 
             <HeroDetailModal
                 isOpen={!!viewingHero}
@@ -68,17 +68,17 @@ export const HeroList: React.FC<HeroListProps> = ({ heroes, actions, activeSyner
                 const contributions = getContributingSynergies(hero);
 
                 return (
-                    <div key={hero.id} className={`relative p-2 rounded border-2 flex flex-col gap-1 transition-all 
-                        ${!hero.unlocked ? 'border-gray-700 bg-gray-900 group/locked' :
-                            hero.isMutated ? 'border-red-600 bg-red-950/30 shadow-[inset_0_0_15px_rgba(220,38,38,0.3)] animate-pulse hover:bg-gray-600' :
-                            hero.isAwakened ? 'border-yellow-500 bg-gray-700 shadow-[inset_0_0_15px_rgba(234,179,8,0.2)] hover:bg-gray-600' :
-                            'border-gray-600 bg-gray-700 hover:bg-gray-600'
+                    <div key={hero.id} className={`relative p-2 rounded border flex flex-col gap-1 transition-colors 
+                        ${!hero.unlocked ? 'border-stone-700 bg-stone-900 group/locked' :
+                            hero.isMutated ? 'border-red-600 bg-red-950 hover:bg-stone-600' :
+                            hero.isAwakened ? 'border-yellow-500 bg-stone-700 hover:bg-stone-600' :
+                            'border-stone-600 bg-stone-700 hover:bg-stone-600'
                         }`}>
                         {!hero.unlocked && (
-                            <div className="absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 group-hover/locked:opacity-100 transition-opacity z-10 rounded">
+                            <div className="absolute inset-0 flex items-center justify-center bg-stone-950 opacity-0 group-hover/locked:opacity-100 transition-opacity z-10 rounded">
                                 <button
                                     onClick={() => actions.buyHero(hero.id)}
-                                    className="bg-amber-600 hover:bg-amber-500 text-white text-[10px] font-bold py-1 px-2 rounded border border-amber-400 shadow-lg"
+                                    className="bg-amber-600 hover:bg-amber-500 text-stone-950 text-[10px] font-bold py-1 px-2 rounded border border-amber-500"
                                 >
                                     RECRUTAR (5000o)
                                 </button>
@@ -89,20 +89,20 @@ export const HeroList: React.FC<HeroListProps> = ({ heroes, actions, activeSyner
                                 <span className="text-xl" role="img" aria-label={hero.name}>{hero.emoji}</span>
                                 <div className="flex flex-col">
                                     <div className="flex items-center gap-1">
-                                        <span className="text-xs font-bold text-white">{hero.name}</span>
+                                        <span className="text-xs font-bold text-stone-100">{hero.name}</span>
                                         {hero.statPoints > 0 && (
-                                            <span className="bg-yellow-500 text-black text-[8px] px-1 rounded-full animate-bounce font-black">UP!</span>
+                                            <span className="bg-amber-600 text-stone-950 text-[10px] px-1 rounded font-bold">Pontos</span>
                                         )}
                                     </div>
                                     <div className="flex items-center gap-1">
-                                        <span className="text-[10px] text-gray-400">{hero.class} (Nvl {hero.level}{hero.isAwakened ? ' ★' : ''})</span>
+                                        <span className="text-[10px] text-stone-400">{hero.class} (Nvl {hero.level}{hero.isAwakened ? ', Desperto' : ''})</span>
                                         {((hero.fatigue || 0) >= 50) && (
-                                            <ShieldAlert size={10} className={(hero.fatigue || 0) >= 80 ? 'text-red-500 animate-pulse' : 'text-yellow-500'} />
+                                            <ShieldAlert size={10} className={(hero.fatigue || 0) >= 80 ? 'text-red-400' : 'text-yellow-400'} />
                                         )}
-                                        {hero.isAwakened && <Zap size={10} className="text-yellow-400 animate-pulse" />}
+                                        {hero.isAwakened && <Zap size={10} className="text-yellow-400" />}
                                         {hero.isMutated && (
-                                            <span className="text-[8px] bg-red-900 text-red-300 border border-red-600 px-1 rounded font-bold animate-pulse">
-                                                💀 CORROMPIDO
+                                            <span className="text-[10px] bg-red-950 text-red-400 border border-red-600 px-1 rounded font-bold">
+                                                CORROMPIDO
                                             </span>
                                         )}
                                     </div>
@@ -113,13 +113,13 @@ export const HeroList: React.FC<HeroListProps> = ({ heroes, actions, activeSyner
 
                                     <button
                                         onClick={() => actions.toggleAssignment(hero.id)}
-                                        className={`p-1 rounded border ${hero.assignment === 'combat' ? 'bg-red-900 border-red-500 text-red-200' : 'bg-blue-900 border-blue-500 text-blue-200'}`}
+                                        className={`p-1 rounded border ${hero.assignment === 'combat' ? 'bg-red-950 border-red-500 text-red-200' : 'bg-stone-900 border-stone-700 text-stone-200'}`}
                                     >
                                         {hero.assignment === 'combat' ? <Sword size={10} /> : <Pickaxe size={10} />}
                                     </button>
                                     <button
                                         onClick={() => actions.purifyHero(hero.id)}
-                                        className={`p-1 rounded border ${hero.insanity >= 50 ? 'bg-purple-900 border-purple-500 text-purple-200 animate-pulse' : 'bg-gray-800 border-gray-600 text-gray-400'}`}
+                                        className={`p-1 rounded border ${hero.insanity >= 50 ? 'bg-stone-900 border-stone-700 text-stone-200' : 'bg-stone-800 border-stone-600 text-stone-400'}`}
                                         title={`Purificar Herói (Reseta Insanidade) - Custo: 1000 de Ouro`}
                                         disabled={!hero.insanity || hero.insanity === 0}
                                     >
@@ -128,7 +128,7 @@ export const HeroList: React.FC<HeroListProps> = ({ heroes, actions, activeSyner
 
                                     <button
                                         onClick={() => setViewingHero(hero)}
-                                        className="p-1 rounded bg-green-900 border border-green-500 text-green-200"
+                                        className="p-1 rounded bg-stone-900 border border-emerald-500 text-emerald-200"
                                         title="Ver Status e Habilidades"
                                     >
                                         <Info size={10} />
@@ -137,7 +137,7 @@ export const HeroList: React.FC<HeroListProps> = ({ heroes, actions, activeSyner
                                     {hero.level >= 50 && (
                                         <button
                                             onClick={() => actions.evolveHero(hero.id)}
-                                            className="p-1 rounded bg-gradient-to-tr from-yellow-600 to-yellow-300 border border-yellow-100 text-yellow-900 animate-pulse shadow-[0_0_10px_rgba(234,179,8,0.5)]"
+                                            className="p-1 rounded bg-stone-900 border border-yellow-100 text-yellow-400"
                                             title="Evoluir Herói (Reseta Nvl para 1, Status Massivos!)"
                                         >
                                             <Crown size={10} />
@@ -151,18 +151,18 @@ export const HeroList: React.FC<HeroListProps> = ({ heroes, actions, activeSyner
                             hero.unlocked && (
                                 <div className="flex flex-col gap-1 mt-1">
 
-                                    <div className="grid grid-cols-2 gap-x-2 text-[9px] text-gray-300 mt-1">
+                                    <div className="grid grid-cols-2 gap-x-2 text-[10px] text-stone-300 mt-1">
                                         <div className="flex items-center gap-1"><Sword size={8} className="text-red-400" /> {hero.stats.attack}</div>
                                         <div className="flex items-center gap-1"><Shield size={8} className="text-yellow-400" /> {hero.stats.defense}</div>
-                                        <div className="flex items-center gap-1"><Zap size={8} className="text-blue-400" /> {hero.stats.magic}</div>
-                                        <div className="flex items-center gap-1"><Zap size={8} className="text-green-400" /> {hero.stats.speed}</div>
+                                        <div className="flex items-center gap-1"><Zap size={8} className="text-stone-200" /> {hero.stats.magic}</div>
+                                        <div className="flex items-center gap-1"><Zap size={8} className="text-emerald-400" /> {hero.stats.speed}</div>
                                     </div>
 
                                     {/* Synergy Contribution Badges */}
                                     {contributions.length > 0 && hero.assignment === 'combat' && (
-                                        <div className="flex gap-1 mt-1 border-t border-gray-700 pt-1 justify-end">
+                                        <div className="flex gap-1 mt-1 border-t border-stone-700 pt-1 justify-end">
                                             {contributions.map(s => (
-                                                <div key={s.id} title={`Contribui para: ${s.name}`} className="bg-black bg-opacity-50 rounded p-0.5 border border-gray-700">
+                                                <div key={s.id} title={`Contribui para: ${s.name}`} className="bg-stone-950 rounded p-0.5 border border-stone-700">
                                                     {getSynergyIcon(s.type)}
                                                 </div>
                                             ))}

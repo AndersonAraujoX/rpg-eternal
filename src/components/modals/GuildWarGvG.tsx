@@ -24,18 +24,17 @@ export function GuildWarGvG({
     const gvgLogRef = useRef<HTMLDivElement>(null);
 
     const modifiersPanel = (
-        <div className="bg-gray-950/65 border-b border-gray-800/80 p-3 flex flex-wrap gap-4 items-center justify-center shrink-0 text-xs select-none">
-            <div className="text-gray-400 font-bold uppercase tracking-wider text-[10px] mr-1 flex items-center gap-1.5">
-                <Activity className="w-3.5 h-3.5 text-orange-500" /> Influência Local & Panteão:
+        <div className="bg-stone-950 border-b border-stone-700 p-3 flex flex-wrap gap-4 items-center justify-center shrink-0 text-xs select-none">
+            <div className="text-stone-400 font-bold text-[10px] mr-1 flex items-center gap-1.5">
+                <Activity className="w-3.5 h-3.5 text-stone-300" /> Influência Local & Panteão:
             </div>
             
             {/* Aurelius Modifier */}
-            <div className={`flex items-center gap-2.5 px-3 py-1.5 rounded-lg border transition-all ${
+            <div className={`flex items-center gap-2.5 px-3 py-1.5 rounded border transition-colors ${
                 patronDeity === 'aurelius' 
-                    ? 'bg-amber-500/10 border-amber-500/30 text-amber-300 shadow-md shadow-amber-900/10' 
-                    : 'bg-gray-900/40 border-gray-800/40 text-gray-500'
+                    ? 'bg-stone-900 border-stone-700 text-stone-200' 
+                    : 'bg-stone-900 border-stone-700 text-stone-500'
             }`}>
-                <span className="text-sm">☀️</span>
                 <div>
                     <div className="font-bold">Aurelius Padroeiro</div>
                     <div className="text-[10px] opacity-80">Bombardeio +20% Dano</div>
@@ -43,12 +42,11 @@ export function GuildWarGvG({
             </div>
 
             {/* Festival Modifier */}
-            <div className={`flex items-center gap-2.5 px-3 py-1.5 rounded-lg border transition-all ${
+            <div className={`flex items-center gap-2.5 px-3 py-1.5 rounded border transition-colors ${
                 activeEvent?.type === 'festival'
-                    ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300 shadow-md shadow-emerald-900/10 animate-pulse'
-                    : 'bg-gray-900/40 border-gray-800/40 text-gray-500'
+                    ? 'bg-stone-900 border-stone-700 text-emerald-400'
+                    : 'bg-stone-900 border-stone-700 text-stone-500'
             }`}>
-                <span className="text-sm">🎉</span>
                 <div>
                     <div className="font-bold">Festival Ativo</div>
                     <div className="text-[10px] opacity-80">Moral Tropas +15% Ataque</div>
@@ -56,12 +54,11 @@ export function GuildWarGvG({
             </div>
 
             {/* Crisis/Raid Modifier */}
-            <div className={`flex items-center gap-2.5 px-3 py-1.5 rounded-lg border transition-all ${
+            <div className={`flex items-center gap-2.5 px-3 py-1.5 rounded border transition-colors ${
                 (activeEvent?.type === 'crisis' || activeEvent?.type === 'raid')
-                    ? 'bg-red-500/10 border-red-500/30 text-red-300 shadow-md shadow-red-900/10'
-                    : 'bg-gray-900/40 border-gray-800/40 text-gray-500'
+                    ? 'bg-red-950 border-red-800 text-red-400'
+                    : 'bg-stone-900 border-stone-700 text-stone-500'
             }`}>
-                <span className="text-sm">🚨</span>
                 <div>
                     <div className="font-bold">Vila sob Ataque</div>
                     <div className="text-[10px] opacity-80">Torres -10% Defesa</div>
@@ -73,10 +70,10 @@ export function GuildWarGvG({
     if (!isLeader) {
         return (
             <div className="flex-1 flex flex-col items-center justify-center text-center p-8">
-                <Lock className="w-16 h-16 text-orange-500/50 mb-4" />
-                <h3 className="text-xl font-bold text-white mb-2">GvG Bloqueado</h3>
-                <p className="text-gray-400 max-w-md">
-                    Torne-se <span className="text-orange-400 font-bold">Líder da Guilda</span> para participar de guerras.
+                <Lock className="w-16 h-16 text-stone-300 mb-4" />
+                <h3 className="text-xl font-bold text-stone-100 mb-2">GvG Bloqueado</h3>
+                <p className="text-stone-400 max-w-md">
+                    Torne-se <span className="text-stone-200 font-bold">Líder da Guilda</span> para participar de guerras.
                 </p>
             </div>
         );
@@ -86,34 +83,34 @@ export function GuildWarGvG({
         // Show start war screen or results
         const hasResults = gvgWarState && !gvgWarState.warActive;
         return (
-            <div className="flex-1 flex flex-col overflow-hidden bg-gray-900">
+            <div className="flex-1 flex flex-col overflow-hidden bg-stone-900">
                 {modifiersPanel}
                 <div className="flex-1 flex flex-col items-center justify-center text-center p-8 gap-6 overflow-y-auto">
                     {hasResults && gvgWarState && (
-                        <div className="bg-gray-800 border border-gray-700 rounded-xl p-6 w-full max-w-md space-y-3">
-                            <h3 className="text-xl font-bold text-white">
-                                {gvgWarState.playerScore > gvgWarState.rivalScore ? '🏆 Última Guerra: Vitória!' : '💀 Última Guerra: Derrota'}
+                        <div className="bg-stone-800 border border-stone-700 rounded p-6 w-full max-w-md space-y-3">
+                            <h3 className="text-xl font-bold text-stone-100">
+                                {gvgWarState.playerScore > gvgWarState.rivalScore ? 'Última Guerra: Vitória!' : 'Última Guerra: Derrota'}
                             </h3>
                             <div className="flex justify-between items-center text-lg">
-                                <span className="text-green-400 font-bold">{gvgWarState.playerGuildName}</span>
-                                <span className="text-3xl font-black text-white">
-                                    {gvgWarState.playerScore} <span className="text-gray-500 text-lg">vs</span> {gvgWarState.rivalScore}
+                                <span className="text-emerald-400 font-bold">{gvgWarState.playerGuildName}</span>
+                                <span className="text-3xl font-bold text-stone-100">
+                                    {gvgWarState.playerScore} <span className="text-stone-500 text-lg">vs</span> {gvgWarState.rivalScore}
                                 </span>
                                 <span className="text-red-400 font-bold">{gvgWarState.rivalGuildName}</span>
                             </div>
-                            <div className="text-xs text-gray-500">Torres destruídas: {gvgWarState.towers.filter(t => t.destroyed).length}/5</div>
+                            <div className="text-xs text-stone-500">Torres destruídas: {gvgWarState.towers.filter(t => t.destroyed).length}/5</div>
                         </div>
                     )}
                     <div className="space-y-3">
-                        <Sword className="w-16 h-16 text-orange-500/50 mx-auto" />
-                        <h3 className="text-xl font-bold text-white">Guilda vs Guilda</h3>
-                        <p className="text-gray-400 max-w-sm text-sm">
+                        <Sword className="w-16 h-16 text-stone-300 mx-auto" />
+                        <h3 className="text-xl font-bold text-stone-100">Guilda vs Guilda</h3>
+                        <p className="text-stone-400 max-w-sm text-sm">
                             Inicie uma guerra contra uma guilda rival. Seus aliados bots lutarão automaticamente,
                             mas você tem <span className="text-yellow-400 font-bold">3 ataques manuais</span> para causar dano bônus!
                         </p>
                         <button
                             onClick={() => onStartGvG?.()}
-                            className="px-8 py-3 bg-gradient-to-r from-red-700 to-orange-600 hover:from-red-600 hover:to-orange-500 rounded-lg font-bold text-white text-lg shadow-lg shadow-red-900/40 transition-all hover:scale-105 flex items-center gap-2 mx-auto"
+                            className="px-8 py-3 bg-red-700 hover:bg-red-600 rounded font-bold text-stone-100 text-lg transition-colors flex items-center gap-2 mx-auto"
                         >
                             <Sword className="w-5 h-5" /> Iniciar Guerra
                         </button>
@@ -129,30 +126,30 @@ export function GuildWarGvG({
     const towerDestroyedCount = gvgWarState.towers.filter(t => t.destroyed).length;
 
     return (
-        <div className="flex-1 flex flex-col overflow-hidden bg-gray-900">
+        <div className="flex-1 flex flex-col overflow-hidden bg-stone-900">
             {modifiersPanel}
             {/* Scoreboard */}
-            <div className="p-4 border-b border-gray-800 shrink-0 space-y-3">
+            <div className="p-4 border-b border-stone-700 shrink-0 space-y-3">
                 <div className="flex justify-between items-center">
                     <div className="text-left">
-                        <div className="text-xs text-gray-400 uppercase tracking-wider">Sua Guilda</div>
-                        <div className="text-lg font-bold text-green-400">{gvgWarState.playerGuildName}</div>
+                        <div className="text-xs text-stone-400">Sua Guilda</div>
+                        <div className="text-lg font-bold text-emerald-400">{gvgWarState.playerGuildName}</div>
                     </div>
                     <div className="text-center">
-                        <div className="text-3xl font-black text-white tracking-wider">
-                            {gvgWarState.playerScore} <span className="text-gray-600 text-lg mx-1">vs</span> {gvgWarState.rivalScore}
+                        <div className="text-3xl font-bold text-stone-100">
+                            {gvgWarState.playerScore} <span className="text-stone-500 text-lg mx-1">vs</span> {gvgWarState.rivalScore}
                         </div>
-                        <div className="text-[10px] text-gray-500 mt-1">Rodada {gvgWarState.tickCount}/60</div>
+                        <div className="text-[10px] text-stone-500 mt-1">Rodada {gvgWarState.tickCount}/60</div>
                     </div>
                     <div className="text-right">
-                        <div className="text-xs text-gray-400 uppercase tracking-wider">Guilda Rival</div>
+                        <div className="text-xs text-stone-400">Guilda Rival</div>
                         <div className="text-lg font-bold text-red-400">{gvgWarState.rivalGuildName}</div>
                     </div>
                 </div>
                 {/* Score bar */}
-                <div className="w-full h-3 bg-red-900/50 rounded-full overflow-hidden">
+                <div className="w-full h-3 bg-red-950 rounded overflow-hidden">
                     <div
-                        className="h-full bg-gradient-to-r from-green-500 to-green-400 rounded-full transition-all duration-500"
+                        className="h-full bg-emerald-500 rounded transition-all duration-500"
                         style={{ width: `${playerBarPct}%` }}
                     />
                 </div>
@@ -162,8 +159,8 @@ export function GuildWarGvG({
                         <Zap className="w-4 h-4" />
                         <span className="font-bold">Ataques: {gvgWarState.playerAttacksLeft}/3</span>
                     </div>
-                    <div className="text-gray-500 text-xs">
-                        Torres destruídas: <span className="text-orange-400 font-bold">{towerDestroyedCount}/5</span>
+                    <div className="text-stone-500 text-xs">
+                        Torres destruídas: <span className="text-stone-200 font-bold">{towerDestroyedCount}/5</span>
                     </div>
                 </div>
             </div>
@@ -172,31 +169,31 @@ export function GuildWarGvG({
             <div className="flex flex-1 overflow-hidden">
                 {/* Towers Grid */}
                 <div className="flex-1 p-4 overflow-y-auto space-y-3">
-                    <div className="text-xs text-gray-400 uppercase tracking-wider font-bold mb-2 flex items-center gap-2">
+                    <div className="text-xs text-stone-400 font-bold mb-2 flex items-center gap-2">
                         <Target className="w-4 h-4 text-red-400" /> Torres Inimigas
                     </div>
                     {gvgWarState.towers.map((tower) => {
                         const hpPct = (tower.hp / tower.maxHp) * 100;
-                        const hpColor = hpPct > 60 ? 'bg-green-500' : hpPct > 30 ? 'bg-yellow-500' : 'bg-red-500';
+                        const hpColor = hpPct > 60 ? 'bg-emerald-500' : hpPct > 30 ? 'bg-yellow-500' : 'bg-red-500';
 
                         return (
                             <div
                                 key={tower.id}
-                                className={`rounded-lg border p-3 transition-all ${tower.destroyed
-                                    ? 'bg-gray-900/50 border-gray-800 opacity-50'
-                                    : 'bg-gray-800 border-gray-700 hover:border-orange-600/50'
+                                className={`rounded border p-3 transition-colors ${tower.destroyed
+                                    ? 'bg-stone-900 border-stone-700 opacity-50'
+                                    : 'bg-stone-800 border-stone-700 hover:border-stone-500'
                                     }`}
                             >
                                 <div className="flex items-center justify-between mb-2">
                                     <div className="flex items-center gap-2">
                                         <span className="text-2xl">{tower.destroyed ? '🏚️' : '🏰'}</span>
                                         <div>
-                                            <div className={`font-bold text-sm ${tower.destroyed ? 'text-gray-500 line-through' : 'text-white'}`}>
+                                            <div className={`font-bold text-sm ${tower.destroyed ? 'text-stone-500 line-through' : 'text-stone-100'}`}>
                                                 {tower.name}
                                             </div>
-                                            <div className="text-[10px] text-gray-500 flex items-center gap-1">
+                                            <div className="text-[10px] text-stone-500 flex items-center gap-1">
                                                 <span className="text-lg">{tower.defenderAvatar}</span>
-                                                {tower.defenderName} — ⚔️ {formatNumber(tower.defenderPower)}
+                                                {tower.defenderName} — {formatNumber(tower.defenderPower)}
                                             </div>
                                         </div>
                                     </div>
@@ -204,10 +201,10 @@ export function GuildWarGvG({
                                         <button
                                             onClick={() => onPlayerGvGAttack?.(tower.id)}
                                             disabled={gvgWarState.playerAttacksLeft <= 0}
-                                            className={`px-4 py-2 rounded-lg text-xs font-bold transition-all flex items-center gap-1
+                                            className={`px-4 py-2 rounded text-xs font-bold transition-colors flex items-center gap-1
                                                 ${gvgWarState.playerAttacksLeft > 0
-                                                    ? 'bg-red-700 hover:bg-red-600 text-white hover:scale-105 shadow-md shadow-red-900/30'
-                                                    : 'bg-gray-700 text-gray-500 cursor-not-allowed'
+                                                    ? 'bg-red-700 hover:bg-red-600 text-stone-100'
+                                                    : 'bg-stone-700 text-stone-500 cursor-not-allowed'
                                                 }`}
                                         >
                                             <Sword className="w-3 h-3" /> Atacar
@@ -218,18 +215,18 @@ export function GuildWarGvG({
                                 {!tower.destroyed ? (
                                     <div className="space-y-1">
                                         <div className="flex justify-between text-[10px]">
-                                            <span className="text-gray-400 flex items-center gap-1"><Heart className="w-3 h-3 text-red-400" /> HP</span>
-                                            <span className="text-gray-300">{formatNumber(tower.hp)} / {formatNumber(tower.maxHp)}</span>
+                                            <span className="text-stone-400 flex items-center gap-1"><Heart className="w-3 h-3 text-red-400" /> HP</span>
+                                            <span className="text-stone-300">{formatNumber(tower.hp)} / {formatNumber(tower.maxHp)}</span>
                                         </div>
-                                        <div className="w-full h-2 bg-gray-700 rounded-full overflow-hidden">
+                                        <div className="w-full h-2 bg-stone-700 rounded overflow-hidden">
                                             <div
-                                                className={`h-full ${hpColor} rounded-full transition-all duration-300`}
+                                                className={`h-full ${hpColor} rounded transition-colors duration-300`}
                                                 style={{ width: `${hpPct}%` }}
                                             />
                                         </div>
                                     </div>
                                 ) : (
-                                    <div className="text-center text-xs text-red-400 font-bold py-1">💥 DESTRUÍDA</div>
+                                    <div className="text-center text-xs text-red-400 font-bold py-1">DESTRUÍDA</div>
                                 )}
                             </div>
                         );
@@ -237,18 +234,18 @@ export function GuildWarGvG({
                 </div>
 
                 {/* War Logs Panel */}
-                <div className="w-72 border-l border-gray-800 bg-gray-900 flex flex-col shrink-0">
-                    <div className="p-3 border-b border-gray-800 text-xs text-gray-400 uppercase tracking-wider font-bold flex items-center gap-2">
-                        <Activity className="w-4 h-4 text-orange-400" /> Relatório de Guerra
+                <div className="w-72 border-l border-stone-700 bg-stone-900 flex flex-col shrink-0">
+                    <div className="p-3 border-b border-stone-700 text-xs text-stone-400 font-bold flex items-center gap-2">
+                        <Activity className="w-4 h-4 text-stone-200" /> Relatório de Guerra
                     </div>
                     <div ref={gvgLogRef} className="flex-1 overflow-y-auto p-2 space-y-1.5">
                         {gvgWarState.warLogs.map((log, idx) => {
-                            const logColor = log.type === 'achievement' ? 'text-yellow-300'
-                                : log.type === 'success' ? 'text-green-300'
-                                    : log.type === 'danger' ? 'text-red-300'
-                                        : 'text-gray-400';
+                            const logColor = log.type === 'achievement' ? 'text-yellow-400'
+                                : log.type === 'success' ? 'text-emerald-400'
+                                    : log.type === 'danger' ? 'text-red-400'
+                                        : 'text-stone-400';
                             return (
-                                <div key={idx} className={`text-[11px] ${logColor} leading-tight py-1 px-2 rounded bg-gray-800/50`}>
+                                <div key={idx} className={`text-[11px] ${logColor} leading-tight py-1 px-2 rounded bg-stone-800`}>
                                     {log.message}
                                 </div>
                             );

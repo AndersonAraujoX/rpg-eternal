@@ -91,50 +91,50 @@ export function GuildWarModal({
     const targetTerritory = territories.find(t => t.id === selectedTargetTerritoryId) || territories[0];
 
     return (
-        <div className="fixed inset-0 bg-black/85 backdrop-blur-md z-50 flex items-center justify-center p-3">
-            <div className="bg-gray-900 border border-orange-700/60 rounded-2xl w-full max-w-6xl h-[88vh] flex flex-col relative shadow-2xl overflow-hidden">
+        <div className="fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-3 tabular-nums">
+            <div className="bg-stone-900 border border-stone-700 rounded w-full max-w-6xl h-[88vh] flex flex-col relative overflow-hidden">
                 <button
                     onClick={onClose}
-                    className="absolute top-4 right-4 text-gray-400 hover:text-white z-20 bg-gray-800/60 p-1.5 rounded-lg hover:bg-gray-700"
+                    className="absolute top-4 right-4 text-stone-400 hover:text-stone-100 z-20 bg-stone-800 p-1.5 rounded hover:bg-stone-700"
                 >
                     <X className="w-5 h-5" />
                 </button>
 
                 {/* Header with Fused Mode Navigation */}
-                <div className="p-4 border-b border-gray-800 shrink-0 bg-gray-950/70">
+                <div className="p-4 border-b border-stone-700 shrink-0 bg-stone-950">
                     <div className="flex items-center justify-between mb-3">
                         <div className="flex items-center gap-3">
-                            <div className="w-10 h-10 rounded-xl bg-orange-950 border border-orange-600/50 flex items-center justify-center text-xl shadow-lg shadow-orange-950/50">
+                            <div className="w-10 h-10 rounded bg-stone-900 border border-stone-700 flex items-center justify-center text-xl">
                                 ⚔️
                             </div>
                             <div>
-                                <h2 className="text-xl font-black text-orange-400 flex items-center gap-2 tracking-wide">
+                                <h2 className="text-xl font-bold text-stone-200 flex items-center gap-2">
                                     Guerra de Guildas & Conquista Mundial
                                 </h2>
-                                <p className="text-xs text-gray-400">
+                                <p className="text-xs text-stone-400">
                                     Simulação de MOBA e Pega-Bandeira em tempo real pelos territórios do continente
                                 </p>
                             </div>
                         </div>
 
                         <div className="flex gap-2.5 mr-10">
-                            <div className="bg-gray-800/80 px-3 py-1.5 rounded-xl border border-gray-700 text-center">
-                                <div className="text-[10px] text-gray-400 font-bold uppercase">Poder do Exército</div>
-                                <div className="text-base font-bold text-white flex items-center justify-center gap-1">
-                                    <Sword className="w-3.5 h-3.5 text-orange-500" />
+                            <div className="bg-stone-800 px-3 py-1.5 rounded border border-stone-700 text-center">
+                                <div className="text-[10px] text-stone-400 font-bold">Poder do Exército</div>
+                                <div className="text-base font-bold text-stone-100 flex items-center justify-center gap-1">
+                                    <Sword className="w-3.5 h-3.5 text-stone-300" />
                                     {formatNumber(partyPower)}
                                 </div>
                             </div>
-                            <div className="bg-gray-800/80 px-3 py-1.5 rounded-xl border border-yellow-800/50 text-center">
-                                <div className="text-[10px] text-gray-400 font-bold uppercase">Tesouro da Guilda</div>
+                            <div className="bg-stone-800 px-3 py-1.5 rounded border border-stone-700 text-center">
+                                <div className="text-[10px] text-stone-400 font-bold">Tesouro da Guilda</div>
                                 <div className="text-base font-bold text-yellow-400 flex items-center justify-center gap-1">
                                     <Coins className="w-3.5 h-3.5" />
                                     {formatNumber(gold)}
                                 </div>
                             </div>
-                            <div className="bg-gray-800/80 px-3 py-1.5 rounded-xl border border-green-800/50 text-center">
-                                <div className="text-[10px] text-gray-400 font-bold uppercase">Territórios</div>
-                                <div className="text-base font-bold text-green-400 flex items-center justify-center gap-1">
+                            <div className="bg-stone-800 px-3 py-1.5 rounded border border-stone-700 text-center">
+                                <div className="text-[10px] text-stone-400 font-bold">Territórios</div>
+                                <div className="text-base font-bold text-emerald-400 flex items-center justify-center gap-1">
                                     <Flag className="w-3.5 h-3.5" />
                                     {playerTerritoriesCount} / {capturableTerritories.length}
                                 </div>
@@ -146,23 +146,23 @@ export function GuildWarModal({
                     <div className="flex gap-2">
                         <button
                             onClick={() => setActiveTab('battle')}
-                            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 border ${activeTab === 'battle'
-                                ? 'bg-gradient-to-r from-red-700 to-orange-600 text-white border-orange-500 shadow-lg shadow-orange-950/40'
-                                : 'bg-gray-850 text-gray-400 border-gray-800 hover:text-white hover:bg-gray-800'
+                            className={`px-4 py-2 rounded text-xs font-bold transition-colors flex items-center gap-2 border ${activeTab === 'battle'
+                                ? 'bg-red-700 text-stone-100 border-amber-600'
+                                : 'bg-stone-800 text-stone-400 border-stone-700 hover:text-stone-100 hover:bg-stone-800'
                                 }`}
                         >
                             <Sword className="w-4 h-4" />
                             <span>Arena de Batalha (MOBA & Bandeira)</span>
                             {mobaWarState?.battleActive && (
-                                <span className="w-2.5 h-2.5 bg-green-400 rounded-full animate-pulse shadow-sm shadow-green-400" />
+                                <span className="w-2.5 h-2.5 bg-emerald-500 rounded-full" />
                             )}
                         </button>
 
                         <button
                             onClick={() => setActiveTab('map')}
-                            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 border ${activeTab === 'map'
-                                ? 'bg-gradient-to-r from-orange-700 to-amber-600 text-white border-amber-500 shadow-lg shadow-amber-950/40'
-                                : 'bg-gray-850 text-gray-400 border-gray-800 hover:text-white hover:bg-gray-800'
+                            className={`px-4 py-2 rounded text-xs font-bold transition-colors flex items-center gap-2 border ${activeTab === 'map'
+                                ? 'bg-stone-900 text-stone-100 border-amber-600'
+                                : 'bg-stone-800 text-stone-400 border-stone-700 hover:text-stone-100 hover:bg-stone-800'
                                 }`}
                         >
                             <MapIcon className="w-4 h-4" />
@@ -173,16 +173,16 @@ export function GuildWarModal({
 
                 {/* Tab Content */}
                 {!isLeader ? (
-                    <div className="flex-1 flex flex-col items-center justify-center text-center p-8 bg-gray-950">
-                        <Lock className="w-16 h-16 text-orange-500/50 mb-4" />
-                        <h3 className="text-xl font-bold text-white mb-2">Modo Guerra Bloqueado</h3>
-                        <p className="text-gray-400 max-w-md text-sm leading-relaxed">
-                            Somente o <span className="text-orange-400 font-bold">Líder da Guilda</span> pode iniciar batalhas MOBA e conquistas de territórios.
+                    <div className="flex-1 flex flex-col items-center justify-center text-center p-8 bg-stone-950">
+                        <Lock className="w-16 h-16 text-stone-300 mb-4" />
+                        <h3 className="text-xl font-bold text-stone-100 mb-2">Modo Guerra Bloqueado</h3>
+                        <p className="text-stone-400 max-w-md text-sm leading-relaxed">
+                            Somente o <span className="text-stone-200 font-bold">Líder da Guilda</span> pode iniciar batalhas MOBA e conquistas de territórios.
                             Contribua com <span className="text-yellow-400 font-bold">10.000 Ouro</span> para assumir a liderança!
                         </p>
                         {guild && (
-                            <div className="mt-4 bg-gray-900 border border-gray-800 p-3 rounded-xl text-xs">
-                                <span className="text-gray-400">Contribuição atual: </span>
+                            <div className="mt-4 bg-stone-900 border border-stone-700 p-3 rounded text-xs">
+                                <span className="text-stone-400">Contribuição atual: </span>
                                 <span className="text-yellow-400 font-bold">{formatNumber(guild.totalContribution || 0)} / 10.000 Ouro</span>
                             </div>
                         )}
@@ -204,33 +204,33 @@ export function GuildWarModal({
                         />
                     ) : (
                         /* Briefing Room / Standby Screen */
-                        <div className="flex-1 flex flex-col items-center justify-center p-8 bg-gray-950 overflow-y-auto">
-                            <div className="max-w-2xl w-full bg-gray-900/90 border border-gray-800 rounded-2xl p-6 space-y-6 shadow-xl">
+                        <div className="flex-1 flex flex-col items-center justify-center p-8 bg-stone-950 overflow-y-auto">
+                            <div className="max-w-2xl w-full bg-stone-900 border border-stone-700 rounded p-6 space-y-6">
                                 <div className="text-center space-y-2">
-                                    <div className="w-16 h-16 rounded-2xl bg-orange-950/80 border border-orange-500/50 flex items-center justify-center text-3xl mx-auto shadow-lg shadow-orange-950/40">
+                                    <div className="w-16 h-16 rounded bg-stone-900 border border-stone-700 flex items-center justify-center text-3xl mx-auto">
                                         🚩
                                     </div>
-                                    <h3 className="text-2xl font-black text-white">
+                                    <h3 className="text-2xl font-bold text-stone-100">
                                         Arena de Conquista: MOBA & Pega-Bandeira
                                     </h3>
-                                    <p className="text-xs text-gray-400 max-w-md mx-auto leading-relaxed">
+                                    <p className="text-xs text-stone-400 max-w-md mx-auto leading-relaxed">
                                         Comande seus heróis ativos e companheiros de guilda em uma batalha de 3 rotas.
                                         Capture a Bandeira Sagrada no centro do Mid e destrua as torres da fortaleza inimiga!
                                     </p>
                                 </div>
 
                                 {/* Resumo da Party de Heróis */}
-                                <div className="bg-gray-950/70 border border-gray-800 rounded-xl p-3.5 space-y-2">
-                                    <div className="text-xs font-bold text-gray-400 uppercase tracking-wider flex items-center gap-2">
+                                <div className="p-3.5 space-y-2">
+                                    <div className="text-xs font-bold text-stone-400 flex items-center gap-2">
                                         <Sparkles className="w-4 h-4 text-yellow-400" /> Esquadrão da Guilda Pronto para o Cerco
                                     </div>
                                     <div className="grid grid-cols-3 gap-2">
                                         {activeHeroes.slice(0, 3).map((hero) => (
-                                            <div key={hero.id} className="bg-gray-900 border border-gray-800 rounded-lg p-2 flex items-center gap-2">
+                                            <div key={hero.id} className="p-2 flex items-center gap-2">
                                                 <span className="text-xl">{hero.emoji || '⚔️'}</span>
                                                 <div className="overflow-hidden">
-                                                    <div className="font-bold text-xs text-white truncate">{hero.name}</div>
-                                                    <div className="text-[10px] text-gray-400 font-mono">Lv.{hero.level} {hero.class}</div>
+                                                    <div className="font-bold text-xs text-stone-100 truncate">{hero.name}</div>
+                                                    <div className="text-[10px] text-stone-400 tabular-nums">Lv.{hero.level} {hero.class}</div>
                                                 </div>
                                             </div>
                                         ))}
@@ -239,13 +239,13 @@ export function GuildWarModal({
 
                                 {/* Seleção de Território Alvo para Sitiar */}
                                 <div className="space-y-2">
-                                    <label className="text-xs font-bold text-gray-400 uppercase tracking-wider flex items-center gap-1.5">
+                                    <label className="text-xs font-bold text-stone-400 flex items-center gap-1.5">
                                         <Flame className="w-3.5 h-3.5 text-red-400" /> Selecionar Território para Sitiar:
                                     </label>
                                     <select
                                         value={selectedTargetTerritoryId}
                                         onChange={(e) => setSelectedTargetTerritoryId(e.target.value)}
-                                        className="w-full bg-gray-950 border border-gray-700 rounded-xl px-4 py-2.5 text-sm text-white font-mono focus:border-orange-500 outline-none"
+                                        className="w-full bg-stone-950 border border-stone-700 rounded px-4 py-2.5 text-sm text-stone-100 tabular-nums focus:border-amber-600 outline-none"
                                     >
                                         {territories.filter(t => t.owner !== 'Ocean').map(t => (
                                             <option key={t.id} value={t.id}>
@@ -264,13 +264,13 @@ export function GuildWarModal({
                                                 handleAttackTerritory(targetTerritory.id);
                                             }
                                         }}
-                                        className="flex-1 py-3.5 bg-gradient-to-r from-red-700 via-orange-600 to-amber-600 hover:from-red-600 hover:to-orange-500 rounded-xl font-bold text-white text-base shadow-xl shadow-red-950/40 transition-all hover:scale-[1.02] flex items-center justify-center gap-2"
+                                        className="flex-1 py-3.5 bg-red-700 hover:bg-red-600 rounded font-bold text-stone-100 text-base transition-colors flex items-center justify-center gap-2"
                                     >
                                         <Sword className="w-5 h-5" /> Iniciar Batalha MOBA em {targetTerritory?.name || 'Território'}
                                     </button>
                                     <button
                                         onClick={() => setActiveTab('map')}
-                                        className="px-5 py-3.5 bg-gray-800 hover:bg-gray-750 border border-gray-700 rounded-xl font-bold text-gray-300 text-sm flex items-center gap-2 transition-all hover:text-white"
+                                        className="px-5 py-3.5 bg-stone-800 hover:bg-stone-800 border border-stone-700 rounded font-bold text-stone-300 text-sm flex items-center gap-2 transition-colors hover:text-stone-100"
                                     >
                                         <MapIcon className="w-4 h-4" /> Ver Mapa
                                     </button>

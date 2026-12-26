@@ -17,57 +17,57 @@ export interface BackroomsTechTreeProps {
 const ERA_CONFIG: Record<string, { icon: string; color: string; border: string; bg: string; accent: string; label: string }> = {
     'Era Medieval': {
         icon: '🏰',
-        color: 'text-amber-400',
-        border: 'border-amber-700/60',
-        bg: 'bg-amber-950/20',
+        color: 'text-stone-200',
+        border: 'border-stone-700',
+        bg: 'bg-stone-900',
         accent: '#d97706',
         label: 'Era 1: Medieval'
     },
     'Era Industrial & Vapor': {
         icon: '⚙️',
-        color: 'text-orange-400',
-        border: 'border-orange-700/60',
-        bg: 'bg-orange-950/20',
+        color: 'text-stone-200',
+        border: 'border-stone-700',
+        bg: 'bg-stone-900',
         accent: '#ea580c',
         label: 'Era 2: Industrial'
     },
     'Era Atômica & Digital': {
         icon: '🖥️',
         color: 'text-emerald-400',
-        border: 'border-emerald-700/60',
-        bg: 'bg-emerald-950/20',
+        border: 'border-stone-700',
+        bg: 'bg-stone-900',
         accent: '#10b981',
         label: 'Era 3: Atômica'
     },
     'Era Quântica & Fusão': {
         icon: '🔬',
-        color: 'text-cyan-400',
-        border: 'border-cyan-700/60',
-        bg: 'bg-cyan-950/20',
+        color: 'text-stone-200',
+        border: 'border-stone-700',
+        bg: 'bg-stone-900',
         accent: '#06b6d4',
         label: 'Era 4: Quântica'
     },
     'Era Espacial': {
         icon: '🚀',
-        color: 'text-indigo-400',
-        border: 'border-indigo-700/60',
-        bg: 'bg-indigo-950/20',
+        color: 'text-stone-200',
+        border: 'border-stone-700',
+        bg: 'bg-stone-900',
         accent: '#6366f1',
         label: 'Era 5: Espacial'
     },
     'Era Inter-Dimensional': {
         icon: '🌀',
-        color: 'text-fuchsia-400',
-        border: 'border-fuchsia-700/60',
-        bg: 'bg-fuchsia-950/20',
+        color: 'text-stone-200',
+        border: 'border-stone-700',
+        bg: 'bg-stone-900',
         accent: '#c026d3',
         label: 'Era 6: Inter-Dimensional'
     },
     'Inovações Liminares': {
         icon: '🌌',
-        color: 'text-rose-400',
-        border: 'border-rose-700/60',
-        bg: 'bg-rose-950/20',
+        color: 'text-stone-200',
+        border: 'border-stone-700',
+        bg: 'bg-stone-900',
         accent: '#f43f5e',
         label: 'Era 7: Inovações Liminares'
     }
@@ -183,23 +183,23 @@ export const BackroomsTechTree: React.FC<BackroomsTechTreeProps> = ({
     };
 
     return (
-        <div className="flex flex-col gap-4 font-mono text-amber-500">
+        <div className="flex flex-col gap-4 tabular-nums text-stone-300">
             {/* Top Stats & Mode Bar */}
-            <div className="bg-gradient-to-r from-amber-950/40 via-stone-900/80 to-amber-950/40 border border-amber-800/80 rounded-lg p-3 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 shadow-inner">
+            <div className="bg-stone-900 border border-stone-700 rounded p-3 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-lg bg-amber-950 border border-amber-600/60 flex items-center justify-center text-xl shadow-[0_0_12px_rgba(217,119,6,0.3)]">
-                        <Cpu className="text-amber-400 animate-pulse" size={20} />
+                    <div className="w-10 h-10 rounded bg-stone-900 border border-stone-700 flex items-center justify-center text-xl">
+                        <Cpu className="text-stone-200" size={20} />
                     </div>
                     <div>
                         <div className="flex items-center gap-2">
-                            <h3 className="text-xs md:text-sm font-black uppercase text-amber-300 tracking-wider">
+                            <h3 className="text-xs md:text-sm font-bold text-stone-200">
                                 M.E.G. Matriz de Pesquisas Tecnológicas
                             </h3>
-                            <span className="text-[9px] bg-amber-900/60 text-amber-300 px-1.5 py-0.5 rounded border border-amber-700">
+                            <span className="text-[10px] bg-stone-900 text-stone-200 px-1.5 py-0.5 rounded border border-stone-700">
                                 v4.8 Quantum
                             </span>
                         </div>
-                        <p className="text-[10px] text-amber-600 mt-0.5">
+                        <p className="text-[10px] text-stone-300 mt-0.5">
                             Avance pelas Eras dimensionais transformando sucatas e anomalias em multiplicadores cósmicos.
                         </p>
                     </div>
@@ -209,25 +209,25 @@ export const BackroomsTechTree: React.FC<BackroomsTechTreeProps> = ({
                 <div className="flex items-center gap-3">
                     <div className="flex flex-col items-end gap-1">
                         <div className="flex items-center gap-2 text-[10px]">
-                            <span className="text-amber-600 font-bold uppercase">Índice Científico:</span>
+                            <span className="text-stone-300 font-bold">Índice Científico:</span>
                             <span className="font-bold text-emerald-400">{completedTechs}/{totalTechs} ({progressPercent}%)</span>
                         </div>
-                        <div className="w-36 md:w-44 bg-black/80 h-2 rounded-full overflow-hidden border border-amber-800/60 p-0.5">
+                        <div className="w-36 md:w-44 bg-stone-950 h-2 rounded overflow-hidden border border-stone-700 p-0.5">
                             <div 
-                                className="bg-gradient-to-r from-amber-600 to-emerald-500 h-full rounded-full transition-all duration-500 shadow-[0_0_8px_rgba(16,185,129,0.5)]"
+                                className="bg-amber-600 h-full rounded transition-all duration-500"
                                 style={{ width: `${progressPercent}%` }}
                             />
                         </div>
                     </div>
 
                     {/* View Switcher Buttons */}
-                    <div className="flex rounded border border-amber-800/80 bg-black/60 p-0.5 text-[10px] font-bold">
+                    <div className="flex rounded border border-stone-700 bg-stone-950 p-0.5 text-[10px] font-bold">
                         <button
                             onClick={() => setViewMode('tree')}
-                            className={`px-2.5 py-1 rounded flex items-center gap-1 transition-all ${
+                            className={`px-2.5 py-1 rounded flex items-center gap-1 transition-colors ${
                                 viewMode === 'tree'
-                                    ? 'bg-amber-600 text-black font-black shadow-sm'
-                                    : 'text-amber-500 hover:text-amber-300'
+                                    ? 'bg-amber-600 text-stone-950 font-bold'
+                                    : 'text-stone-300 hover:text-stone-200'
                             }`}
                             title="Modo Árvore de Conexões"
                         >
@@ -235,10 +235,10 @@ export const BackroomsTechTree: React.FC<BackroomsTechTreeProps> = ({
                         </button>
                         <button
                             onClick={() => setViewMode('matrix')}
-                            className={`px-2.5 py-1 rounded flex items-center gap-1 transition-all ${
+                            className={`px-2.5 py-1 rounded flex items-center gap-1 transition-colors ${
                                 viewMode === 'matrix'
-                                    ? 'bg-amber-600 text-black font-black shadow-sm'
-                                    : 'text-amber-500 hover:text-amber-300'
+                                    ? 'bg-amber-600 text-stone-950 font-bold'
+                                    : 'text-stone-300 hover:text-stone-200'
                             }`}
                             title="Modo Matriz de Grade"
                         >
@@ -254,10 +254,10 @@ export const BackroomsTechTree: React.FC<BackroomsTechTreeProps> = ({
                 <div className="flex flex-wrap gap-1 items-center">
                     <button
                         onClick={() => setSelectedEra('all')}
-                        className={`px-2.5 py-1 rounded border transition-all ${
+                        className={`px-2.5 py-1 rounded border transition-colors ${
                             selectedEra === 'all'
-                                ? 'bg-amber-600 text-black font-bold border-amber-400'
-                                : 'bg-black/40 text-amber-600 border-amber-900/60 hover:border-amber-700'
+                                ? 'bg-amber-600 text-stone-950 font-bold border-amber-500'
+                                : 'bg-stone-950 text-stone-300 border-stone-700 hover:border-stone-500'
                         }`}
                     >
                         TODAS AS ERAS
@@ -272,15 +272,15 @@ export const BackroomsTechTree: React.FC<BackroomsTechTreeProps> = ({
                             <button
                                 key={era}
                                 onClick={() => setSelectedEra(era)}
-                                className={`px-2 py-1 rounded border flex items-center gap-1 transition-all ${
+                                className={`px-2 py-1 rounded border flex items-center gap-1 transition-colors ${
                                     selectedEra === era
-                                        ? 'bg-amber-700/80 text-amber-100 border-amber-400 font-bold'
-                                        : 'bg-black/40 text-amber-600 border-amber-900/60 hover:border-amber-700'
+                                        ? 'bg-stone-900 text-stone-100 border-amber-600 font-bold'
+                                        : 'bg-stone-950 text-stone-300 border-stone-700 hover:border-stone-500'
                                 }`}
                             >
                                 <span>{cfg.icon}</span>
                                 <span className="hidden sm:inline">{era.replace('Era ', '')}</span>
-                                <span className={`text-[8px] px-1 rounded ${isEraComplete ? 'bg-emerald-950 text-emerald-400 border border-emerald-700' : 'bg-amber-950/60 text-amber-500'}`}>
+                                <span className={`text-[10px] px-1 rounded ${isEraComplete ? 'bg-stone-900 text-emerald-400 border border-stone-700' : 'bg-stone-900 text-stone-300'}`}>
                                     {unlockedInEra}/{countInEra}
                                 </span>
                             </button>
@@ -290,15 +290,15 @@ export const BackroomsTechTree: React.FC<BackroomsTechTreeProps> = ({
 
                 {/* Category & Search Input */}
                 <div className="flex items-center gap-2 w-full sm:w-auto">
-                    <div className="flex rounded border border-amber-900/80 bg-black/60 p-0.5 text-[9px]">
+                    <div className="flex rounded border border-stone-700 bg-stone-950 p-0.5 text-[10px]">
                         {['all', 'Economia', 'Combate', 'Exploração', 'Cósmico'].map(cat => (
                             <button
                                 key={cat}
                                 onClick={() => setSelectedCategory(cat)}
                                 className={`px-2 py-0.5 rounded transition-colors ${
                                     selectedCategory === cat
-                                        ? 'bg-amber-800 text-amber-100 font-bold'
-                                        : 'text-amber-600 hover:text-amber-400'
+                                        ? 'bg-stone-800 text-stone-100 font-bold'
+                                        : 'text-stone-300 hover:text-stone-200'
                                 }`}
                             >
                                 {cat === 'all' ? 'Todos' : cat}
@@ -312,9 +312,9 @@ export const BackroomsTechTree: React.FC<BackroomsTechTreeProps> = ({
                             placeholder="Buscar pesquisa..."
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
-                            className="w-full bg-black border border-amber-800 text-amber-400 placeholder-amber-750 text-[10px] rounded px-2 py-1 pl-6 focus:outline-none focus:border-amber-500"
+                            className="w-full bg-stone-950 border border-stone-700 text-stone-200 placeholder-stone-300 text-[10px] rounded px-2 py-1 pl-6 focus:outline-none focus:border-amber-600"
                         />
-                        <Search size={11} className="absolute left-1.5 top-2 text-amber-600" />
+                        <Search size={11} className="absolute left-1.5 top-2 text-stone-300" />
                     </div>
                 </div>
             </div>
@@ -326,7 +326,7 @@ export const BackroomsTechTree: React.FC<BackroomsTechTreeProps> = ({
                 <div className="lg:col-span-8 flex flex-col gap-4">
                     {viewMode === 'tree' ? (
                         /* Visual Flow Tree by Eras */
-                        <div className="flex flex-col gap-6 bg-stone-950/80 border border-amber-900/60 rounded-lg p-4 max-h-[62vh] overflow-y-auto custom-scroll relative">
+                        <div className="flex flex-col gap-6 bg-stone-950 border border-stone-700 rounded p-4 max-h-[62vh] overflow-y-auto custom-scroll relative">
                             {eras.filter(e => selectedEra === 'all' || e === selectedEra).map(era => {
                                 const cfg = ERA_CONFIG[era];
                                 const techsInEra = BACKROOMS_RESEARCHES.filter(t => t.era === era);
@@ -338,16 +338,16 @@ export const BackroomsTechTree: React.FC<BackroomsTechTreeProps> = ({
                                         <div className={`flex justify-between items-center px-3 py-1.5 rounded border ${cfg.border} ${cfg.bg}`}>
                                             <div className="flex items-center gap-2">
                                                 <span className="text-base">{cfg.icon}</span>
-                                                <span className={`text-xs font-black uppercase tracking-wider ${cfg.color}`}>
+                                                <span className={`text-xs font-bold ${cfg.color}`}>
                                                     {era}
                                                 </span>
                                             </div>
                                             <div className="flex items-center gap-2">
-                                                <span className="text-[9px] text-amber-500">
+                                                <span className="text-[10px] text-stone-300">
                                                     Andares Requeridos: {Math.min(...techsInEra.map(t => t.minFloor))} - {Math.max(...techsInEra.map(t => t.minFloor))}
                                                 </span>
                                                 {eraCompleted && (
-                                                    <span className="text-[9px] bg-emerald-950 text-emerald-300 border border-emerald-600 px-1.5 py-0.5 rounded flex items-center gap-1 font-bold">
+                                                    <span className="text-[10px] bg-stone-900 text-emerald-400 border border-emerald-600 px-1.5 py-0.5 rounded flex items-center gap-1 font-bold">
                                                         <CheckCircle2 size={10} /> 100%
                                                     </span>
                                                 )}
@@ -355,7 +355,7 @@ export const BackroomsTechTree: React.FC<BackroomsTechTreeProps> = ({
                                         </div>
 
                                         {/* Era Nodes Row / Grid */}
-                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pl-2 sm:pl-4 border-l-2 border-amber-900/40 ml-2">
+                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pl-2 sm:pl-4 border-l-2 border-stone-700 ml-2">
                                             {techsInEra.map(tech => {
                                                 const isUnlocked = unlockedTechs.includes(tech.id);
                                                 const isFloorLocked = floor < tech.minFloor;
@@ -367,32 +367,32 @@ export const BackroomsTechTree: React.FC<BackroomsTechTreeProps> = ({
                                                     <div
                                                         key={tech.id}
                                                         onClick={() => setSelectedTechId(tech.id)}
-                                                        className={`relative cursor-pointer rounded-lg border-2 p-3 flex flex-col gap-2 transition-all group ${
+                                                        className={`relative cursor-pointer rounded border-2 p-3 flex flex-col gap-2 transition-colors group ${
                                                             isSelected
-                                                                ? 'border-amber-400 bg-amber-950/40 shadow-[0_0_15px_rgba(245,158,11,0.25)] scale-[1.01]'
+                                                                ? 'border-amber-600 bg-stone-900 scale-[1.01]'
                                                                 : isUnlocked
-                                                                ? 'border-emerald-700/60 bg-emerald-950/15 hover:border-emerald-500'
+                                                                ? 'border-stone-700 bg-stone-900 hover:border-emerald-500'
                                                                 : isFloorLocked
-                                                                ? 'border-red-950/70 bg-black/60 opacity-60 hover:opacity-85'
+                                                                ? 'border-red-800 bg-stone-950 opacity-60 hover:opacity-85'
                                                                 : affordable
-                                                                ? 'border-amber-600/80 bg-amber-950/20 hover:border-amber-400 animate-pulse'
-                                                                : 'border-amber-900/60 bg-black/50 hover:border-amber-700'
+                                                                ? 'border-stone-700 bg-stone-900 hover:border-amber-600'
+                                                                : 'border-stone-700 bg-stone-950 hover:border-stone-500'
                                                         }`}
                                                     >
                                                         {/* Node Header */}
                                                         <div className="flex justify-between items-start gap-2">
                                                             <div className="flex items-center gap-2">
-                                                                <span className="text-xl p-1 bg-black/60 rounded border border-amber-900/40 flex items-center justify-center">
+                                                                <span className="text-xl p-1 bg-stone-950 rounded border border-stone-700 flex items-center justify-center">
                                                                     {meta.icon}
                                                                 </span>
                                                                 <div className="flex flex-col">
                                                                     <span className={`text-xs font-bold ${
-                                                                        isUnlocked ? 'text-emerald-300' : isFloorLocked ? 'text-red-400' : 'text-amber-300'
+                                                                        isUnlocked ? 'text-emerald-400' : isFloorLocked ? 'text-red-400' : 'text-stone-200'
                                                                     }`}>
                                                                         {tech.name}
                                                                     </span>
-                                                                    <div className="flex items-center gap-1 text-[8px] text-amber-600 mt-0.5">
-                                                                        <span className="px-1 rounded bg-black/60 border border-amber-900/40 uppercase">{meta.category}</span>
+                                                                    <div className="flex items-center gap-1 text-[10px] text-stone-300 mt-0.5">
+                                                                        <span className="px-1 rounded bg-stone-950 border border-stone-700">{meta.category}</span>
                                                                         <span>• Andar {tech.minFloor}</span>
                                                                     </div>
                                                                 </div>
@@ -401,19 +401,19 @@ export const BackroomsTechTree: React.FC<BackroomsTechTreeProps> = ({
                                                             {/* Status Badge */}
                                                             <div>
                                                                 {isUnlocked ? (
-                                                                    <span className="text-[9px] bg-emerald-950 text-emerald-400 border border-emerald-600 px-1.5 py-0.5 rounded flex items-center gap-1 font-bold">
+                                                                    <span className="text-[10px] bg-stone-900 text-emerald-400 border border-emerald-600 px-1.5 py-0.5 rounded flex items-center gap-1 font-bold">
                                                                         <CheckCircle2 size={10} /> Ativo
                                                                     </span>
                                                                 ) : isFloorLocked ? (
-                                                                    <span className="text-[9px] bg-red-950 text-red-400 border border-red-800 px-1.5 py-0.5 rounded flex items-center gap-1">
+                                                                    <span className="text-[10px] bg-red-950 text-red-400 border border-red-800 px-1.5 py-0.5 rounded flex items-center gap-1">
                                                                         <Lock size={10} /> Nv.{tech.minFloor}
                                                                     </span>
                                                                 ) : affordable ? (
-                                                                    <span className="text-[9px] bg-amber-600 text-black px-1.5 py-0.5 rounded font-black flex items-center gap-1 animate-pulse">
+                                                                    <span className="text-[10px] bg-amber-600 text-stone-950 px-1.5 py-0.5 rounded font-bold flex items-center gap-1">
                                                                         <Zap size={10} /> Pronto
                                                                     </span>
                                                                 ) : (
-                                                                    <span className="text-[9px] bg-black text-amber-600 border border-amber-800 px-1.5 py-0.5 rounded">
+                                                                    <span className="text-[10px] bg-stone-950 text-stone-300 border border-stone-700 px-1.5 py-0.5 rounded">
                                                                         Pendente
                                                                     </span>
                                                                 )}
@@ -421,22 +421,22 @@ export const BackroomsTechTree: React.FC<BackroomsTechTreeProps> = ({
                                                         </div>
 
                                                         {/* Effect Line */}
-                                                        <div className="bg-black/60 p-1.5 rounded border border-amber-900/40 text-[9px] text-amber-400 flex items-center gap-1">
-                                                            <Sparkles size={11} className="text-amber-500 flex-shrink-0" />
+                                                        <div className="bg-stone-950 p-1.5 rounded border border-stone-700 text-[10px] text-stone-200 flex items-center gap-1">
+                                                            <Sparkles size={11} className="text-stone-300 flex-shrink-0" />
                                                             <span className="truncate">{tech.effectText}</span>
                                                         </div>
 
                                                         {/* Mini Cost bar */}
                                                         {!isUnlocked && (
-                                                            <div className="flex items-center justify-between text-[9px] pt-1 border-t border-amber-950 font-bold">
-                                                                <span className={resources.scrap >= tech.cost.scrap ? 'text-amber-400' : 'text-red-500'}>
-                                                                    🔧 {tech.cost.scrap}
+                                                            <div className="flex items-center justify-between text-[10px] pt-1 border-t border-stone-700 font-bold">
+                                                                <span className={resources.scrap >= tech.cost.scrap ? 'text-yellow-400' : 'text-red-400'}>
+                                                                    {tech.cost.scrap}
                                                                 </span>
-                                                                <span className={resources.almondWater >= tech.cost.almondWater ? 'text-emerald-400' : 'text-red-500'}>
-                                                                    🧴 {tech.cost.almondWater}
+                                                                <span className={resources.almondWater >= tech.cost.almondWater ? 'text-emerald-400' : 'text-red-400'}>
+                                                                    {tech.cost.almondWater}
                                                                 </span>
-                                                                <span className={resources.anomalyParts >= tech.cost.anomalyParts ? 'text-purple-400' : 'text-red-500'}>
-                                                                    🦠 {tech.cost.anomalyParts}
+                                                                <span className={resources.anomalyParts >= tech.cost.anomalyParts ? 'text-stone-200' : 'text-red-400'}>
+                                                                    {tech.cost.anomalyParts}
                                                                 </span>
                                                             </div>
                                                         )}
@@ -462,59 +462,59 @@ export const BackroomsTechTree: React.FC<BackroomsTechTreeProps> = ({
                                     <div
                                         key={tech.id}
                                         onClick={() => setSelectedTechId(tech.id)}
-                                        className={`cursor-pointer rounded-lg border-2 p-3 flex flex-col justify-between gap-3 transition-all ${
+                                        className={`cursor-pointer rounded border-2 p-3 flex flex-col justify-between gap-3 transition-colors ${
                                             isSelected
-                                                ? 'border-amber-400 bg-amber-950/40 shadow-[0_0_15px_rgba(245,158,11,0.25)]'
+                                                ? 'border-amber-600 bg-stone-900'
                                                 : isUnlocked
-                                                ? 'border-emerald-700/60 bg-emerald-950/10 hover:border-emerald-500'
+                                                ? 'border-stone-700 bg-stone-900 hover:border-emerald-500'
                                                 : isFloorLocked
-                                                ? 'border-red-950/60 bg-black/60 opacity-65 hover:opacity-90'
-                                                : 'border-amber-850 bg-black/60 hover:border-amber-600'
+                                                ? 'border-red-800 bg-stone-950 opacity-65 hover:opacity-90'
+                                                : 'border-stone-700 bg-stone-950 hover:border-amber-600'
                                         }`}
                                     >
                                         <div>
-                                            <div className="flex justify-between items-start gap-1 pb-2 border-b border-amber-950">
+                                            <div className="flex justify-between items-start gap-1 pb-2 border-b border-stone-700">
                                                 <div className="flex items-center gap-2">
-                                                    <span className="text-xl p-1 bg-black rounded border border-amber-900/40">
+                                                    <span className="text-xl p-1 bg-stone-950 rounded border border-stone-700">
                                                         {meta.icon}
                                                     </span>
                                                     <div>
-                                                        <h4 className={`text-xs font-bold ${isUnlocked ? 'text-emerald-300' : 'text-amber-300'}`}>
+                                                        <h4 className={`text-xs font-bold ${isUnlocked ? 'text-emerald-400' : 'text-stone-200'}`}>
                                                             {tech.name}
                                                         </h4>
-                                                        <span className="text-[8px] text-amber-600">{tech.era}</span>
+                                                        <span className="text-[10px] text-stone-300">{tech.era}</span>
                                                     </div>
                                                 </div>
-                                                <span className={`text-[8px] px-1.5 py-0.5 rounded font-bold uppercase border ${
-                                                    isUnlocked ? 'bg-emerald-950 text-emerald-400 border-emerald-700' :
-                                                    isFloorLocked ? 'bg-red-950 text-red-400 border-red-900' :
-                                                    affordable ? 'bg-amber-600 text-black border-amber-400' : 'bg-black text-amber-600 border-amber-800'
+                                                <span className={`text-[10px] px-1.5 py-0.5 rounded font-bold border ${
+                                                    isUnlocked ? 'bg-stone-900 text-emerald-400 border-stone-700' :
+                                                    isFloorLocked ? 'bg-red-950 text-red-400 border-red-800' :
+                                                    affordable ? 'bg-amber-600 text-stone-950 border-amber-500' : 'bg-stone-950 text-stone-300 border-stone-700'
                                                 }`}>
                                                     {isUnlocked ? 'Pesquisado' : isFloorLocked ? `Andar ${tech.minFloor}` : 'Disponível'}
                                                 </span>
                                             </div>
 
-                                            <p className="text-[10px] text-amber-650 leading-relaxed mt-2 line-clamp-2">
+                                            <p className="text-[10px] text-stone-300 leading-relaxed mt-2 line-clamp-2">
                                                 {tech.description}
                                             </p>
                                         </div>
 
-                                        <div className="space-y-2 pt-2 border-t border-amber-950/80">
-                                            <div className="bg-black/60 p-1.5 rounded border border-amber-900/40 text-[9px] text-amber-400 flex items-center gap-1.5">
-                                                <Zap size={11} className="text-amber-500 flex-shrink-0" />
+                                        <div className="space-y-2 pt-2 border-t border-stone-700">
+                                            <div className="bg-stone-950 p-1.5 rounded border border-stone-700 text-[10px] text-stone-200 flex items-center gap-1.5">
+                                                <Zap size={11} className="text-stone-300 flex-shrink-0" />
                                                 <span className="font-semibold">{tech.effectText}</span>
                                             </div>
 
                                             {!isUnlocked && (
-                                                <div className="flex justify-between text-[9px] font-bold">
-                                                    <span className={resources.scrap >= tech.cost.scrap ? 'text-amber-400' : 'text-red-500'}>
-                                                        🔧 {tech.cost.scrap}
+                                                <div className="flex justify-between text-[10px] font-bold">
+                                                    <span className={resources.scrap >= tech.cost.scrap ? 'text-yellow-400' : 'text-red-400'}>
+                                                        {tech.cost.scrap}
                                                     </span>
-                                                    <span className={resources.almondWater >= tech.cost.almondWater ? 'text-emerald-400' : 'text-red-500'}>
-                                                        🧴 {tech.cost.almondWater}
+                                                    <span className={resources.almondWater >= tech.cost.almondWater ? 'text-emerald-400' : 'text-red-400'}>
+                                                        {tech.cost.almondWater}
                                                     </span>
-                                                    <span className={resources.anomalyParts >= tech.cost.anomalyParts ? 'text-purple-400' : 'text-red-500'}>
-                                                        🦠 {tech.cost.anomalyParts}
+                                                    <span className={resources.anomalyParts >= tech.cost.anomalyParts ? 'text-stone-200' : 'text-red-400'}>
+                                                        {tech.cost.anomalyParts}
                                                     </span>
                                                 </div>
                                             )}
@@ -527,15 +527,14 @@ export const BackroomsTechTree: React.FC<BackroomsTechTreeProps> = ({
                 </div>
 
                 {/* Tech Inspector Panel (Right Column) */}
-                <div className="lg:col-span-4 flex flex-col gap-3 bg-black/90 border-2 border-amber-600 rounded-lg p-4 shadow-[0_0_20px_rgba(217,119,6,0.15)] relative">
-                    <div className="flex items-center justify-between border-b border-amber-800 pb-2">
+                <div className="lg:col-span-4 flex flex-col gap-3 bg-stone-950 border-2 border-amber-600 rounded p-4 relative">
+                    <div className="flex items-center justify-between border-b border-stone-700 pb-2">
                         <div className="flex items-center gap-2">
-                            <span className="text-base animate-pulse">🔬</span>
-                            <h4 className="text-xs font-bold uppercase tracking-wider text-amber-300">
+                            <h4 className="text-xs font-bold text-stone-200">
                                 Terminal Inspetor M.E.G.
                             </h4>
                         </div>
-                        <span className="text-[8px] uppercase bg-amber-950 text-amber-400 px-1.5 py-0.5 rounded border border-amber-700">
+                        <span className="text-[10px] bg-stone-900 text-stone-200 px-1.5 py-0.5 rounded border border-stone-700">
                             Protocolo #{(selectedTech?.id || '').toUpperCase().slice(0, 8)}
                         </span>
                     </div>
@@ -551,74 +550,74 @@ export const BackroomsTechTree: React.FC<BackroomsTechTreeProps> = ({
                             return (
                                 <div className="flex flex-col gap-3">
                                     {/* Tech Identity */}
-                                    <div className="flex items-start gap-3 bg-amber-950/30 p-2.5 rounded border border-amber-800/60">
-                                        <div className="text-3xl p-2 rounded bg-black/80 border border-amber-700/60 flex items-center justify-center shadow-inner">
+                                    <div className="flex items-start gap-3 bg-stone-900 p-2.5 rounded border border-stone-700">
+                                        <div className="text-3xl p-2 rounded bg-stone-950 border border-stone-700 flex items-center justify-center">
                                             {meta.icon}
                                         </div>
                                         <div className="flex-1 flex flex-col">
                                             <div className="flex items-center justify-between">
-                                                <h3 className="text-sm font-black text-amber-300 uppercase">
+                                                <h3 className="text-sm font-bold text-stone-200">
                                                     {selectedTech.name}
                                                 </h3>
                                             </div>
-                                            <span className={`text-[9px] font-bold mt-0.5 ${cfg.color}`}>
+                                            <span className={`text-[10px] font-bold mt-0.5 ${cfg.color}`}>
                                                 {selectedTech.era} • {meta.category}
                                             </span>
-                                            <span className="text-[9px] text-amber-600 mt-0.5">
+                                            <span className="text-[10px] text-stone-300 mt-0.5">
                                                 Requisito: Andar {selectedTech.minFloor} (Atual: {floor})
                                             </span>
                                         </div>
                                     </div>
 
                                     {/* Description / Lore */}
-                                    <div className="bg-black/60 p-2.5 rounded border border-amber-900/60 text-[10px] text-amber-500 leading-relaxed space-y-1">
-                                        <span className="text-[8px] font-bold text-amber-400 uppercase tracking-widest block">
+                                    <div className="bg-stone-950 p-2.5 rounded border border-stone-700 text-[10px] text-stone-300 leading-relaxed space-y-1">
+                                        <span className="text-[10px] font-bold text-stone-200 block">
                                             Registro de Pesquisa:
                                         </span>
                                         <p>{selectedTech.description}</p>
                                     </div>
 
                                     {/* Global Effect Box */}
-                                    <div className="bg-amber-950/40 p-2.5 rounded border border-amber-700/80 text-[10px] space-y-1">
-                                        <div className="flex items-center gap-1 text-amber-300 font-bold uppercase text-[9px] tracking-wider">
-                                            <Zap size={12} className="text-amber-400" /> Efeito Global Ativo:
+                                    <div className="bg-stone-900 p-2.5 rounded border border-stone-700 text-[10px] space-y-1">
+                                        <div className="flex items-center gap-1 text-stone-200 font-bold text-[10px]">
+                                            <Zap size={12} className="text-stone-200" /> Efeito Global Ativo:
                                         </div>
-                                        <div className="text-amber-200 font-semibold pl-4">
+                                        <div className="text-stone-200 font-semibold pl-4">
                                             {selectedTech.effectText}
                                         </div>
                                     </div>
 
                                     {/* Resource Cost Breakdown */}
-                                    <div className="bg-black/80 p-2.5 rounded border border-amber-900/60 flex flex-col gap-2">
-                                        <span className="text-[9px] font-bold text-amber-400 uppercase tracking-wider">
+                                    <div className="bg-stone-950 p-2.5 rounded border border-stone-700 flex flex-col gap-2">
+                                        <span className="text-[10px] font-bold text-stone-200">
                                             Custos de Pesquisa:
                                         </span>
 
                                         {/* Scrap */}
-                                        <div className="flex flex-col gap-0.5 text-[9px]">
+                                        <div className="flex flex-col gap-0.5 text-[10px]">
                                             <div className="flex justify-between">
-                                                <span className="text-amber-400">🔧 Sucata Metálica:</span>
+                                                <span className="text-stone-200">Sucata Metálica:</span>
                                                 <span className={resources.scrap >= selectedTech.cost.scrap ? 'text-emerald-400 font-bold' : 'text-red-400 font-bold'}>
                                                     {resources.scrap} / {selectedTech.cost.scrap}
                                                 </span>
                                             </div>
-                                            <div className="w-full bg-amber-950 h-1.5 rounded overflow-hidden border border-amber-900">
+                                            <div className="w-full bg-stone-900 h-1.5 rounded overflow-hidden border border-stone-700">
                                                 <div 
-                                                    className={`h-full transition-all ${resources.scrap >= selectedTech.cost.scrap ? 'bg-amber-500' : 'bg-red-700'}`}
+                                                    className={`h-full transition-all ${resources.scrap >= selectedTech.cost.scrap ? 'bg-amber-600' : 'bg-red-700'}`}
                                                     style={{ width: `${Math.min(100, (resources.scrap / Math.max(1, selectedTech.cost.scrap)) * 100)}%` }}
                                                 />
                                             </div>
                                         </div>
 
                                         {/* Almond Water */}
-                                        <div className="flex flex-col gap-0.5 text-[9px]">
+                                        <div className="flex flex-col gap-0.5 text-[10px]">
                                             <div className="flex justify-between">
-                                                <span className="text-emerald-400">🧴 Água de Amêndoa:</span>
+                                                <span className="text-emerald-400">Água de Amêndoa:</span>
                                                 <span className={resources.almondWater >= selectedTech.cost.almondWater ? 'text-emerald-400 font-bold' : 'text-red-400 font-bold'}>
                                                     {resources.almondWater} / {selectedTech.cost.almondWater}
                                                 </span>
                                             </div>
-                                            <div className="w-full bg-amber-950 h-1.5 rounded overflow-hidden border border-amber-900">
+                                            <div className="w-full bg-stone-900 h-1.5 rounded overflow-hidden border border-stone-700">
                                                 <div 
                                                     className={`h-full transition-all ${resources.almondWater >= selectedTech.cost.almondWater ? 'bg-emerald-500' : 'bg-red-700'}`}
                                                     style={{ width: `${Math.min(100, (resources.almondWater / Math.max(1, selectedTech.cost.almondWater)) * 100)}%` }}
@@ -627,16 +626,16 @@ export const BackroomsTechTree: React.FC<BackroomsTechTreeProps> = ({
                                         </div>
 
                                         {/* Anomaly Parts */}
-                                        <div className="flex flex-col gap-0.5 text-[9px]">
+                                        <div className="flex flex-col gap-0.5 text-[10px]">
                                             <div className="flex justify-between">
-                                                <span className="text-purple-400">🦠 Peças de Anomalia:</span>
+                                                <span className="text-stone-200">Peças de Anomalia:</span>
                                                 <span className={resources.anomalyParts >= selectedTech.cost.anomalyParts ? 'text-emerald-400 font-bold' : 'text-red-400 font-bold'}>
                                                     {resources.anomalyParts} / {selectedTech.cost.anomalyParts}
                                                 </span>
                                             </div>
-                                            <div className="w-full bg-amber-950 h-1.5 rounded overflow-hidden border border-amber-900">
+                                            <div className="w-full bg-stone-900 h-1.5 rounded overflow-hidden border border-stone-700">
                                                 <div 
-                                                    className={`h-full transition-all ${resources.anomalyParts >= selectedTech.cost.anomalyParts ? 'bg-purple-500' : 'bg-red-700'}`}
+                                                    className={`h-full transition-all ${resources.anomalyParts >= selectedTech.cost.anomalyParts ? 'bg-amber-600' : 'bg-red-700'}`}
                                                     style={{ width: `${Math.min(100, (resources.anomalyParts / Math.max(1, selectedTech.cost.anomalyParts)) * 100)}%` }}
                                                 />
                                             </div>
@@ -646,21 +645,21 @@ export const BackroomsTechTree: React.FC<BackroomsTechTreeProps> = ({
                                     {/* Action Button */}
                                     <div className="pt-1">
                                         {isUnlocked ? (
-                                            <div className="w-full py-2.5 px-4 rounded border border-emerald-500 bg-emerald-950/40 text-emerald-300 font-black text-xs uppercase flex items-center justify-center gap-2 shadow-[0_0_12px_rgba(16,185,129,0.3)]">
+                                            <div className="w-full py-2.5 px-4 rounded border border-emerald-500 bg-stone-900 text-emerald-400 font-bold text-xs flex items-center justify-center gap-2">
                                                 <CheckCircle2 size={16} /> Pesquisa Concluída & Ativa
                                             </div>
                                         ) : isFloorLocked ? (
-                                            <div className="w-full py-2.5 px-4 rounded border border-red-900 bg-red-950/30 text-red-400 font-bold text-xs uppercase flex items-center justify-center gap-2 text-center">
+                                            <div className="w-full py-2.5 px-4 rounded border border-red-800 bg-red-950 text-red-400 font-bold text-xs flex items-center justify-center gap-2 text-center">
                                                 <Lock size={14} /> Bloqueado: Alcance o Andar {selectedTech.minFloor}
                                             </div>
                                         ) : (
                                             <button
                                                 onClick={() => onResearchTech(selectedTech.id)}
                                                 disabled={!affordable}
-                                                className={`w-full py-2.5 px-4 rounded text-xs font-black uppercase tracking-wider flex items-center justify-center gap-2 transition-all shadow-md ${
+                                                className={`w-full py-2.5 px-4 rounded text-xs font-bold flex items-center justify-center gap-2 transition-colors ${
                                                     affordable
-                                                        ? 'bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-black border-2 border-amber-300 shadow-[0_0_15px_rgba(245,158,11,0.5)] cursor-pointer active:scale-95'
-                                                        : 'bg-black text-amber-800 border border-amber-955 cursor-not-allowed'
+                                                        ? 'bg-amber-600 hover:bg-amber-500 text-stone-950 border-2 border-amber-500 cursor-pointer'
+                                                        : 'bg-stone-950 text-stone-300 border border-stone-700 cursor-not-allowed'
                                                 }`}
                                             >
                                                 <Zap size={14} /> Iniciar Pesquisa
@@ -671,7 +670,7 @@ export const BackroomsTechTree: React.FC<BackroomsTechTreeProps> = ({
                             );
                         })()
                     ) : (
-                        <div className="py-8 text-center text-xs text-amber-750 italic">
+                        <div className="py-8 text-center text-xs text-stone-300">
                             Selecione uma tecnologia para inspecionar seus parâmetros.
                         </div>
                     )}

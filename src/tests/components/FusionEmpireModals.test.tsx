@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, act } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 import { MarketModal } from '../../components/modals/MarketModal';
 import { GalaxyModal } from '../../components/modals/GalaxyModal';
