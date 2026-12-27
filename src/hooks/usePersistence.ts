@@ -10,10 +10,17 @@ import { calcOfflineRiftFragments } from '../engine/modifiersManager';
 import { hydrateUnlockedEraAutomations, type EraAutomationId } from '../engine/eraAutomation';
 import type { DungeonState } from '../engine/dungeon';
 import type { WeatherType } from '../engine/weather';
-import { INITIAL_HEROES, INITIAL_PET_DATA, INITIAL_CONSTELLATIONS, INITIAL_BOSS } from '../engine/initialData';
+import { INITIAL_HEROES, INITIAL_PET_DATA, INITIAL_CONSTELLATIONS, INITIAL_BOSS, INITIAL_TALENTS } from '../engine/initialData';
+import { getTransitionBoss } from '../engine/backrooms';
+import { migrateFoundEntrances } from '../engine/megAdvisor';
 import { INITIAL_BUILDINGS } from '../data/buildings';
+import { resolvePermanentBonuses } from '../engine/permanentBonuses';
+import { getHeroMaxXp } from '../engine/heroProgression';
+import { resolveSavedAscensions } from '../engine/saveMigration';
+import type { DungeonMastery } from '../engine/types';
 import { INITIAL_GARDEN } from '../engine/garden';
-import type { BackroomsExplorer, BackroomsOutpost, BackroomsResources } from '../engine/backrooms';
+import type { BackroomsExplorer, BackroomsOutpost, BackroomsResources, ContainedEntity, SectorModules } from '../engine/backrooms';
+import { migrateExplorersToEra } from '../engine/megEras';
 import type { FakePlayer } from '../engine/playerSimulation';
 import type { GvGWarState } from '../engine/guildWar';
 import { initOrUpdateHeroPassiveTree } from '../data/skillTreeData';
@@ -151,10 +158,18 @@ export interface PersistenceProps {
     setBackroomsResources: React.Dispatch<React.SetStateAction<BackroomsResources>>;
     backroomsUnlockedTechs: string[];
     setBackroomsUnlockedTechs: React.Dispatch<React.SetStateAction<string[]>>;
+    containedEntities: ContainedEntity[];
+    setContainedEntities: React.Dispatch<React.SetStateAction<ContainedEntity[]>>;
+    sectorModules: Record<string, SectorModules>;
+    setSectorModules: React.Dispatch<React.SetStateAction<Record<string, SectorModules>>>;
     backroomsFloor: number;
     setBackroomsFloor: React.Dispatch<React.SetStateAction<number>>;
     backroomsFloorProgress: number;
     setBackroomsFloorProgress: React.Dispatch<React.SetStateAction<number>>;
+    backroomsBossHp: number | null;
+    setBackroomsBossHp: React.Dispatch<React.SetStateAction<number | null>>;
+    foundEntrances: string[];
+    setFoundEntrances: React.Dispatch<React.SetStateAction<string[]>>;
     fakePlayers: FakePlayer[];
     setFakePlayers: React.Dispatch<React.SetStateAction<FakePlayer[]>>;
     gvgWarState: GvGWarState | null;
@@ -209,6 +224,12 @@ export interface PersistenceProps {
     // ── Sinergias Transversais (modifiersManager) ──
     highestRiftFloor?: number;
     riftFragments?: number;
+    voidAscensions?: number;
+    setVoidAscensions?: React.Dispatch<React.SetStateAction<number>>;
+    dungeonMastery?: DungeonMastery;
+    setDungeonMastery?: React.Dispatch<React.SetStateAction<DungeonMastery>>;
+    cosmicDust?: number;
+    setCosmicDust?: React.Dispatch<React.SetStateAction<number>>;
     setRiftFragments?: React.Dispatch<React.SetStateAction<number>>;
     dungeonFirstTickBuff: boolean;
     setDungeonFirstTickBuff: React.Dispatch<React.SetStateAction<boolean>>;
@@ -290,8 +311,12 @@ export const usePersistence = (props: PersistenceProps) => {
         setBackroomsResources,
         backroomsUnlockedTechs,
         setBackroomsUnlockedTechs,
+        setContainedEntities,
+        setSectorModules,
         setBackroomsFloor,
         setBackroomsFloorProgress,
+        setBackroomsBossHp,
+        setFoundEntrances,
         fakePlayers,
         setFakePlayers,
         setGvgWarState,
@@ -430,7 +455,8 @@ export const usePersistence = (props: PersistenceProps) => {
 
                 const updatedHeroes = [...staticHeroes, ...dynamicHeroes]
                     .filter(Boolean)
-                    .map(h => initOrUpdateHeroPassiveTree(h));
+                    // A meta de XP vem do nível: sem isto, recarregar devolvia 100 XP por nível a qualquer herói
+                    .map(h => initOrUpdateHeroPassiveTree({ ...h, maxXp: getHeroMaxXp(h.level) }));
 
 
                 setHeroes(updatedHeroes);
@@ -447,7 +473,10 @@ export const usePersistence = (props: PersistenceProps) => {
                 } else {
                     setPets([]);
                 }
-                if (state.talents) setTalents(state.talents);
+                if (state.talents) setTalents(state.talents.map((t: Talent) => {
+                    const base = INITIAL_TALENTS.find(i => i.id === t.id);
+                    return base ? { ...base, level: t.level, cost: t.cost } : t;
+                }));
                 if (state.artifacts) setArtifacts(state.artifacts);
                 if (state.cards) setCards(state.cards);
                 if (state.constellations && state.constellations.length > 0) {
@@ -487,7 +516,7 @@ export const usePersistence = (props: PersistenceProps) => {
                 if (state.theme) setTheme(state.theme);
                 if (state.galaxy) setGalaxy(state.galaxy); // Galaxy Load
                 if (state.monsterKills) setMonsterKills(state.monsterKills);
-                if (state.gameStats) setGameStats(state.gameStats);
+                if (state.gameStats) setGameStats(prev => ({ ...prev, ...state.gameStats }));
                 if (state.activeExpeditions) setActiveExpeditions(state.activeExpeditions);
                 if (state.activePotions) setActivePotions(state.activePotions);
                 if (state.buildings) {
@@ -500,6 +529,8 @@ export const usePersistence = (props: PersistenceProps) => {
                                 ...savedB,
                                 // Ensure constant data like emoji/description/scaling is from code, 
                                 // while dynamic data like level is from save
+                                name: initB.name,
+                                maxLevel: initB.maxLevel,
                                 emoji: initB.emoji,
                                 description: initB.description,
                                 costScaling: initB.costScaling,
@@ -549,12 +580,17 @@ export const usePersistence = (props: PersistenceProps) => {
                 if (state.bossRushMaxWave) setBossRushMaxWave(state.bossRushMaxWave);
                 if (state.emberFragments !== undefined) setEmberFragments(state.emberFragments);
                 if (state.roguelikeUpgrades) setRoguelikeUpgrades(state.roguelikeUpgrades);
-                if (state.backroomsExplorers) setBackroomsExplorers(state.backroomsExplorers);
+                if (state.backroomsExplorers) setBackroomsExplorers(migrateExplorersToEra(state.backroomsExplorers, state.backroomsFloor));
+                if (Array.isArray(state.containedEntities)) setContainedEntities(state.containedEntities);
+                if (state.sectorModules) setSectorModules(state.sectorModules);
                 if (state.backroomsOutpost) setBackroomsOutpost(state.backroomsOutpost);
                 if (state.backroomsResources) setBackroomsResources(state.backroomsResources);
                 if (state.backroomsUnlockedTechs) setBackroomsUnlockedTechs(state.backroomsUnlockedTechs);
                 if (typeof state.backroomsFloor === 'number') setBackroomsFloor(state.backroomsFloor);
                 if (typeof state.backroomsFloorProgress === 'number') setBackroomsFloorProgress(state.backroomsFloorProgress);
+                const passageBoss = getTransitionBoss(state.backroomsFloor);
+                setBackroomsBossHp(passageBoss && state.backroomsBossHp > 0 ? Math.min(passageBoss.maxHp, state.backroomsBossHp) : null);
+                setFoundEntrances(migrateFoundEntrances(state.foundEntrances, state.backroomsFloor));
                 if (typeof state.currentTutorialIndex === 'number') setCurrentTutorialIndex(state.currentTutorialIndex);
                 if (hydrateStoryTutorial && state.storyTutorialState !== undefined) hydrateStoryTutorial(state.storyTutorialState);
 
@@ -596,6 +632,9 @@ export const usePersistence = (props: PersistenceProps) => {
                 if (state.ariaMissionsState) hydrateAriaMissions(state.ariaMissionsState);
                 if (state.liminalMarketState) hydrateLiminalMarket?.(state.liminalMarketState);
                 if (typeof state.riftFragments === 'number') props.setRiftFragments?.(state.riftFragments);
+                props.setVoidAscensions?.(resolveSavedAscensions(state));
+                if (state.dungeonMastery) props.setDungeonMastery?.(prev => ({ ...prev, ...state.dungeonMastery }));
+                if (typeof state.cosmicDust === 'number') props.setCosmicDust?.(state.cosmicDust);
                 if (state.dungeonFirstTickBuff !== undefined) setDungeonFirstTickBuff(state.dungeonFirstTickBuff);
                 if (state.starForgeDailyUses !== undefined) setStarForgeDailyUses(state.starForgeDailyUses);
                 if (state.lastStarForgeResetDate !== undefined) setLastStarForgeResetDate(state.lastStarForgeResetDate);
@@ -622,19 +661,22 @@ export const usePersistence = (props: PersistenceProps) => {
                     const diff = now - state.lastSaveTime;
                     const hasOfflineUpgrade = (state.starlightUpgrades?.['bot_offline_capacity'] || 0) > 0;
                     const starlightOfflineCapacityBonus = hasOfflineUpgrade ? 1.25 : 1.0;
-                    const baseMaxOfflineTime = 8 * 3600; // 8 hours in seconds
+                    // 8 horas + 1 por nível do Armazém
+                    const baseMaxOfflineTime = resolvePermanentBonuses({
+                        buildings: INITIAL_BUILDINGS.map(i => ({ ...i, level: (state.buildings ?? []).find((s: Building) => s?.id === i.id)?.level ?? i.level }))
+                    }).offlineHours * 3600;
                     const maxOfflineTime = baseMaxOfflineTime * starlightOfflineCapacityBonus;
                     const rawSecondsOffline = Math.floor(diff / 1000);
                     const secondsOffline = Math.min(rawSecondsOffline, maxOfflineTime);
                     if (secondsOffline > 60) {
                         const miners = updatedHeroes.filter((h: Hero) => h.unlocked && h.assignment === 'mine');
                         const combatants = updatedHeroes.filter((h: Hero) => h.unlocked && h.assignment === 'combat');
-                        let logMsg = `Offline for ${Math.floor(secondsOffline / 60)}m.`;
+                        let logMsg = `Fora por ${Math.floor(secondsOffline / 60)} min.`;
 
                         if (miners.length > 0) {
                             const oreGain = Math.floor(miners.length * secondsOffline * 0.5);
                             setResources(r => ({ ...r, copper: r.copper + oreGain }));
-                            logMsg += `\nMiners found ${oreGain} Copper.`;
+                            logMsg += `\nMineradores: +${oreGain} Cobre.`;
                         }
                         if (combatants.length > 0) {
                             const kills = Math.floor((secondsOffline / 5) * (combatants.length / 6));
@@ -643,7 +685,7 @@ export const usePersistence = (props: PersistenceProps) => {
                             if (kills > 0) {
                                 setSouls(p => p + gainedSouls);
                                 setGold(p => p + gainedGold);
-                                logMsg += `\nKilled ${kills} Monsters.\nGained ${gainedSouls} Souls & ${gainedGold} Gold.`;
+                                logMsg += `\n${kills} monstros derrotados: +${gainedSouls} Almas e +${gainedGold} Ouro.`;
                             }
                         }
 
@@ -742,8 +784,12 @@ export const usePersistence = (props: PersistenceProps) => {
                 backroomsOutpost: p.backroomsOutpost,
                 backroomsResources: p.backroomsResources,
                 backroomsUnlockedTechs: p.backroomsUnlockedTechs,
+                containedEntities: p.containedEntities,
+                sectorModules: p.sectorModules,
                 backroomsFloor: p.backroomsFloor,
                 backroomsFloorProgress: p.backroomsFloorProgress,
+                backroomsBossHp: p.backroomsBossHp,
+                foundEntrances: p.foundEntrances,
                 fakePlayers: p.fakePlayers,
                 gvgWarState: p.gvgWarState,
                 currentTutorialIndex: p.currentTutorialIndex,
@@ -771,6 +817,9 @@ export const usePersistence = (props: PersistenceProps) => {
                 ariaMissionsState: p.ariaMissionsState,
                 liminalMarketState: p.liminalMarketState,
                 riftFragments: p.riftFragments,
+                voidAscensions: p.voidAscensions,
+                dungeonMastery: p.dungeonMastery,
+                cosmicDust: p.cosmicDust,
                 dungeonFirstTickBuff: p.dungeonFirstTickBuff,
                 starForgeDailyUses: p.starForgeDailyUses,
                 lastStarForgeResetDate: p.lastStarForgeResetDate,

@@ -21,7 +21,7 @@ describe('6ª Camada de Sinergias Globais (Indústria)', () => {
             expect(mods.layer6.expeditionTimeReduction).toBe(0.0);
             expect(mods.layer6.doubleIronDrop).toBe(false);
             expect(mods.layer6.cardBattleHpBonus).toBe(0.0);
-            expect(mods.layer6.fieldShieldMitigation).toBe(0.0);
+            expect(mods.layer6.worldBossDamageBonus).toBe(0.0);
             expect(mods.layer6.hasHydraulicInjectors).toBe(false);
             expect(mods.activeSynergyIds).not.toContain('drones_mapeamento_geografico');
             expect(mods.activeSynergyIds).not.toContain('ligas_holograficas_fusion');
@@ -56,7 +56,7 @@ describe('6ª Camada de Sinergias Globais (Indústria)', () => {
                 industryInventory: { 'Field_Shield_Generators': 1 }
             };
             const mods = calculateGlobalModifiers(state as any);
-            expect(mods.layer6.fieldShieldMitigation).toBe(0.15);
+            expect(mods.layer6.worldBossDamageBonus).toBe(0.15);
             expect(mods.activeSynergyIds).toContain('escudos_de_cerco_ativo');
         });
 
@@ -67,7 +67,7 @@ describe('6ª Camada de Sinergias Globais (Indústria)', () => {
                 industryInventory: { 'Field_Shield_Generators': 1 }
             };
             const mods = calculateGlobalModifiers(state as any);
-            expect(mods.layer6.fieldShieldMitigation).toBe(0.0);
+            expect(mods.layer6.worldBossDamageBonus).toBe(0.0);
             expect(mods.activeSynergyIds).not.toContain('escudos_de_cerco_ativo');
         });
 
@@ -114,30 +114,21 @@ describe('6ª Camada de Sinergias Globais (Indústria)', () => {
             emoji: '👹'
         });
 
-        it('aplica 15% de mitigação para Warrior e Paladin quando escudos_de_cerco_ativo está presente', () => {
-            const warrior = mockHero('Warrior', 100);
-            const paladin = mockHero('Paladin', 100);
-            const mage = mockHero('Mage', 100);
-            const boss = mockBoss();
+        it('o chefe não causa dano aos heróis, com ou sem escudos_de_cerco_ativo', () => {
+            // O combate é decidido pelo DPS contra o tempo; o ataque do chefe não reduz vida
+            const fight = (synergyIds: string[]) => {
+                const randomSpy = vi.spyOn(Math, 'random').mockReturnValue(0.1);
+                const result = processCombatTurn(
+                    [mockHero('Warrior', 100), mockHero('Paladin', 100), mockHero('Mage', 100)], mockBoss(), 1, 0, false,
+                    [], 1000, 1, [], undefined, undefined, undefined, 0, undefined, undefined, [],
+                    synergyIds
+                );
+                randomSpy.mockRestore();
+                return result.updatedHeroes.map(h => h.stats.hp);
+            };
 
-            // Boss attack is 50 * 2 = 100. Hero defense is 10. Damage = 90.
-            // With mitigation of 15% (0.85): Warrior/Paladin dmg = 90 * 0.85 = 76. hp = 100 - 76 = 24.
-            // Mage damage is not mitigated = 90. hp = 100 - 90 = 10.
-            const randomSpy = vi.spyOn(Math, 'random').mockReturnValue(0.1);
-            const result = processCombatTurn(
-                [warrior, paladin, mage], boss, 1, 0, false,
-                [], 1000, 1, [], undefined, undefined, undefined, 0, undefined, undefined, [],
-                ['escudos_de_cerco_ativo']
-            );
-            randomSpy.mockRestore();
-            
-            const updatedWarrior = result.updatedHeroes.find(h => h.class === 'Warrior');
-            const updatedPaladin = result.updatedHeroes.find(h => h.class === 'Paladin');
-            const updatedMage = result.updatedHeroes.find(h => h.class === 'Mage');
-
-            expect(updatedWarrior?.stats.hp).toBe(24);
-            expect(updatedPaladin?.stats.hp).toBe(24);
-            expect(updatedMage?.stats.hp).toBe(10);
+            expect(fight([])).toEqual([100, 100, 100]);
+            expect(fight(['escudos_de_cerco_ativo'])).toEqual([100, 100, 100]);
         });
     });
 

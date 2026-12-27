@@ -5,6 +5,9 @@ import type { Synergy } from '../engine/synergies';
 import { SynergyTracker } from './SynergyTracker';
 import { formatNumber } from '../utils';
 
+/** Valores longos da Torre não cabem na barra; abaixo de 1 milhão mostra o número inteiro */
+const formatBossHp = (hp: number): string => (hp >= 1_000_000 ? formatNumber(hp) : hp.toLocaleString());
+
 interface BattleAreaProps {
     boss: Boss;
     dungeonActive: boolean;
@@ -197,7 +200,7 @@ export const BattleArea: React.FC<BattleAreaProps> = ({ boss, dungeonActive, dun
                 {/* Boss Health Bar */}
                 <div className="w-64 h-4 bg-stone-950 border border-stone-700 mt-1 relative rounded overflow-hidden">
                     <div className="h-full bg-red-700 transition-all duration-300" style={{ width: `${(boss.stats.hp / boss.stats.maxHp) * 100}%` }} />
-                    <div className="absolute inset-0 flex items-center justify-center text-[11px] leading-none font-semibold text-stone-100 z-10 tabular-nums">{boss.stats.hp.toLocaleString()}/{boss.stats.maxHp.toLocaleString()}</div>
+                    <div className="absolute inset-0 flex items-center justify-center text-[11px] leading-none font-semibold text-stone-100 z-10 tabular-nums">{formatBossHp(boss.stats.hp)}/{formatBossHp(boss.stats.maxHp)}</div>
                 </div>
 
                 {/* Boss Timer */}

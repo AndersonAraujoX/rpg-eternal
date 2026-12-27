@@ -1,4 +1,10 @@
 import type { Building } from './types';
+import {
+    BACKROOMS_BOSS_GATE, GALAXY_BOSS_GATE, INDUSTRY_FLOOR_GATE,
+    canBuildIndustry, isBackroomsOpen, isGalaxyOpen, isIndustryOpen, isTownOpen, milestoneProgress
+} from './accessRules';
+
+export { GALAXY_GATE_TECHS, INDUSTRY_GATE_TECHS } from './accessRules';
 
 export type EraId = 'tower' | 'town' | 'backrooms' | 'industry' | 'galaxy';
 
@@ -8,17 +14,6 @@ export const ERA_ORDER: readonly EraId[] = [
     'backrooms',
     'industry',
     'galaxy'
-] as const;
-
-export const INDUSTRY_GATE_TECHS: readonly string[] = [
-    'dimensional_science_pack',
-    'tech_automation_1',
-    'alchemical_distill'
-] as const;
-
-export const GALAXY_GATE_TECHS: readonly string[] = [
-    'space_warp',
-    'space_tech'
 ] as const;
 
 export interface HardGateState {
@@ -91,16 +86,6 @@ const makeProgress = (rawCurrent: number, rawMax: number): HardGateProgress => {
     return { current, max, percentage };
 };
 
-const hasBuilding = (state: HardGateState, id: string): boolean => {
-    if (!Array.isArray(state.buildings)) return false;
-    return state.buildings.some(b => Boolean(b) && b.id === id && safeNonNegative(b.level) > 0);
-};
-
-const hasAnyTech = (state: HardGateState, techIds: readonly string[]): boolean => {
-    if (!Array.isArray(state.backroomsUnlockedTechs)) return false;
-    return state.backroomsUnlockedTechs.some(t => techIds.includes(t));
-};
-
 /**
  * Definição canônica da espinha principal de progressão:
  * Torre → Vila → Backrooms → Indústria → Galáxia.
@@ -123,11 +108,7 @@ export const HARD_GATES: readonly HardGateDefinition[] = [
         requires: 'tower',
         requirementText: 'Alcançar Andar 10 na Torre ou Chefe Nv. 10',
         navigationTarget: 'town',
-        checkMilestone: (state) => {
-            const floor = safeNonNegative(state.highestFloor);
-            const boss = safeNonNegative(state.bossLevel);
-            return floor >= 10 || boss >= 10;
-        },
+        checkMilestone: isTownOpen,
         getProgress: (state) => {
             const floor = safeNonNegative(state.highestFloor);
             const boss = safeNonNegative(state.bossLevel);
@@ -139,65 +120,32 @@ export const HARD_GATES: readonly HardGateDefinition[] = [
         name: 'Backrooms (M.E.G.)',
         icon: '🏢',
         requires: 'town',
-        requirementText: 'Vila Ativa + Chefe Nv. 30 ou Posto M.E.G.',
+        requirementText: 'Chefe Nv. 30 + construir o Posto M.E.G. na Vila',
         navigationTarget: 'backrooms',
-        checkMilestone: (state) => {
-            const boss = safeNonNegative(state.bossLevel);
-            return boss >= 30 || hasBuilding(state, 'backrooms_manager');
-        },
-        getProgress: (state) => {
-            if (hasBuilding(state, 'backrooms_manager')) {
-                return { current: 30, max: 30, percentage: 100 };
-            }
-            return makeProgress(safeNonNegative(state.bossLevel), 30);
-        }
+        checkMilestone: isBackroomsOpen,
+        getProgress: (state) => milestoneProgress(safeNonNegative(state.bossLevel), BACKROOMS_BOSS_GATE, isBackroomsOpen(state))
     },
     {
         era: 'industry',
         name: 'Complexo Industrial',
         icon: '🏭',
         requires: 'backrooms',
-        requirementText: 'Backrooms Ativas + Tech M.E.G., Prédio Industrial ou Andar 50',
+        requirementText: 'Tecnologia M.E.G. ou Andar 50 + construir a Indústria na Vila',
         navigationTarget: 'industry',
-        checkMilestone: (state) => {
-            return (
-                state.industryUnlocked === true ||
-                hasBuilding(state, 'industry') ||
-                hasAnyTech(state, INDUSTRY_GATE_TECHS) ||
-                safeNonNegative(state.highestFloor) >= 50
-            );
-        },
-        getProgress: (state) => {
-            if (
-                state.industryUnlocked === true ||
-                hasBuilding(state, 'industry') ||
-                hasAnyTech(state, INDUSTRY_GATE_TECHS)
-            ) {
-                return { current: 50, max: 50, percentage: 100 };
-            }
-            return makeProgress(safeNonNegative(state.highestFloor), 50);
-        }
+        checkMilestone: isIndustryOpen,
+        getProgress: (state) => milestoneProgress(
+            canBuildIndustry(state) ? INDUSTRY_FLOOR_GATE : safeNonNegative(state.highestFloor), INDUSTRY_FLOOR_GATE, isIndustryOpen(state)
+        )
     },
     {
         era: 'galaxy',
         name: 'Conquista Galáctica',
         icon: '🪐',
         requires: 'industry',
-        requirementText: 'Indústria Ativa + Dobra Espacial (Space Tech) ou Chefe Nv. 100',
+        requirementText: 'Indústria ativa + Dobra Espacial (M.E.G.) ou Chefe Nv. 100',
         navigationTarget: 'galaxy',
-        checkMilestone: (state) => {
-            return (
-                state.outerSpaceUnlocked === true ||
-                hasAnyTech(state, GALAXY_GATE_TECHS) ||
-                safeNonNegative(state.bossLevel) >= 100
-            );
-        },
-        getProgress: (state) => {
-            if (state.outerSpaceUnlocked === true || hasAnyTech(state, GALAXY_GATE_TECHS)) {
-                return { current: 100, max: 100, percentage: 100 };
-            }
-            return makeProgress(safeNonNegative(state.bossLevel), 100);
-        }
+        checkMilestone: isGalaxyOpen,
+        getProgress: (state) => milestoneProgress(safeNonNegative(state.bossLevel), GALAXY_BOSS_GATE, isGalaxyOpen(state))
     }
 ] as const;
 

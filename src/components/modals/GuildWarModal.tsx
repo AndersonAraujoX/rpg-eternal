@@ -10,6 +10,7 @@ import type {
     MobaLane
 } from '../../engine/guildWarMoba';
 import { formatNumber } from '../../utils';
+import { GUILD_LEADER_CONTRIBUTION, getMegGate, toMegGuildStatus } from '../../engine/megAdvisor';
 import { GuildWarMap } from './GuildWarMap';
 import { GuildWarMobaBattle } from './GuildWarMobaBattle';
 
@@ -39,6 +40,10 @@ interface GuildWarModalProps {
     // Backrooms & Liminal Expansion Integration
     backroomsResources?: { scrap?: number; almondWater?: number; liminalFluid?: number; voidAlloy?: number };
     containedEntities?: any[];
+    /** Andar atual da M.E.G.; ausente enquanto ela está bloqueada */
+    backroomsFloor?: number;
+    /** Territórios que já revelaram uma entrada das Backrooms */
+    foundEntrances?: string[];
     onUpgradeTerritoryModule?: (territoryId: string, moduleType: 'radioTower' | 'waterCondenser' | 'guardSoldiers') => void;
     onSummonMobaEntity?: (entityId: any, lane: MobaLane) => void;
     onMobaNoclipFlank?: (lane?: MobaLane) => void;
@@ -65,6 +70,8 @@ export function GuildWarModal({
     activeHeroes = [],
     backroomsResources = {},
     containedEntities = [],
+    backroomsFloor,
+    foundEntrances,
     onUpgradeTerritoryModule,
     onSummonMobaEntity,
     onMobaNoclipFlank,
@@ -77,10 +84,13 @@ export function GuildWarModal({
         return firstEnemy ? firstEnemy.id : (territories[0]?.id || '');
     });
 
-    const isLeader = guild !== null && (guild.totalContribution || 0) >= 10000;
+    const isLeader = guild !== null && (guild.totalContribution || 0) >= GUILD_LEADER_CONTRIBUTION;
 
     const capturableTerritories = territories.filter(t => t.owner !== 'Ocean');
     const playerTerritoriesCount = capturableTerritories.filter(t => t.owner === 'player').length;
+    const megGate = backroomsFloor === undefined
+        ? null
+        : getMegGate(backroomsFloor, toMegGuildStatus(guild, foundEntrances));
     const contrabandDefenseBonus = socialBridges?.guildContrabandDefenseBonus ?? 0;
     const teamMoraleBonus = socialBridges?.guildTeamMoraleBonus ?? 0;
 
@@ -309,6 +319,8 @@ export function GuildWarModal({
                         onBombard={onBombard}
                         backroomsResources={backroomsResources}
                         onUpgradeTerritoryModule={onUpgradeTerritoryModule}
+                        megGate={megGate}
+                        foundEntrances={foundEntrances}
                     />
                 )}
             </div>

@@ -272,7 +272,7 @@ describe('Abas nos modais', () => {
     it('sem a prop opcional os modais continuam como antes', () => {
         render(createElement(RiftModal, riftProps));
         expect(screen.queryByRole('tab')).toBeNull();
-        expect(screen.getByText('Enter the Rift')).toBeTruthy();
+        expect(screen.getByText('Entrar na Fenda')).toBeTruthy();
         cleanup();
         const props = dungeonProps();
         const { container } = render(createElement(DungeonModal, { ...props, dungeon: null }));

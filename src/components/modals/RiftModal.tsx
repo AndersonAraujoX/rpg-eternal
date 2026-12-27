@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { Shield, Sword, Zap, Heart, TrendingUp, Gem, Clock, X } from 'lucide-react';
-import type { RiftState, RiftBlessing, Stats } from '../../engine/types';
+import { Zap, TrendingUp, Gem, Clock, X } from 'lucide-react';
+import type { RiftState, RiftBlessing } from '../../engine/types';
 import { generateBlessings } from '../../engine/rifts';
+import { getRiftFoe } from '../../engine/riftRun';
+import { formatNumber } from '../../utils';
 import { soundManager } from '../../engine/sound';
 import type { MoralOption } from '../../engine/abyssalExpedition';
 import {
@@ -205,23 +207,10 @@ export const RiftModal: React.FC<RiftModalProps> = ({
         onClose();
     };
 
-    // calculate total gathered stats from blessings for display
-    const aggregatedStats: Partial<Stats> = {
-        attack: 0, defense: 0, hp: 0, magic: 0, speed: 0
-    };
-
-    // This is just a visual estimation, applying effects to a dummy object
-    if (riftState) {
-        let dummyStats: any = { attack: 0, defense: 0, hp: 0, magic: 0, speed: 0 };
-        riftState.blessings.forEach(b => {
-            dummyStats = b.effect(dummyStats);
-        });
-        aggregatedStats.attack = dummyStats.attack;
-        aggregatedStats.defense = dummyStats.defense;
-        aggregatedStats.hp = dummyStats.hp;
-        aggregatedStats.magic = dummyStats.magic;
-        aggregatedStats.speed = dummyStats.speed;
-    }
+    const foe = getRiftFoe(riftState?.floor ?? 1);
+    const party = riftState?.tempHeroes ?? [];
+    const record = Math.max(gameStats?.highestRiftFloor || 0, 0);
+    const lastRunWiped = !riftState?.active && party.length > 0 && party.every(h => h.isDead);
 
     return (
         <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 tabular-nums">
@@ -269,54 +258,75 @@ export const RiftModal: React.FC<RiftModalProps> = ({
                             </div>
 
                             <div className="space-y-4">
-                                <h3 className="text-2xl font-semibold text-stone-100">Enter the Rift</h3>
+                                <h3 className="text-2xl font-semibold text-stone-100">Entrar na Fenda</h3>
                                 <p className="text-stone-400 max-w-md mx-auto">
-                                    Enemies scale indefinitely. Choose blessings after every floor.
-                                    How deep can you go?
+                                    Escolha uma bênção e lute um andar por vez. Os inimigos ficam mais fortes a cada andar.
+                                    Quem cai não volta até o fim da corrida; se todos caírem, a Fenda se fecha.
                                 </p>
                                 <div className="flex justify-center gap-8 text-sm text-stone-400">
                                     <div className="flex items-center gap-2">
                                         <TrendingUp className="w-4 h-4" />
-                                        <span>Highest Floor: <span className="text-stone-100">{gameStats?.highestRiftFloor || 0}</span></span>
+                                        <span>Maior andar: <span className="text-stone-100">{record}</span></span>
                                     </div>
                                 </div>
                             </div>
+
+                            {lastRunWiped && (
+                                <p className="text-sm text-red-400" data-testid="rift-wiped">
+                                    A equipe inteira caiu no andar {riftState?.floor}. Os heróis se recuperam fora da Fenda.
+                                </p>
+                            )}
 
                             <button
                                 onClick={handleStart}
                                 className="px-8 py-4 bg-amber-600 hover:bg-amber-500 text-stone-950 rounded font-bold text-lg transition-colors flex items-center gap-3 mx-auto"
                             >
                                 <Zap className="w-5 h-5 fill-current" />
-                                Stabilize Rift (Start Run)
+                                Iniciar descida
                             </button>
                         </div>
                     ) : (
                         // IN RIFT
                         <div className="w-full h-full flex flex-col">
                             {/* STATUS BAR */}
-                            <div className="flex justify-between items-center bg-stone-800 p-4 rounded mb-8 border border-stone-700">
+                            <div className="flex justify-between items-center bg-stone-800 p-4 rounded mb-4 border border-stone-700">
                                 <div className="flex items-center gap-6">
                                     <div className="text-2xl font-bold text-stone-200">
-                                        Floor {riftState.floor}
+                                        Andar {riftState.floor}
                                     </div>
-                                    <div className="flex gap-4 text-sm text-stone-300">
-                                        <span className="flex items-center gap-1"><Sword size={14} className="text-red-400" /> +{Math.round(aggregatedStats.attack || 0)}</span>
-                                        <span className="flex items-center gap-1"><Heart size={14} className="text-emerald-400" /> +{Math.round(aggregatedStats.hp || 0)}</span>
-                                        <span className="flex items-center gap-1"><Shield size={14} className="text-stone-200" /> +{Math.round(aggregatedStats.defense || 0)}</span>
+                                    <div className="text-sm text-stone-400">
+                                        Inimigo: <span className="text-stone-100">{formatNumber(foe.hp)}</span> de vida, <span className="text-stone-100">{formatNumber(foe.attack)}</span> de ataque
                                     </div>
                                 </div>
                                 <button
                                     onClick={handleExit}
                                     className="px-3 py-1 bg-red-950 hover:bg-red-950 text-red-200 rounded text-sm border border-red-800"
                                 >
-                                    Retreat
+                                    Recuar
                                 </button>
                             </div>
 
+                            <ul className="grid grid-cols-2 md:grid-cols-3 gap-2 mb-6" aria-label="Equipe na Fenda">
+                                {party.map(h => (
+                                    <li key={h.id} className={`flex items-center gap-2 p-2 rounded border text-xs ${h.isDead ? 'border-red-800 text-red-400' : 'border-stone-700 text-stone-200'}`}>
+                                        <span className={`text-xl ${h.isDead ? 'grayscale opacity-50' : ''}`} aria-hidden>{h.emoji}</span>
+                                        <div className="flex-1 min-w-0">
+                                            <div className="flex justify-between gap-2">
+                                                <span className="font-bold truncate">{h.name}</span>
+                                                <span>{h.isDead ? 'Caído' : `${formatNumber(Math.ceil(h.stats.hp))}/${formatNumber(h.stats.maxHp)}`}</span>
+                                            </div>
+                                            <div className="h-1.5 mt-1 bg-stone-950 rounded overflow-hidden">
+                                                <div className="h-full bg-red-600" style={{ width: `${h.isDead ? 0 : Math.max(0, Math.min(100, (h.stats.hp / h.stats.maxHp) * 100))}%` }} />
+                                            </div>
+                                        </div>
+                                    </li>
+                                ))}
+                            </ul>
+
                             {/* BLESSING SELECTION */}
                             <div className="flex-1 flex flex-col justify-center">
-                                <h3 className="text-xl text-center text-stone-200 mb-8 font-serif">
-                                    Choose a Timeline Blessing
+                                <h3 className="text-xl text-center text-stone-200 mb-4">
+                                    Escolha uma bênção para lutar o andar {riftState.floor}
                                 </h3>
 
                                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -355,7 +365,6 @@ export const RiftModal: React.FC<RiftModalProps> = ({
                                                 </p>
                                             </div>
 
-                                            {/* Glow effect on hover */}
                                         </button>
                                     ))}
                                 </div>

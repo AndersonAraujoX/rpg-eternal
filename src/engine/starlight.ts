@@ -3,8 +3,8 @@ import type { StarlightUpgrade } from './types';
 export const STARLIGHT_UPGRADES: StarlightUpgrade[] = [
     {
         id: 'galaxy_scanner',
-        name: 'Galaxy Scanner',
-        description: 'Advanced sensors map weak points in enemy sectors. Reduces Conquest Difficulty.',
+        name: 'Scanner Galáctico',
+        description: 'Mapeia pontos fracos dos setores: -10% de dificuldade de conquista por nível.',
         cost: 10,
         maxLevel: 5,
         effectType: 'galaxy_difficulty',
@@ -23,8 +23,8 @@ export const STARLIGHT_UPGRADES: StarlightUpgrade[] = [
     },
     {
         id: 'stellar_forge',
-        name: 'Stellar Forge',
-        description: 'Infuses crafting with starlight heat. Reduces crafting material costs.',
+        name: 'Forja Estelar',
+        description: 'Calor estelar na Forja: -10% de minério por peça, por nível.',
         cost: 15,
         maxLevel: 5,
         effectType: 'crafting_cost',
@@ -33,8 +33,8 @@ export const STARLIGHT_UPGRADES: StarlightUpgrade[] = [
     },
     {
         id: 'auto_equip',
-        name: 'Autoloot Protocol',
-        description: 'Automatically equips items if they are better than current gear.',
+        name: 'Protocolo de Saque',
+        description: 'Cada saque de chefe sorteia dois itens e guarda o de maior valor.',
         cost: 50,
         maxLevel: 1,
         effectType: 'auto_equip',
@@ -43,8 +43,8 @@ export const STARLIGHT_UPGRADES: StarlightUpgrade[] = [
     },
     {
         id: 'auto_sell',
-        name: 'Scrap Recycler',
-        description: 'Automatically sells Common items to keep inventory clean.',
+        name: 'Reciclador',
+        description: 'Vende sozinho os itens da raridade escolhida nas Configurações.',
         cost: 25,
         maxLevel: 1,
         effectType: 'auto_sell',
@@ -53,8 +53,8 @@ export const STARLIGHT_UPGRADES: StarlightUpgrade[] = [
     },
     {
         id: 'bot_offline_capacity',
-        name: 'Starlight Cargo Buffer',
-        description: 'Increases the offline cargo capacity (max offline time) of bots by +25%.',
+        name: 'Reserva de Carga Estelar',
+        description: '+25% no tempo máximo de coleta com o jogo fechado.',
         cost: 20,
         maxLevel: 1,
         effectType: 'offline_cargo_capacity',

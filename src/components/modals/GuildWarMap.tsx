@@ -1,8 +1,9 @@
 import { useState, useEffect, useRef } from 'react';
-import { Sword, Shield, Flag, Coins, Activity, TrendingUp, Star, Radio, Droplets, ShieldAlert, Orbit, Target, Zap } from 'lucide-react';
+import { DoorOpen, Sword, Shield, Flag, Coins, Activity, TrendingUp, Star, Radio, Droplets, ShieldAlert, Orbit, Target, Zap } from 'lucide-react';
 import type { Territory } from '../../engine/types';
 import { TERRITORY_MODULE_UPGRADE_COSTS } from '../../engine/guildWar';
 import { formatNumber } from '../../utils';
+import { describeMegGate, getPassageFloors, type MegGate } from '../../engine/megAdvisor';
 
 interface GuildWarMapProps {
     territories: Territory[];
@@ -15,6 +16,9 @@ interface GuildWarMapProps {
     onBombard?: (territoryId: string, weaponId: 'siege_catapult' | 'plasma_cannon') => void;
     backroomsResources?: { scrap?: number; almondWater?: number; liminalFluid?: number; voidAlloy?: number };
     onUpgradeTerritoryModule?: (territoryId: string, moduleType: 'radioTower' | 'waterCondenser' | 'guardSoldiers') => void;
+    /** Próxima entrada das Backrooms no caminho da M.E.G. */
+    megGate?: MegGate | null;
+    foundEntrances?: string[];
 }
 
 export function GuildWarMap({
@@ -27,7 +31,9 @@ export function GuildWarMap({
     onAdvanceMap,
     onBombard,
     backroomsResources = {},
-    onUpgradeTerritoryModule
+    onUpgradeTerritoryModule,
+    megGate,
+    foundEntrances = []
 }: GuildWarMapProps) {
     const [selectedId, setSelectedId] = useState<string | null>(null);
     const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -87,6 +93,8 @@ export function GuildWarMap({
     }, [territories]);
 
     const selected = selectedId ? territories.find(t => t.id === selectedId) ?? null : null;
+    const entranceIndex = selected ? foundEntrances.indexOf(selected.id) : -1;
+    const entranceFloors = getPassageFloors(entranceIndex >= 0 ? entranceIndex : foundEntrances.length);
     const capturableTerritories = territories.filter(t => t.owner !== 'Ocean');
     const playerTerritories = capturableTerritories.filter(t => t.owner === 'player').length;
 
@@ -182,8 +190,8 @@ export function GuildWarMap({
                         <button
                             onClick={() => {
                                 const msg = playerTerritories === capturableTerritories.length
-                                    ? "Isso apagará o mapa atual e gerará um território totalmente novo e muito mais difícil. Os bônus passivos atuais serão descartados, mas o novo mapa trará recompensas muito superiores. Tem certeza?"
-                                    : "Atenção: Você não conquistou todos os territórios! Ao avançar agora, você abandona a campanha atual e gera um novo mapa aleatório do zero. Deseja realmente descartar este mapa?";
+                                    ? "Isso apagará o mapa atual e gerará um território totalmente novo e muito mais difícil. Os bônus passivos atuais serão descartados. As entradas das Backrooms já encontradas continuam abertas, e o novo mapa trará recompensas muito superiores. Tem certeza?"
+                                    : "Atenção: você ainda não conquistou todos os territórios! As entradas das Backrooms já encontradas continuam abertas. Ao avançar agora, você abandona a campanha atual e gera um novo mapa aleatório do zero. Deseja realmente descartar este mapa?";
                                 if (confirm(msg)) {
                                     onAdvanceMap();
                                     setSelectedId(null);
@@ -202,6 +210,12 @@ export function GuildWarMap({
 
             {/* Detail panel */}
             <div className="w-80 border-l border-stone-700 bg-stone-900 p-5 flex flex-col overflow-y-auto">
+                {megGate && (
+                    <p data-testid="guild-war-meg-gate" className="mb-4 bg-stone-950 border border-stone-700 rounded px-3 py-2 text-xs text-stone-300">
+                        <span className="font-bold text-stone-100 tabular-nums">Entradas das Backrooms: {megGate.found}. </span>
+                        {megGate.open ? `O caminho até o andar ${megGate.to} já é conhecido.` : describeMegGate(megGate)}
+                    </p>
+                )}
                 {selected ? (
                     <div className="space-y-4">
                         <div>
@@ -216,6 +230,15 @@ export function GuildWarMap({
                                 {selected.owner === 'player' ? 'Sua Guilda' : `Clã ${selected.owner}`}
                             </div>
                         </div>
+
+                        {megGate && entranceFloors && selected.owner !== 'Ocean' && (
+                            <p data-testid="territory-entrance" className="bg-stone-950 border border-stone-700 rounded px-3 py-2 text-xs text-stone-200 tabular-nums flex items-start gap-2">
+                                <DoorOpen size={14} className="text-amber-500 flex-shrink-0" aria-hidden />
+                                {entranceIndex >= 0
+                                    ? `Aqui fica a entrada dos andares ${entranceFloors.from} a ${entranceFloors.to} das Backrooms.`
+                                    : `Conquistar este território revela a entrada dos andares ${entranceFloors.from} a ${entranceFloors.to} das Backrooms.`}
+                            </p>
+                        )}
 
                         {/* Bonus */}
                         <div className="bg-stone-800 p-3 rounded border border-stone-700 flex items-center gap-3">

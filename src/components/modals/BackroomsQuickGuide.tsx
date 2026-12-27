@@ -13,7 +13,7 @@ export const TAB_DESCRIPTIONS: Record<string, BackroomsTabDescription> = {
     },
     entidades: {
         title: 'Bestiário',
-        summary: 'Capture entidades com peças e água para liberar bônus passivos globais.',
+        summary: 'Cada criatura aparece a partir de um andar. Capture com água e peças para ganhar bônus passivos.',
     },
     conquista: {
         title: 'Fortificações',
@@ -41,20 +41,13 @@ export const TAB_DESCRIPTIONS: Record<string, BackroomsTabDescription> = {
     },
 };
 
-export const AGENT_CLASS_LABELS: Record<string, { label: string; roleHint: string }> = {
-    scout: { label: 'Batedor', roleHint: '+Coleta' },
-    scientist: { label: 'Cientista', roleHint: '+Anomalias' },
-    soldier: { label: 'Soldado', roleHint: '+Combate' },
-};
-
 export const GEAR_META: Array<{
     key: 'flashlight' | 'suit' | 'tracker';
-    label: string;
     effect: string;
 }> = [
-    { key: 'flashlight', label: 'Lanterna', effect: '+Coleta e dano' },
-    { key: 'suit', label: 'Traje', effect: '+Defesa' },
-    { key: 'tracker', label: 'Rastreador', effect: '-Sanidade' },
+    { key: 'flashlight', effect: '+Coleta e dano' },
+    { key: 'suit', effect: '+Defesa' },
+    { key: 'tracker', effect: '-Sanidade' },
 ];
 
 export const getGearUpgradeCost = (level: number): number | null => {
@@ -68,7 +61,7 @@ const QUICK_STEPS = [
     {
         step: '1',
         title: 'Explorar',
-        text: 'Escolha um setor em cada agente e clique em Explorar para coletar recursos e avançar de andar.',
+        text: 'Recrute gente comum, escolha um setor em cada agente e clique em Explorar para coletar recursos e avançar de andar.',
     },
     {
         step: '2',
@@ -78,7 +71,7 @@ const QUICK_STEPS = [
     {
         step: '3',
         title: 'Equipar e Evoluir',
-        text: 'Clique em Lanterna, Traje ou Rastreador para melhorar com sucata e evolua Refinaria/Dormitórios.',
+        text: 'Melhore a luz, a roupa e o guia de cada agente com sucata. Cada era libera equipamento melhor.',
     },
     {
         step: '4',

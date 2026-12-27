@@ -2,12 +2,15 @@
 import React from 'react';
 import { Hammer, X } from "lucide-react";
 import type { Resources } from "../../engine/types";
+import { getForgeCost } from "../../engine/permanentBonuses";
 import { MiningClicker } from "../minigames/MiningClicker";
 
 interface ForgeModalProps {
     resources: Resources;
     forgeUpgrade: (material: 'copper' | 'iron' | 'mithril') => void;
     onClose: () => void;
+    starlightUpgrades?: Record<string, number>;
+    onOreMined?: (amount: number) => void;
     setResources: React.Dispatch<React.SetStateAction<Resources>>;
     backroomsFloor?: number;
     isBackroomsUnlocked?: boolean;
@@ -19,6 +22,8 @@ export function ForgeModal({
     resources,
     forgeUpgrade,
     onClose,
+    starlightUpgrades,
+    onOreMined,
     setResources,
     backroomsFloor = 1,
     isBackroomsUnlocked = false,
@@ -28,6 +33,7 @@ export function ForgeModal({
 
     const handleMine = (type: 'copper' | 'iron' | 'mithril', amount: number) => {
         setResources((prev) => ({ ...prev, [type]: prev[type] + amount }));
+        onOreMined?.(amount);
     };
 
     return (
@@ -39,26 +45,27 @@ export function ForgeModal({
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     {/* Seção de Melhorias */}
                     <div className="flex flex-col gap-3">
-                        <h3 className="font-bold text-stone-300 border-b border-stone-700 pb-1">Melhorias de Equipamento</h3>
+                        <h3 className="font-bold text-stone-300 border-b border-stone-700 pb-1">Forjar Equipamento</h3>
+                        <p className="text-xs text-stone-400">Peças vão para a Mochila e fortalecem toda a equipe. Se a forja falhar, metade do minério se perde.</p>
 
                         <div className="flex justify-between items-center bg-stone-800 p-3 rounded border border-stone-700">
-                            <span className="text-stone-200 text-sm">Conjunto de Cobre (+10 Stats)</span>
+                            <span className="text-stone-200 text-sm">Peça de Cobre (+10)</span>
                             <button onClick={() => forgeUpgrade('copper')} className="btn-retro bg-amber-600 hover:bg-amber-500 text-stone-950 px-3 py-1 rounded text-xs">
-                                Forjar (100 Cu)
+                                Forjar ({getForgeCost('copper', starlightUpgrades)} Cu)
                             </button>
                         </div>
 
                         <div className="flex justify-between items-center bg-stone-800 p-3 rounded border border-stone-700">
-                            <span className="text-stone-300 text-sm">Conjunto de Ferro (+25 Stats)</span>
+                            <span className="text-stone-300 text-sm">Peça de Ferro (+25)</span>
                             <button onClick={() => forgeUpgrade('iron')} className="btn-retro bg-stone-600 hover:bg-stone-500 text-stone-100 px-3 py-1 rounded text-xs">
-                                Forjar (50 Fe)
+                                Forjar ({getForgeCost('iron', starlightUpgrades)} Fe)
                             </button>
                         </div>
 
                         <div className="flex justify-between items-center bg-stone-800 p-3 rounded border border-stone-700">
-                            <span className="text-stone-200 text-sm">Conjunto de Mithril (+50 Stats)</span>
+                            <span className="text-stone-200 text-sm">Peça de Mithril (+50)</span>
                             <button onClick={() => forgeUpgrade('mithril')} className="btn-retro bg-amber-600 hover:bg-amber-500 text-stone-950 px-3 py-1 rounded text-xs">
-                                Forjar (10 Mi)
+                                Forjar ({getForgeCost('mithril', starlightUpgrades)} Mi)
                             </button>
                         </div>
                     </div>

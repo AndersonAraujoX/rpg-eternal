@@ -1,10 +1,11 @@
 import ariaGuideImg from '../assets/npc/aria_guide.png';
+import { GUILD_LEADER_CONTRIBUTION, MEG_PASSAGES, countOwnedTerritories } from '../engine/megAdvisor';
 import type { AriaEmotion } from './ariaPortraits';
 import type { TutorialProgressInfo, TutorialStepReward } from './npcTutorial';
 
-export type StoryAct = 1 | 2 | 3;
+export type StoryAct = 1 | 2 | 3 | 4;
 
-export type StoryTargetModal = 'town' | 'backrooms' | 'tavern' | 'forge' | 'tower' | 'shop' | 'inventory';
+export type StoryTargetModal = 'town' | 'backrooms' | 'tavern' | 'forge' | 'tower' | 'shop' | 'inventory' | 'guild' | 'guild_war';
 
 export interface StoryChapter {
     id: string;
@@ -49,7 +50,8 @@ export const INITIAL_STORY_TUTORIAL_STATE: StoryTutorialState = {
 export const STORY_ACT_TITLES: Record<StoryAct, string> = {
     1: 'Ato I · O Encontro e a Pedra Fundamental',
     2: 'Ato II · Os Arquivos da Prefeitura',
-    3: 'Ato III · O Que Dorme Sob as Fundações'
+    3: 'Ato III · O Que Dorme Sob as Fundações',
+    4: 'Ato IV · As Bandeiras Acima do Abismo'
 };
 
 const getBuildings = (state: any): any[] =>
@@ -71,6 +73,21 @@ const getBossLevel = (state: any): number => {
 const getHighestFloor = (state: any): number => {
     const floor = Number(state?.highestFloor ?? state?.tower?.maxFloor ?? state?.tower?.floor ?? 1);
     return Number.isFinite(floor) && floor > 0 ? floor : 1;
+};
+
+/** Último andar antes da primeira entrada escondida em um território */
+const FIRST_SEALED_FLOOR = MEG_PASSAGES[0];
+
+const getGuildContribution = (state: any): number => {
+    const given = Number(state?.guild?.totalContribution ?? 0);
+    return Number.isFinite(given) ? Math.max(0, given) : 0;
+};
+
+const getOwnedTerritories = (state: any): number => countOwnedTerritories(state?.territories);
+
+const getMegFloor = (state: any): number => {
+    const floor = Number(state?.backroomsFloor ?? 1);
+    return Number.isFinite(floor) ? floor : 1;
 };
 
 const toPct = (current: number, max: number): number => {
@@ -206,10 +223,10 @@ export const STORY_CHAPTERS: StoryChapter[] = [
         dialogueLines: [
             'Conseguimos! A Prefeitura está de pé — e olha o que encontramos nos arquivos soterrados: mapas antigos do reino.',
             'Os saqueadores não vieram do nada. Eles descem da Torre da Eternidade, uma fortaleza infinita que guarda tesouros e runas em cada andar.',
-            'Agora que temos um lar para proteger, entre na Torre e avance até o Andar 5 para descobrirmos quem está por trás dos ataques!'
+            'Cada andar é uma luta bem mais longa que a anterior. Entre, avance até o Andar 5 e volte à arena para treinar quando a subida ficar lenta!'
         ],
-        dialogue: 'Nos arquivos da Prefeitura recém-erguida encontramos a verdade: os ataques vêm da Torre da Eternidade. Cada andar guarda inimigos mais fortes, tesouros e runas para sustentar nossa vila. Alcance o Andar 5 na Torre!',
-        hint: 'Abra a Torre na aba Combate e suba até o Andar 5 com sua equipe.',
+        dialogue: 'Nos arquivos da Prefeitura recém-erguida encontramos a verdade: os ataques vêm da Torre da Eternidade. Cada andar demora mais que o anterior e guarda tesouros e runas para sustentar nossa vila. Alcance o Andar 5 na Torre!',
+        hint: 'Abra a Torre na aba Combate e suba até o Andar 5. Se a luta demorar, treine na arena e volte mais forte.',
         objectiveDescription: 'Alcance o Andar 5 na Torre da Eternidade.',
         targetModal: 'tower',
         actionLabel: 'Entrar na Torre',
@@ -393,6 +410,130 @@ export const STORY_CHAPTERS: StoryChapter[] = [
                 label: `Andar ${floor} / 5`,
                 percentage: toPct(floor, 5)
             };
+        }
+    },
+
+    // ── ATO IV — AS BANDEIRAS ACIMA DO ABISMO (guilda e territórios abrem as passagens da M.E.G.) ──
+    {
+        id: 'cap_9_guild_hall',
+        act: 4,
+        actTitle: STORY_ACT_TITLES[4],
+        chapterNumber: 9,
+        title: 'O Caminho Interrompido',
+        npcName: 'Aria (Guia dos Aventureiros)',
+        npcRole: 'Guia do Reino & Instrutora',
+        npcImage: ariaGuideImg,
+        npcAvatar: 'A',
+        emotion: 'surprised',
+        autoShowCutscene: true,
+        dialogueLines: [
+            'Os batedores chegaram ao Andar 15 e o caminho acaba ali. Na parede há um mapa da superfície, com os brasões de Xang, Zhauw, Yang...',
+            'Os diários da M.E.G. explicam: as entradas para os andares de baixo estão escondidas nas terras dos clãs.',
+            'Sozinhos não temos bandeira para reivindicar nada. Erga a Sede da Guilda na Vila!'
+        ],
+        dialogue: 'O caminho das Backrooms acaba no Andar 15. As próximas entradas estão escondidas nas terras dos clãs. Erga a Sede da Guilda na Vila para podermos disputá-las.',
+        hint: 'A Sede da Guilda fica na Vila e custa 10.000 de Ouro.',
+        objectiveDescription: 'Construa a Sede da Guilda na Vila.',
+        targetModal: 'town',
+        actionLabel: 'Ir para a Vila',
+        highlightTarget: 'town-build-guild_hall',
+        reward: { gold: 10000 },
+        checkCondition: (state) => Boolean(state) && (hasBuildingLevel(state, 'guild_hall') || Boolean(state.guild)),
+        calculateProgress: (state) => {
+            const done = hasBuildingLevel(state, 'guild_hall') || Boolean(state?.guild);
+            return { current: done ? 1 : 0, max: 1, label: done ? 'Sede erguida!' : 'Sede pendente', percentage: done ? 100 : 0 };
+        }
+    },
+    {
+        id: 'cap_10_guild_leader',
+        act: 4,
+        actTitle: STORY_ACT_TITLES[4],
+        chapterNumber: 10,
+        title: 'Uma Voz no Conselho',
+        npcName: 'Aria (Guia dos Aventureiros)',
+        npcRole: 'Guia do Reino & Instrutora',
+        npcImage: ariaGuideImg,
+        npcAvatar: 'A',
+        emotion: 'neutral',
+        dialogueLines: [
+            'Escolha uma aliança que combine com a sua equipe.',
+            'Mas um recruta não comanda exércitos. O conselho só ouve quem sustenta a guilda: doe 10.000 de Ouro e assuma a liderança.'
+        ],
+        dialogue: 'Entre em uma guilda e doe 10.000 de Ouro. Só o líder pode ordenar a conquista de territórios.',
+        hint: 'Abra a Guilda, escolha uma aliança e contribua até somar 10.000 de Ouro.',
+        objectiveDescription: 'Entre em uma guilda e doe 10.000 de Ouro para liderá-la.',
+        targetModal: 'guild',
+        actionLabel: 'Abrir Guilda',
+        reward: { souls: 25 },
+        checkCondition: (state) => getGuildContribution(state) >= GUILD_LEADER_CONTRIBUTION,
+        calculateProgress: (state) => {
+            const given = Math.min(GUILD_LEADER_CONTRIBUTION, Math.floor(getGuildContribution(state)));
+            return {
+                current: given,
+                max: GUILD_LEADER_CONTRIBUTION,
+                label: state?.guild
+                    ? `${given.toLocaleString('pt-BR')} / ${GUILD_LEADER_CONTRIBUTION.toLocaleString('pt-BR')} Ouro doado`
+                    : 'Sem guilda',
+                percentage: toPct(given, GUILD_LEADER_CONTRIBUTION)
+            };
+        }
+    },
+    {
+        id: 'cap_11_first_territory',
+        act: 4,
+        actTitle: STORY_ACT_TITLES[4],
+        chapterNumber: 11,
+        title: 'A Primeira Bandeira',
+        npcName: 'Aria (Guia dos Aventureiros)',
+        npcRole: 'Guia do Reino & Instrutora',
+        npcImage: ariaGuideImg,
+        npcAvatar: 'A',
+        emotion: 'serious',
+        autoShowCutscene: true,
+        dialogueLines: [
+            'Agora você comanda. Comece pelo Ponto de Desembarque, o território mais mal defendido do mapa.',
+            'Quando a nossa bandeira subir, a M.E.G. vasculha o terreno. A entrada para os andares 16 em diante tem de estar por perto.'
+        ],
+        dialogue: 'Conquiste o primeiro território na Guerra de Clãs para achar a próxima entrada das Backrooms. O Ponto de Desembarque é o alvo mais fácil do mapa.',
+        hint: 'Na Guerra de Clãs, escolha o Ponto de Desembarque e vença a batalha.',
+        objectiveDescription: 'Domine 1 território na Guerra de Clãs.',
+        targetModal: 'guild_war',
+        actionLabel: 'Abrir Guerra de Clãs',
+        reward: { gold: 20000, backroomsScrap: 60 },
+        checkCondition: (state) => Boolean(state) && (getOwnedTerritories(state) >= 1 || getMegFloor(state) > FIRST_SEALED_FLOOR),
+        calculateProgress: (state) => {
+            const done = getOwnedTerritories(state) >= 1 || getMegFloor(state) > FIRST_SEALED_FLOOR;
+            return { current: done ? 1 : 0, max: 1, label: done ? 'Território dominado!' : '0 / 1 território', percentage: done ? 100 : 0 };
+        }
+    },
+    {
+        id: 'cap_12_steam_age',
+        act: 4,
+        actTitle: STORY_ACT_TITLES[4],
+        chapterNumber: 12,
+        title: 'O Primeiro Apito',
+        npcName: 'Aria & Aldo do Moinho',
+        npcRole: 'Coordenação de Campo',
+        npcImage: ariaGuideImg,
+        npcAvatar: 'A',
+        emotion: 'happy',
+        dialogueLines: [
+            'Achamos a entrada, mas algo a guarda. As espadas dos heróis atravessam a criatura como fumaça. Só a gente da M.E.G. sabe feri-la.',
+            'Atrás dela há caldeiras e trilhos. Um século inteiro de invenções espera por nós!',
+            'Cada terra conquistada vai revelar outra entrada, e cada entrada terá o seu guardião.'
+        ],
+        dialogue: 'Com a entrada encontrada, a equipe da M.E.G. precisa vencer o chefe do Andar 15 e chegar à Era do Vapor. Cada território conquistado revela outra entrada.',
+        hint: 'Chegue a 100% no Andar 15 e envie guardas contra o chefe.',
+        objectiveDescription: 'Alcance o Andar 16 da M.E.G. e abra a Era do Vapor.',
+        targetModal: 'backrooms',
+        actionLabel: 'Explorar a M.E.G.',
+        highlightTarget: 'backrooms-explore',
+        reward: { gold: 50000, backroomsScrap: 100, anomalyParts: 5 },
+        checkCondition: (state) => Boolean(state) && getMegFloor(state) > FIRST_SEALED_FLOOR,
+        calculateProgress: (state) => {
+            const goal = FIRST_SEALED_FLOOR + 1;
+            const floor = Math.max(1, Math.min(goal, Math.floor(getMegFloor(state))));
+            return { current: floor, max: goal, label: `Andar ${floor} / ${goal}`, percentage: toPct(floor, goal) };
         }
     }
 ];

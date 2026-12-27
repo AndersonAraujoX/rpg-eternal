@@ -44,7 +44,7 @@ describe('BackroomsManagerModal Component (M.E.G. V2.0)', () => {
         );
 
         // Assert
-        expect(screen.getByText(/Terminal M\.E\.G\. V2\.0/i)).toBeInTheDocument();
+        expect(screen.getByText('Acampamento da Expedição')).toBeInTheDocument();
         expect(screen.getByText(/\[01\] ESQUADRÃO/i)).toBeInTheDocument();
         expect(screen.getByText(/\[02\] BESTIÁRIO/i)).toBeInTheDocument();
         expect(screen.getByText(/\[03\] FORTIFICAÇÕES/i)).toBeInTheDocument();
@@ -52,6 +52,8 @@ describe('BackroomsManagerModal Component (M.E.G. V2.0)', () => {
         expect(screen.getByText(/\[05\] FENDAS & VILA/i)).toBeInTheDocument();
         expect(screen.getByText(/\[06\] TECH TREE/i)).toBeInTheDocument();
         expect(screen.getByText(/\[07\] MARCOS/i)).toBeInTheDocument();
+        expect(screen.getByTestId('meg-era-panel')).toHaveTextContent('Era Medieval');
+        expect(screen.getByRole('button', { name: /SALAS SECRETAS/i })).toBeDisabled();
     });
 
     it('deve alternar para a aba do Bestiário e disparar ação de conter entidade (Pilar 1)', () => {
@@ -236,6 +238,21 @@ describe('BackroomsManagerModal Component (M.E.G. V2.0)', () => {
         fireEvent.click(researchBtn);
 
         expect(mockActions.researchTech).toHaveBeenCalled();
+    });
+
+    it('sugere dominar territórios quando a passagem está selada e leva à guerra', () => {
+        const onNavigate = vi.fn();
+        render(
+            <BackroomsManagerModal
+                isOpen={true} onClose={() => {}} explorers={INITIAL_BACKROOMS_EXPLORERS} outpost={INITIAL_BACKROOMS_OUTPOST}
+                resources={INITIAL_BACKROOMS_RESOURCES} logs={[]} floor={30} floorProgress={100} bossHp={null}
+                guildStatus={{ hasGuild: true, foundEntrances: 2 }} onNavigate={onNavigate} actions={mockActions}
+            />
+        );
+        expect(screen.getByTestId('meg-suggestion')).toHaveTextContent('Conquiste mais 1 território para achar a entrada dos andares 31 a 38');
+        expect(screen.getByTestId('meg-gate')).toHaveTextContent('Entrada dos andares 31 a 38: escondida em um território');
+        fireEvent.click(screen.getByRole('button', { name: 'Abrir Guerra de Clãs' }));
+        expect(onNavigate).toHaveBeenCalledWith('guild_war');
     });
 
     it('deve alternar para a aba de Marcos e exibir escalares globais (Marcos)', () => {

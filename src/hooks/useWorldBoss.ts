@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import type { WorldBoss, GameStats, LogEntry } from '../engine/types';
-import { generateWorldBoss, simulateGlobalDamage, calculateWorldBossRewards } from '../engine/worldBoss';
+import { generateWorldBoss, simulateGlobalDamage, calculateWorldBossRewards, SIEGE_SHIELD_DAMAGE_BONUS, SIEGE_SHIELD_DURATION_MS } from '../engine/worldBoss';
 
 export const useWorldBoss = (
     partyPower: number,
@@ -14,6 +14,10 @@ export const useWorldBoss = (
     const [personalDamage, setPersonalDamage] = useState(0);
     const [canClaim, setCanClaim] = useState(false);
     const [cooldownUntil, setCooldownUntil] = useState<number | null>(null);
+
+    const [siegeShieldUntil, setSiegeShieldUntil] = useState(0);
+    // O ref evita gastar dois escudos em cliques seguidos, antes do próximo render
+    const siegeShieldUntilRef = useRef(0);
 
     const stateRef = useRef({ partyPower, onWorldBossClaimed, worldBoss, canClaim, personalDamage });
     useEffect(() => {
@@ -42,6 +46,17 @@ export const useWorldBoss = (
         }
     }, [worldBoss, gameStats.bossKills, cooldownUntil]);
 
+    /** Liga o bônus dos Escudos de Cerco; devolve true quando um escudo precisa ser gasto */
+    const activateSiegeShield = useCallback((stock: number): boolean => {
+        const { worldBoss } = stateRef.current;
+        if (stock < 1 || !worldBoss || worldBoss.isDead) return false;
+        if (Date.now() < siegeShieldUntilRef.current) return false;
+        const until = Date.now() + SIEGE_SHIELD_DURATION_MS;
+        siegeShieldUntilRef.current = until;
+        setSiegeShieldUntil(until);
+        return true;
+    }, []);
+
     // Attack Action
     const attackWorldBoss = useCallback((manualDamage?: number) => {
         const { worldBoss, partyPower } = stateRef.current;
@@ -64,6 +79,10 @@ export const useWorldBoss = (
             if (isBackroomsUnlocked && highestBackroomsLevel >= 100) {
                 damage = Math.floor(damage * 1.2);
             }
+        }
+
+        if (Date.now() < siegeShieldUntilRef.current) {
+            damage = Math.round(damage * (1 + SIEGE_SHIELD_DAMAGE_BONUS));
         }
 
         setPersonalDamage(prev => prev + damage!);
@@ -132,6 +151,8 @@ export const useWorldBoss = (
         setCanClaim,
         cooldownUntil,
         setCooldownUntil,
+        siegeShieldUntil,
+        activateSiegeShield,
         attackWorldBoss,
         claimReward
     };

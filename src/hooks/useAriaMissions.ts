@@ -87,6 +87,8 @@ export interface AriaMissionsContext {
     setGold: React.Dispatch<React.SetStateAction<number>>;
     setSouls: React.Dispatch<React.SetStateAction<number>>;
     setStarlight: React.Dispatch<React.SetStateAction<number>>;
+    /** Quando presente, aplica o bônus do Observatório Celestial */
+    gainStarlight?: (amount: number) => void;
     addLog: (message: string, type?: LogEntry['type']) => void;
 }
 
@@ -484,7 +486,10 @@ export function useAriaMissions(ctx: AriaMissionsContext) {
         });
         const { gold, starlight, souls = 0 } = rewardsClaimed;
         if (gold > 0) c.setGold(g => g + gold);
-        if (starlight > 0) c.setStarlight(v => v + starlight);
+        if (starlight > 0) {
+            if (c.gainStarlight) c.gainStarlight(starlight);
+            else c.setStarlight(v => v + starlight);
+        }
         if (souls > 0) c.setSouls(v => v + souls);
         c.addLog(
             `🧝‍♀️ Contrato resgatado: +${gold.toLocaleString('pt-BR')} Ouro, +${starlight} Luz Estelar${souls > 0 ? `, +${souls} Almas` : ''}.`,

@@ -1,3 +1,5 @@
+import { createPeriodName, getMegEra, type MegEraId } from './megEras';
+
 export type BackroomsClass = 'scout' | 'soldier' | 'scientist';
 export type ExplorerStatus = 'idle' | 'exploring' | 'resting' | 'lost';
 
@@ -20,6 +22,10 @@ export interface BackroomsExplorer {
     level?: number;
     xp?: number;
     talents?: string[];
+    /** Época em que a pessoa foi recrutada; define a profissão exibida */
+    eraId?: MegEraId;
+    /** Setor para onde volta depois de um recuo automático */
+    returnSector?: string | null;
 }
 
 export interface BackroomsLevel {
@@ -53,6 +59,27 @@ export interface BackroomsResources {
 // ==========================================
 // 1. BESTIÁRIO DE ENTIDADES & CONTENÇÃO
 // ==========================================
+export interface EntityFieldBonus {
+    /** +% de velocidade de exploração */
+    progress?: number;
+    /** +% de sucata coletada */
+    scrap?: number;
+    /** -% de dreno de sanidade */
+    sanity?: number;
+    /** -% de dano sofrido */
+    guard?: number;
+    /** +% de dano contra chefes */
+    bossDamage?: number;
+    /** +% de XP dos exploradores */
+    xp?: number;
+    /** +% de velocidade de descanso */
+    rest?: number;
+    /** HP por segundo recuperado em campo */
+    healPerSecond?: number;
+    /** Chance por segundo de achar 1 Liga do Vazio com alguém em campo */
+    voidAlloyChance?: number;
+}
+
 export interface ContainedEntity {
     id: string;
     entityId?: string;
@@ -68,6 +95,10 @@ export interface ContainedEntity {
     };
     synergyBonusText: string;
     synergyEffect?: string;
+    /** Andar em que a criatura passa a poder ser capturada */
+    minFloor: number;
+    /** Efeito em campo (multiplicadores somados aos dos exploradores) */
+    field?: EntityFieldBonus;
     level?: number;
     capturedAt?: number;
     synergyActive?: boolean;
@@ -77,6 +108,7 @@ export const BACKROOMS_ENTITIES: ContainedEntity[] = [
     {
         id: 'smiler',
         entityId: 'smiler',
+        minFloor: 20,
         name: 'Smiler (Sorrisos na Escuridão)',
         description: 'Par de olhos brancos brilhantes e dentes luminosos que espreitam em cantos sem luz.',
         emoji: '😈',
@@ -89,6 +121,7 @@ export const BACKROOMS_ENTITIES: ContainedEntity[] = [
     {
         id: 'hound',
         entityId: 'hound',
+        minFloor: 12,
         name: 'Hound (Sabujo Liminar)',
         description: 'Criatura quadrúpede agressiva com longos cabelos escuros, domesticável por contato cauteloso.',
         emoji: '🐕',
@@ -101,6 +134,7 @@ export const BACKROOMS_ENTITIES: ContainedEntity[] = [
     {
         id: 'deathmoth',
         entityId: 'deathmoth',
+        minFloor: 3,
         name: 'Deathmoth (Mariposa da Morte)',
         description: 'Insetos gigantes que produzem um pólen místico com propriedades bio-regenerativas.',
         emoji: '🦋',
@@ -113,6 +147,7 @@ export const BACKROOMS_ENTITIES: ContainedEntity[] = [
     {
         id: 'skin_stealer',
         entityId: 'skin_stealer',
+        minFloor: 33,
         name: 'Skin-Stealer (Ladrão de Peles)',
         description: 'Entidade transmorfa de tecido muscular exposto com resistência anômala a impactos.',
         emoji: '👤',
@@ -125,6 +160,7 @@ export const BACKROOMS_ENTITIES: ContainedEntity[] = [
     {
         id: 'faceling',
         entityId: 'faceling',
+        minFloor: 8,
         name: 'Faceling (Humanoide Sem Rosto)',
         description: 'Figuras humanoides dóceis nas áreas iluminadas que auxiliam nas manutenções básicas.',
         emoji: '😶',
@@ -137,6 +173,7 @@ export const BACKROOMS_ENTITIES: ContainedEntity[] = [
     {
         id: 'partygoer',
         entityId: 'partygoer',
+        minFloor: 55,
         name: 'Partygoer (Festeiro Anômalo)',
         description: 'Entidade bípede de couro amarelo com balões vermelhos e inteligência cognitiva avançada.',
         emoji: '🎈',
@@ -145,6 +182,146 @@ export const BACKROOMS_ENTITIES: ContainedEntity[] = [
         captureCost: { anomalyParts: 5, almondWater: 4, liminalFluid: 2 },
         synergyBonusText: '🔬 Computação Quântica: +25% velocidade de pesquisa tecnológica M.E.G.',
         synergyEffect: '🎈 Dobra a coleta de sucatas, mas gera +50% de instabilidade dimensional'
+    },
+    {
+        id: 'crypt_rat',
+        entityId: 'crypt_rat',
+        minFloor: 1,
+        name: 'Rato-Rei das Catacumbas',
+        description: 'Dezenas de ratos presos pela cauda que se movem como um só e acumulam metal em ninhos.',
+        emoji: '🐀',
+        danger: 'low',
+        threat: 'low',
+        captureCost: { anomalyParts: 0, almondWater: 1 },
+        field: { scrap: 0.10 },
+        synergyBonusText: '+10% de sucata coletada',
+        synergyEffect: '+10% de sucata coletada'
+    },
+    {
+        id: 'will_o_wisp',
+        entityId: 'will_o_wisp',
+        minFloor: 5,
+        name: 'Fogo-Fátuo',
+        description: 'Chama fria que flutua nos corredores. Presa numa gaiola, acalma quem anda no escuro.',
+        emoji: '🔥',
+        danger: 'low',
+        threat: 'low',
+        captureCost: { anomalyParts: 1, almondWater: 1 },
+        field: { sanity: 0.10 },
+        synergyBonusText: '-10% de dreno de sanidade',
+        synergyEffect: '-10% de dreno de sanidade'
+    },
+    {
+        id: 'lime_gargoyle',
+        entityId: 'lime_gargoyle',
+        minFloor: 10,
+        name: 'Gárgula de Cal',
+        description: 'Estátua que muda de lugar quando ninguém olha. Lascas dela reforçam escudos e gibões.',
+        emoji: '🗿',
+        danger: 'medium',
+        threat: 'medium',
+        captureCost: { anomalyParts: 2, almondWater: 2 },
+        field: { guard: 0.10 },
+        synergyBonusText: '-10% de dano sofrido em campo',
+        synergyEffect: '-10% de dano sofrido em campo'
+    },
+    {
+        id: 'soot_golem',
+        entityId: 'soot_golem',
+        minFloor: 18,
+        name: 'Golem de Fuligem',
+        description: 'Montanha de carvão e cinza que anda entre as caldeiras e obedece a quem o alimenta.',
+        emoji: '🌋',
+        danger: 'medium',
+        threat: 'medium',
+        captureCost: { anomalyParts: 3, almondWater: 2 },
+        field: { bossDamage: 0.15 },
+        synergyBonusText: '+15% de dano contra chefes',
+        synergyEffect: '+15% de dano contra chefes'
+    },
+    {
+        id: 'gear_spider',
+        entityId: 'gear_spider',
+        minFloor: 26,
+        name: 'Aranha de Engrenagens',
+        description: 'Mecanismo de oito pernas que tece trilhos de arame entre as máquinas.',
+        emoji: '🕷️',
+        danger: 'medium',
+        threat: 'medium',
+        captureCost: { anomalyParts: 4, almondWater: 2 },
+        field: { progress: 0.10 },
+        synergyBonusText: '+10% de velocidade de exploração',
+        synergyEffect: '+10% de velocidade de exploração'
+    },
+    {
+        id: 'tesla_eel',
+        entityId: 'tesla_eel',
+        minFloor: 38,
+        name: 'Enguia de Tesla',
+        description: 'Nada pelos cabos de alta tensão e ensina a equipe a ler o perigo pelo zumbido.',
+        emoji: '⚡',
+        danger: 'high',
+        threat: 'high',
+        captureCost: { anomalyParts: 5, almondWater: 3, liminalFluid: 1 },
+        field: { xp: 0.20 },
+        synergyBonusText: '+20% de XP dos exploradores',
+        synergyEffect: '+20% de XP dos exploradores'
+    },
+    {
+        id: 'static_ghost',
+        entityId: 'static_ghost',
+        minFloor: 49,
+        name: 'Fantasma de Estática',
+        description: 'Silhueta de chuvisco que mora em monitores antigos e embala o sono de quem descansa.',
+        emoji: '📺',
+        danger: 'high',
+        threat: 'high',
+        captureCost: { anomalyParts: 6, almondWater: 3, liminalFluid: 2 },
+        field: { rest: 0.25 },
+        synergyBonusText: '+25% de velocidade de descanso',
+        synergyEffect: '+25% de velocidade de descanso'
+    },
+    {
+        id: 'white_surgeon',
+        entityId: 'white_surgeon',
+        minFloor: 64,
+        name: 'Cirurgião Branco',
+        description: 'Vulto de avental sem rosto que costura feridas dos vivos com linha de luz.',
+        emoji: '💉',
+        danger: 'high',
+        threat: 'high',
+        captureCost: { anomalyParts: 7, almondWater: 4, liminalFluid: 3 },
+        field: { healPerSecond: 0.3 },
+        synergyBonusText: 'Cura 0,3 HP por segundo em campo',
+        synergyEffect: 'Cura 0,3 HP por segundo em campo'
+    },
+    {
+        id: 'vacuum_ray',
+        entityId: 'vacuum_ray',
+        minFloor: 79,
+        name: 'Arraia do Vácuo',
+        description: 'Plana do lado de fora das janelas da estação e deixa um rastro de metal desconhecido.',
+        emoji: '🛸',
+        danger: 'deadly',
+        threat: 'extreme',
+        captureCost: { anomalyParts: 8, almondWater: 5, liminalFluid: 4 },
+        field: { voidAlloyChance: 0.004 },
+        synergyBonusText: 'Traz Liga do Vazio de tempos em tempos',
+        synergyEffect: 'Traz Liga do Vazio de tempos em tempos'
+    },
+    {
+        id: 'hour_eater',
+        entityId: 'hour_eater',
+        minFloor: 93,
+        name: 'Devorador de Horas',
+        description: 'Come os minutos entre um passo e outro. Domado, encurta qualquer corredor.',
+        emoji: '⏳',
+        danger: 'deadly',
+        threat: 'extreme',
+        captureCost: { anomalyParts: 10, almondWater: 6, liminalFluid: 6 },
+        field: { progress: 0.25 },
+        synergyBonusText: '+25% de velocidade de exploração',
+        synergyEffect: '+25% de velocidade de exploração'
     }
 ];
 
@@ -357,9 +534,9 @@ export const BACKROOMS_LEVELS: BackroomsLevel[] = [
 export const INITIAL_BACKROOMS_EXPLORERS: BackroomsExplorer[] = [
     {
         id: 'exp_init_1',
-        name: 'Robert "Scout" Chen',
+        name: 'Aldo do Moinho',
         classType: 'scout',
-        emoji: '🏃‍♂️',
+        emoji: '🧑‍🌾',
         hp: 100,
         maxHp: 100,
         sanity: 100,
@@ -369,13 +546,14 @@ export const INITIAL_BACKROOMS_EXPLORERS: BackroomsExplorer[] = [
         equipment: { flashlight: 0, suit: 0, tracker: 0 },
         level: 1,
         xp: 0,
-        talents: []
+        talents: [],
+        eraId: 'medieval'
     },
     {
         id: 'exp_init_2',
-        name: 'Dr. Evelyn Carter',
+        name: 'Brites da Ribeira',
         classType: 'scientist',
-        emoji: '🥼',
+        emoji: '🧙',
         hp: 100,
         maxHp: 100,
         sanity: 100,
@@ -385,7 +563,8 @@ export const INITIAL_BACKROOMS_EXPLORERS: BackroomsExplorer[] = [
         equipment: { flashlight: 0, suit: 0, tracker: 0 },
         level: 1,
         xp: 0,
-        talents: []
+        talents: [],
+        eraId: 'medieval'
     }
 ];
 
@@ -403,29 +582,20 @@ export const INITIAL_BACKROOMS_RESOURCES: BackroomsResources = {
     voidAlloy: 0
 };
 
-export const EXPLORER_NAMES = [
-    'John Doe', 'Alice Cooper', 'Bob Martin', 'Sarah Connor', 'Gordon Freeman', 
-    'Clara Oswald', 'David Miller', 'Elena Rostova', 'Marcus Vance', 'Rachel Green'
-];
+const EXPLORER_CLASSES: BackroomsClass[] = ['scout', 'soldier', 'scientist'];
 
-export const CLASS_EMOJIS = {
-    scout: '🏃‍♂️',
-    soldier: '🛡️',
-    scientist: '🥼'
-};
-
-export function createRandomExplorer(): BackroomsExplorer {
-    const id = 'exp_' + Math.random().toString(36).substring(2, 9);
-    const name = EXPLORER_NAMES[Math.floor(Math.random() * EXPLORER_NAMES.length)];
-    const classes: BackroomsClass[] = ['scout', 'soldier', 'scientist'];
-    const classType = classes[Math.floor(Math.random() * classes.length)];
-    const emoji = CLASS_EMOJIS[classType];
+/** Recruta uma pessoa comum da época; sem função escolhida, ela é sorteada. */
+export function createRandomExplorer(floor: number = 1, role?: BackroomsClass, takenNames: string[] = []): BackroomsExplorer {
+    const era = getMegEra(floor);
+    let name = createPeriodName();
+    for (let i = 0; i < 20 && takenNames.includes(name); i++) name = createPeriodName();
+    const classType = role ?? EXPLORER_CLASSES[Math.floor(Math.random() * EXPLORER_CLASSES.length)];
 
     return {
-        id,
+        id: 'exp_' + Math.random().toString(36).substring(2, 9),
         name,
         classType,
-        emoji,
+        emoji: era.professions[classType].emoji,
         hp: 100,
         maxHp: 100,
         sanity: 100,
@@ -435,33 +605,33 @@ export function createRandomExplorer(): BackroomsExplorer {
         equipment: { flashlight: 0, suit: 0, tracker: 0 },
         level: 1,
         xp: 0,
-        talents: []
+        talents: [],
+        eraId: era.id
     };
 }
 
+/**
+ * Um chefe guarda cada entrada. Só os exploradores da M.E.G. o ferem: a força dos heróis não conta aqui.
+ * O ataque acompanha a vida de um explorador (100 + 10 por nível), para guardas equipados aguentarem vários golpes.
+ */
+const TRANSITION_BOSSES: Omit<BackroomsBoss, 'hp'>[] = [
+    { floor: 15, name: 'A Grande Forja (Guardião de Ferro)', maxHp: 500, attack: 25, defense: 8, emoji: '🤖' },
+    { floor: 23, name: 'O Maquinista Sem Trilhos', maxHp: 900, attack: 32, defense: 12, emoji: '🚂' },
+    { floor: 30, name: 'A Linha de Montagem Infinita (Giga-Pistão)', maxHp: 1500, attack: 42, defense: 18, emoji: '⚙️' },
+    { floor: 38, name: 'A Voz na Linha Muda', maxHp: 2500, attack: 52, defense: 30, emoji: '☎️' },
+    { floor: 45, name: 'A Central Elétrica Estática (Anomalia de Tesla)', maxHp: 4000, attack: 65, defense: 45, emoji: '⚡' },
+    { floor: 53, name: 'A Tela que Observa', maxHp: 6000, attack: 78, defense: 70, emoji: '📺' },
+    { floor: 60, name: 'A Sala do Servidor Central (Código Corrompido)', maxHp: 8500, attack: 90, defense: 100, emoji: '👾' },
+    { floor: 68, name: 'O Paciente Número Zero', maxHp: 11500, attack: 105, defense: 170, emoji: '🧫' },
+    { floor: 75, name: 'Câmara de Vácuo Quântico (Vortex Singular)', maxHp: 15000, attack: 120, defense: 250, emoji: '🕳️' },
+    { floor: 83, name: 'O Astronauta Vazio', maxHp: 20000, attack: 140, defense: 450, emoji: '🧑‍🚀' },
+    { floor: 90, name: 'O Horizonte de Eventos (Ecos do Buraco Negro)', maxHp: 26000, attack: 160, defense: 700, emoji: '🌑' },
+    { floor: 100, name: 'A Singularidade do Multiverso (Entidade Final)', maxHp: 45000, attack: 200, defense: 1800, emoji: '👁️' },
+];
+
 export function getTransitionBoss(floor: number): BackroomsBoss | null {
-    if (floor === 15) {
-        return { floor, name: 'A Grande Forja (Guardião de Ferro)', hp: 500, maxHp: 500, attack: 25, defense: 8, emoji: '🤖' };
-    }
-    if (floor === 30) {
-        return { floor, name: 'A Linha de Montagem Infinita (Giga-Pistão)', hp: 1500, maxHp: 1500, attack: 55, defense: 18, emoji: '⚙️' };
-    }
-    if (floor === 45) {
-        return { floor, name: 'A Central Elétrica Estática (Anomalia de Tesla)', hp: 4000, maxHp: 4000, attack: 120, defense: 45, emoji: '⚡' };
-    }
-    if (floor === 60) {
-        return { floor, name: 'A Sala do Servidor Central (Código Corrompido)', hp: 10000, maxHp: 10000, attack: 300, defense: 100, emoji: '👾' };
-    }
-    if (floor === 75) {
-        return { floor, name: 'Câmara de Vácuo Quântico (Vortex Singular)', hp: 25000, maxHp: 25000, attack: 700, defense: 250, emoji: '🕳️' };
-    }
-    if (floor === 90) {
-        return { floor, name: 'O Horizonte de Eventos (Ecos do Buraco Negro)', hp: 70000, maxHp: 70000, attack: 1800, defense: 700, emoji: '🌑' };
-    }
-    if (floor === 100) {
-        return { floor, name: 'A Singularidade do Multiverso (Entidade Final)', hp: 200000, maxHp: 200000, attack: 4500, defense: 1800, emoji: '👁️' };
-    }
-    return null;
+    const boss = TRANSITION_BOSSES.find(b => b.floor === floor);
+    return boss ? { ...boss, hp: boss.maxHp } : null;
 }
 
 export interface BackroomsSimulationOptions {
@@ -469,6 +639,8 @@ export interface BackroomsSimulationOptions {
     sectorModules?: Record<string, SectorModules>;
     dimensionalInstability?: number;
     activeNoclipEvent?: NoclipEvent | null;
+    /** Salas secretas só aparecem quando a era permite */
+    noclipEnabled?: boolean;
 }
 
 export function simulateBackroomsTick(
@@ -511,6 +683,10 @@ export function simulateBackroomsTick(
 
     const contained = options?.containedEntities || [];
     const hasEntity = (id: string) => contained.some(e => e.entityId === id || e.id === id);
+    // O bônus vem da definição atual, para valer também em capturas de saves antigos
+    const fieldBonus = (key: keyof EntityFieldBonus) => contained.reduce(
+        (sum, e) => sum + (BACKROOMS_ENTITIES.find(d => d.id === (e.entityId || e.id))?.field?.[key] ?? 0), 0
+    );
 
     // Bônus passivo de Entidades Contidas
     // Deathmoth goteja Almond Water
@@ -535,8 +711,9 @@ export function simulateBackroomsTick(
         if (explorer.status === 'resting') {
             // Dormitórios aceleram recuperação de HP e sanidade
             const recoveryRate = 1.0 + (outpost.quarters * 0.7);
-            const sanityGain = recoveryRate * deltaSeconds * 2.5;
-            const hpGain = recoveryRate * deltaSeconds * 2.0;
+            const restMult = 1 + fieldBonus('rest');
+            const sanityGain = recoveryRate * restMult * deltaSeconds * 2.5;
+            const hpGain = recoveryRate * restMult * deltaSeconds * 2.0;
 
             explorer.sanity = Math.min(explorer.maxSanity, explorer.sanity + sanityGain);
             explorer.hp = Math.min(explorer.maxHp, explorer.hp + hpGain);
@@ -564,7 +741,7 @@ export function simulateBackroomsTick(
 
             // Ganho de XP e Level Up
             const baseExpPerSec = 1.2 + (lvl.dangerLevel === 'deadly' ? 3.0 : lvl.dangerLevel === 'high' ? 1.8 : 0.8);
-            explorer.xp += baseExpPerSec * deltaSeconds;
+            explorer.xp += baseExpPerSec * (1 + fieldBonus('xp')) * deltaSeconds;
             const nextLevelXp = explorer.level * 100;
             if (explorer.xp >= nextLevelXp && explorer.level < 10) {
                 explorer.level += 1;
@@ -589,6 +766,15 @@ export function simulateBackroomsTick(
             }
             if (hasEntity('smiler')) {
                 suitReduction = Math.min(0.90, suitReduction + 0.15);
+            }
+
+            const guardBonus = fieldBonus('guard');
+            if (guardBonus > 0) {
+                suitReduction = Math.min(0.90, suitReduction + guardBonus);
+            }
+            const healPerSecond = fieldBonus('healPerSecond');
+            if (healPerSecond > 0 && explorer.hp > 0) {
+                explorer.hp = Math.min(explorer.maxHp, explorer.hp + healPerSecond * deltaSeconds);
             }
 
             const trackerReduction = explorer.equipment.tracker * 0.2;
@@ -633,6 +819,7 @@ export function simulateBackroomsTick(
                 if (hasEntity('faceling')) {
                     classMult *= 0.80; // Faceling diminui dreno de sanidade
                 }
+                classMult *= Math.max(0.1, 1 - fieldBonus('sanity'));
                 finalSanityDrain = baseSanityDrain * classMult * (1 - trackerReduction);
             } else if (finalSanityDrain < 0) {
                 // Poolrooms restaura sanidade
@@ -649,6 +836,7 @@ export function simulateBackroomsTick(
             if (isExploradoresOcultosActive) {
                 progTick *= 1.1765;
             }
+            progTick *= 1 + fieldBonus('progress');
             progressGained += progTick;
 
             // Bônus do Condensador de Água do Setor
@@ -658,7 +846,7 @@ export function simulateBackroomsTick(
             }
 
             // Ações de Exploração ou Combate com Chefe
-            const isTransitionFloor = [15, 30, 45, 60, 75, 90, 100].includes(currentFloor);
+            const isTransitionFloor = getTransitionBoss(currentFloor) !== null;
             
             if (isTransitionFloor && bossHp !== null && bossHp > 0) {
                 const boss = getTransitionBoss(currentFloor);
@@ -672,6 +860,7 @@ export function simulateBackroomsTick(
                         if (hasEntity('hound')) {
                             explorerDmg = Math.floor(explorerDmg * 1.2);
                         }
+                        explorerDmg = Math.floor(explorerDmg * (1 + fieldBonus('bossDamage')));
                         bossHpDamage += explorerDmg;
                         
                         const bossDmg = Math.max(1, Math.floor(boss.attack * (explorer.classType === 'soldier' ? 0.6 : 1.0) * (1 - suitReduction)));
@@ -728,7 +917,7 @@ export function simulateBackroomsTick(
                             multiplier *= 2.0; // Partygoer dobra sucatas
                         }
                         const scrapBeaconBonus = sectorMod?.scrapBeacon ? (1 + sectorMod.scrapBeacon * 0.25) : 1.0;
-                        const scrapFound = Math.floor((1 + Math.random() * 4) * multiplier * scrapBeaconBonus * dropMult);
+                        const scrapFound = Math.floor((1 + Math.random() * 4) * multiplier * scrapBeaconBonus * dropMult * (1 + fieldBonus('scrap')));
                         gainedResources.scrap = (gainedResources.scrap || 0) + scrapFound;
                         pushLog(`🔧 ${explorer.emoji} ${explorer.name} coletou ${scrapFound} Sucatas.`);
 
@@ -772,7 +961,7 @@ export function simulateBackroomsTick(
             }
 
             // Chance de disparar Evento de Noclip
-            if (!options?.activeNoclipEvent && !noclipTriggered && Math.random() < 0.006 * deltaSeconds) {
+            if (options?.noclipEnabled !== false && !options?.activeNoclipEvent && !noclipTriggered && Math.random() < 0.006 * deltaSeconds) {
                 const randomSecret = NOCLIP_LEVELS[Math.floor(Math.random() * NOCLIP_LEVELS.length)];
                 noclipTriggered = {
                     id: `noclip_${Date.now()}_${Math.floor(Math.random() * 1000)}`,
@@ -786,6 +975,11 @@ export function simulateBackroomsTick(
 
             updatedExplorers[i] = explorer;
         }
+    }
+
+    if (activeExplorersCount > 0 && Math.random() < fieldBonus('voidAlloyChance') * deltaSeconds) {
+        gainedResources.voidAlloy = (gainedResources.voidAlloy || 0) + 1;
+        pushLog('🛸 A Arraia do Vácuo trouxe 1 Liga do Vazio.');
     }
 
     // Cálculo da Instabilidade Dimensional
@@ -1087,7 +1281,8 @@ export const BACKROOMS_RESEARCHES: BackroomsResearch[] = [
 export function captureEntity(
     entityId: string,
     resources: BackroomsResources,
-    currentCaptured: ContainedEntity[]
+    currentCaptured: ContainedEntity[],
+    currentFloor: number = 100
 ): {
     success: boolean;
     newResources: BackroomsResources;
@@ -1097,6 +1292,10 @@ export function captureEntity(
     const entityDef = BACKROOMS_ENTITIES.find(e => e.id === entityId);
     if (!entityDef) {
         return { success: false, newResources: resources, newCaptured: currentCaptured, message: 'Entidade não reconhecida pelo Bestiário M.E.G.' };
+    }
+
+    if (currentFloor < entityDef.minFloor) {
+        return { success: false, newResources: resources, newCaptured: currentCaptured, message: `${entityDef.name} só aparece a partir do andar ${entityDef.minFloor}.` };
     }
 
     if (currentCaptured.some(e => (e.entityId || e.id) === entityId)) {

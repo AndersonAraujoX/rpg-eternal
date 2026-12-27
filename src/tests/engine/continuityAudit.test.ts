@@ -228,7 +228,7 @@ describe('Continuity Audit — End-to-End Integration (Onda 3)', () => {
                     expectedNext: 'backrooms',
                 },
                 {
-                    state: { highestFloor: 10, bossLevel: 30 },
+                    state: { highestFloor: 10, bossLevel: 30, buildings: [{ id: 'backrooms_manager', level: 1 }] },
                     expectedUnlocked: ['tower', 'town', 'backrooms'],
                     expectedNext: 'industry',
                 },
@@ -236,6 +236,7 @@ describe('Continuity Audit — End-to-End Integration (Onda 3)', () => {
                     state: {
                         highestFloor: 50,
                         bossLevel: 30,
+                        buildings: [{ id: 'backrooms_manager', level: 1 }, { id: 'industry', level: 1 }],
                         backroomsUnlockedTechs: ['tech_automation_1'],
                     },
                     expectedUnlocked: ['tower', 'town', 'backrooms', 'industry'],
@@ -245,6 +246,7 @@ describe('Continuity Audit — End-to-End Integration (Onda 3)', () => {
                     state: {
                         highestFloor: 100,
                         bossLevel: 100,
+                        buildings: [{ id: 'backrooms_manager', level: 1 }],
                         industryUnlocked: true,
                         outerSpaceUnlocked: true,
                         backroomsUnlockedTechs: ['space_warp'],

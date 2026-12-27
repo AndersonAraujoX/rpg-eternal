@@ -1,3 +1,4 @@
+import { toMegGuildStatus } from '../engine/megAdvisor';
 import { Suspense } from 'react';
 import type { useGame } from '../hooks/useGame';
 import type { useIndustry } from '../hooks/useIndustry';
@@ -5,6 +6,7 @@ import { ModalLoadingFallback } from './common/ModalLoadingFallback';
 import { TownEventWidget } from './TownEventWidget';
 import { lazyNamed } from '../utils/lazy';
 import { analyzeCurseBuild } from '../engine/synergies';
+import { SIEGE_SHIELD_ITEM } from '../engine/worldBoss';
 import { resolveCursedCombatProfile } from '../engine/cursedRelics';
 
 // Lazy-loaded modal components (Code Splitting)
@@ -164,8 +166,8 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
   const {
     heroes, boss, logs, gameSpeed, souls, gold, divinity, pets, offlineGains,
     talents, cards, constellations, dungeonActive, resources, items,
-    tower, guild, voidMatter, voidActive, voidTimer, worldBossCooldownUntil,
-    arenaRank, glory, quests, achievements, starlight, starlightUpgrades, autoSellRarity, autoFeedPets, arenaOpponents,
+    tower, guild, voidMatter, voidActive, voidTimer, worldBossCooldownUntil, worldBossSiegeShieldUntil,
+    arenaRank, glory, quests, achievements, starlight, starlightUpgrades, recordBossLevel, autoSellRarity, autoFeedPets, arenaOpponents,
     victory, classMastery, actions, partyPower, theme, galaxy, monsterKills, gameStats,
     outerSpaceUnlocked, assignHero, showCampfire, setShowCampfire, setOuterSpaceUnlocked,
     activeExpeditions, activePotions, gardenPlots, setGardenPlots, setResources, setGold,
@@ -187,7 +189,7 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
     backroomsExplorers, backroomsOutpost, backroomsResources, backroomsLogs,
     recruitExplorer, sendExplorer, recallExplorer, restExplorer, useAlmondWater,
     upgradeOutpost, craftGear, backroomsUnlockedTechs, researchTech,
-    backroomsFloor, isBackroomsUnlocked, backroomsFloorProgress, backroomsBossHp,
+    backroomsFloor, isBackroomsUnlocked, backroomsFloorProgress, backroomsBossHp, foundEntrances,
     containedEntities, sectorModules, activeNoclipEvent, dimensionalInstability,
     captureEntity, resolveNoclip, upgradeSectorModule, sealDimensionalRift, unlockExplorerTalent,
     fakePlayers, elementalResonance, elementalEssences, ownedRelics, equippedRelics,
@@ -227,7 +229,7 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
       {offlineGains && <OfflineModal offlineGains={offlineGains} onClose={actions.closeOfflineModal} />}
       {showStars && <StarChartModal isOpen={showStars} onClose={() => setShowStars(false)} divinity={divinity} constellations={constellations} actions={actions} />}
       {showBestiary && <BestiaryModal isOpen={showBestiary} onClose={() => setShowBestiary(false)} monsterKills={monsterKills} cards={cards} collectionBonus={collectionBonus} />}
-      {showSettings && <SettingsModal isOpen={showSettings} onClose={() => setShowSettings(false)} actions={actions} importString={importString} setImportString={setImportString} autoSellRarity={autoSellRarity} autoFeedPets={autoFeedPets} theme={theme} />}
+      {showSettings && <SettingsModal isOpen={showSettings} onClose={() => setShowSettings(false)} actions={actions} importString={importString} setImportString={setImportString} autoSellRarity={autoSellRarity} autoSellUnlocked={(starlightUpgrades?.auto_sell || 0) > 0} autoFeedPets={autoFeedPets} theme={theme} />}
       {showShop && <ShopModal isOpen={true} onClose={() => setShowShop(false)} souls={souls} talents={talents} boss={boss} actions={actions} />}
       {showTavern && <TavernModal heroes={heroes} gold={gold} tavernPurchases={gameStats.tavernPurchases || 0} heroPity={gameStats.heroPity || 0} petPity={gameStats.petPity || 0} summonTavern={actions.summonTavernLine} onClose={() => setShowTavern(false)} setGold={setGold} onDiceWin={(actions as any).onDiceWin} onDicePerfectWin={(actions as any).onDicePerfectWin} backroomsFloor={backroomsFloor} isBackroomsUnlocked={isBackroomsUnlocked} fusionLoops={fusion} />}
 
@@ -235,6 +237,8 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
         <ForgeModal
           resources={resources}
           forgeUpgrade={actions.forgeUpgrade}
+          starlightUpgrades={starlightUpgrades}
+          onOreMined={actions.recordOreMined}
           onClose={() => setShowForge(false)}
           setResources={setResources}
           backroomsFloor={backroomsFloor}
@@ -386,6 +390,8 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
             onAdvanceMap={actions.advanceGuildWarMap}
             partyPower={partyPower}
             guild={guild}
+            backroomsFloor={isBackroomsUnlocked ? backroomsFloor : undefined}
+            foundEntrances={foundEntrances}
             gold={gold}
             industryInventory={industry.inventory}
             onBombard={handleBombard}
@@ -447,7 +453,8 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
           openGuild={() => { setShowGuild(true); setShowTown(false); }}
           openPetSpace={() => { setShowPetSpace(true); setShowTown(false); }}
           setBuildings={setBuildings}
-          bossLevel={boss.level}
+          bossLevel={recordBossLevel}
+          backroomsUnlockedTechs={backroomsUnlockedTechs}
           voidAscensions={voidAscensions}
         />
       )}
@@ -535,6 +542,8 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
           personalDamage={worldBossDamage || 0}
           canClaim={worldBossCanClaim || false}
           cooldownUntil={worldBossCooldownUntil}
+          siegeShieldStock={industry.inventory[SIEGE_SHIELD_ITEM] || 0}
+          siegeShieldUntil={worldBossSiegeShieldUntil}
           attackAction={actions.attackWorldBoss}
           claimAction={actions.claimWorldBossReward}
         />
@@ -650,6 +659,14 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
           activeNoclipEvent={activeNoclipEvent}
           dimensionalInstability={dimensionalInstability}
           heroPower={partyPower}
+          guildStatus={toMegGuildStatus(guild, foundEntrances)}
+          onNavigate={(target) => {
+            setShowBackrooms(false);
+            // Sem a Sede da Guilda construída, o caminho começa na Vila
+            if (!buildings.some(b => b.id === 'guild_hall' && b.level > 0)) { actions.visitTown(); setShowTown(true); }
+            else if (target === 'guild') setShowGuild(true);
+            else setShowGuildWar(true);
+          }}
           liminalMarket={liminalMarket}
           actions={{
             recruitExplorer,
@@ -674,7 +691,7 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
           isOpen={showJourney}
           onClose={() => setShowJourney(false)}
           state={{
-            bossLevel: boss.level,
+            bossLevel: recordBossLevel,
             highestFloor: tower.maxFloor || 1,
             voidAscensions,
             buildings,

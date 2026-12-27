@@ -39,6 +39,7 @@ interface TownModalProps {
     invokeWeather: (weather: import('../../engine/weather').WeatherType) => void;
     resources: import('../../engine/types').Resources;
     bossLevel?: number;
+    backroomsUnlockedTechs?: string[];
     voidAscensions?: number;
     openBackrooms?: () => void;
     openGuild?: () => void;
@@ -79,6 +80,7 @@ export const TownModal: React.FC<TownModalProps> = ({
     invokeWeather,
     resources,
     bossLevel = 0,
+    backroomsUnlockedTechs = [],
     voidAscensions = 0,
     openBackrooms,
     openGuild,
@@ -587,6 +589,7 @@ export const TownModal: React.FC<TownModalProps> = ({
                                     highestFloor: tower?.maxFloor || 1,
                                     voidAscensions,
                                     buildings,
+                                    backroomsUnlockedTechs,
                                     outerSpaceUnlocked: false
                                 });
 

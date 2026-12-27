@@ -79,6 +79,12 @@ describe('Industry Global Synergies', () => {
 
         const { result } = renderHook(() => useGame(industryInventory));
 
+        // Juntar 100 de ouro conclui o capítulo 1 da história (+250, uma vez só); resgata antes para não entrar na conta
+        act(() => {
+            result.current.setGold(100);
+        });
+        expect(result.current.gold).toBe(350);
+
         // Set resources
         act(() => {
             result.current.setResources(prev => ({

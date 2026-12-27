@@ -2,6 +2,7 @@
 import React from 'react';
 import { Skull, Search, Hand, Eye, X } from 'lucide-react';
 import type { DungeonMastery } from '../../engine/types';
+import { getMasteryCost } from '../../engine/dungeonRewards';
 
 interface DungeonMasteryModalProps {
     isOpen: boolean;
@@ -15,13 +16,11 @@ export const DungeonMasteryModal: React.FC<DungeonMasteryModalProps> = ({ isOpen
     if (!isOpen) return null;
 
     const upgrades = [
-        { id: 'explorerLevel', name: 'Explorer', icon: <Eye size={20} />, desc: 'Increases Fog of War reveal radius.' },
-        { id: 'slayerLevel', name: 'Slayer', icon: <Skull size={20} />, desc: 'Grants bonus XP from dungeon kills.' },
-        { id: 'looterLevel', name: 'Looter', icon: <Hand size={20} />, desc: 'Increases chance to find items and keys.' },
-        { id: 'trapSenseLevel', name: 'Trap Sense', icon: <Search size={20} />, desc: 'Chance to spot and avoid traps (WIP).' },
+        { id: 'explorerLevel', name: 'Explorador', icon: <Eye size={20} />, desc: '+1 casa de visão na névoa por nível.' },
+        { id: 'slayerLevel', name: 'Exterminador', icon: <Skull size={20} />, desc: '+20% de XP dos inimigos da masmorra por nível.' },
+        { id: 'looterLevel', name: 'Saqueador', icon: <Hand size={20} />, desc: '+5% de chance de item nos baús por nível.' },
+        { id: 'trapSenseLevel', name: 'Sentido de Armadilha', icon: <Search size={20} />, desc: '+10% de chance de desarmar armadilhas por nível.' },
     ];
-
-    const getCost = (level: number) => Math.floor(10 * Math.pow(1.5, level));
 
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 tabular-nums">
@@ -29,17 +28,17 @@ export const DungeonMasteryModal: React.FC<DungeonMasteryModalProps> = ({ isOpen
                 <button onClick={onClose} className="absolute top-2 right-2 text-stone-400 hover:text-stone-100" aria-label="Fechar"><X size={16} aria-hidden /></button>
 
                 <div className="text-center mb-6">
-                    <h2 className="text-2xl font-bold text-stone-200">Dungeon Mastery</h2>
-                    <p className="text-stone-400 text-sm">Spend Tokens to improve your dungeoneering.</p>
+                    <h2 className="text-2xl font-bold text-stone-200">Maestria da Masmorra</h2>
+                    <p className="text-stone-400 text-sm">Fichas vêm de baús, inimigos e saídas da masmorra.</p>
                     <div className="mt-2 text-yellow-400 tabular-nums text-lg font-bold">
-                        {tokens} Tokens
+                        {tokens} Fichas
                     </div>
                 </div>
 
                 <div className="space-y-4">
                     {upgrades.map(u => {
                         const level = mastery[u.id as keyof DungeonMastery];
-                        const cost = getCost(level);
+                        const cost = getMasteryCost(level);
                         const canBuy = tokens >= cost;
 
                         return (
@@ -47,7 +46,7 @@ export const DungeonMasteryModal: React.FC<DungeonMasteryModalProps> = ({ isOpen
                                 <div className="flex items-center gap-3">
                                     <div className="text-stone-200">{u.icon}</div>
                                     <div>
-                                        <div className="font-bold text-stone-200">{u.name} <span className="text-stone-400 text-xs">Lvl {level}</span></div>
+                                        <div className="font-bold text-stone-200">{u.name} <span className="text-stone-400 text-xs">Nv {level}</span></div>
                                         <div className="text-xs text-stone-400">{u.desc}</div>
                                     </div>
                                 </div>
@@ -57,7 +56,7 @@ export const DungeonMasteryModal: React.FC<DungeonMasteryModalProps> = ({ isOpen
                                     className={`px-3 py-1 rounded text-sm font-bold ${canBuy ? 'bg-amber-600 hover:bg-amber-500 text-stone-950' : 'bg-stone-800 text-stone-500 cursor-not-allowed'
                                         }`}
                                 >
-                                    {cost} T
+                                    {cost} Fichas
                                 </button>
                             </div>
                         );

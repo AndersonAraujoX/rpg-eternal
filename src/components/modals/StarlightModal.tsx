@@ -178,7 +178,7 @@ export const StarlightModal: React.FC<StarlightModalProps> = ({ isOpen, onClose,
                                     {/* Stats & Progress */}
                                     <div className="p-3">
                                         <div className="flex justify-between text-sm mb-2">
-                                            <span className="text-stone-400">Current Level</span>
+                                            <span className="text-stone-400">Nível atual</span>
                                             <span className={isMaxed ? "text-yellow-400 font-bold" : "text-stone-100"}>
                                                 {currentLevel} <span className="text-stone-400">/ {upgrade.maxLevel}</span>
                                             </span>
@@ -192,9 +192,9 @@ export const StarlightModal: React.FC<StarlightModalProps> = ({ isOpen, onClose,
                                         </div>
                                         <div className="mt-2 text-xs text-stone-200 flex items-center gap-1">
                                             <Zap size={12} />
-                                            Effect: {Math.round(upgrade.effectValue * 100)}% per level
+                                            {upgrade.maxLevel > 1 ? `${Math.round(upgrade.effectValue * 100)}% por nível` : 'Efeito único'}
                                             <span className="text-stone-100 ml-auto">
-                                                Total: {Math.round(upgrade.effectValue * currentLevel * 100)}%
+                                                {upgrade.maxLevel > 1 ? `Total: ${Math.round(upgrade.effectValue * currentLevel * 100)}%` : currentLevel > 0 ? 'Ativo' : 'Inativo'}
                                             </span>
                                         </div>
                                     </div>
@@ -211,7 +211,7 @@ export const StarlightModal: React.FC<StarlightModalProps> = ({ isOpen, onClose,
                                             }`}
                                     >
                                         {isMaxed ? (
-                                            <>MAXED OUT</>
+                                            <>NÍVEL MÁXIMO</>
                                         ) : (
                                             <>
                                                 {canAfford ? <ArrowUpCircle size={20} /> : <Lock size={18} />}

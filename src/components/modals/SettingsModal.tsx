@@ -7,13 +7,14 @@ interface SettingsModalProps {
     onClose: () => void;
     actions: GameActions;
     autoSellRarity: 'none' | 'common' | 'rare';
+    autoSellUnlocked?: boolean;
     autoFeedPets?: boolean;
     theme: string;
     importString: string;
     setImportString: (value: string) => void;
 }
 
-export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose, actions, autoSellRarity, autoFeedPets = false, theme, importString, setImportString }) => {
+export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose, actions, autoSellRarity, autoSellUnlocked = false, autoFeedPets = false, theme, importString, setImportString }) => {
     if (!isOpen) return null;
 
     return (
@@ -39,15 +40,16 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose, a
                     </div>
 
                     <div className="bg-stone-700 p-2 rounded text-left">
-                        <label className="text-xs text-stone-400 block mb-1">Limite de Auto-Venda (Requer Auto-Carregador)</label>
+                        <label className="text-xs text-stone-400 block mb-1">Venda automática de saque{autoSellUnlocked ? '' : ' (requer Reciclador, em Luz Estelar)'}</label>
                         <select
-                            value={autoSellRarity}
+                            value={autoSellUnlocked ? autoSellRarity : 'none'}
+                            disabled={!autoSellUnlocked}
                             onChange={(e) => actions.setAutoSellRarity(e.target.value as 'none' | 'common' | 'rare')}
                             className="w-full bg-stone-950 text-stone-100 p-2 rounded border border-stone-600"
                         >
                             <option value="none">Guardar Tudo</option>
                             <option value="common">Auto-Vender Comum</option>
-                            <option value="rare">Auto-Vender Comum e Raro</option>
+                            <option value="rare">Auto-Vender até Raro</option>
                         </select>
                     </div>
 

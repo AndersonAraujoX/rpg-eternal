@@ -157,7 +157,7 @@ export const INDUSTRY_ITEMS: IndustryItem[] = [
     { id: 'adrenaline_shot', name: 'Injeção de Adrenalina', description: 'Consumível de Arena: concede imunidade ao primeiro debuff.', emoji: '💉', category: 'advanced' },
     { id: 'Mapping_Drones', name: 'Drones de Mapeamento', description: 'Aceleram expedições em 20% e duplicam drop de minérios.', emoji: '🛸', category: 'advanced' },
     { id: 'Holographic_Alloys', name: 'Ligas Holográficas', description: 'Fundem cartas mecanizadas (+10% HP permanente).', emoji: '💿', category: 'advanced' },
-    { id: 'Field_Shield_Generators', name: 'Escudos de Cerco', description: 'Mitigam dano no World Boss em +15%.', emoji: '🛡️', category: 'advanced' },
+    { id: 'Field_Shield_Generators', name: 'Escudos de Cerco', description: 'Atacar o World Boss gasta 1 e dá +15% de dano contra ele por 60s.', emoji: '🛡️', category: 'advanced' },
     { id: 'Hydraulic_Matter_Injectors', name: 'Injetores de Matéria', description: 'Evitam afixos negativos na Forja do Vazio.', emoji: '💉', category: 'advanced' }
 ];
 

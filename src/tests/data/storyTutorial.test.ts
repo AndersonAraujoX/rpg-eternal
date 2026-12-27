@@ -7,14 +7,16 @@ import {
 } from '../../data/storyTutorial';
 
 describe('storyTutorial data & narrative order (AAA)', () => {
-    it('deve possuir 8 capítulos divididos corretamente nos 3 Atos', () => {
+    it('deve possuir 12 capítulos divididos corretamente nos 4 Atos', () => {
         // Arrange & Act
         const act1 = STORY_CHAPTERS.filter(c => c.act === 1);
         const act2 = STORY_CHAPTERS.filter(c => c.act === 2);
         const act3 = STORY_CHAPTERS.filter(c => c.act === 3);
 
         // Assert
-        expect(STORY_CHAPTERS).toHaveLength(8);
+        expect(STORY_CHAPTERS).toHaveLength(12);
+        expect(STORY_CHAPTERS.filter(c => c.act === 4)).toHaveLength(4);
+        expect(STORY_CHAPTERS.map(c => c.chapterNumber)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
         expect(act1).toHaveLength(3);
         expect(act2).toHaveLength(2);
         expect(act3).toHaveLength(3);
@@ -49,7 +51,9 @@ describe('storyTutorial data & narrative order (AAA)', () => {
             buildings: [{ id: 'town_hall', level: 1 }, { id: 'backrooms_manager', level: 1 }],
             gameStats: { itemsForged: 1 },
             backroomsUnlockedTechs: ['alchemical_distill'],
-            backroomsFloor: 6
+            backroomsFloor: 16,
+            guild: { totalContribution: 10000 },
+            territories: [{ owner: 'player' }]
         };
 
         // Act
@@ -57,7 +61,28 @@ describe('storyTutorial data & narrative order (AAA)', () => {
 
         // Assert
         expect(result.nextIndex).toBe(STORY_CHAPTERS.length);
-        expect(result.newlyCompleted).toHaveLength(8);
+        expect(result.newlyCompleted).toHaveLength(12);
+    });
+
+    it('Ato IV segue Sede, liderança, território e Era do Vapor nessa ordem', () => {
+        const base = {
+            gold: 50000, boss: { level: 15 }, heroes: [{ unlocked: true }, { unlocked: true }], highestFloor: 10,
+            buildings: [{ id: 'town_hall', level: 1 }, { id: 'barracks', level: 1 }, { id: 'backrooms_manager', level: 1 }],
+            backroomsUnlockedTechs: ['alchemical_distill'], backroomsFloor: 15, guild: null as unknown, territories: [{ owner: 'Xang' }]
+        };
+        const nextId = (s: unknown) => STORY_CHAPTERS[resolveStoryProgress(0, s).nextIndex]?.id;
+
+        expect(nextId(base)).toBe('cap_9_guild_hall');
+        const hall = { ...base, buildings: [...base.buildings, { id: 'guild_hall', level: 1 }] };
+        expect(nextId(hall)).toBe('cap_10_guild_leader');
+        expect(nextId({ ...hall, guild: { totalContribution: 9999 } })).toBe('cap_10_guild_leader');
+        const leader = { ...hall, guild: { totalContribution: 10000 } };
+        expect(nextId(leader)).toBe('cap_11_first_territory');
+        const owner = { ...leader, territories: [{ owner: 'player' }] };
+        expect(nextId(owner)).toBe('cap_12_steam_age');
+        expect(nextId({ ...owner, backroomsFloor: 16 })).toBeUndefined();
+        // Quem passou do selo antes desta regra não precisa voltar para dominar o primeiro território
+        expect(nextId({ ...leader, backroomsFloor: 40 })).toBeUndefined();
     });
 
     it('deve parar no Capítulo 3 quando o jogador tem heróis mas ainda não ergueu a Prefeitura', () => {

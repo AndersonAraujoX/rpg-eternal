@@ -8,7 +8,7 @@ export const INITIAL_ACHIEVEMENTS: Achievement[] = [
     { id: 'b1', name: 'Caçador de Chefes I', description: 'Mate 10 Chefes', isUnlocked: false, condition: { type: 'bossKills', value: 10 }, rewardType: 'bossDamage', rewardValue: 0.1, rewardText: '+10% Dano contra Chefes' },
     // Phase 52: New Achievements
     { id: 'm1', name: 'Coração de Ferro', description: 'Minere 100 Recursos', isUnlocked: false, condition: { type: 'oreMined', value: 100 }, rewardType: 'mining', rewardValue: 0.1, rewardText: '+10% de Rendimento de Mineração' },
-    { id: 'f1', name: 'Mestre Ferreiro', description: 'Forje 25 Itens', isUnlocked: false, condition: { type: 'itemsForged', value: 25 }, rewardType: 'crafting', rewardValue: 0.1, rewardText: '+10% de Velocidade de Forja' },
+    { id: 'f1', name: 'Mestre Ferreiro', description: 'Forje 25 Itens', isUnlocked: false, condition: { type: 'itemsForged', value: 25 }, rewardType: 'crafting', rewardValue: 0.1, rewardText: '+10% de Sucesso na Forja' },
     { id: 'fi1', name: 'Pescador', description: 'Pesque 50 Peixes', isUnlocked: false, condition: { type: 'fishCaught', value: 50 }, rewardType: 'fishing', rewardValue: 0.1, rewardText: '+10% de Sorte na Pesca' },
 ];
 
@@ -80,8 +80,8 @@ export const INITIAL_PETS: Pet[] = [
 
 export const INITIAL_TALENTS: Talent[] = [
     { id: 't1', name: 'Afiação', level: 0, maxLevel: 50, cost: 10, costScaling: 1.5, description: '+5% de Dano', stat: 'attack', valuePerLevel: 0.05 },
-    { id: 't2', name: 'Pressa', level: 0, maxLevel: 20, cost: 50, costScaling: 2, description: '-2% de Atraso de Combate', stat: 'speed', valuePerLevel: 0.02 },
-    { id: 't3', name: 'Ganância', level: 0, maxLevel: 10, cost: 100, costScaling: 3, description: '+10% de Valor', stat: 'gold', valuePerLevel: 0.1 },
+    { id: 't2', name: 'Pressa', level: 0, maxLevel: 20, cost: 50, costScaling: 2, description: '+2% de Velocidade de Ataque', stat: 'speed', valuePerLevel: 0.02 },
+    { id: 't3', name: 'Ganância', level: 0, maxLevel: 10, cost: 100, costScaling: 3, description: '+10% de Ouro', stat: 'gold', valuePerLevel: 0.1 },
     { id: 't4', name: 'Precisão', level: 0, maxLevel: 25, cost: 25, costScaling: 1.8, description: '+1% de Chance Crítica', stat: 'crit', valuePerLevel: 0.01 }
 ];
 
@@ -118,10 +118,10 @@ export const INITIAL_BUILDINGS: Building[] = [
 ];
 
 export const INITIAL_CONSTELLATIONS: ConstellationNode[] = [
-    { id: 'c1', name: 'Órion', description: '+Dano de Chefe', level: 0, maxLevel: 10, cost: 1, costScaling: 2, bonusType: 'bossDamage', valuePerLevel: 0.10, x: 20, y: 50 },
-    { id: 'c2', name: 'Lyra', description: '+Drops de Ouro', level: 0, maxLevel: 10, cost: 1, costScaling: 2, bonusType: 'goldDrop', valuePerLevel: 0.20, x: 50, y: 20 },
-    { id: 'c3', name: 'Fênix', description: '+Drops de Almas', level: 0, maxLevel: 10, cost: 2, costScaling: 3, bonusType: 'soulDrop', valuePerLevel: 0.10, x: 80, y: 50 },
-    { id: 'c4', name: 'Draco', description: 'Velocidade de Ressurreição', level: 0, maxLevel: 5, cost: 5, costScaling: 4, bonusType: 'autoReviveSpeed', valuePerLevel: 0.50, x: 50, y: 80 }
+    { id: 'c1', name: 'Órion', description: '+10% de Dano por nível', level: 0, maxLevel: 10, cost: 1, costScaling: 2, bonusType: 'bossDamage', valuePerLevel: 0.10, x: 20, y: 50 },
+    { id: 'c2', name: 'Lyra', description: '+20% de Ouro por nível', level: 0, maxLevel: 10, cost: 1, costScaling: 2, bonusType: 'goldDrop', valuePerLevel: 0.20, x: 50, y: 20 },
+    { id: 'c3', name: 'Fênix', description: '+10% de Almas por nível', level: 0, maxLevel: 10, cost: 2, costScaling: 3, bonusType: 'soulDrop', valuePerLevel: 0.10, x: 80, y: 50 },
+    { id: 'c4', name: 'Draco', description: '+50% de Regeneração em combate por nível', level: 0, maxLevel: 5, cost: 5, costScaling: 4, bonusType: 'autoReviveSpeed', valuePerLevel: 0.50, x: 50, y: 80 }
 ];
 
 
@@ -152,9 +152,9 @@ export const FAKE_LEADERBOARD: LeaderboardEntry[] = [
 
 
 export const RARE_ARTIFACTS: Artifact[] = [
-    { id: 'a1', name: 'Coroa dos Reis', description: 'Comece no Nível 5', emoji: '👑', bonus: 'nível+5', unlocked: false, bonusType: 'xp', bonusValue: 5.0 },
+    { id: 'a1', name: 'Coroa dos Reis', description: 'Heróis renascem no mínimo no Nível 5', emoji: '👑', bonus: 'nível+5', unlocked: false, bonusType: 'xp', bonusValue: 5.0 },
     { id: 'a2', name: 'Pedra do Vazio', description: '+50% em Todos os Status', emoji: '🌑', bonus: 'stats+50', unlocked: false, bonusType: 'damage', bonusValue: 0.5 },
-    { id: 'a3', name: 'Pena de Fênix', description: 'Ressurreição Automática (10s)', emoji: '🪶', bonus: 'ressurreição', unlocked: false, bonusType: 'defense', bonusValue: 0.2 }
+    { id: 'a3', name: 'Pena de Fênix', description: 'Regeneração em dobro e +20% de Defesa', emoji: '🪶', bonus: 'regeneração', unlocked: false, bonusType: 'defense', bonusValue: 0.2 }
 ];
 
 export const INITIAL_CLASS_MASTERY: Record<string, ClassMastery> = {
