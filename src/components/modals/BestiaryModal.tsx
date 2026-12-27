@@ -2,15 +2,18 @@ import React from 'react';
 import { BookOpen, Skull, Layers, X, HelpCircle } from 'lucide-react';
 import { MONSTERS } from '../../engine/bestiary';
 import type { MonsterCard } from '../../engine/types';
+import { formatBridgePercent } from '../../engine/collectionBridges';
+import type { CollectionBridgeBonuses } from '../../engine/collectionBridges';
 
 interface BestiaryModalProps {
     isOpen: boolean;
     onClose: () => void;
     monsterKills: Record<string, number>;
     cards: MonsterCard[];
+    collectionBonus?: Partial<CollectionBridgeBonuses>;
 }
 
-export const BestiaryModal: React.FC<BestiaryModalProps> = ({ isOpen, onClose, monsterKills, cards }) => {
+export const BestiaryModal: React.FC<BestiaryModalProps> = ({ isOpen, onClose, monsterKills, cards, collectionBonus }) => {
     if (!isOpen) return null;
 
     const totalKills = Object.values(monsterKills).reduce((a, b) => a + b, 0);
@@ -40,6 +43,15 @@ export const BestiaryModal: React.FC<BestiaryModalProps> = ({ isOpen, onClose, m
                         <X size={28} />
                     </button>
                 </div>
+
+                {collectionBonus && (
+                    <div className="bg-stone-950/80 px-6 py-2 border-b border-stone-700 flex flex-wrap items-center gap-4 text-xs tabular-nums">
+                        <span className="text-stone-400 font-semibold uppercase tracking-wide">Bônus Passivo Ativo:</span>
+                        <span className="text-emerald-400 font-bold">
+                            Dano (Bestiário): {formatBridgePercent(collectionBonus.bestiaryDamageBonus)}
+                        </span>
+                    </div>
+                )}
 
                 {/* Conteúdo */}
                 <div className="overflow-y-auto p-6 custom-scrollbar text-yellow-400 flex-1 bg-[url('https://www.transparenttextures.com/patterns/dark-leather.png')]">

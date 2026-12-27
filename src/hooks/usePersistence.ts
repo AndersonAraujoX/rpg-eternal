@@ -7,6 +7,7 @@ import type { LogisticsState } from './useLogistics';
 import type { AriaMissionsState } from './useAriaMissions';
 import type { LiminalMarketState } from './useLiminalMarket';
 import { calcOfflineRiftFragments } from '../engine/modifiersManager';
+import { hydrateUnlockedEraAutomations, type EraAutomationId } from '../engine/eraAutomation';
 import type { DungeonState } from '../engine/dungeon';
 import type { WeatherType } from '../engine/weather';
 import { INITIAL_HEROES, INITIAL_PET_DATA, INITIAL_CONSTELLATIONS, INITIAL_BOSS } from '../engine/initialData';
@@ -225,6 +226,9 @@ export interface PersistenceProps {
     setUnlockedRiftPerks: React.Dispatch<React.SetStateAction<string[]>>;
     mechanizedCardsFused: boolean;
     setMechanizedCardsFused: React.Dispatch<React.SetStateAction<boolean>>;
+    // ── Automação Progressiva por Era (Onda 2) ──
+    unlockedEraAutomations?: EraAutomationId[];
+    setUnlockedEraAutomations?: React.Dispatch<React.SetStateAction<EraAutomationId[]>>;
 }
 
 export const usePersistence = (props: PersistenceProps) => {
@@ -350,7 +354,8 @@ export const usePersistence = (props: PersistenceProps) => {
         unlockedRiftPerks,
         setUnlockedRiftPerks,
         mechanizedCardsFused,
-        setMechanizedCardsFused
+        setMechanizedCardsFused,
+        setUnlockedEraAutomations
     } = props;
 
 
@@ -594,6 +599,12 @@ export const usePersistence = (props: PersistenceProps) => {
                 if (state.unpurifiedRelics !== undefined) setUnpurifiedRelics(state.unpurifiedRelics);
                 if (state.unlockedRiftPerks !== undefined) setUnlockedRiftPerks(state.unlockedRiftPerks || []);
                 if (state.mechanizedCardsFused !== undefined) setMechanizedCardsFused(state.mechanizedCardsFused);
+                if (setUnlockedEraAutomations) {
+                    setUnlockedEraAutomations(prev => {
+                        const hydrated = hydrateUnlockedEraAutomations(state.unlockedEraAutomations);
+                        return hydrateUnlockedEraAutomations([...(prev || []), ...hydrated]);
+                    });
+                }
 
                 setRaidActive(false);
                 if (state.dungeonActive === undefined) {
@@ -762,6 +773,7 @@ export const usePersistence = (props: PersistenceProps) => {
                 unpurifiedRelics: p.unpurifiedRelics,
                 unlockedRiftPerks: p.unlockedRiftPerks || [],
                 mechanizedCardsFused: p.mechanizedCardsFused,
+                unlockedEraAutomations: hydrateUnlockedEraAutomations(p.unlockedEraAutomations),
                 lastSaveTime: Date.now()
             };
 

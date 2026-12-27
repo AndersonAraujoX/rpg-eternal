@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { X, Sword, Map as MapIcon, Coins, Lock, Flag, Flame, Sparkles, Swords } from 'lucide-react';
 import type { Guild, TownEvent, Hero, Territory } from '../../engine/types';
 import type { GvGWarState } from '../../engine/guildWar';
+import type { SocialBridgesResult } from '../../engine/socialBridges';
 import type {
     GuildWarMobaState,
     MobaTacticalStance,
@@ -42,6 +43,7 @@ interface GuildWarModalProps {
     onSummonMobaEntity?: (entityId: any, lane: MobaLane) => void;
     onMobaNoclipFlank?: (lane?: MobaLane) => void;
     onMobaAlmondSurge?: () => void;
+    socialBridges?: Partial<SocialBridgesResult>;
 }
 
 export function GuildWarModal({
@@ -66,7 +68,8 @@ export function GuildWarModal({
     onUpgradeTerritoryModule,
     onSummonMobaEntity,
     onMobaNoclipFlank,
-    onMobaAlmondSurge
+    onMobaAlmondSurge,
+    socialBridges
 }: GuildWarModalProps) {
     const [activeTab, setActiveTab] = useState<'battle' | 'map'>('battle');
     const [selectedTargetTerritoryId, setSelectedTargetTerritoryId] = useState<string>(() => {
@@ -78,6 +81,8 @@ export function GuildWarModal({
 
     const capturableTerritories = territories.filter(t => t.owner !== 'Ocean');
     const playerTerritoriesCount = capturableTerritories.filter(t => t.owner === 'player').length;
+    const contrabandDefenseBonus = socialBridges?.guildContrabandDefenseBonus ?? 0;
+    const teamMoraleBonus = socialBridges?.guildTeamMoraleBonus ?? 0;
 
     const handleAttackTerritory = (territoryId: string) => {
         if (onStartMobaWar) {
@@ -139,6 +144,19 @@ export function GuildWarModal({
                                     {playerTerritoriesCount} / {capturableTerritories.length}
                                 </div>
                             </div>
+                            {(contrabandDefenseBonus > 0 || teamMoraleBonus > 0) && (
+                                <div className="bg-stone-800 px-3 py-1.5 rounded border border-stone-700 text-center">
+                                    <div className="text-[10px] text-stone-400 font-bold">Contrabando / Moral</div>
+                                    <div className="text-xs font-bold text-emerald-400 flex items-center justify-center gap-2 mt-1">
+                                        {contrabandDefenseBonus > 0 && (
+                                            <span>Def +{Math.round(contrabandDefenseBonus * 100)}%</span>
+                                        )}
+                                        {teamMoraleBonus > 0 && (
+                                            <span className="text-amber-300">Moral +{Math.round(teamMoraleBonus * 100)}%</span>
+                                        )}
+                                    </div>
+                                </div>
+                            )}
                         </div>
                     </div>
 

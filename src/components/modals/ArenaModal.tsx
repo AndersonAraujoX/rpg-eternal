@@ -1,6 +1,7 @@
 import React from 'react';
 import { Swords, Trophy, Coins, Star, Users, X } from 'lucide-react';
 import type { Hero, ArenaOpponent } from '../../engine/types';
+import type { SocialBridgesResult } from '../../engine/socialBridges';
 import { formatNumber } from '../../utils';
 
 interface ArenaModalProps {
@@ -13,10 +14,13 @@ interface ArenaModalProps {
     onFight: (opponent: ArenaOpponent) => void;
     adrenalineShotsAvailable?: number;
     onUseAdrenalineShot?: () => void;
+    socialBridges?: Partial<SocialBridgesResult>;
 }
 
-export const ArenaModal: React.FC<ArenaModalProps> = ({ isOpen, onClose, rank, glory, heroes, opponents, onFight, adrenalineShotsAvailable = 0, onUseAdrenalineShot }) => {
+export const ArenaModal: React.FC<ArenaModalProps> = ({ isOpen, onClose, rank, glory, heroes, opponents, onFight, adrenalineShotsAvailable = 0, onUseAdrenalineShot, socialBridges }) => {
     if (!isOpen) return null;
+
+    const forgeDiscount = socialBridges?.arenaGloryForgeDiscount ?? 0;
 
     const teamPower = heroes.filter(h => h.unlocked && h.assignment === 'combat').reduce((acc, h) =>
         acc + (h.stats.attack || 0) + Math.floor((h.stats.maxHp || 0) / 10) + (h.stats.magic || 0) + (h.stats.defense || 0), 0);
@@ -47,6 +51,11 @@ export const ArenaModal: React.FC<ArenaModalProps> = ({ isOpen, onClose, rank, g
                     <div className="text-right">
                         <div className="text-xl text-stone-300">Ranking: <span className="font-bold text-stone-100">#{rank}</span></div>
                         <div className="text-sm text-yellow-400 flex items-center justify-end gap-1"><Trophy size={14} /> Glória: {formatNumber(glory)}</div>
+                        {forgeDiscount > 0 && (
+                            <div className="text-xs text-emerald-400 mt-0.5">
+                                Forja/Relíquias: -{Math.round(forgeDiscount * 100)}%
+                            </div>
+                        )}
                     </div>
                 </div>
 

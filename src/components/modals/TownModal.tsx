@@ -350,6 +350,7 @@ export const TownModal: React.FC<TownModalProps> = ({
                                                     setClickedBuildingId(buildingId);
                                                 }}
                                                 heroes={heroes}
+                                                population={townMetrics.population}
                                                 onFountainClick={() => {
                                                     if (setBuildings) {
                                                         // Interactive fountain effect

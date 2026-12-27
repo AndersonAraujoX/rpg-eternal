@@ -612,35 +612,7 @@ export const processCombatTurn = (
             hp = Math.max(1, hp - calculateSelfDamageOnAttack(cursedRelics, hp));
         }
 
-        // BOSS ATTACK LOGIC — heroes cannot die, minimum 1 HP
-        const attackChance = 0.3 * (tickDuration / 1000);
-
-        if (!boss.isDead && Math.random() < attackChance) {
-            const dodgeChance = activeSynergies.find(s => s.type === 'void_dodge')?.value || 0;
-            const isDodged = Math.random() < dodgeChance;
-            if (isDodged) {
-                events.push({ id: `dodge-${h.id}-${Date.now()}`, type: 'status', text: 'DESVIOU!', element: 'light', x: 45 + (Math.random() * 10 - 5), y: 25 });
-                if (isBackroomsUnlocked && backroomsFloor >= 30) {
-                    h.quantumStealth = true;
-                }
-            } else {
-                let bossDmg = Math.max(1, (boss.stats.attack * 2) - stats.defense);
-                if (h.passiveSkillTree?.modifiers?.damageMitigation) {
-                    bossDmg = Math.floor(bossDmg * (1 - h.passiveSkillTree.modifiers.damageMitigation));
-                }
-                if (equippedRelics.includes('relic_void_orb')) {
-                    bossDmg = Math.floor(bossDmg * 0.88);
-                }
-                if (activeGlobalSynergyIds.includes('escudos_de_cerco_ativo') && ['Warrior', 'Paladin'].includes(h.class)) {
-                    bossDmg = Math.floor(bossDmg * 0.85);
-                }
-                bossDmg = Math.max(1, bossDmg);
-                // Heroes are immortal — HP never drops below 1
-                hp = Math.max(1, hp - bossDmg);
-                events.push({ id: `bossatk-${h.id}-${Date.now()}`, type: 'damage', text: `${h.emoji} -${Math.floor(bossDmg)}`, x: 45 + (Math.random() * 10 - 5), y: 25 });
-            }
-        }
-
+        // Boss attack & defense mitigation removed: combat is driven by hero DPS against the timer.
 
         // 🧬 Auto-corrupção ao atingir insanidade 100
         const shouldMutate = newInsanity >= 100 && !h.isMutated;

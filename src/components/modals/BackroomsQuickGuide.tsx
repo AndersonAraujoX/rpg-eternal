@@ -1,0 +1,153 @@
+import React, { useState } from 'react';
+import { ChevronDown, ChevronUp, Info } from 'lucide-react';
+
+export interface BackroomsTabDescription {
+    title: string;
+    summary: string;
+}
+
+export const TAB_DESCRIPTIONS: Record<string, BackroomsTabDescription> = {
+    exploradores: {
+        title: 'Esquadrão',
+        summary: 'Envie agentes para explorar setores, colete sucata/água/peças e suba o andar.',
+    },
+    entidades: {
+        title: 'Bestiário',
+        summary: 'Capture entidades com peças e água para liberar bônus passivos globais.',
+    },
+    conquista: {
+        title: 'Fortificações',
+        summary: 'Reforce o Posto Avançado para reduzir danos e conter invasões dimensionais.',
+    },
+    noclip: {
+        title: 'Salas Secretas',
+        summary: 'Expedições especiais de alto impacto: cura total (Poolrooms) ou loot raro.',
+    },
+    instabilidade: {
+        title: 'Fendas & Vila',
+        summary: 'Monitore a instabilidade da membrana e neutralize ameaças ligadas à Vila.',
+    },
+    techTree: {
+        title: 'Tech Tree',
+        summary: 'Desbloqueie pesquisas M.E.G. como Destilação Alquímica e novas funções.',
+    },
+    marcos: {
+        title: 'Marcos',
+        summary: 'Resgate recompensas permanentes ao atingir andares específicos (1 a 100).',
+    },
+    contrabando: {
+        title: 'Contrabando',
+        summary: 'Despache comboios de risco em troca de ouro e Marcas do Caos.',
+    },
+};
+
+export const AGENT_CLASS_LABELS: Record<string, { label: string; roleHint: string }> = {
+    scout: { label: 'Batedor', roleHint: '+Coleta' },
+    scientist: { label: 'Cientista', roleHint: '+Anomalias' },
+    soldier: { label: 'Soldado', roleHint: '+Combate' },
+};
+
+export const GEAR_META: Array<{
+    key: 'flashlight' | 'suit' | 'tracker';
+    label: string;
+    effect: string;
+}> = [
+    { key: 'flashlight', label: 'Lanterna', effect: '+Coleta e dano' },
+    { key: 'suit', label: 'Traje', effect: '+Defesa' },
+    { key: 'tracker', label: 'Rastreador', effect: '-Sanidade' },
+];
+
+export const getGearUpgradeCost = (level: number): number | null => {
+    if (!Number.isFinite(level) || level < 0 || level >= 3) {
+        return null;
+    }
+    return (Math.floor(level) + 1) * 15;
+};
+
+const QUICK_STEPS = [
+    {
+        step: '1',
+        title: 'Explorar',
+        text: 'Escolha um setor em cada agente e clique em Explorar para coletar recursos e avançar de andar.',
+    },
+    {
+        step: '2',
+        title: 'Sobreviver',
+        text: 'Quando HP ou Sanidade baixarem, clique em Mandar Descansar ou use Água de Amêndoa.',
+    },
+    {
+        step: '3',
+        title: 'Equipar e Evoluir',
+        text: 'Clique em Lanterna, Traje ou Rastreador para melhorar com sucata e evolua Refinaria/Dormitórios.',
+    },
+    {
+        step: '4',
+        title: 'Pesquisar e Capturar',
+        text: 'Gaste Peças de Anomalia na Tech Tree e no Bestiário para liberar bônus permanentes no jogo.',
+    },
+];
+
+export interface BackroomsQuickGuideProps {
+    activeTab: string;
+    currentFloor?: number;
+    defaultExpanded?: boolean;
+}
+
+export const BackroomsQuickGuide: React.FC<BackroomsQuickGuideProps> = ({
+    activeTab,
+    currentFloor = 1,
+    defaultExpanded,
+}) => {
+    const [expanded, setExpanded] = useState<boolean>(
+        defaultExpanded !== undefined ? defaultExpanded : currentFloor <= 2
+    );
+
+    const tabInfo = TAB_DESCRIPTIONS[activeTab] ?? {
+        title: 'Terminal M.E.G.',
+        summary: 'Gerencie agentes, recursos e pesquisas das Backrooms.',
+    };
+
+    return (
+        <section
+            data-testid="backrooms-quick-guide"
+            className="mx-3 md:mx-4 mt-3 bg-stone-900 border border-stone-700 rounded text-stone-200"
+        >
+            <div className="flex items-center justify-between gap-2 px-3 py-2">
+                <div className="flex items-center gap-2 min-w-0 text-[11px]">
+                    <Info size={14} className="text-amber-500 flex-shrink-0" aria-hidden />
+                    <span className="font-bold text-stone-100 whitespace-nowrap">{tabInfo.title}:</span>
+                    <span className="text-stone-300 truncate">{tabInfo.summary}</span>
+                </div>
+                <button
+                    type="button"
+                    data-testid="toggle-backrooms-guide"
+                    onClick={() => setExpanded(prev => !prev)}
+                    aria-expanded={expanded}
+                    className="flex-shrink-0 px-2 py-1 rounded border border-stone-700 bg-stone-950 hover:bg-stone-800 text-[10px] font-semibold text-stone-200 flex items-center gap-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+                >
+                    <span>{expanded ? 'Ocultar guia' : 'Como funciona?'}</span>
+                    {expanded ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
+                </button>
+            </div>
+
+            {expanded && (
+                <div
+                    data-testid="backrooms-quick-guide-steps"
+                    className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-stone-800 border-t border-stone-800 text-[10px]"
+                >
+                    {QUICK_STEPS.map(item => (
+                        <div key={item.step} className="p-2.5 flex flex-col gap-1">
+                            <div className="flex items-center gap-1.5 font-bold text-stone-100">
+                                <span className="inline-flex items-center justify-center w-4 h-4 rounded bg-amber-600 text-stone-950 text-[10px] tabular-nums">
+                                    {item.step}
+                                </span>
+                                <span>{item.title}</span>
+                            </div>
+                            <p className="text-stone-400 leading-snug">{item.text}</p>
+                        </div>
+                    ))}
+                </div>
+            )}
+        </section>
+    );
+};

@@ -1,5 +1,6 @@
 import React from 'react';
 import type { Hero } from '../../engine/types';
+import type { SocialBridgesResult } from '../../engine/socialBridges';
 import { Flame, Tent, X, Coffee, ShieldAlert } from 'lucide-react';
 
 interface CampfireModalProps {
@@ -7,10 +8,13 @@ interface CampfireModalProps {
     onClose: () => void;
     heroes: Hero[];
     onAssign: (heroId: string, assignment: 'campfire' | 'combat' | 'mine' | 'expedition') => void;
+    socialBridges?: Partial<SocialBridgesResult>;
 }
 
-export const CampfireModal: React.FC<CampfireModalProps> = ({ isOpen, onClose, heroes, onAssign }) => {
+export const CampfireModal: React.FC<CampfireModalProps> = ({ isOpen, onClose, heroes, onAssign, socialBridges }) => {
     if (!isOpen) return null;
+
+    const breachRecoveryMult = socialBridges?.campfireFatigueRecoveryMult ?? 1;
 
     const availableHeroes = heroes.filter(h => !h.isDead);
 
@@ -90,8 +94,13 @@ export const CampfireModal: React.FC<CampfireModalProps> = ({ isOpen, onClose, h
                     })}
                 </div>
 
-                <div className="mt-6 text-center text-xs text-stone-400 relative z-10">
-                    Descanso recupera 5 de Fadiga por segundo. Combate gera 1 de Fadiga a cada ~10s.
+                <div className="mt-6 text-center text-xs text-stone-400 relative z-10 space-y-1">
+                    <div>Descanso recupera 5 de Fadiga por segundo. Combate gera 1 de Fadiga a cada ~10s.</div>
+                    {breachRecoveryMult > 1 && (
+                        <div className="text-emerald-400 font-medium">
+                            Força-Tarefa de Brechas SCP: recuperação de fadiga {breachRecoveryMult.toFixed(2)}x
+                        </div>
+                    )}
                 </div>
             </div>
         </div>

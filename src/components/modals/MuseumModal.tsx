@@ -4,6 +4,8 @@ import { X, Trophy, User, Ghost, Book, Search } from 'lucide-react';
 import type { Hero, Pet, MonsterCard, Item, AncientRelic } from '../../engine/types';
 import { INITIAL_HEROES, INITIAL_PET_DATA, ANCIENT_RELICS } from '../../engine/initialData';
 import { MONSTERS } from '../../engine/bestiary';
+import { formatBridgePercent } from '../../engine/collectionBridges';
+import type { CollectionBridgeBonuses } from '../../engine/collectionBridges';
 
 interface MuseumModalProps {
     onClose: () => void;
@@ -13,9 +15,10 @@ interface MuseumModalProps {
     items: Item[]; // Use inventory to check for Legendaries
     onDuel: () => void; // Phase 55
     relics?: AncientRelic[];
+    collectionBonus?: Partial<CollectionBridgeBonuses>;
 }
 
-export function MuseumModal({ onClose, heroes, pets, cards, items, onDuel, relics = [] }: MuseumModalProps) {
+export function MuseumModal({ onClose, heroes, pets, cards, items, onDuel, relics = [], collectionBonus }: MuseumModalProps) {
     const [activeTab, setActiveTab] = useState<'heroes' | 'pets' | 'cards' | 'artifacts' | 'champions' | 'relics'>('heroes');
 
     // Calculate Progress
@@ -57,6 +60,17 @@ export function MuseumModal({ onClose, heroes, pets, cards, items, onDuel, relic
                         The Museum
                     </h2>
                     <div className="text-xs text-stone-400 mt-1">A collection of your discoveries and conquests across the realms.</div>
+                    {collectionBonus && (
+                        <div className="mt-3 flex flex-wrap items-center gap-3 text-xs tabular-nums bg-stone-950/70 border border-stone-700 rounded px-3 py-1.5">
+                            <span className="text-stone-400 font-semibold uppercase tracking-wide">Bônus Passivo:</span>
+                            <span className="text-amber-400 font-bold">
+                                Ouro: {formatBridgePercent(collectionBonus.museumGoldBonus)}
+                            </span>
+                            <span className="text-emerald-400 font-bold">
+                                XP: {formatBridgePercent(collectionBonus.museumXpBonus)}
+                            </span>
+                        </div>
+                    )}
                 </div>
 
                 {/* Tabs */}

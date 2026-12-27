@@ -47,36 +47,31 @@ const mockBoss = (attack: number): Boss => ({
 });
 
 describe('Panteão da Eternidade (Monuments Mechanics)', () => {
-    it('applies defense multiplier correctly to mitigate boss damage', () => {
+    it('does not apply boss attack damage after removal of boss attack/defense mechanics', () => {
         const hero = mockHero('Warrior', { defense: 50 });
-        const boss = mockBoss(40); // boss attack 40 -> bossDmg = (40 * 2) - 50 = 30 dmg without monuments
+        const boss = mockBoss(40);
 
-        // Without monuments
         const turn1 = processCombatTurn([hero], boss, 1, 0, false, []);
-        expect(turn1.updatedHeroes[0].stats.hp).toBe(70); // 100 - 30 = 70
+        expect(turn1.updatedHeroes[0].stats.hp).toBe(100);
 
-        // With monument offering +20% defense
         const monumentEffects = { defense: 1.2, speed: 1.0, maxHp: 1.0, lifesteal: 0.0 };
-        // defense = 50 * 1.2 = 60. bossDmg = (40 * 2) - 60 = 20 dmg.
         const turn2 = processCombatTurn([hero], boss, 1, 0, false, [], 1000, 1, [], undefined, undefined, undefined, 0, undefined, monumentEffects);
-        expect(turn2.updatedHeroes[0].stats.hp).toBe(80); // 100 - 20 = 80
+        expect(turn2.updatedHeroes[0].stats.hp).toBe(100);
     });
 
     it('applies lifesteal (vampirism) correctly to restore hero hp', () => {
         // Hero starts at 50 hp
-        const hero = mockHero('Warlock', { attack: 20, defense: 1000 }, 50); // very high defense to minimize boss damage (takes min 1 dmg)
-        const boss = mockBoss(10); // bossDmg = (10 * 2) - 1000 = -980 -> capped at 1 dmg
+        const hero = mockHero('Warlock', { attack: 20, defense: 1000 }, 50);
+        const boss = mockBoss(10);
 
-        // Without lifesteal
+        // Without lifesteal (no boss attack damage)
         const turn1 = processCombatTurn([hero], boss, 1, 0, false, []);
-        // Hero deals baseDmg = 20. takes 1 dmg. final hp should be 50 - 1 = 49.
-        expect(turn1.updatedHeroes[0].stats.hp).toBe(49);
+        expect(turn1.updatedHeroes[0].stats.hp).toBe(50);
 
-        // With 10% lifesteal from monument
+        // With 10% lifesteal from monument: deals 20 dmg, heals 2 hp -> 52 hp
         const monumentEffects = { defense: 1.0, speed: 1.0, maxHp: 1.0, lifesteal: 0.10 };
-        // Hero deals 20 damage, heals 20 * 0.10 = 2 hp. takes 1 dmg. final hp should be 50 - 1 + 2 = 51.
         const turn2 = processCombatTurn([hero], boss, 1, 0, false, [], 1000, 1, [], undefined, undefined, undefined, 0, undefined, monumentEffects);
-        expect(turn2.updatedHeroes[0].stats.hp).toBe(51);
+        expect(turn2.updatedHeroes[0].stats.hp).toBe(52);
     });
 
     it('scales maxHp in calculations within processCombatTurn', () => {
@@ -89,13 +84,13 @@ describe('Panteão da Eternidade (Monuments Mechanics)', () => {
         };
         const boss = mockBoss(10); // takes 1 dmg
 
-        // Without monument: stats.maxHp is 100. Blood curse loses 1% * 100 = 1 hp. Total loses = 1 (boss) + 1 (curse) = 2. final hp = 48.
+        // Without monument: stats.maxHp is 100. Blood curse loses 1% * 100 = 1 hp (no boss attack). final hp = 49.
         const turn1 = processCombatTurn([hero], boss, 1, 0, false, []);
-        expect(turn1.updatedHeroes[0].stats.hp).toBe(48);
+        expect(turn1.updatedHeroes[0].stats.hp).toBe(49);
 
-        // With monument maxHp multiplier of 2.0: stats.maxHp becomes 200. Curse loses 1% * 200 = 2 hp. Total loses = 1 (boss) + 2 (curse) = 3. final hp = 47.
+        // With monument maxHp multiplier of 2.0: stats.maxHp becomes 200. Curse loses 1% * 200 = 2 hp (no boss attack). final hp = 48.
         const monumentEffects = { defense: 1.0, speed: 1.0, maxHp: 2.0, lifesteal: 0.0 };
         const turn2 = processCombatTurn([hero], boss, 1, 0, false, [], 1000, 1, [], undefined, undefined, undefined, 0, undefined, monumentEffects);
-        expect(turn2.updatedHeroes[0].stats.hp).toBe(47);
+        expect(turn2.updatedHeroes[0].stats.hp).toBe(48);
     });
 });

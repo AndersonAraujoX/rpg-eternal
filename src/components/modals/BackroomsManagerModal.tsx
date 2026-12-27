@@ -10,6 +10,12 @@ import {
 import { NpcInstructorWidget } from '../NpcInstructorWidget';
 import { BackroomsTechTree } from '../backrooms/BackroomsTechTree';
 import { BackroomsMilestones } from '../backrooms/BackroomsMilestones';
+import {
+    BackroomsQuickGuide,
+    AGENT_CLASS_LABELS,
+    GEAR_META,
+    getGearUpgradeCost,
+} from './BackroomsQuickGuide';
 import type { LiminalMarketHook } from '../../hooks/useLiminalMarket';
 
 interface BackroomsManagerModalProps {
@@ -118,20 +124,20 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
                     {/* Resources & Status Display */}
                     <div className="flex items-center gap-2 sm:gap-3 flex-wrap">
                         <div className="flex gap-1.5 text-xs font-bold flex-wrap">
-                            <span className="bg-stone-950 px-2 py-0.5 rounded border border-amber-600 text-stone-200 flex items-center gap-1 text-[11px]" title="Sucata Metálica">
-                                <Wrench size={12} aria-hidden /> <span className="text-stone-100 font-bold">{resources.scrap}</span>
+                            <span className="bg-stone-950 px-2 py-0.5 rounded border border-amber-600 text-stone-200 flex items-center gap-1 text-[11px]" title="Sucata Metálica — usada para recrutar agentes, melhorar equipamentos e evoluir instalações">
+                                <Wrench size={12} aria-hidden /> <span className="text-stone-400 font-normal hidden sm:inline">Sucata</span> <span className="text-stone-100 font-bold tabular-nums">{resources.scrap}</span>
                             </span>
-                            <span className="bg-stone-950 px-2 py-0.5 rounded border border-emerald-600 text-emerald-400 flex items-center gap-1 text-[11px]" title="Água de Amêndoa">
-                                <Droplets size={12} aria-hidden /> <span className="text-stone-100 font-bold">{resources.almondWater}</span>
+                            <span className="bg-stone-950 px-2 py-0.5 rounded border border-emerald-600 text-emerald-400 flex items-center gap-1 text-[11px]" title="Água de Amêndoa — recupera HP e Sanidade dos agentes">
+                                <Droplets size={12} aria-hidden /> <span className="text-stone-400 font-normal hidden sm:inline">Água</span> <span className="text-stone-100 font-bold tabular-nums">{resources.almondWater}</span>
                             </span>
-                            <span className="bg-stone-950 px-2 py-0.5 rounded border border-stone-700 text-stone-200 flex items-center gap-1 text-[11px]" title="Peças de Anomalia">
-                                <Bug size={12} aria-hidden /> <span className="text-stone-100 font-bold">{resources.anomalyParts}</span>
+                            <span className="bg-stone-950 px-2 py-0.5 rounded border border-stone-700 text-stone-200 flex items-center gap-1 text-[11px]" title="Peças de Anomalia — usadas na Tech Tree e captura de entidades">
+                                <Bug size={12} aria-hidden /> <span className="text-stone-400 font-normal hidden sm:inline">Peças</span> <span className="text-stone-100 font-bold tabular-nums">{resources.anomalyParts}</span>
                             </span>
-                            <span className="bg-stone-950 px-2 py-0.5 rounded border border-stone-700 text-stone-200 flex items-center gap-1 text-[11px]" title="Fluido Liminar (Recurso Exótico)">
-                                <FlaskConical size={12} aria-hidden /> <span className="text-stone-100 font-bold">{resources.liminalFluid || 0}</span>
+                            <span className="bg-stone-950 px-2 py-0.5 rounded border border-stone-700 text-stone-200 flex items-center gap-1 text-[11px]" title="Fluido Liminar — recurso exótico de salas secretas">
+                                <FlaskConical size={12} aria-hidden /> <span className="text-stone-400 font-normal hidden sm:inline">Fluido</span> <span className="text-stone-100 font-bold tabular-nums">{resources.liminalFluid || 0}</span>
                             </span>
-                            <span className="bg-stone-950 px-2 py-0.5 rounded border border-stone-700 text-stone-200 flex items-center gap-1 text-[11px]" title="Liga do Vazio (Recurso Cósmico)">
-                                <Gem size={12} aria-hidden /> <span className="text-stone-100 font-bold">{resources.voidAlloy || 0}</span>
+                            <span className="bg-stone-950 px-2 py-0.5 rounded border border-stone-700 text-stone-200 flex items-center gap-1 text-[11px]" title="Liga do Vazio — recurso cósmico avançado">
+                                <Gem size={12} aria-hidden /> <span className="text-stone-400 font-normal hidden sm:inline">Liga</span> <span className="text-stone-100 font-bold tabular-nums">{resources.voidAlloy || 0}</span>
                             </span>
                             <span className={`px-2 py-0.5 rounded border flex items-center gap-1 text-[11px] tabular-nums ${
                                 dimensionalInstability >= 80 
@@ -380,6 +386,9 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
                         </div>
                     )}
 
+                    {/* Contextual Didactic Guide */}
+                    <BackroomsQuickGuide activeTab={activeTab} currentFloor={floor} />
+
                     {/* NPC Tutorial Widget */}
                     {currentTutorialIndex !== undefined && (
                         <NpcInstructorWidget currentTutorialIndex={currentTutorialIndex} />
@@ -424,22 +433,28 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
                                             <span className="text-[10px] text-stone-300">M.E.G. Base</span>
                                         </div>
                                         <div className="flex flex-col gap-2 text-[10px]">
-                                            <div className="flex justify-between items-center bg-stone-950 p-1.5 rounded border border-stone-700">
-                                                <span>Refinaria (Nv {outpost.refinery})</span>
+                                            <div className="flex justify-between items-center gap-2 bg-stone-950 p-1.5 rounded border border-stone-700">
+                                                <div className="flex flex-col min-w-0">
+                                                    <span className="font-semibold text-stone-200">Refinaria (Nv {outpost.refinery})</span>
+                                                    <span className="text-stone-400 leading-tight">Melhora a cura da Água de Amêndoa</span>
+                                                </div>
                                                 <button 
                                                     onClick={() => actions.upgradeOutpost('refinery')}
                                                     disabled={resources.scrap < (outpost.refinery + 1) * 20 || resources.anomalyParts < outpost.refinery * 2}
-                                                    className="px-2 py-1 rounded border border-amber-600 bg-stone-900 text-stone-200 text-[10px] hover:bg-stone-800 disabled:opacity-50 font-bold"
+                                                    className="flex-shrink-0 px-2 py-1 rounded border border-amber-600 bg-stone-900 text-stone-200 text-[10px] hover:bg-stone-800 disabled:opacity-50 font-bold tabular-nums"
                                                 >
                                                     {(outpost.refinery + 1) * 20} sucata, {outpost.refinery * 2} peças
                                                 </button>
                                             </div>
-                                            <div className="flex justify-between items-center bg-stone-950 p-1.5 rounded border border-stone-700">
-                                                <span>Dormitórios (Nv {outpost.quarters})</span>
+                                            <div className="flex justify-between items-center gap-2 bg-stone-950 p-1.5 rounded border border-stone-700">
+                                                <div className="flex flex-col min-w-0">
+                                                    <span className="font-semibold text-stone-200">Dormitórios (Nv {outpost.quarters})</span>
+                                                    <span className="text-stone-400 leading-tight">Acelera recuperação de Sanidade no descanso</span>
+                                                </div>
                                                 <button 
                                                     onClick={() => actions.upgradeOutpost('quarters')}
                                                     disabled={resources.scrap < (outpost.quarters + 1) * 20 || resources.anomalyParts < outpost.quarters * 2}
-                                                    className="px-2 py-1 rounded border border-amber-600 bg-stone-900 text-stone-200 text-[10px] hover:bg-stone-800 disabled:opacity-50 font-bold"
+                                                    className="flex-shrink-0 px-2 py-1 rounded border border-amber-600 bg-stone-900 text-stone-200 text-[10px] hover:bg-stone-800 disabled:opacity-50 font-bold tabular-nums"
                                                 >
                                                     {(outpost.quarters + 1) * 20} sucata, {outpost.quarters * 2} peças
                                                 </button>
@@ -485,7 +500,9 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
                                                                 <span className="text-lg">{exp.emoji}</span>
                                                                 <span className="text-stone-200 font-bold">{exp.name}</span>
                                                                 <span className="text-[10px] bg-stone-900 text-stone-200 px-1.5 py-0.5 rounded font-bold border border-stone-700">
-                                                                    {exp.classType}
+                                                                    {AGENT_CLASS_LABELS[exp.classType]
+                                                                        ? `${AGENT_CLASS_LABELS[exp.classType].label} • ${AGENT_CLASS_LABELS[exp.classType].roleHint}`
+                                                                        : exp.classType}
                                                                 </span>
                                                                 <span className="text-[10px] bg-stone-900 text-stone-200 px-1.5 py-0.5 rounded font-bold border border-stone-700">
                                                                     Nv. {expLevel}
@@ -538,14 +555,33 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
                                                         {/* Gear bar & Talents Button */}
                                                         {!isLost && (
                                                             <div className="flex flex-wrap items-center justify-between gap-2 bg-stone-950 p-2 rounded border border-stone-700 text-[10px] tabular-nums">
-                                                                <div className="flex gap-3">
-                                                                    <span>Lanterna {exp.equipment.flashlight}/3</span>
-                                                                    <span>Traje {exp.equipment.suit}/3</span>
-                                                                    <span>Rastreador {exp.equipment.tracker}/3</span>
+                                                                <div className="flex flex-wrap gap-1.5">
+                                                                    {GEAR_META.map(gear => {
+                                                                        const lvl = exp.equipment[gear.key];
+                                                                        const cost = getGearUpgradeCost(lvl);
+                                                                        const canUpgrade = cost !== null && resources.scrap >= cost;
+                                                                        return (
+                                                                            <button
+                                                                                key={gear.key}
+                                                                                type="button"
+                                                                                onClick={() => actions.craftGear(exp.id, gear.key)}
+                                                                                disabled={!canUpgrade}
+                                                                                title={cost !== null ? `${gear.label} (${gear.effect}) — Melhorar por ${cost} sucata` : `${gear.label} (${gear.effect}) — Nível máximo`}
+                                                                                className="px-2 py-1 rounded border border-stone-700 bg-stone-900 hover:bg-stone-800 disabled:opacity-55 disabled:cursor-not-allowed text-left flex flex-col leading-tight transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+                                                                            >
+                                                                                <span className="font-semibold text-stone-200">
+                                                                                    {gear.label} {lvl}/3
+                                                                                </span>
+                                                                                <span className="text-[9px] text-stone-400">
+                                                                                    {gear.effect} • {cost !== null ? `${cost} sucata` : 'MÁX'}
+                                                                                </span>
+                                                                            </button>
+                                                                        );
+                                                                    })}
                                                                 </div>
                                                                 <button
                                                                     onClick={() => setSelectedTalentsExplorerId(isTalentExpanded ? null : exp.id)}
-                                                                    className="px-2 py-0.5 rounded border border-amber-600 bg-stone-900 text-stone-200 font-bold hover:bg-stone-800 flex items-center gap-1 cursor-pointer"
+                                                                    className="px-2 py-1 rounded border border-amber-600 bg-stone-900 text-stone-200 font-bold hover:bg-stone-800 flex items-center gap-1 cursor-pointer"
                                                                 >
                                                                     <Sparkles size={11} /> {isTalentExpanded ? 'Fechar Talentos' : `Talentos (${(exp.talents || []).length}/3)`}
                                                                 </button>

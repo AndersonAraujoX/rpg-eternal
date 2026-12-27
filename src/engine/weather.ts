@@ -173,3 +173,14 @@ export const getDayNightSecondsLeft = (nowSeconds: number): number => {
     }
     return CYCLE_TOTAL - t;
 };
+
+export {
+    resolveWeatherMatrix,
+    isKnownWeatherType,
+    NEUTRAL_WEATHER_MATRIX,
+    WEATHER_MATRIX_PROFILES,
+    WEATHER_ELEMENT_KEYS,
+    type WeatherMatrixEffects,
+    type ElementalDamageMultipliers,
+    type WeatherElementKey,
+} from './weatherMatrix';

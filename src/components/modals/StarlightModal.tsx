@@ -4,6 +4,7 @@ import { X, Star, Zap, Lock, ArrowUpCircle } from 'lucide-react';
 import { STARLIGHT_UPGRADES, getStarlightUpgradeCost } from '../../engine/starlight';
 import { getStarlightDroneBonus } from '../../hooks/useLogistics';
 import type { LayerAutomationConfig, LayerAutomationToggleKey } from '../../engine/layerAutomation';
+import { getEraAutomationStatuses, type EraAutomationId } from '../../engine/eraAutomation';
 
 export interface StarlightLayerAutomationProps {
     config: LayerAutomationConfig;
@@ -18,10 +19,13 @@ interface StarlightModalProps {
     onBuy: (upgradeId: string) => void;
     industryInventory?: Record<string, number>;
     layerAutomation?: StarlightLayerAutomationProps;
+    eraAutomations?: ReadonlyArray<EraAutomationId>;
 }
 
-export const StarlightModal: React.FC<StarlightModalProps> = ({ isOpen, onClose, starlight, upgrades, onBuy, industryInventory, layerAutomation }) => {
+export const StarlightModal: React.FC<StarlightModalProps> = ({ isOpen, onClose, starlight, upgrades, onBuy, industryInventory, layerAutomation, eraAutomations }) => {
     if (!isOpen) return null;
+
+    const eraAutomationStatuses = eraAutomations ? getEraAutomationStatuses(eraAutomations) : null;
 
     return (
         <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 tabular-nums">
@@ -88,6 +92,50 @@ export const StarlightModal: React.FC<StarlightModalProps> = ({ isOpen, onClose,
                                         </button>
                                     );
                                 })}
+                            </div>
+                        </section>
+                    )}
+
+                    {eraAutomationStatuses && (
+                        <section
+                            data-testid="era-automation-section"
+                            className="relative z-10 mb-6 p-4 rounded border border-stone-700 bg-stone-800"
+                        >
+                            <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                                <h3 className="text-base font-bold text-stone-200">
+                                    Automação Progressiva por Era
+                                </h3>
+                                <span
+                                    data-testid="era-automation-persistent-badge"
+                                    className="text-xs font-semibold px-2.5 py-1 rounded border border-emerald-700/60 bg-emerald-950/50 text-emerald-300"
+                                >
+                                    Persistente no Rebirth
+                                </span>
+                            </div>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                {eraAutomationStatuses.map(({ definition, unlocked }) => (
+                                    <div
+                                        key={definition.id}
+                                        data-testid={`era-automation-item-${definition.id}`}
+                                        className={`p-3 rounded border text-sm ${
+                                            unlocked
+                                                ? 'border-emerald-700/60 bg-stone-900 text-stone-100'
+                                                : 'border-stone-700 bg-stone-900/60 text-stone-400'
+                                        }`}
+                                    >
+                                        <div className="flex items-center justify-between gap-2">
+                                            <span className="font-semibold">{definition.label}</span>
+                                            <span
+                                                className={`text-xs font-semibold ${
+                                                    unlocked ? 'text-emerald-400' : 'text-stone-500'
+                                                }`}
+                                            >
+                                                {unlocked ? 'Desbloqueada' : `Era: ${definition.eraLabel}`}
+                                            </span>
+                                        </div>
+                                        <p className="text-xs text-stone-400 mt-1">{definition.description}</p>
+                                    </div>
+                                ))}
                             </div>
                         </section>
                     )}

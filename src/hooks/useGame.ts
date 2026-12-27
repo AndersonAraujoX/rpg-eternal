@@ -77,18 +77,28 @@ import { useLogistics } from './useLogistics';
 import { useAriaMissions } from './useAriaMissions';
 import { useLiminalMarket } from './useLiminalMarket';
 import { useTownEconomy } from './useTownEconomy';
+import { useProgression } from './useProgression';
+import { useRebirth } from './useRebirth';
+import {
+    DEFAULT_BOSS_TIMER_SECONDS,
+    calculateBossRewards,
+    nextUltimateCharge,
+    smoothDamageSources,
+} from './useCombatLoop';
+import { evaluateUnlockedEraAutomations, type EraAutomationId } from '../engine/eraAutomation';
 import { runAutoGarden, selectNextAutoDish } from '../engine/layerAutomation';
 import type { MarketTrend, TownState, AncientRelic } from '../engine/types';
 import { generateMarketStock } from '../engine/market';
 import { CHAMBER_RELICS } from '../engine/relics';
 import { WEATHER_DATA } from '../engine/weather';
 import { TUTORIAL_STEPS } from '../data/npcTutorial';
+import { computeBossStats, type BossScalingMode } from '../engine/bossScaling';
 
 import { INITIAL_GARDEN } from '../engine/garden';
 import { generateInitialBots, tickFakePlayers, selectArenaOpponents } from '../engine/playerSimulation';
 import type { FakePlayer } from '../engine/playerSimulation';
 
-const getNextBoss = (level: number): Boss => {
+const getNextBoss = (level: number, mode: BossScalingMode = 'normal'): Boss => {
     const monster = MONSTERS[Math.floor(Math.random() * MONSTERS.length)];
     return {
         id: `boss-${Date.now()}`,
@@ -98,16 +108,7 @@ const getNextBoss = (level: number): Boss => {
         level,
         isDead: false,
         element: 'neutral',
-        stats: {
-            maxHp: Math.floor(200 * Math.pow(1.2, level - 1)),
-            hp: Math.floor(200 * Math.pow(1.2, level - 1)),
-            attack: Math.floor(12 * Math.pow(1.1, level - 1)),
-            defense: Math.floor(2 * Math.pow(1.05, level - 1)),
-            speed: 8 + Math.floor(level / 10),
-            mp: 0,
-            maxMp: 0,
-            magic: 0
-        }
+        stats: computeBossStats(level, mode)
     };
 };
 
@@ -283,6 +284,8 @@ export const useGame = (
     // ── Quinta Camada de Sinergias Globais ──
     /** Void Overgrowth ativo: Jardim/Pesca produz fragmentos de Runa+minérios, mas dobra tempo de maturação */
     const [voidOvergrowthActive, setVoidOvergrowthActive] = useState<boolean>(false);
+    // ── Automação Progressiva por Era (persistente entre Rebirths) ──
+    const [unlockedEraAutomations, setUnlockedEraAutomations] = useState<EraAutomationId[]>([]);
 
     const damageAccumulator = useRef(0);
     /** Dano recente por origem (média móvel) e fatores do último turno, lidos pelo painel de Fontes de Poder */
@@ -532,6 +535,96 @@ export const useGame = (
         },
         addLog
     });
+
+    const townUnlocked = useMemo(
+        () => buildings.some(b => b.id === 'town_hall' && b.level > 0) || townVisited || (world.tower.maxFloor || 1) >= 10 || boss.level >= 10,
+        [buildings, townVisited, world.tower.maxFloor, boss.level]
+    );
+    const industryUnlocked = useMemo(
+        () => buildings.some(b => b.id === 'industry' && b.level > 0),
+        [buildings]
+    );
+
+    useEffect(() => {
+        setUnlockedEraAutomations(prev => {
+            const next = evaluateUnlockedEraAutomations({
+                townUnlocked,
+                industryUnlocked,
+                starlight,
+                starlightUpgrades,
+                voidAscensions,
+                outerSpaceUnlocked,
+                highestFloor: world.tower.maxFloor || 1,
+                bossLevel: boss.level,
+            }, prev);
+            if (next.length === prev.length && next.every((id, i) => id === prev[i])) return prev;
+            return next;
+        });
+    }, [townUnlocked, industryUnlocked, starlight, starlightUpgrades, voidAscensions, outerSpaceUnlocked, world.tower.maxFloor, boss.level]);
+
+    const progression = useProgression({
+        gateState: {
+            bossLevel: boss.level,
+            highestFloor: world.tower.maxFloor || 1,
+            voidAscensions,
+            buildings,
+            backroomsUnlockedTechs: backrooms.backroomsUnlockedTechs,
+            backroomsFloor: backrooms.backroomsFloor,
+            industryUnlocked,
+            industryInventory: finalIndustryInventory,
+            outerSpaceUnlocked,
+        },
+        currentTutorialIndex,
+        gold,
+        souls,
+        buildings,
+        backroomsUnlockedTechs: backrooms.backroomsUnlockedTechs,
+        backroomsFloor: backrooms.backroomsFloor,
+        setCurrentTutorialIndex,
+        setGold,
+        setSouls,
+        setBuildings,
+        setBackroomsResources: backrooms.setBackroomsResources,
+        addLog,
+    });
+    const progressionRef = useRef(progression);
+    progressionRef.current = progression;
+
+    const rebirth = useRebirth({
+        boss,
+        gold,
+        souls,
+        items,
+        heroes,
+        buildings,
+        prestigeNodes,
+        backroomsUnlockedTechs: backrooms.backroomsUnlockedTechs,
+        doctrine,
+        layerAutomation: logistics.layerAutomation,
+        unlockedEraAutomations,
+        starlightUpgrades,
+        achievements,
+        voidAscensions,
+        setSouls,
+        setGold,
+        setBoss,
+        setItems,
+        setHeroes,
+        setBuildings,
+        setPortalConfig,
+        chooseDoctrine,
+        setUnlockedEraAutomations: setUnlockedEraAutomations as React.Dispatch<React.SetStateAction<string[]>>,
+        setStarlightUpgrades,
+        setAchievements,
+        setVoidAscensions,
+        addLog,
+    }, {
+        heroTemplates: INITIAL_HEROES,
+        buildingTemplates: INITIAL_BUILDINGS,
+        initialBoss: INITIAL_BOSS,
+    });
+    const rebirthRef = useRef(rebirth);
+    rebirthRef.current = rebirth;
 
     const automationRef = useRef({
         logistics,
@@ -901,7 +994,8 @@ export const useGame = (
         unpurifiedRelics,
         unlockedRiftPerks,
         // Quinta Camada
-        voidOvergrowthActive
+        voidOvergrowthActive,
+        monsterKills
     });
 
     useEffect(() => {
@@ -980,9 +1074,10 @@ export const useGame = (
             unpurifiedRelics,
             unlockedRiftPerks,
             // Quinta Camada
-            voidOvergrowthActive
+            voidOvergrowthActive,
+            monsterKills
         };
-    }, [heroes, souls, talents, constellations, artifacts, cards, achievements, petsState.pets, activeSynergies, boss, ultimateCharge, gold, gameSpeed, galaxyBuffs.damageMult, classMastery, artifactMultipliers, patronDeity, deityLevel, deityFavor, deityEnergy, divinity, resources, items, runes, world.tower, world.towerBoss, fakePlayers, gvgWarState, currentTutorialIndex, backrooms.backroomsUnlockedTechs, backrooms.backroomsFloor, teamMorale, prestigeNodes, activeEvent, town, marketTrend, arenaRank, glory, guildQueue, arenaOpponents, marketStock, quests, dailyQuests, activePotions, activeExpeditions, theme, autoSellRarity, autoFeedPets, offlineGains, voidActive, voidTimer, voidAscensions, raidActive, raidTimer, dailyLoginClaimed, townVisited, partyPower, monuments, buildings, voidMatter, lastDailyReset, starlightUpgrades, starlight, guildState.guild, galaxyState.territories, world.weather, gameStats, dungeonMastery, ownedRelics, equippedRelics, globalSynergies, galaxyState.galaxy, galaxyState.spaceship, cosmicDust, riftFragments, diceLuckUntil, dicePerfectWinUntil, dungeonFirstTickBuff, finalIndustryInventory, starForgeDailyUses, lastStarForgeResetDate, arenaAdrenalineActive, hasDonatedHighTierIndustry, unpurifiedRelics, unlockedRiftPerks, voidOvergrowthActive]);
+    }, [heroes, souls, talents, constellations, artifacts, cards, achievements, petsState.pets, activeSynergies, boss, ultimateCharge, gold, gameSpeed, galaxyBuffs.damageMult, classMastery, artifactMultipliers, patronDeity, deityLevel, deityFavor, deityEnergy, divinity, resources, items, runes, world.tower, world.towerBoss, fakePlayers, gvgWarState, currentTutorialIndex, backrooms.backroomsUnlockedTechs, backrooms.backroomsFloor, teamMorale, prestigeNodes, activeEvent, town, marketTrend, arenaRank, glory, guildQueue, arenaOpponents, marketStock, quests, dailyQuests, activePotions, activeExpeditions, theme, autoSellRarity, autoFeedPets, offlineGains, voidActive, voidTimer, voidAscensions, raidActive, raidTimer, dailyLoginClaimed, townVisited, partyPower, monuments, buildings, voidMatter, lastDailyReset, starlightUpgrades, starlight, guildState.guild, galaxyState.territories, world.weather, gameStats, dungeonMastery, ownedRelics, equippedRelics, globalSynergies, galaxyState.galaxy, galaxyState.spaceship, cosmicDust, riftFragments, diceLuckUntil, dicePerfectWinUntil, dungeonFirstTickBuff, finalIndustryInventory, starForgeDailyUses, lastStarForgeResetDate, arenaAdrenalineActive, hasDonatedHighTierIndustry, unpurifiedRelics, unlockedRiftPerks, voidOvergrowthActive, monsterKills]);
 
     // O loop de combate vive em uma closure antiga: tudo que muda durante a luta é lido daqui
     const combatRef = useRef({ heroes: activeHeroesWithBonusStats, itemAttack: itemStats.attack, fusionInputs });
@@ -1445,64 +1540,21 @@ export const useGame = (
                     addLog(`Entrou na Torre da Eternidade! (Andar ${currentFloor})`, "danger");
                     soundManager.playHit();
                     // Ensure the tower boss is ready for this floor
-                    const tBoss = getNextBoss(currentFloor);
+                    const tBoss = getNextBoss(currentFloor, 'tower');
                     world.setTowerBoss({ ...tBoss, id: `tower-${currentFloor}` });
                 } else {
                     addLog("Recuou da Torre.", "info");
                 }
             },
             triggerRebirth: () => {
-                const currentLevel = stateRef.current.boss.level;
-                const cleanFusionMult = stateRef.current.backroomsUnlockedTechs.includes('clean_fusion') ? 1.20 : 1.0;
-                const soulsGained = Math.floor(Math.floor(currentLevel / 5) * (1 + (stateRef.current.prestigeNodes['souls_1'] || 0) * 0.2) * cleanFusionMult);
-                setPortalConfig({
-                    title: "PORTAL DE ASCENSÃO",
-                    message: "Um portal de pura energia celestial se abre diante de você.",
-                    warning: "O Ouro e o progresso do Boss serão reiniciados, mas você ganhará Almas Celestiais.",
-                    soulsGained,
-                    onConfirm: (preservedBuildingIds, preservedHeroId) => {
-                        baseActions.confirmRebirth(preservedBuildingIds, preservedHeroId);
-                    }
-                });
+                const cfg = rebirthRef.current.triggerRebirth();
+                if (!cfg.offerDoctrine) {
+                    const { offerDoctrine: _omit, ...rest } = cfg;
+                    setPortalConfig(rest);
+                }
             },
-            confirmRebirth: (preservedBuildingIds?: string[], preservedHeroId?: string) => {
-                const cleanFusionMult = stateRef.current.backroomsUnlockedTechs.includes('clean_fusion') ? 1.20 : 1.0;
-                const soulsGained = Math.floor(Math.floor(stateRef.current.boss.level / 5) * (1 + (stateRef.current.prestigeNodes['souls_1'] || 0) * 0.2) * cleanFusionMult);
-                setSouls(s => s + soulsGained);
-                
-                const baseLevel = 1 + (stateRef.current.prestigeNodes['legend_1'] || 0) * 2;
-                setHeroes(prev => prev.map(h => {
-                    if (preservedHeroId && h.id === preservedHeroId) {
-                        return h;
-                    }
-                    const template = INITIAL_HEROES.find(ih => ih.id === h.id) || h;
-                    return {
-                        ...template,
-                        level: baseLevel,
-                        xp: 0,
-                        unlocked: h.unlocked,
-                        assignment: h.assignment
-                    };
-                }));
-
-                setBuildings(prev => prev.map(b => {
-                    if (preservedBuildingIds && preservedBuildingIds.includes(b.id)) {
-                        return b;
-                    }
-                    const template = INITIAL_BUILDINGS.find(ib => ib.id === b.id) || b;
-                    return {
-                        ...b,
-                        level: template.level,
-                        cost: template.cost
-                    };
-                }));
-
-                setGold(0);
-                setBoss(INITIAL_BOSS);
-                setItems([]);
-                setPortalConfig(null);
-                addLog(`Ascensão Concluída! Você obteve ${soulsGained} Almas Celestiais.`, 'achievement');
-                soundManager.playLevelUp();
+            confirmRebirth: (preservedBuildingIds?: string[], preservedHeroId?: string, doctrineId?: DoctrineId) => {
+                rebirthRef.current.confirmRebirth(preservedBuildingIds, preservedHeroId, doctrineId);
             },
             buyPrestigeNode: (nodeId: string) => {
                 const node = PRESTIGE_NODES.find((n: import('../data/prestige.constants').PrestigeNode) => n.id === nodeId);
@@ -2905,7 +2957,19 @@ export const useGame = (
                 // ── 6ª Camada ────────────────────────────────────────────────
                 mechanizedCardsFused,
                 isWorldBossModalActive,
-                ...combatRef.current.fusionInputs
+                ...combatRef.current.fusionInputs,
+                // ── Soft Bridges (Onda 2) ────────────────────────────────────
+                weather: stateRef.current.weather,
+                monsterKills: stateRef.current.monsterKills,
+                cards: stateRef.current.cards,
+                museumItems: stateRef.current.items,
+                relicsCount: (stateRef.current.town?.relics || []).length,
+                arenaGlory: stateRef.current.glory,
+                arenaRank: stateRef.current.arenaRank,
+                restingHeroesCount: (stateRef.current.heroes || []).filter(h => h.assignment === 'campfire').length,
+                liminalDefenseBonus: automationRef.current.liminalMarket?.state?.guildDefenseBonus ?? 0,
+                ownedTerritoriesCount: (stateRef.current.territories || []).filter(t => t.owner === 'player').length,
+                teamMorale: stateRef.current.teamMorale,
             });
 
             if (globalMods.activeSynergyIds.includes('escudos_de_cerco_ativo')) {
@@ -2917,7 +2981,7 @@ export const useGame = (
 
             // Sync check: Ensure tower boss stats match the current floor, resolving loaded discrepancies.
             if (isTower && towerBoss.level !== tower.floor) {
-                const correctedBoss = getNextBoss(tower.floor);
+                const correctedBoss = getNextBoss(tower.floor, 'tower');
                 correctedBoss.id = `tower-${tower.floor}`;
                 world.setTowerBoss(correctedBoss);
                 targetBoss = correctedBoss;
@@ -3180,12 +3244,7 @@ export const useGame = (
             });
             const turnSources = res.damageSources;
             if (turnSources) {
-                const past = damageSourcesRef.current;
-                damageSourcesRef.current = {
-                    heroes: past.heroes * 0.95 + turnSources.heroes,
-                    reactions: past.reactions * 0.95 + turnSources.reactions,
-                    pets: past.pets * 0.95 + turnSources.pets
-                };
+                damageSourcesRef.current = smoothDamageSources(damageSourcesRef.current, turnSources);
             }
 
             // ── Sinergia 4: Combustível Residual (Combate ⇄ Automação Starlight) ──
@@ -3238,8 +3297,8 @@ export const useGame = (
             const petDpsBonus = (pets || []).filter(p => !p.assignment || p.assignment === 'combat').reduce((sum, pet) => sum + (pet.level * 5), 0);
             if (petDpsBonus > 0) damageAccumulator.current += petDpsBonus * (tick / 1000);
 
-            if (ultimateCharge >= 100) setUltimateCharge(0);
-            else setUltimateCharge(p => Math.min(100, p + 5));
+            const { nextCharge } = nextUltimateCharge(ultimateCharge);
+            setUltimateCharge(nextCharge);
 
             bossDefeated = false;
 
@@ -3252,8 +3311,12 @@ export const useGame = (
                     setTeamMorale(prev => Math.min(100, prev + 5));
                 }
 
-                const xpGain = Math.floor(currentBoss.level * 10 * finalXpMult * moraleXpMult);
-                const goldGain = Math.floor(currentBoss.level * 50 * finalGoldMult);
+                const { goldGain, xpGain } = calculateBossRewards({
+                    bossLevel: currentBoss.level,
+                    finalGoldMult,
+                    finalXpMult,
+                    moraleXpMult,
+                });
 
                 setGold(g => g + goldGain);
                 setGameStats(s => ({
@@ -3268,7 +3331,7 @@ export const useGame = (
                 // Increase variety and level
                 if (isTower) {
                     const nextLevel = tower.floor + 1;
-                    const nextBossData = getNextBoss(nextLevel);
+                    const nextBossData = getNextBoss(nextLevel, 'tower');
                     world.setTower(p => ({ ...p, floor: p.floor + 1, maxFloor: Math.max(p.maxFloor, p.floor + 1) }));
                     world.setTowerBoss({ ...nextBossData, id: `tower-${nextLevel}` });
                     addLog(`Torre Andar ${tower.floor} Concluído! Heróis ganharam ${xpGain} XP. Próximo: ${nextBossData.name}`, 'success');
@@ -3279,8 +3342,8 @@ export const useGame = (
                     addLog(`Boss ${currentBoss.name} Derrotado! Heróis ganharam ${xpGain} XP. Próximo: ${nextBossData.name}`, 'success');
                 }
                 // Reset timer on boss kill (advance to next level)
-                bossTimerRef.current = 60;
-                setBossTimer(60);
+                bossTimerRef.current = DEFAULT_BOSS_TIMER_SECONDS;
+                setBossTimer(DEFAULT_BOSS_TIMER_SECONDS);
 
                 // Award Class Mastery XP
                 const combatClasses = new Set(activeHeroesWithBonusStats.map(h => h.class));
@@ -3948,51 +4011,8 @@ export const useGame = (
                 }
             }
 
-            // Tutorial progress check
-            const tutorialIdx = stateRef.current.currentTutorialIndex;
-            if (tutorialIdx !== undefined && tutorialIdx < TUTORIAL_STEPS.length) {
-                const currentStep = TUTORIAL_STEPS[tutorialIdx];
-                const fullState = {
-                    gold: stateRef.current.gold,
-                    souls: stateRef.current.souls,
-                    heroes: stateRef.current.heroes,
-                    boss: stateRef.current.boss,
-                    buildings: stateRef.current.buildings,
-                    backroomsUnlockedTechs: stateRef.current.backroomsUnlockedTechs,
-                    backroomsFloor: stateRef.current.backroomsFloor
-                };
-
-                if (currentStep.checkCondition(fullState)) {
-                    // Apply rewards
-                    const reward = currentStep.reward;
-                    if (reward.gold) setGold(g => g + reward.gold!);
-                    if (reward.souls) setSouls(s => s + reward.souls!);
-                    
-                    if (reward.backroomsScrap || reward.almondWater || reward.anomalyParts) {
-                        backrooms.setBackroomsResources(prev => ({
-                            scrap: prev.scrap + (reward.backroomsScrap || 0),
-                            almondWater: prev.almondWater + (reward.almondWater || 0),
-                            anomalyParts: prev.anomalyParts + (reward.anomalyParts || 0)
-                        }));
-                    }
-
-                    // Apply unlocksFeature
-                    if (currentStep.unlocksFeature) {
-                        if (currentStep.unlocksFeature === 'backrooms_manager') {
-                            setBuildings(prev => prev.map(b => 
-                                b.id === 'backrooms_manager' && b.level === 0 ? { ...b, level: 1 } : b
-                            ));
-                            addLog("🏢 Posto Avançado M.E.G. foi estabelecido e a aba das Backrooms está desbloqueada!", "achievement");
-                        }
-                    }
-
-                    // Advance index
-                    setCurrentTutorialIndex(prevIdx => prevIdx + 1);
-
-                    // Log notification
-                    addLog(`📢 NPC ${currentStep.npcName}: Objetivo concluído! Recebeu recompensas.`, 'success');
-                }
-            }
+            // Tutorial progress check (delegated to useProgression)
+            progressionRef.current.checkAndAdvanceTutorial();
 
             // Re-schedule
             loopRef.current = setTimeout(runTick, tick);
@@ -4091,7 +4111,9 @@ export const useGame = (
         unlockedRiftPerks,
         setUnlockedRiftPerks,
         mechanizedCardsFused,
-        setMechanizedCardsFused
+        setMechanizedCardsFused,
+        unlockedEraAutomations,
+        setUnlockedEraAutomations
     });
 
     const abandonRoguelikeRun = useCallback(() => {
@@ -4139,6 +4161,55 @@ export const useGame = (
         }
         roguelike.abandonRoguelikeRun();
     }, [roguelike.roguelikeRun, roguelike.abandonRoguelikeRun, roguelike.setEmberFragments, galaxyState.rewardPlanetaryRun, galaxyState.galaxy, galaxyState.setGalaxy, galaxyState.spaceship, galaxyState.setSpaceship, addLog, setGold]);
+
+    const memoGlobalModifiers = useMemo(() => calculateGlobalModifiers({
+        heroes,
+        activeSynergies: activeSynergies as any,
+        buildings,
+        items,
+        highestRiftFloor: gameStats.highestRiftFloor || 0,
+        diceLuckUntil,
+        cosmicDust,
+        industryInventory: finalIndustryInventory,
+        starlightUpgrades,
+        dungeonFirstTickBuff,
+        backroomsFloor: backrooms.backroomsFloor,
+        isBackroomsUnlocked,
+        patronDeity,
+        starForgeDailyUses,
+        hasDonatedHighTierIndustry,
+        activeEvent,
+        // 5ª Camada
+        voidMatter,
+        voidOvergrowthActive,
+        runes,
+        deityFavor,
+        isWorldBossAlive: !!(worldBossState.worldBoss && !worldBossState.worldBoss.isDead),
+        // 6ª Camada
+        mechanizedCardsFused,
+        isWorldBossModalActive,
+        ...fusionInputs,
+        // Soft Bridges (Onda 2)
+        weather: world.weather,
+        monsterKills,
+        cards,
+        museumItems: items,
+        relicsCount: (town?.relics || []).length,
+        arenaGlory: glory,
+        arenaRank,
+        restingHeroesCount: (heroes || []).filter(h => h.assignment === 'campfire').length,
+        liminalDefenseBonus: liminalMarket.state.guildDefenseBonus,
+        ownedTerritoriesCount: (galaxyState.territories || []).filter(t => t.owner === 'player').length,
+        teamMorale,
+    }), [
+        heroes, activeSynergies, buildings, items, gameStats.highestRiftFloor, diceLuckUntil,
+        cosmicDust, finalIndustryInventory, starlightUpgrades, dungeonFirstTickBuff,
+        backrooms.backroomsFloor, isBackroomsUnlocked, patronDeity, starForgeDailyUses,
+        hasDonatedHighTierIndustry, activeEvent, voidMatter, voidOvergrowthActive, runes,
+        deityFavor, worldBossState.worldBoss, mechanizedCardsFused, isWorldBossModalActive,
+        fusionInputs, world.weather, monsterKills, cards, town?.relics, glory, arenaRank,
+        liminalMarket.state.guildDefenseBonus, galaxyState.territories, teamMorale
+    ]);
 
     const result = useMemo(() => {
         const setUIState = { setVictory, setMarketTimer, setRaidTimer, setVoidActive, setVoidTimer, setIsStarlightModalOpen, setPartyPower, setCombatEvents, setGameSpeed, setTheme, setIsSoundOn, setShowCampfire, setResources, setGold, setSouls, setHeroes, setItems, setDungeonMastery, setGardenPlots, setDivinity, setStarlight, setStarlightUpgrades, setAchievements, setBuildings, setOuterSpaceUnlocked, setRunes, setPatronDeity, setDeityLevel, setDeityFavor, setDeityEnergy, setElementalResonance, setElementalEssences, setOwnedRelics, setEquippedRelics, setBossRushWave, setBossRushMaxWave, setVoidMatter, setPets: petsState.setPets, setActiveExpeditions, setTerritories: galaxyState.setTerritories, setMechanizedCardsFused };
@@ -4334,34 +4405,12 @@ export const useGame = (
             voidOvergrowthActive,
             setVoidOvergrowthActive,
             /** Modificadores globais calculados a partir das sinergias transversais */
-            globalModifiers: calculateGlobalModifiers({
-                heroes,
-                activeSynergies: activeSynergies as any,
-                buildings,
-                items,
-                highestRiftFloor: gameStats.highestRiftFloor || 0,
-                diceLuckUntil,
-                cosmicDust,
-                industryInventory: finalIndustryInventory,
-                starlightUpgrades,
-                dungeonFirstTickBuff,
-                backroomsFloor: backrooms.backroomsFloor,
-                isBackroomsUnlocked,
-                patronDeity,
-                starForgeDailyUses,
-                hasDonatedHighTierIndustry,
-                activeEvent,
-                // 5ª Camada
-                voidMatter,
-                voidOvergrowthActive,
-                runes,
-                deityFavor,
-                isWorldBossAlive: !!(worldBossState.worldBoss && !worldBossState.worldBoss.isDead),
-                // 6ª Camada
-                mechanizedCardsFused,
-                isWorldBossModalActive,
-                ...fusionInputs
-            }),
+            globalModifiers: memoGlobalModifiers,
+            weatherMatrix: memoGlobalModifiers.weatherMatrix,
+            collectionBonus: memoGlobalModifiers.collectionBonus,
+            socialBridges: memoGlobalModifiers.socialBridges,
+            unlockedEraAutomations,
+            hardGates: progression.gates,
             fusion,
             fusionLoops: fusion,
             hybridAvatar,
@@ -4372,7 +4421,7 @@ export const useGame = (
             marketTrend,
             powerBreakdown,
         };
-    }, [buildings, gold, items, heroes, souls, resources, divinity, activeEvent, starlight, starlightUpgrades, partyPower, artifacts, petsState, guildState, galaxyState, gameStats, activeHeroes, boss.level, lastDailyReset, voidMatter, voidActive, voidTimer, world, worldBossState, dungeonMastery, classMastery, town, marketTrend, teamMorale, heroBonds, monuments, patronDeity, deityLevel, deityFavor, deityEnergy, runes, roguelike.roguelikeRun, roguelike.emberFragments, roguelike.roguelikeUpgrades, roguelike.startPlanetaryRun, roguelike.preparePlanetaryRun, roguelike.clearPlanetaryExpedition, abandonRoguelikeRun, backrooms.backroomsExplorers, backrooms.backroomsOutpost, backrooms.backroomsResources, backrooms.backroomsLogs, backrooms.backroomsFloor, backrooms.backroomsFloorProgress, backrooms.backroomsBossHp, fakePlayers, currentTutorialIndex, globalSynergies, cosmicDust, riftFragments, diceLuckUntil, activeSynergies, finalIndustryInventory, setIndustryState, dungeonFirstTickBuff, isMiningFrenzy, starForgeDailyUses, lastStarForgeResetDate, arenaAdrenalineActive, hasDonatedHighTierIndustry, unpurifiedRelics, unlockedRiftPerks, voidOvergrowthActive, mechanizedCardsFused, isWorldBossModalActive, autoFeedPets, fusionInputs, fusion.state, powerBreakdown, hybridAvatar, expeditionModes.state, logistics, ariaMissions, liminalMarket]);
+    }, [buildings, gold, items, heroes, souls, resources, divinity, activeEvent, starlight, starlightUpgrades, partyPower, artifacts, petsState, guildState, galaxyState, gameStats, activeHeroes, boss.level, lastDailyReset, voidMatter, voidActive, voidTimer, world, worldBossState, dungeonMastery, classMastery, town, marketTrend, teamMorale, heroBonds, monuments, patronDeity, deityLevel, deityFavor, deityEnergy, runes, roguelike.roguelikeRun, roguelike.emberFragments, roguelike.roguelikeUpgrades, roguelike.startPlanetaryRun, roguelike.preparePlanetaryRun, roguelike.clearPlanetaryExpedition, abandonRoguelikeRun, backrooms.backroomsExplorers, backrooms.backroomsOutpost, backrooms.backroomsResources, backrooms.backroomsLogs, backrooms.backroomsFloor, backrooms.backroomsFloorProgress, backrooms.backroomsBossHp, fakePlayers, currentTutorialIndex, globalSynergies, cosmicDust, riftFragments, diceLuckUntil, activeSynergies, finalIndustryInventory, setIndustryState, dungeonFirstTickBuff, isMiningFrenzy, starForgeDailyUses, lastStarForgeResetDate, arenaAdrenalineActive, hasDonatedHighTierIndustry, unpurifiedRelics, unlockedRiftPerks, voidOvergrowthActive, mechanizedCardsFused, isWorldBossModalActive, autoFeedPets, fusionInputs, fusion.state, powerBreakdown, hybridAvatar, expeditionModes.state, logistics, ariaMissions, liminalMarket, memoGlobalModifiers, unlockedEraAutomations, progression.gates]);
 
 
     return result;

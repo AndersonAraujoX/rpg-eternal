@@ -4,6 +4,8 @@ import type { MonsterCard, CardOpponent, GameStats } from '../../engine/types';
 import { simulateCardBattle } from '../../engine/cardBattle';
 import type { BattleResult } from '../../engine/cardBattle';
 import { NPC_DUELISTS } from '../../engine/initialData';
+import { formatBridgePercent } from '../../engine/collectionBridges';
+import type { CollectionBridgeBonuses } from '../../engine/collectionBridges';
 
 interface CardBattleModalProps {
     isOpen: boolean;
@@ -14,6 +16,7 @@ interface CardBattleModalProps {
     industryInventory?: Record<string, number>;
     mechanizedCardsFused?: boolean;
     fuseMechanizedCards?: () => void;
+    collectionBonus?: Partial<CollectionBridgeBonuses>;
 }
 
 export const CardBattleModal: React.FC<CardBattleModalProps> = ({ 
@@ -23,7 +26,8 @@ export const CardBattleModal: React.FC<CardBattleModalProps> = ({
     onWin, 
     industryInventory, 
     mechanizedCardsFused, 
-    fuseMechanizedCards 
+    fuseMechanizedCards,
+    collectionBonus,
 }) => {
     const [selectedOpponent, setSelectedOpponent] = useState<CardOpponent | null>(null);
     const [selectedDeck, setSelectedDeck] = useState<string[]>([]); // IDs
@@ -67,6 +71,18 @@ export const CardBattleModal: React.FC<CardBattleModalProps> = ({
                 <h2 className="text-3xl font-bold text-center mb-6 text-stone-200 flex items-center justify-center gap-3">
                     <Swords size={32} /> MONSTER DUEL
                 </h2>
+
+                {collectionBonus && (
+                    <div className="mb-4 bg-stone-950/80 border border-stone-700 px-3 py-2 rounded flex flex-wrap items-center justify-center gap-4 text-xs tabular-nums">
+                        <span className="text-stone-400 font-semibold uppercase tracking-wide">Bônus do Deck:</span>
+                        <span className="text-emerald-400 font-bold">
+                            HP: {formatBridgePercent(collectionBonus.cardHpBonus)}
+                        </span>
+                        <span className="text-amber-400 font-bold">
+                            Loot: {formatBridgePercent(collectionBonus.cardLootBonus)}
+                        </span>
+                    </div>
+                )}
 
                 {/* L6-2: Impressão de Ligas Holográficas */}
                 <div className="mb-4 bg-stone-900 border border-stone-700 p-3 rounded flex flex-col sm:flex-row items-center justify-between gap-4">

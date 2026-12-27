@@ -39,13 +39,48 @@ export const PowerBreakdownPanel: React.FC<PowerBreakdownPanelProps> = ({
     const activeDoctrine = doctrine ? DOCTRINES.find(d => d.id === doctrine) : undefined;
     const cursedSlotLimit = getDoctrineEffects(doctrine || null).cursedRelicSlots;
 
+    const weatherMatrix = globalModifiers.weatherMatrix;
+    const hasWeatherBonus = Boolean(
+        weatherMatrix && (
+            weatherMatrix.fishingRareBonus > 0 ||
+            weatherMatrix.gardenSpeedMult !== 1.0 ||
+            weatherMatrix.forgeCostMult !== 1.0 ||
+            weatherMatrix.backroomsDangerMult !== 1.0 ||
+            weatherMatrix.breachChanceBonus > 0
+        )
+    );
+
+    const collectionBonus = globalModifiers.collectionBonus;
+    const hasCollectionBonus = Boolean(
+        collectionBonus && (
+            collectionBonus.bestiaryDamageBonus > 0 ||
+            collectionBonus.cardHpBonus > 0 ||
+            collectionBonus.cardLootBonus > 0 ||
+            collectionBonus.museumGoldBonus > 0 ||
+            collectionBonus.museumXpBonus > 0
+        )
+    );
+
+    const socialBridges = globalModifiers.socialBridges;
+    const hasSocialBonus = Boolean(
+        socialBridges && (
+            socialBridges.arenaGloryForgeDiscount > 0 ||
+            socialBridges.campfireFatigueRecoveryMult > 1.0 ||
+            socialBridges.guildContrabandDefenseBonus > 0 ||
+            socialBridges.guildTeamMoraleBonus > 0
+        )
+    );
+
     const totalSources =
         (dishBuffsCount > 0 ? 1 : 0) +
         (cursedRelicsCount > 0 ? 1 : 0) +
         (fusion.petAuraDamage > 0 || fusion.petRegen > 0 || fusion.petLifesteal > 0 ? 1 : 0) +
         (synergyCount > 0 ? 1 : 0) +
         (avatar?.name ? 1 : 0) +
-        (activeDoctrine ? 1 : 0);
+        (activeDoctrine ? 1 : 0) +
+        (hasWeatherBonus ? 1 : 0) +
+        (hasCollectionBonus ? 1 : 0) +
+        (hasSocialBonus ? 1 : 0);
 
     return (
         <div className="bg-stone-900 border border-stone-700 rounded overflow-hidden text-xs">
@@ -175,6 +210,47 @@ export const PowerBreakdownPanel: React.FC<PowerBreakdownPanelProps> = ({
                             <span>Custo Vila: {formatMult(market.buildingCostMultiplier)}</span>
                         </div>
                     </div>
+
+                    {/* Clima */}
+                    {hasWeatherBonus && weatherMatrix && (
+                        <div className="bg-stone-950 border border-stone-700 rounded p-2">
+                            <div className="font-bold text-sky-300 mb-1">Clima</div>
+                            <div className="text-[10px] text-stone-300 mb-1">{weatherMatrix.summaryLabel}</div>
+                            <div className="grid grid-cols-2 gap-1 text-[11px] text-stone-300 tabular-nums">
+                                <span>Pesca Rara: {formatPct(weatherMatrix.fishingRareBonus)}</span>
+                                <span>Jardim: {formatMult(weatherMatrix.gardenSpeedMult)}</span>
+                                <span>Custo Forja: {formatMult(weatherMatrix.forgeCostMult)}</span>
+                                <span>Risco BR: {formatMult(weatherMatrix.backroomsDangerMult)}</span>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Coleção */}
+                    {hasCollectionBonus && collectionBonus && (
+                        <div className="bg-stone-950 border border-stone-700 rounded p-2">
+                            <div className="font-bold text-amber-300 mb-1">Coleção</div>
+                            <div className="grid grid-cols-2 gap-1 text-[11px] text-stone-300 tabular-nums">
+                                <span>Dano Best.: {formatPct(collectionBonus.bestiaryDamageBonus)}</span>
+                                <span>HP Cartas: {formatPct(collectionBonus.cardHpBonus)}</span>
+                                <span>Loot Cartas: {formatPct(collectionBonus.cardLootBonus)}</span>
+                                <span>Ouro Museu: {formatPct(collectionBonus.museumGoldBonus)}</span>
+                                <span>XP Museu: {formatPct(collectionBonus.museumXpBonus)}</span>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Social / Arena */}
+                    {hasSocialBonus && socialBridges && (
+                        <div className="bg-stone-950 border border-stone-700 rounded p-2">
+                            <div className="font-bold text-indigo-300 mb-1">Social / Arena</div>
+                            <div className="grid grid-cols-2 gap-1 text-[11px] text-stone-300 tabular-nums">
+                                <span>Desc. Forja: -{Math.round(socialBridges.arenaGloryForgeDiscount * 100)}%</span>
+                                <span>Fogueira: {formatMult(socialBridges.campfireFatigueRecoveryMult)}</span>
+                                <span>Def. Guilda: {formatPct(socialBridges.guildContrabandDefenseBonus)}</span>
+                                <span>Moral: {formatPct(socialBridges.guildTeamMoraleBonus)}</span>
+                            </div>
+                        </div>
+                    )}
 
                     {/* Doutrina */}
                     {activeDoctrine && (

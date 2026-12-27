@@ -1,6 +1,12 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import type { Building, Hero } from '../engine/types';
 import { generateRoadNetwork, getRoadTier, type RoadTileInfo, type RoadTier } from '../engine/townEngine';
+import {
+    generateTownCitizens,
+    stepTownCitizens,
+    interactWithCitizen,
+    type TownCitizen,
+} from '../engine/townCitizens';
 import { getTileDecoration, getRoadTierStyle } from '../utils/isometric';
 
 interface IsometricTownGridProps {
@@ -11,6 +17,7 @@ interface IsometricTownGridProps {
     onTileClick: (x: number, y: number) => void;
     onBuildingClick: (buildingId: string) => void;
     heroes?: Hero[];
+    population?: number;
     weather?: string;
     onFountainClick?: () => void;
 }
@@ -32,6 +39,8 @@ interface Walker {
     currentActionEmote?: string | null;
 }
 
+const EMPTY_HEROES: Hero[] = [];
+
 const RPG_DIALOGUES = [
     "A cerveja da taverna está ótima!",
     "Preciso forjar nova armadura!",
@@ -49,7 +58,8 @@ export const IsometricTownGrid: React.FC<IsometricTownGridProps> = ({
     placeBuilding,
     onTileClick,
     onBuildingClick,
-    heroes = [],
+    heroes = EMPTY_HEROES,
+    population = 0,
     weather = 'Sunny',
     onFountainClick
 }) => {
@@ -77,10 +87,12 @@ export const IsometricTownGrid: React.FC<IsometricTownGridProps> = ({
         return coords.length > 0 ? coords : [{ x: 3, y: 4 }];
     }, [roadNetwork]);
 
-    // Walkers simulation (Heroes strolling along roads)
+    // Walkers simulation (Heroes + Town Citizen NPCs strolling along roads)
     const [walkers, setWalkers] = useState<Walker[]>([]);
+    const [citizens, setCitizens] = useState<TownCitizen[]>([]);
     const animationFrameId = useRef<number | null>(null);
     const walkersRef = useRef<Walker[]>([]);
+    const citizensRef = useRef<TownCitizen[]>([]);
 
     const availableHeroes = useMemo(() => {
         let list = heroes.filter(h => h.unlocked && h.assignment !== 'combat');
@@ -89,6 +101,26 @@ export const IsometricTownGrid: React.FC<IsometricTownGridProps> = ({
         }
         return list.slice(0, 5);
     }, [heroes]);
+
+    // Initialize town citizen NPCs along road network
+    useEffect(() => {
+        const initialCitizens = generateTownCitizens({
+            population,
+            buildings,
+            roadCoordinates,
+        });
+        setCitizens(initialCitizens);
+        citizensRef.current = initialCitizens;
+    }, [population, buildings, roadCoordinates]);
+
+    const handleCitizenClick = (citizenId: string, e: React.MouseEvent) => {
+        e.stopPropagation();
+        const nextCitizens = citizensRef.current.map(c =>
+            c.id === citizenId ? interactWithCitizen(c) : c
+        );
+        citizensRef.current = nextCitizens;
+        setCitizens(nextCitizens);
+    };
 
     // Initialize walkers along road network
     useEffect(() => {
@@ -188,6 +220,12 @@ export const IsometricTownGrid: React.FC<IsometricTownGridProps> = ({
             if (changed) {
                 setWalkers(updated);
                 walkersRef.current = updated;
+            }
+
+            if (citizensRef.current.length > 0) {
+                const updatedCitizens = stepTownCitizens(citizensRef.current, roadCoordinates);
+                citizensRef.current = updatedCitizens;
+                setCitizens(updatedCitizens);
             }
 
             animationFrameId.current = requestAnimationFrame(updateWalkers);
@@ -369,12 +407,50 @@ export const IsometricTownGrid: React.FC<IsometricTownGridProps> = ({
                     );
                 })}
 
-                {/* LAYER 3: CITIZENS & HERO WALKERS */}
+                {/* LAYER 3A: TOWN CITIZEN NPCs */}
+                {citizens.map(citizen => (
+                    <button
+                        type="button"
+                        key={citizen.id}
+                        data-testid={`town-npc-${citizen.id}`}
+                        onClick={(e) => handleCitizenClick(citizen.id, e)}
+                        className="group absolute z-[35] flex flex-col items-center pointer-events-auto cursor-pointer bg-transparent border-0 p-0 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-amber-400 rounded"
+                        style={{
+                            left: `${citizen.x * CELL_SIZE + (CELL_SIZE / 2) - 14}px`,
+                            top: `${citizen.y * CELL_SIZE + (CELL_SIZE / 2) - 18}px`,
+                            width: '28px',
+                            height: '28px',
+                        }}
+                        title={`${citizen.name} (Clique para conversar)`}
+                        aria-label={`Conversar com ${citizen.name}`}
+                    >
+                        {citizen.bubbleText && (
+                            <div
+                                data-testid={`town-npc-bubble-${citizen.id}`}
+                                className="absolute -top-7 bg-stone-950 text-stone-100 border border-stone-600 text-[10px] px-1.5 py-0.5 rounded whitespace-nowrap z-50 pointer-events-none"
+                            >
+                                {citizen.bubbleText}
+                            </div>
+                        )}
+                        <span
+                            className="text-lg leading-none"
+                            style={{ transform: citizen.flip ? 'scaleX(-1)' : 'scaleX(1)' }}
+                            aria-hidden
+                        >
+                            {citizen.emoji}
+                        </span>
+                        <span className="text-[9px] font-medium text-stone-300 bg-stone-950/90 px-1 rounded leading-tight opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none">
+                            {citizen.name}
+                        </span>
+                    </button>
+                ))}
+
+                {/* LAYER 3B: HERO WALKERS */}
                 {walkers.map(walker => {
                     return (
                         <div
                             key={`walker-${walker.id}`}
-                            className="absolute z-35 flex flex-col items-center pointer-events-none transition-transform duration-75"
+                            className="absolute z-[36] flex flex-col items-center pointer-events-none transition-transform duration-75"
                             style={{
                                 left: `${walker.x * CELL_SIZE + (CELL_SIZE / 2) - 14}px`,
                                 top: `${walker.y * CELL_SIZE + (CELL_SIZE / 2) - 20}px`,

@@ -56,7 +56,7 @@ export const INITIAL_HEROES: Hero[] = [
 
 export const INITIAL_BOSS: Boss = {
     id: 'boss-1', name: 'Slime', emoji: '🦠', type: 'boss', level: 1, isDead: false, element: 'neutral',
-    stats: { hp: 200, maxHp: 200, mp: 0, maxMp: 0, attack: 12, magic: 0, defense: 2, speed: 8 }
+    stats: { hp: 200, maxHp: 200, mp: 0, maxMp: 0, attack: 0, magic: 0, defense: 0, speed: 8 }
 };
 
 export const INITIAL_PET_DATA: Pet = {

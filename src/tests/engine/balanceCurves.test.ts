@@ -75,10 +75,10 @@ describe('balanceCurves & modifiersManager safeguards', () => {
             const boss10 = computeBossAtFloor(floor10);
 
             // Assert
-            expect(boss1).toMatchObject({ floor: 1, hp: 200, attack: 12, defense: 2, speed: 8 });
+            expect(boss1).toMatchObject({ floor: 1, hp: 200, attack: 0, defense: 0, speed: 8 });
             expect(boss10.hp).toBe(Math.floor(200 * Math.pow(1.2, 9)));
-            expect(boss10.attack).toBe(Math.floor(12 * Math.pow(1.1, 9)));
-            expect(boss10.defense).toBe(Math.floor(2 * Math.pow(1.05, 9)));
+            expect(boss10.attack).toBe(0);
+            expect(boss10.defense).toBe(0);
         });
 
         it('permite injeção de dependência de modifierCalculator e bossCalculator (DI / mock)', () => {

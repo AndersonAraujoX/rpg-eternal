@@ -16,6 +16,9 @@ import { calculateAvatarPartyBonus, type HybridAvatar } from './hybridAvatar';
 import { getTrendEconomyEffects } from './marketDynamics';
 import { getDoctrineEffects, type DoctrineEffects, type DoctrineId } from '../data/prestige.constants';
 import { calculateBackroomsTechnology, type BackroomsTechModifiers } from './backroomsTechnology';
+import { resolveWeatherMatrix, type WeatherMatrixEffects } from './weatherMatrix';
+import { calculateCollectionBridges, type CollectionBridgeBonuses, type CollectionCardLike } from './collectionBridges';
+import { calculateSocialBridges, type SocialBridgesResult } from './socialBridges';
 
 // ─────────────────────────────────────────────
 // Tipos Públicos
@@ -93,6 +96,29 @@ export interface ModifiersState {
     doctrine?: DoctrineId | null;
     /** Avatar Híbrido cujo herói está na formação de combate (null = sem bônus) */
     activeAvatar?: HybridAvatar | null;
+    // ── Soft Bridges (Onda 2) ──────────────────────────────────────────
+    /** Clima ativo para resolução da Weather Matrix */
+    weather?: string | null;
+    /** Abates por monstro (Bestiário) */
+    monsterKills?: Record<string, number> | null;
+    /** Cartas coletadas (Card Battle) */
+    cards?: ReadonlyArray<CollectionCardLike | null | undefined> | null;
+    /** Itens ou contagem do Museu */
+    museumItems?: number | ReadonlyArray<unknown> | null;
+    /** Quantidade de relíquias para bônus do Museu */
+    relicsCount?: number | null;
+    /** Glória acumulada na Arena */
+    arenaGlory?: number | null;
+    /** Rank atual na Arena */
+    arenaRank?: number | null;
+    /** Heróis descansando no Campfire */
+    restingHeroesCount?: number | null;
+    /** Bônus de defesa vindo do Contrabando/Liminal */
+    liminalDefenseBonus?: number | null;
+    /** Territórios controlados pelo jogador */
+    ownedTerritoriesCount?: number | null;
+    /** Moral da equipe (0-100) */
+    teamMorale?: number | null;
 }
 
 /**
@@ -221,6 +247,10 @@ export interface GlobalModifiers {
         industrialSpeed: number;
         offlineGoldBonus: number;
     };
+    /** Soft Bridges (Onda 2) — opcionais para retrocompatibilidade */
+    weatherMatrix?: WeatherMatrixEffects;
+    collectionBonus?: CollectionBridgeBonuses;
+    socialBridges?: SocialBridgesResult;
 }
 
 // ─────────────────────────────────────────────
@@ -466,6 +496,18 @@ export function calculateGlobalModifiers(state: ModifiersState): GlobalModifiers
         marketTrendType = 'neutral',
         doctrine = null,
         activeAvatar = null,
+        // ── Soft Bridges (Onda 2) ────────────────────────────────────────
+        weather = null,
+        monsterKills = null,
+        cards = null,
+        museumItems = null,
+        relicsCount = null,
+        arenaGlory = null,
+        arenaRank = null,
+        restingHeroesCount = null,
+        liminalDefenseBonus = null,
+        ownedTerritoriesCount = null,
+        teamMorale = null,
     } = state ?? ({} as ModifiersState);
 
     const activeSynergies = Array.isArray(rawSynergies) ? rawSynergies : [];
@@ -755,6 +797,54 @@ export function calculateGlobalModifiers(state: ModifiersState): GlobalModifiers
     if (trendEconomy.buildingCostMult < 1) activeIds.push('crash_construcao_barata');
     if (trendEconomy.surplusSellMult > 1) activeIds.push('boom_venda_excedentes');
 
+    // ════════════════════════════════════════════════════════════════════
+    // SOFT BRIDGES (Onda 2): Clima, Coleção e Social/Arena
+    // ════════════════════════════════════════════════════════════════════
+    const weatherMatrix = resolveWeatherMatrix(weather);
+    const hasWeatherEffect =
+        weatherMatrix.fishingRareBonus > 0 ||
+        weatherMatrix.gardenSpeedMult !== 1.0 ||
+        weatherMatrix.forgeCostMult !== 1.0 ||
+        weatherMatrix.backroomsDangerMult !== 1.0 ||
+        weatherMatrix.breachChanceBonus > 0;
+    if (hasWeatherEffect) activeIds.push('clima_ativo');
+
+    const collectionBonus = calculateCollectionBridges({
+        monsterKills,
+        cards,
+        museumItems,
+        relicsCount,
+    });
+    const hasCollectionEffect =
+        collectionBonus.bestiaryDamageBonus > 0 ||
+        collectionBonus.cardHpBonus > 0 ||
+        collectionBonus.cardLootBonus > 0 ||
+        collectionBonus.museumGoldBonus > 0 ||
+        collectionBonus.museumXpBonus > 0;
+    if (hasCollectionEffect) activeIds.push('colecao_soft_bridge');
+
+    const socialBridges = calculateSocialBridges({
+        arenaGlory,
+        arenaRank,
+        restingHeroesCount,
+        liminalDefenseBonus,
+        ownedTerritoriesCount,
+        teamMorale,
+    });
+    const hasSocialEffect =
+        socialBridges.arenaGloryForgeDiscount > 0 ||
+        socialBridges.campfireFatigueRecoveryMult > 1.0 ||
+        socialBridges.guildContrabandDefenseBonus > 0 ||
+        socialBridges.guildTeamMoraleBonus > 0;
+    if (hasSocialEffect) activeIds.push('social_arena_bridge');
+
+    const combinedGardenSpeedMult = clampFinite(
+        gardenSpeedMult * weatherMatrix.gardenSpeedMult,
+        0.1,
+        MODIFIER_CAPS.gardenSpeedMult,
+        1.0
+    );
+
     return {
         combat: {
             fusion: {
@@ -782,7 +872,7 @@ export function calculateGlobalModifiers(state: ModifiersState): GlobalModifiers
         },
         collection: {
             passiveFishPerHour: clampFinite(passiveFishPerHour * doctrineEffects.automationMult, 0, 1_000_000, 0),
-            gardenSpeedMult: clampFinite(gardenSpeedMult, 0.1, MODIFIER_CAPS.gardenSpeedMult, 1.0),
+            gardenSpeedMult: combinedGardenSpeedMult,
             fishingLendaryChance: clampFinite(tech.modifiers.fishingLendaryChance, 0, 1.0, 0),
         },
         market: {
@@ -817,7 +907,10 @@ export function calculateGlobalModifiers(state: ModifiersState): GlobalModifiers
             hasHydraulicInjectors
         },
         activeSynergyIds: activeIds,
-        backroomsScalars: tech.scalars
+        backroomsScalars: tech.scalars,
+        weatherMatrix,
+        collectionBonus,
+        socialBridges,
     };
 }
 /**

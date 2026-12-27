@@ -1,3 +1,4 @@
+import { isEraAutomationUnlocked, type EraAutomationId } from './eraAutomation';
 import { SEED_HERBS, harvestPlot } from './garden';
 import { COOKING_RECIPES, tickCookingBuffs, type ActiveDishBuff, type CookingRecipe } from './tavernCooking';
 import { SEEDS, type GardenPlot, type MarketTrendType, type SeedType } from './types';
@@ -16,6 +17,39 @@ export const DEFAULT_LAYER_AUTOMATION_CONFIG: LayerAutomationConfig = {
     autoCook: false,
     autoSellSurplus: false,
     defaultSeed: undefined
+};
+
+export const LAYER_TOGGLE_ERA_AUTOMATION: Record<LayerAutomationToggleKey, EraAutomationId> = {
+    autoGarden: 'garden_harvest',
+    autoCook: 'cooking_renew',
+    autoSellSurplus: 'surplus_boom_sell'
+};
+
+/**
+ * Verifica se um toggle de automação de camada já foi liberado pela era correspondente.
+ */
+export const isLayerToggleUnlockedByEra = (
+    key: LayerAutomationToggleKey,
+    unlockedEraAutomations: ReadonlyArray<EraAutomationId> | null | undefined
+): boolean => isEraAutomationUnlocked(unlockedEraAutomations, LAYER_TOGGLE_ERA_AUTOMATION[key]);
+
+/**
+ * Aplica o desbloqueio por era sobre uma LayerAutomationConfig existente.
+ * Se `unlockedEraAutomations` não for informado, mantém a configuração original.
+ */
+export const resolveLayerAutomationByEra = (
+    config: LayerAutomationConfig,
+    unlockedEraAutomations?: ReadonlyArray<EraAutomationId> | null
+): LayerAutomationConfig => {
+    if (unlockedEraAutomations === undefined) {
+        return { ...config };
+    }
+    return {
+        ...config,
+        autoGarden: config.autoGarden && isLayerToggleUnlockedByEra('autoGarden', unlockedEraAutomations),
+        autoCook: config.autoCook && isLayerToggleUnlockedByEra('autoCook', unlockedEraAutomations),
+        autoSellSurplus: config.autoSellSurplus && isLayerToggleUnlockedByEra('autoSellSurplus', unlockedEraAutomations)
+    };
 };
 
 export interface AutoGardenResult {
@@ -148,12 +182,20 @@ export const runAutoGarden = (
 
 /**
  * Permite venda automática de excedentes apenas em tendências favoráveis (`boom` ou `bull`).
+ * Quando `unlockedEraAutomations` é fornecido, exige também `surplus_boom_sell`.
  */
 export const shouldAutoSellSurplus = (
     marketTrendType: MarketTrendType | null | undefined,
-    enabled: boolean
+    enabled: boolean,
+    unlockedEraAutomations?: ReadonlyArray<EraAutomationId> | null
 ): boolean => {
     if (!enabled) return false;
+    if (
+        unlockedEraAutomations !== undefined &&
+        !isEraAutomationUnlocked(unlockedEraAutomations, 'surplus_boom_sell')
+    ) {
+        return false;
+    }
     return marketTrendType === 'boom' || marketTrendType === 'bull';
 };
 

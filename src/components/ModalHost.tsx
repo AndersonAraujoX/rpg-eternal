@@ -196,7 +196,8 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
     isMiningFrenzy, setIsMiningFrenzy, starForgeDailyUses,
     hasDonatedHighTierIndustry, unpurifiedRelics, unlockedRiftPerks, purifyRelic, convertSeasonalFish,
     mechanizedCardsFused, fuseMechanizedCards, voidOvergrowthActive,
-    fusion, marketTrend, hybridAvatar, expeditionModes, logistics, liminalMarket
+    fusion, marketTrend, hybridAvatar, expeditionModes, logistics, liminalMarket,
+    collectionBonus, socialBridges, unlockedEraAutomations
   } = game;
 
   const {
@@ -225,7 +226,7 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
       {showHelp && <HelpModal isOpen={showHelp} onClose={() => setShowHelp(false)} />}
       {offlineGains && <OfflineModal offlineGains={offlineGains} onClose={actions.closeOfflineModal} />}
       {showStars && <StarChartModal isOpen={showStars} onClose={() => setShowStars(false)} divinity={divinity} constellations={constellations} actions={actions} />}
-      {showBestiary && <BestiaryModal isOpen={showBestiary} onClose={() => setShowBestiary(false)} monsterKills={monsterKills} cards={cards} />}
+      {showBestiary && <BestiaryModal isOpen={showBestiary} onClose={() => setShowBestiary(false)} monsterKills={monsterKills} cards={cards} collectionBonus={collectionBonus} />}
       {showSettings && <SettingsModal isOpen={showSettings} onClose={() => setShowSettings(false)} actions={actions} importString={importString} setImportString={setImportString} autoSellRarity={autoSellRarity} autoFeedPets={autoFeedPets} theme={theme} />}
       {showShop && <ShopModal isOpen={true} onClose={() => setShowShop(false)} souls={souls} talents={talents} boss={boss} actions={actions} />}
       {showTavern && <TavernModal heroes={heroes} gold={gold} tavernPurchases={gameStats.tavernPurchases || 0} heroPity={gameStats.heroPity || 0} petPity={gameStats.petPity || 0} summonTavern={actions.summonTavernLine} onClose={() => setShowTavern(false)} setGold={setGold} onDiceWin={(actions as any).onDiceWin} onDicePerfectWin={(actions as any).onDicePerfectWin} backroomsFloor={backroomsFloor} isBackroomsUnlocked={isBackroomsUnlocked} fusionLoops={fusion} />}
@@ -257,6 +258,7 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
           onFight={actions.fightArena}
           adrenalineShotsAvailable={globalModifiers?.industry?.adrenalineShotsAvailable || 0}
           onUseAdrenalineShot={actions.useAdrenalineShot}
+          socialBridges={socialBridges}
         />
       )}
       {showQuests && (
@@ -281,6 +283,7 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
             config: logistics.layerAutomation,
             onToggle: logistics.toggleLayerAutomation
           }}
+          eraAutomations={unlockedEraAutomations}
         />
       )}
       {showGalaxy && (
@@ -403,6 +406,7 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
             onSummonMobaEntity={actions.summonMobaEntity}
             onMobaNoclipFlank={actions.mobaNoclipFlank}
             onMobaAlmondSurge={actions.mobaAlmondSurge}
+            socialBridges={socialBridges}
           />
         );
       })()}
@@ -463,8 +467,8 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
           partyPower={partyPower}
         />
       )}
-      {showMuseum && <MuseumModal onClose={() => setShowMuseum(false)} heroes={heroes} pets={pets} cards={cards} items={items} onDuel={() => { setShowMuseum(false); setShowCardBattle(true); }} relics={town?.relics || []} />}
-      {showCardBattle && <CardBattleModal isOpen={showCardBattle} onClose={() => setShowCardBattle(false)} cards={cards} onWin={winCardBattle} stats={gameStats} industryInventory={industry.inventory} mechanizedCardsFused={mechanizedCardsFused} fuseMechanizedCards={fuseMechanizedCards} />}
+      {showMuseum && <MuseumModal onClose={() => setShowMuseum(false)} heroes={heroes} pets={pets} cards={cards} items={items} onDuel={() => { setShowMuseum(false); setShowCardBattle(true); }} relics={town?.relics || []} collectionBonus={collectionBonus} />}
+      {showCardBattle && <CardBattleModal isOpen={showCardBattle} onClose={() => setShowCardBattle(false)} cards={cards} onWin={winCardBattle} stats={gameStats} industryInventory={industry.inventory} mechanizedCardsFused={mechanizedCardsFused} fuseMechanizedCards={fuseMechanizedCards} collectionBonus={collectionBonus} />}
 
       {showLeaderboard && <LeaderboardModal isOpen={showLeaderboard} onClose={() => setShowLeaderboard(false)} entries={fakePlayers} currentPower={partyPower} />}
       {dungeonActive && (
@@ -541,6 +545,7 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
           onClose={() => setShowCampfire(false)}
           heroes={heroes}
           onAssign={assignHero}
+          socialBridges={socialBridges}
         />
       )}
       {showDevTools && (

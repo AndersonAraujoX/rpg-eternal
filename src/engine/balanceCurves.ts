@@ -121,15 +121,13 @@ export const DEFAULT_CURVE_LIMITS: ProgressionCurveLimits = {
 export function computeBossAtFloor(floor: number): BossSnapshot {
     const safeFloor = Math.max(1, clampFinite(floor, 1, 1000, 1));
     const maxHp = Math.floor(200 * Math.pow(1.2, safeFloor - 1));
-    const attack = Math.floor(12 * Math.pow(1.1, safeFloor - 1));
-    const defense = Math.floor(2 * Math.pow(1.05, safeFloor - 1));
     const speed = 8 + Math.floor(safeFloor / 10);
 
     return {
         floor: safeFloor,
         hp: clampFinite(maxHp, 1, Number.MAX_VALUE, 200),
-        attack: clampFinite(attack, 1, Number.MAX_VALUE, 12),
-        defense: clampFinite(defense, 0, Number.MAX_VALUE, 2),
+        attack: 0,
+        defense: 0,
         speed: clampFinite(speed, 1, 10_000, 8),
     };
 }
@@ -459,7 +457,7 @@ export function simulateProgressionCurve(
         const effectiveDps = expectedBaseDps * effectiveModifierMult;
 
         const timeToKillSeconds = effectiveDps > 0 ? boss.hp / effectiveDps : Infinity;
-        const bossTimeToKillPartySeconds = boss.attack > 0 ? partyHp / boss.attack : Infinity;
+        const bossTimeToKillPartySeconds = boss.attack > 0 ? partyHp / boss.attack : 0;
         const survivalRatio =
             Number.isFinite(timeToKillSeconds) && timeToKillSeconds > 0 && Number.isFinite(bossTimeToKillPartySeconds)
                 ? bossTimeToKillPartySeconds / timeToKillSeconds
