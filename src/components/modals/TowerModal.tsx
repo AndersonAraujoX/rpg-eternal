@@ -1,7 +1,7 @@
 import React from 'react';
 import { Castle, Skull, X } from 'lucide-react';
 import type { Tower } from '../../engine/types';
-import { computeScaledEnemyHp, TOWER_BASE_HP, TOWER_HP_STEP } from '../../engine/bossScaling';
+import { computeTowerEnemyHp } from '../../engine/bossScaling';
 import { formatNumber } from '../../utils';
 import { getDailyMutator, getTowerFloorMutator, PERMAFROST_FLOOR_INTERVAL, PERMAFROST_MUTATOR } from '../../engine/mutators';
 
@@ -28,7 +28,7 @@ export const TowerModal: React.FC<TowerModalProps> = ({ isOpen, onClose, tower, 
                 <div className="mb-6">
                     <div className="text-4xl font-bold text-stone-100 mb-2">ANDAR {tower.floor}</div>
                     <div className="text-stone-200 text-sm">Andar Máximo: {tower.maxFloor}</div>
-                    <div className="text-stone-300 text-sm tabular-nums">Vida do inimigo: {formatNumber(computeScaledEnemyHp(tower.floor, TOWER_BASE_HP, TOWER_HP_STEP))}</div>
+                    <div className="text-stone-300 text-sm tabular-nums">Vida do inimigo: {formatNumber(computeTowerEnemyHp(tower.floor))}</div>
                 </div>
 
                 <div className="bg-stone-950 p-4 rounded mb-6 border border-stone-700">

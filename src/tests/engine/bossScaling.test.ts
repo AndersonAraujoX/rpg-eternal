@@ -1,19 +1,20 @@
 import { describe, it, expect } from 'vitest';
 import {
     computeScaledEnemyHp,
+    computeTowerEnemyHp,
     computeNormalWorldBossStats,
     computeTowerBossStats,
     computeBossStats,
     NORMAL_WORLD_BASE_HP,
     NORMAL_WORLD_HP_STEP,
     TOWER_BASE_HP,
-    TOWER_HP_STEP,
+    TOWER_HP_MULTIPLIER,
     ENEMY_HP_GROWTH_RATE,
 } from '../../engine/bossScaling';
 
 describe('bossScaling (AAA Pattern)', () => {
     describe('Happy Path', () => {
-        it('should increase HP by +150 every level and apply +5% compounded boost every 10 levels', () => {
+        it('should increase normal world HP by +150 every level and apply +5% compounded boost every 10 levels', () => {
             // Arrange & Act & Assert
             expect(computeScaledEnemyHp(1)).toBe(200);
             expect(computeScaledEnemyHp(2)).toBe(350);
@@ -22,9 +23,6 @@ describe('bossScaling (AAA Pattern)', () => {
                 Math.floor((NORMAL_WORLD_BASE_HP + 9 * NORMAL_WORLD_HP_STEP) * (1 + ENEMY_HP_GROWTH_RATE))
             );
             expect(computeScaledEnemyHp(10)).toBe(1627);
-            expect(computeScaledEnemyHp(20)).toBe(
-                Math.floor((NORMAL_WORLD_BASE_HP + 19 * NORMAL_WORLD_HP_STEP) * Math.pow(1 + ENEMY_HP_GROWTH_RATE, 2))
-            );
             expect(computeScaledEnemyHp(20)).toBe(3362);
             expect(computeScaledEnemyHp(50)).toBe(
                 Math.floor((NORMAL_WORLD_BASE_HP + 49 * NORMAL_WORLD_HP_STEP) * Math.pow(1 + ENEMY_HP_GROWTH_RATE, 5))
@@ -34,25 +32,26 @@ describe('bossScaling (AAA Pattern)', () => {
             );
         });
 
-        it('should be strictly monotonically increasing for consecutive levels 1..100', () => {
+        it('should keep normal world HP strictly monotonically increasing for levels 1..100', () => {
             // Arrange & Act & Assert
             for (let level = 1; level < 100; level++) {
                 expect(computeScaledEnemyHp(level + 1)).toBeGreaterThan(computeScaledEnemyHp(level));
             }
         });
 
-        it('should scale normal world and tower bosses with zero attack/defense', () => {
+        it('should keep Tower HP on its own exponential curve (200 * 1.8^(floor - 1))', () => {
             // Arrange & Act
-            const normal10 = computeNormalWorldBossStats(10);
-            const tower10 = computeTowerBossStats(10);
-            const tower1 = computeTowerBossStats(1);
+            const f1 = computeTowerBossStats(1);
+            const f10 = computeTowerBossStats(10);
+            const f20 = computeTowerBossStats(20);
 
             // Assert
-            expect(tower1.maxHp).toBe(TOWER_BASE_HP);
-            expect(normal10.maxHp).toBe(computeScaledEnemyHp(10, NORMAL_WORLD_BASE_HP, NORMAL_WORLD_HP_STEP));
-            expect(tower10.maxHp).toBe(computeScaledEnemyHp(10, TOWER_BASE_HP, TOWER_HP_STEP));
-            expect(normal10.hp).toBe(normal10.maxHp);
-            for (const s of [normal10, tower10, tower1]) {
+            expect(f1.maxHp).toBe(TOWER_BASE_HP);
+            expect(f10.maxHp).toBe(Math.floor(TOWER_BASE_HP * Math.pow(TOWER_HP_MULTIPLIER, 9)));
+            expect(f20.maxHp).toBe(Math.floor(TOWER_BASE_HP * Math.pow(TOWER_HP_MULTIPLIER, 19)));
+            expect(computeTowerEnemyHp(10)).toBe(f10.maxHp);
+            expect(f20.maxHp).toBeGreaterThan(computeNormalWorldBossStats(20).maxHp);
+            for (const s of [f1, f10, f20]) {
                 expect(s.attack).toBe(0);
                 expect(s.defense).toBe(0);
             }
