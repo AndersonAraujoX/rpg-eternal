@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Settings, Zap, Package, Beaker, Plus, Trash2, Cpu, Rocket, CheckCircle2, Lock, Play, ShieldAlert, AlertTriangle, Activity, Radio, Wrench, X } from 'lucide-react';
-import { MACHINES, RECIPES, INDUSTRY_ITEMS, FACTORIO_TECHS, type MachineNode, type TechNode } from '../../engine/industry';
+import { MACHINES, RECIPES, INDUSTRY_ITEMS, FACTORIO_TECHS, getPowerDraw, type MachineNode, type TechNode } from '../../engine/industry';
 import type { IndustryState } from '../../hooks/useIndustry';
 import {
     DRONE_CATALOG, LOGISTICS_ROUTES, MAX_DRONES, MAX_STORAGE_LEVEL, ROUTE_STATUS_LABELS,
@@ -8,6 +8,7 @@ import {
 } from '../../hooks/useLogistics';
 import { DRONE_SPECS, type DroneTier } from '../../engine/logisticsNetwork';
 import type { Scp914Mode, ScpAnomaly } from '../../engine/types';
+import { RECIPE_MEG_TECHS, describeLock, getDroneLock, getMachineLock } from '../../engine/industryMachines';
 import { INITIAL_SCP_STATE, checkScpUnlockCondition, calculateScpPassiveBuffs } from '../../engine/scpFoundation';
 
 interface IndustryModalProps {
@@ -41,7 +42,7 @@ interface IndustryModalProps {
     logistics?: Logistics;
 }
 
-const LogisticsPanel: React.FC<{ logistics: Logistics }> = ({ logistics }) => {
+const LogisticsPanel: React.FC<{ logistics: Logistics; megTechs: string[] }> = ({ logistics, megTechs }) => {
     const { state, hubs, reports, power, starlightBonus, automationMult, canAfford } = logistics;
     const tiers = Object.keys(DRONE_CATALOG) as DroneTier[];
     const droneCount = tiers.reduce((sum, tier) => sum + state.drones[tier], 0);
@@ -122,15 +123,17 @@ const LogisticsPanel: React.FC<{ logistics: Logistics }> = ({ logistics }) => {
                     {tiers.map(tier => {
                         const spec = DRONE_SPECS[tier];
                         const cost = getDroneCost(tier, state.drones[tier]);
+                        const lock = getDroneLock(tier, megTechs);
                         return (
                             <div key={tier} className="bg-stone-900 border border-stone-700 rounded p-3 space-y-1.5">
                                 <div className="text-sm font-bold text-stone-100">{DRONE_CATALOG[tier].emoji} {DRONE_CATALOG[tier].name} × {state.drones[tier]}</div>
                                 <div className="text-[10px] text-stone-400">Carga {spec.capacity} • Velocidade {spec.speed} • {spec.energyUsage} MW</div>
                                 <div className="text-[10px] text-yellow-400">{formatLogisticsCost(cost)}</div>
+                                {lock && <div className="text-[10px] text-stone-300 flex items-center gap-1"><Lock size={10} className="shrink-0" /> {describeLock(lock)}</div>}
                                 <button
                                     data-testid={`logistics-build-${tier}`}
                                     onClick={() => logistics.buildDrone(tier)}
-                                    disabled={droneCount >= MAX_DRONES || !canAfford(cost)}
+                                    disabled={Boolean(lock) || droneCount >= MAX_DRONES || !canAfford(cost)}
                                     className={buttonClass}
                                 >
                                     Construir
@@ -241,17 +244,12 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
         }
     };
 
-    // Filter recipes based on unlocked techs & backrooms floor / cross-techs
+    // Receitas anômalas pedem a pesquisa da M.E.G.; as demais, o andar ou a árvore da fábrica
     const isRecipeUnlocked = (recipeId: string) => {
+        const megTech = RECIPE_MEG_TECHS[recipeId];
+        if (megTech) return backroomsUnlockedTechs.includes(megTech);
         const recipe = RECIPES.find(r => r.id === recipeId);
-        if (recipe && recipe.requiredBackroomsLevel !== undefined) {
-            if (recipeId === 'craft_eff_mod_3') return backroomsUnlockedTechs.includes('superconductors_liminal') || backroomsFloor >= 18;
-            if (recipeId === 'craft_liminal_beacon') return backroomsUnlockedTechs.includes('liminal_beacons') || backroomsFloor >= 28;
-            if (recipeId === 'craft_quantum_inserter' || recipeId === 'craft_space_matter_belt') return backroomsUnlockedTechs.includes('quantum_automation') || backroomsFloor >= 35;
-            if (recipeId === 'craft_science_dimensional') return backroomsUnlockedTechs.includes('dimensional_science_pack') || backroomsFloor >= 50;
-            if (recipeId === 'gen_antimatter') return backroomsUnlockedTechs.includes('antimatter_reactor') || backroomsFloor >= 72;
-            return backroomsFloor >= recipe.requiredBackroomsLevel;
-        }
+        if (recipe?.requiredBackroomsLevel !== undefined) return backroomsFloor - 1 >= recipe.requiredBackroomsLevel;
         // Find if a tech unlocks this recipe
         const techThatUnlocks = FACTORIO_TECHS.find(t => t.unlockedRecipes.includes(recipeId));
         if (techThatUnlocks) {
@@ -259,6 +257,10 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
         }
         return true;
     };
+
+    const siloLock = rocketPartsBuilt > 0 || rocketsLaunched > 0 ? null : getMachineLock('rocket_silo', backroomsUnlockedTechs);
+    const wheelLock = getMachineLock('water_wheel', backroomsUnlockedTechs);
+    const hasGenerator = nodes.some(n => MACHINES.find(m => m.id === n.machineId)?.type === 'generator');
 
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 tabular-nums">
@@ -406,19 +408,31 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                             {/* Machines Purchase Bar */}
                             <div className="space-y-1.5">
                                 <div className="text-xs font-bold text-stone-400 tabular-nums">Comprar Novas Instalações:</div>
+                                <p className="text-[11px] text-stone-400">
+                                    Só a mineração manual dispensa a ciência da M.E.G.; as outras máquinas chegam com as pesquisas do Backrooms.
+                                    {!hasGenerator && ` A Fornalha de Pedra funciona a lenha; montadoras precisam de energia${wheelLock ? `, que começa na Roda d'Água (andar ${wheelLock.floor}).` : `: construa uma Roda d'Água na aba Energia.`}`}
+                                </p>
                                 <div className="flex gap-2 overflow-x-auto pb-2">
-                                    {MACHINES.filter(m => m.type !== 'generator' && m.type !== 'silo').map(machine => (
+                                    {MACHINES.filter(m => m.type !== 'generator' && m.type !== 'silo').map(machine => {
+                                        const lock = getMachineLock(machine.id, backroomsUnlockedTechs);
+                                        return (
                                         <button
                                             key={machine.id}
                                             onClick={() => buyMachine(machine.cost.gold, () => addNode(machine.id))}
                                             className="bg-stone-800 border border-stone-700 p-2 rounded min-w-[130px] flex flex-col items-center hover:bg-stone-700 hover:border-amber-600 transition-colors disabled:opacity-40 disabled:cursor-not-allowed group"
-                                            disabled={gold < machine.cost.gold}
+                                            data-testid={`buy-machine-${machine.id}`}
+                                            disabled={Boolean(lock) || gold < machine.cost.gold}
                                         >
                                             <div className="text-2xl mb-1 transition-transform">{machine.emoji}</div>
                                             <div className="text-[11px] font-bold text-stone-200 text-center leading-tight">{machine.name}</div>
-                                            <div className="text-[10px] text-yellow-400 tabular-nums mt-1 font-bold">{machine.cost.gold.toLocaleString()}g</div>
+                                            {lock ? (
+                                                <div className="text-[10px] text-stone-300 mt-1 text-center leading-tight max-w-[130px]"><Lock size={10} className="inline mr-1" />{describeLock(lock)}</div>
+                                            ) : (
+                                                <div className="text-[10px] text-yellow-400 tabular-nums mt-1 font-bold">{machine.cost.gold.toLocaleString()}g</div>
+                                            )}
                                         </button>
-                                    ))}
+                                        );
+                                    })}
                                 </div>
                             </div>
 
@@ -432,8 +446,7 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                                     const currentRecipe = RECIPES.find(r => r.id === node.recipeId);
                                     const compatibleRecipes = RECIPES.filter(r => 
                                         r.machineType === machine?.type &&
-                                        isRecipeUnlocked(r.id) &&
-                                        (r.requiredBackroomsLevel === undefined || (backroomsFloor !== undefined && (backroomsFloor - 1) >= r.requiredBackroomsLevel))
+                                        (isRecipeUnlocked(r.id) || r.id === node.recipeId)
                                     );
 
                                     if (!machine) return null;
@@ -469,7 +482,7 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
 
                                                     {currentRecipe && (
                                                         <div className="text-[10px] space-y-1 tabular-nums">
-                                                            {currentRecipe.powerDraw > 0 ? (
+                                                            {getPowerDraw(currentRecipe, machine) > 0 ? (
                                                                 <div className="text-red-400 font-bold">Gasto Elétrico: {currentRecipe.powerDraw * node.count} MW</div>
                                                             ) : (
                                                                 <div className="text-emerald-400 font-bold">Gasto Elétrico: 0 MW (Autônomo)</div>
@@ -496,7 +509,7 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                                             <div className="mt-3">
                                                 <button
                                                     onClick={() => buyMachine(machine.cost.gold, () => updateNode(node.id, { count: node.count + 1 }))}
-                                                    disabled={gold < machine.cost.gold}
+                                                    disabled={Boolean(getMachineLock(machine.id, backroomsUnlockedTechs)) || gold < machine.cost.gold}
                                                     className="w-full bg-stone-800 hover:bg-stone-700 border border-stone-600 text-stone-200 text-xs py-1.5 rounded flex items-center justify-center gap-1 tabular-nums font-bold transition-colors disabled:opacity-40"
                                                 >
                                                     <Plus size={13} /> Expandir Linha (+1 Linha por {machine.cost.gold.toLocaleString()}g)
@@ -510,7 +523,7 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                     )}
 
                     {/* ── LOGÍSTICA ───────────────────────────────────────────────── */}
-                    {activeTab === 'logistics' && logistics && <LogisticsPanel logistics={logistics} />}
+                    {activeTab === 'logistics' && logistics && <LogisticsPanel logistics={logistics} megTechs={backroomsUnlockedTechs} />}
 
                     {/* ── TAB 2: ENERGIA & MATRIZ ─────────────────────────────────── */}
                     {activeTab === 'power' && (
@@ -518,25 +531,35 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                             <div className="space-y-1.5">
                                 <div className="text-xs font-bold text-stone-400 tabular-nums">Adicionar Gerador à Matriz:</div>
                                 <div className="flex gap-2 overflow-x-auto pb-2">
-                                    {MACHINES.filter(m => m.type === 'generator').map(machine => (
+                                    {MACHINES.filter(m => m.type === 'generator').map(machine => {
+                                        const lock = getMachineLock(machine.id, backroomsUnlockedTechs);
+                                        return (
                                         <button
                                             key={machine.id}
                                             onClick={() => buyMachine(machine.cost.gold, () => {
                                                 const genRecipe = RECIPES.find(r => r.machineType === 'generator' && (
+                                                    (machine.id === 'water_wheel' && r.id === 'gen_water') ||
                                                     (machine.id === 'steam_engine' && r.id === 'gen_steam') ||
                                                     (machine.id === 'solar_panel' && r.id === 'gen_solar') ||
-                                                    (machine.id === 'nuclear_reactor' && r.id === 'gen_nuclear')
+                                                    (machine.id === 'nuclear_reactor' && r.id === 'gen_nuclear') ||
+                                                    (machine.id === 'antimatter_reactor' && r.id === 'gen_antimatter')
                                                 ));
                                                 addNode(machine.id, genRecipe?.id);
                                             })}
                                             className="bg-stone-800 border border-stone-700 p-2.5 rounded min-w-[150px] flex flex-col items-center hover:bg-stone-700 hover:border-emerald-500 transition-colors disabled:opacity-40"
-                                            disabled={gold < machine.cost.gold}
+                                            data-testid={`buy-machine-${machine.id}`}
+                                            disabled={Boolean(lock) || gold < machine.cost.gold}
                                         >
                                             <div className="text-2xl mb-1">{machine.emoji}</div>
                                             <div className="text-xs font-bold text-emerald-400 text-center">{machine.name}</div>
-                                            <div className="text-[10px] text-yellow-400 tabular-nums mt-1 font-bold">{machine.cost.gold.toLocaleString()}g</div>
+                                            {lock ? (
+                                                <div className="text-[10px] text-stone-300 mt-1 text-center leading-tight max-w-[130px]"><Lock size={10} className="inline mr-1" />{describeLock(lock)}</div>
+                                            ) : (
+                                                <div className="text-[10px] text-yellow-400 tabular-nums mt-1 font-bold">{machine.cost.gold.toLocaleString()}g</div>
+                                            )}
                                         </button>
-                                    ))}
+                                        );
+                                    })}
                                 </div>
                             </div>
 
@@ -585,7 +608,7 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
 
                                             <button
                                                 onClick={() => buyMachine(machine.cost.gold, () => updateNode(node.id, { count: node.count + 1 }))}
-                                                disabled={gold < machine.cost.gold}
+                                                disabled={Boolean(getMachineLock(machine.id, backroomsUnlockedTechs)) || gold < machine.cost.gold}
                                                 className="w-full bg-stone-900 hover:bg-stone-800 border border-stone-700 text-emerald-400 text-xs py-1.5 rounded flex items-center justify-center gap-1 tabular-nums font-bold transition-colors disabled:opacity-40"
                                             >
                                                 <Plus size={13} /> Adicionar Unidade ({machine.cost.gold.toLocaleString()}g)
@@ -810,10 +833,14 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                                     </div>
                                 </div>
 
+                                {siloLock && (
+                                    <p className="text-xs text-stone-300 mt-4 flex items-center gap-1.5"><Lock size={12} /> Silo bloqueado. {describeLock(siloLock)}</p>
+                                )}
                                 <div className="flex gap-3 w-full mt-5">
                                     <button
                                         onClick={buildRocketPart}
                                         disabled={
+                                            Boolean(siloLock) ||
                                             rocketPartsBuilt >= 100 || 
                                             (inventory['low_density_structure'] || 0) < 1 || 
                                             (inventory['rocket_fuel'] || 0) < 1 || 

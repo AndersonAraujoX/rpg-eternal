@@ -26,6 +26,27 @@ export const INITIAL_GALAXY: GalaxySector[] = [
     { id: 'g18', name: 'Abismo da Singularidade', description: 'O horizonte de eventos cósmico final onde a realidade colapsa.', x: 120, y: -120, level: 250, difficulty: 6000000, reward: { type: 'global_xp', value: 0.50 }, isOwned: false, type: 'star', hazardLevel: 'extreme' }
 ];
 
+/** Setores que só o Radar Cósmico da M.E.G. revela. */
+export const HIDDEN_SECTOR_IDS: readonly string[] = ['g16', 'g17', 'g18'];
+
+export const isSectorVisible = (sector: GalaxySector, techs: readonly string[]): boolean =>
+    sector.isOwned || !HIDDEN_SECTOR_IDS.includes(sector.id) || techs.includes('cosmic_radar');
+
+/** Saves antigos guardavam a galáxia inteira: acrescenta os setores criados depois. */
+export const mergeGalaxy = (saved: GalaxySector[]): GalaxySector[] =>
+    [...saved, ...INITIAL_GALAXY.filter(s => !saved.some(o => o.id === s.id))];
+
+export const ASTEROID_MINING_MULT = 1.4;
+
+/** Mineração de Asteroides: +40% nos recursos que os setores conquistados rendem. */
+export const boostGalaxyIncome = <T extends { gold: number; mithril: number; souls: number }>(income: T, techs: readonly string[]): T =>
+    techs.includes('asteroid_mining') ? {
+        ...income,
+        gold: Math.round(income.gold * ASTEROID_MINING_MULT),
+        mithril: Math.round(income.mithril * ASTEROID_MINING_MULT),
+        souls: Math.round(income.souls * ASTEROID_MINING_MULT)
+    } : income;
+
 export const calculateGalaxyIncome = (galaxy: GalaxySector[]) => {
     const income = { gold: 0, mithril: 0, souls: 0, starlight: 0 };
     galaxy.filter(s => s.isOwned).forEach(s => {

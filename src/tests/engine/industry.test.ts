@@ -21,7 +21,7 @@ describe('Industry Production Logic', () => {
         const nodes: MachineNode[] = [
             { id: '1', machineId: 'burner_miner', recipeId: 'mine_coal', count: 1 },
             { id: '2', machineId: 'steam_engine', recipeId: 'gen_steam', count: 1 },
-            { id: '3', machineId: 'stone_furnace', recipeId: 'smelt_copper', count: 1 }
+            { id: '3', machineId: 'steel_furnace', recipeId: 'smelt_copper', count: 1 }
         ];
         const inventory: Record<string, number> = {
             'coal': 10,
@@ -31,12 +31,30 @@ describe('Industry Production Logic', () => {
         const result = simulateIndustryTick(nodes, inventory, 1);
 
         expect(result.powerGenerated).toBe(500);
-        expect(result.powerConsumed).toBe(20); // 20MW for stone_furnace, 0MW for burner_miner
+        expect(result.powerConsumed).toBe(20); // 20MW for steel_furnace, 0MW for burner_miner
         expect(result.powerEfficiency).toBe(1); // 100%
 
         // Mine coal makes 1 coal/s
         // Gen steam consumes 0.1 coal/s -> Net coal = 10 + 1 - 0.1 = 10.9
         expect(result.newInventory['coal']).toBeCloseTo(10.9);
+    });
+
+    test('Fornalha de Pedra produz a lenha, sem gerador; as elétricas continuam paradas', () => {
+        const run = (machineId: string) => simulateIndustryTick(
+            [{ id: '1', machineId, recipeId: 'smelt_iron', count: 1 }], { iron_ore: 10 }, 2
+        );
+        expect(run('stone_furnace').newInventory['iron_ingot']).toBeGreaterThan(0);
+        expect(run('stone_furnace').powerConsumed).toBe(0);
+        expect(run('steel_furnace').newInventory['iron_ingot'] || 0).toBe(0);
+    });
+
+    test("Roda d'Água move uma Montagem 1 sem combustível", () => {
+        const result = simulateIndustryTick([
+            { id: '1', machineId: 'water_wheel', recipeId: 'gen_water', count: 1 },
+            { id: '2', machineId: 'assembler_1', recipeId: 'craft_gear', count: 1 }
+        ], { iron_ingot: 10 }, 2);
+        expect(result.powerEfficiency).toBe(1);
+        expect(result.newInventory['iron_gear']).toBeGreaterThan(0);
     });
 
     test('Limited inputs throttle downstream production', () => {

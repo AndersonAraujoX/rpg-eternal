@@ -91,6 +91,9 @@ import { getEquippedCursedRelics, useFusionLoops } from './useFusionLoops';
 import { useHybridAvatar } from './useHybridAvatar';
 import { useExpeditionModes } from './useExpeditionModes';
 import { useLogistics } from './useLogistics';
+import { useMegFrontier } from './useMegFrontier';
+import { getVoidPortalLoot } from '../engine/spaceFleet';
+import { boostGalaxyIncome, isSectorVisible } from '../engine/galaxy';
 import { useAriaMissions } from './useAriaMissions';
 import { useLiminalMarket } from './useLiminalMarket';
 import { useTownEconomy } from './useTownEconomy';
@@ -500,6 +503,8 @@ export const useGame = (
         setSpaceship: galaxyState.setSpaceship,
         setBackroomsResources: backrooms.setBackroomsResources,
         setIndustryState,
+        setCosmicDust,
+        megTechs: backrooms.backroomsUnlockedTechs,
         addLog
     });
     const { addFishSpecies, addIndustryItem, chooseDoctrine } = fusion;
@@ -529,7 +534,8 @@ export const useGame = (
             * (activeEvent?.type === 'festival' ? 1.43 : 1)
             * (voidOvergrowthActive ? 0.5 : 1),
         setGold, setResources, setGardenPlots, setIndustryState,
-        addHerbSpecies: fusion.addHerbSpecies, addLog
+        addHerbSpecies: fusion.addHerbSpecies, addLog,
+        megTechs: backrooms.backroomsUnlockedTechs
     });
 
     const gainStarlightRef = useRef<(amount: number) => void>(() => undefined);
@@ -856,6 +862,18 @@ export const useGame = (
             };
         });
     }, [activeHeroes, items, itemStats, equippedRelics, mechanizedCardsFused, doctrine, classMastery, permanentBonuses.hp, permanentBonuses.defense]);
+
+    // Heróis em combate entram com o equipamento; os demais, com os atributos próprios
+    const equippedHeroes = useMemo(
+        () => heroes.map(h => activeHeroesWithBonusStats.find(a => a.id === h.id) ?? h),
+        [heroes, activeHeroesWithBonusStats]
+    );
+    const megFrontier = useMegFrontier({
+        heroes: equippedHeroes, gold, floor: backrooms.backroomsFloor, megTechs: backrooms.backroomsUnlockedTechs,
+        backroomsResources: backrooms.backroomsResources, industryInventory: finalIndustryInventory,
+        setHeroes, setPets: petsState.setPets, setGold, setGlory, setUnpurifiedRelics,
+        setBackroomsResources: backrooms.setBackroomsResources, setIndustryState, addLog
+    });
 
     const galaxyBuffs = galaxyState.galaxyBuffs;
 
@@ -1260,7 +1278,7 @@ export const useGame = (
     // Side Effects
     useEffect(() => {
         const timer = setInterval(() => {
-            const rewards = galaxyState.galaxyRewards;
+            const rewards = boostGalaxyIncome(galaxyState.galaxyRewards, backrooms.backroomsUnlockedTechs);
             if (rewards) {
                 if (rewards.gold > 0) setGold(g => g + rewards.gold);
                 if (rewards.mithril > 0) setResources(r => ({ ...r, mithril: r.mithril + (rewards.mithril || 0) }));
@@ -1269,7 +1287,7 @@ export const useGame = (
             }
         }, 10000);
         return () => clearInterval(timer);
-    }, [galaxyState.galaxyRewards]);
+    }, [galaxyState.galaxyRewards, backrooms.backroomsUnlockedTechs]);
 
     useEffect(() => {
         if (arenaOpponents.length === 0 && fakePlayers.length > 0) {
@@ -2622,7 +2640,7 @@ export const useGame = (
 
                         // Check unowned sectors
                         const galaxySectors = stateRef.current.galaxy || [];
-                        const unownedSectors = galaxySectors.filter((s: any) => !s.isOwned);
+                        const unownedSectors = galaxySectors.filter((s: any) => !s.isOwned && isSectorVisible(s, backrooms.backroomsUnlockedTechs));
 
                         if (unownedSectors.length > 0) {
                             const target = unownedSectors[Math.floor(Math.random() * unownedSectors.length)];
@@ -3081,7 +3099,7 @@ export const useGame = (
             }
         };
         return baseActions as any as GameActions;
-    }, [petsState.setPets, guildState.setGuild, guildState.joinGuild, guildState.contributeGuild, guildState.upgradeMonument, galaxyState.setTerritories, galaxyState.setSpaceship, galaxyState.setGalaxy, galaxyState.attackSector, galaxyState.upgradeSpaceship, world.setTower, world.setTowerBoss, world.setWeather, world.setWeatherTimer, world.enterDungeon, world.descendDungeon, world.exitDungeon, world.moveDungeon, world.enterRift, world.exitRift, world.startRift, world.selectBlessing, world.saveFormation, world.loadFormation, world.deleteFormation, world.setDungeonActive, voidGuardian.startChallenge, worldBossState.attackWorldBoss, worldBossState.claimReward, backrooms.researchTech, backrooms.setBackroomsResources, addLog, setIsSoundOn, setGameSpeed, setHeroes, setGold, setSouls, setTalents, setDivinity, setConstellations, setArtifacts, setClassMastery, setStarlightUpgrades, setStarlight, setPrestigeNodes, setTownVisited, setTown, setMarketStock, setArenaOpponents, setArenaRank, setGlory, setGuildQueue, setFakePlayers, setGvgWarState, setCurrentTutorialIndex, setActiveEvent, setDailyLoginClaimed, setDailyQuests, setLastDailyReset, setVoidActive, setVoidTimer, setRaidActive, setRaidTimer, setMonuments, setDungeonMastery, setTheme, setAutoSellRarity, setOfflineGains, ownedRelics, equippedRelics, elementalResonance, elementalEssences, voidMatter, finalIndustryInventory, setIndustryState, setLastStarForgeResetDate, setStarForgeDailyUses, mechanizedCardsFused, isWorldBossModalActive]);
+    }, [petsState.setPets, guildState.setGuild, guildState.joinGuild, guildState.contributeGuild, guildState.upgradeMonument, galaxyState.setTerritories, galaxyState.setSpaceship, galaxyState.setGalaxy, galaxyState.attackSector, galaxyState.upgradeSpaceship, world.setTower, world.setTowerBoss, world.setWeather, world.setWeatherTimer, world.enterDungeon, world.descendDungeon, world.exitDungeon, world.moveDungeon, world.enterRift, world.exitRift, world.startRift, world.selectBlessing, world.saveFormation, world.loadFormation, world.deleteFormation, world.setDungeonActive, voidGuardian.startChallenge, worldBossState.attackWorldBoss, worldBossState.claimReward, backrooms.researchTech, backrooms.setBackroomsResources, addLog, setIsSoundOn, setGameSpeed, setHeroes, setGold, setSouls, setTalents, setDivinity, setConstellations, setArtifacts, setClassMastery, setStarlightUpgrades, setStarlight, setPrestigeNodes, setTownVisited, setTown, setMarketStock, setArenaOpponents, setArenaRank, setGlory, setGuildQueue, setFakePlayers, setGvgWarState, setCurrentTutorialIndex, setActiveEvent, setDailyLoginClaimed, setDailyQuests, setLastDailyReset, setVoidActive, setVoidTimer, setRaidActive, setRaidTimer, setMonuments, setDungeonMastery, setTheme, setAutoSellRarity, setOfflineGains, ownedRelics, equippedRelics, elementalResonance, elementalEssences, voidMatter, finalIndustryInventory, setIndustryState, setLastStarForgeResetDate, setStarForgeDailyUses, mechanizedCardsFused, isWorldBossModalActive, backrooms.backroomsUnlockedTechs]);
 
     // CORE LOOP: o relógio é único e nunca reinicia; o corpo do tick é renovado a cada render,
     // então prédios, técnicas e bônus comprados no meio da luta valem no tick seguinte.
@@ -4268,6 +4286,7 @@ export const useGame = (
         logisticsState: logistics.state, hydrateLogistics: logistics.hydrate,
         ariaMissionsState: ariaMissions.state, hydrateAriaMissions: ariaMissions.hydrate,
         liminalMarketState: liminalMarket.state, hydrateLiminalMarket: liminalMarket.hydrate,
+        megFrontierState: megFrontier.state, hydrateMegFrontier: megFrontier.hydrate,
         // Sinergias Transversais (modifiersManager)
         highestRiftFloor: gameStats.highestRiftFloor || 0,
         riftFragments,
@@ -4317,6 +4336,12 @@ export const useGame = (
             if (victory) {
                 const relicGained = Math.floor(Math.random() * 2) + 1;
                 setUnpurifiedRelics(r => r + relicGained);
+                const portal = getVoidPortalLoot(backrooms.backroomsUnlockedTechs, 1 + sectorLevel / 100);
+                if (portal.voidMatter > 0) {
+                    setCosmicDust(d => d + portal.cosmicDust);
+                    setVoidMatter(v => v + portal.voidMatter);
+                    addLog(`🌌 O Portal do Vazio Estelar trouxe +${portal.cosmicDust} Poeira Cósmica e +${portal.voidMatter} Matéria do Vazio.`, 'loot');
+                }
                 addLog(`Expedição Planetária em ${sectorName} concluída com sucesso! Combustível +${rewards.fuelReward}, Casco +${rewards.hullRepair}, Frags +${rewards.emberBonus}`, 'achievement');
                 addLog(`✨ Relíquias Não Purificadas encontradas: +${relicGained}! Purifique-as na Câmara de Relíquias.`, 'success');
                 if (!wasAlreadyOwned) {
@@ -4337,7 +4362,7 @@ export const useGame = (
             }
         }
         roguelike.abandonRoguelikeRun();
-    }, [roguelike.roguelikeRun, roguelike.abandonRoguelikeRun, roguelike.setEmberFragments, galaxyState.rewardPlanetaryRun, galaxyState.galaxy, galaxyState.setGalaxy, galaxyState.spaceship, galaxyState.setSpaceship, addLog, setGold]);
+    }, [roguelike.roguelikeRun, roguelike.abandonRoguelikeRun, roguelike.setEmberFragments, galaxyState.rewardPlanetaryRun, galaxyState.galaxy, galaxyState.setGalaxy, galaxyState.spaceship, galaxyState.setSpaceship, addLog, setGold, backrooms.backroomsUnlockedTechs]);
 
     const memoGlobalModifiers = useMemo(() => calculateGlobalModifiers({
         heroes,
@@ -4621,11 +4646,12 @@ export const useGame = (
             logistics,
             ariaMissions,
             liminalMarket,
+            megFrontier,
             marketTrend,
             powerBreakdown,
             recordBossLevel,
         };
-    }, [buildings, gold, items, heroes, souls, resources, divinity, activeEvent, starlight, starlightUpgrades, partyPower, artifacts, petsState, guildState, galaxyState, gameStats, activeHeroes, boss.level, lastDailyReset, voidMatter, voidActive, voidTimer, world, worldBossState, dungeonMastery, classMastery, town, marketTrend, teamMorale, heroBonds, monuments, patronDeity, deityLevel, deityFavor, deityEnergy, runes, roguelike.roguelikeRun, roguelike.emberFragments, roguelike.roguelikeUpgrades, roguelike.startPlanetaryRun, roguelike.preparePlanetaryRun, roguelike.clearPlanetaryExpedition, abandonRoguelikeRun, backrooms.backroomsExplorers, backrooms.backroomsOutpost, backrooms.backroomsResources, backrooms.backroomsLogs, backrooms.backroomsFloor, backrooms.backroomsFloorProgress, backrooms.backroomsBossHp, fakePlayers, currentTutorialIndex, globalSynergies, cosmicDust, riftFragments, diceLuckUntil, activeSynergies, finalIndustryInventory, setIndustryState, dungeonFirstTickBuff, isMiningFrenzy, starForgeDailyUses, lastStarForgeResetDate, arenaAdrenalineActive, hasDonatedHighTierIndustry, unpurifiedRelics, unlockedRiftPerks, voidOvergrowthActive, mechanizedCardsFused, isWorldBossModalActive, autoFeedPets, fusionInputs, fusion.state, powerBreakdown, hybridAvatar, expeditionModes.state, logistics, ariaMissions, liminalMarket, memoGlobalModifiers, unlockedEraAutomations, progression.gates]);
+    }, [buildings, gold, items, heroes, souls, resources, divinity, activeEvent, starlight, starlightUpgrades, partyPower, artifacts, petsState, guildState, galaxyState, gameStats, activeHeroes, boss.level, lastDailyReset, voidMatter, voidActive, voidTimer, world, worldBossState, dungeonMastery, classMastery, town, marketTrend, teamMorale, heroBonds, monuments, patronDeity, deityLevel, deityFavor, deityEnergy, runes, roguelike.roguelikeRun, roguelike.emberFragments, roguelike.roguelikeUpgrades, roguelike.startPlanetaryRun, roguelike.preparePlanetaryRun, roguelike.clearPlanetaryExpedition, abandonRoguelikeRun, backrooms.backroomsExplorers, backrooms.backroomsOutpost, backrooms.backroomsResources, backrooms.backroomsLogs, backrooms.backroomsFloor, backrooms.backroomsFloorProgress, backrooms.backroomsBossHp, fakePlayers, currentTutorialIndex, globalSynergies, cosmicDust, riftFragments, diceLuckUntil, activeSynergies, finalIndustryInventory, setIndustryState, dungeonFirstTickBuff, isMiningFrenzy, starForgeDailyUses, lastStarForgeResetDate, arenaAdrenalineActive, hasDonatedHighTierIndustry, unpurifiedRelics, unlockedRiftPerks, voidOvergrowthActive, mechanizedCardsFused, isWorldBossModalActive, autoFeedPets, fusionInputs, fusion.state, powerBreakdown, hybridAvatar, expeditionModes.state, logistics, ariaMissions, liminalMarket, memoGlobalModifiers, unlockedEraAutomations, progression.gates, megFrontier]);
 
 
     return result;

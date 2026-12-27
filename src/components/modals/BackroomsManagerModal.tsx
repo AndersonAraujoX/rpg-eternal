@@ -15,6 +15,8 @@ import { MegHeroSlots } from '../backrooms/MegHeroSlots';
 import type { MegHeroSource } from '../../engine/megHeroes';
 import { NpcInstructorWidget } from '../NpcInstructorWidget';
 import { BackroomsTechTree } from '../backrooms/BackroomsTechTree';
+import { DeepDivePanel } from '../frontier/FrontierPanels';
+import type { MegFrontier } from '../../hooks/useMegFrontier';
 import { BackroomsMilestones } from '../backrooms/BackroomsMilestones';
 import {
     BackroomsQuickGuide,
@@ -61,16 +63,17 @@ interface BackroomsManagerModalProps {
     };
     currentTutorialIndex?: number;
     liminalMarket?: LiminalMarketHook;
+    megFrontier?: MegFrontier;
 }
 
 export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
     isOpen, onClose, explorers: roster, heroes = [], outpost, resources, logs, unlockedTechs = [],
     floor, floorProgress, bossHp, containedEntities = [], sectorModules = {},
     activeNoclipEvent = null, dimensionalInstability = 0, heroPower = 50, guildStatus = NO_GUILD, onNavigate,
-    actions, currentTutorialIndex, liminalMarket
+    actions, currentTutorialIndex, liminalMarket, megFrontier
 }) => {
     const [selectedLevelForExp, setSelectedLevelForExp] = useState<Record<string, string>>({});
-    const [activeTab, setActiveTab] = useState<'exploradores' | 'entidades' | 'conquista' | 'noclip' | 'instabilidade' | 'techTree' | 'marcos' | 'contrabando'>('exploradores');
+    const [activeTab, setActiveTab] = useState<'exploradores' | 'entidades' | 'conquista' | 'noclip' | 'instabilidade' | 'techTree' | 'marcos' | 'contrabando' | 'deepDive'>('exploradores');
     const [bidAmounts, setBidAmounts] = useState<Record<string, string>>({});
     const [marketFeedback, setMarketFeedback] = useState<string | null>(null);
     const [enableCrt, setEnableCrt] = useState<boolean>(true);
@@ -288,6 +291,18 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
                                 }`}
                             >
                                 Contrabando
+                            </button>
+                        )}
+                        {megFrontier && (
+                            <button
+                                onClick={() => setActiveTab('deepDive')}
+                                className={`px-2.5 py-1 rounded-t border-t-2 border-x-2 transition-colors flex items-center gap-1 ${
+                                    activeTab === 'deepDive'
+                                        ? 'bg-amber-600 text-stone-950 border-amber-500 font-bold'
+                                        : 'bg-transparent text-stone-200 border-stone-700 hover:border-stone-500'
+                                }`}
+                            >
+                                Deep-Dive
                             </button>
                         )}
                     </div>
@@ -1215,6 +1230,10 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
                                 isUnlocked={true}
                             />
                         </div>
+                    )}
+
+                    {activeTab === 'deepDive' && megFrontier && (
+                        <div className="p-3 md:p-4"><DeepDivePanel frontier={megFrontier} /></div>
                     )}
 
                     {/* TAB 8: Mercado Negro & Contrabando */}

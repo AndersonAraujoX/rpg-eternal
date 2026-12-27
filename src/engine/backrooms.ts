@@ -1202,7 +1202,7 @@ export const BACKROOMS_RESEARCHES: BackroomsResearch[] = [
         name: 'Casco de Liga Hiper-Densa',
         description: 'Estrutura blindada forjada com partículas liminares para o Couraçado Dreadnought.',
         cost: { scrap: 340, almondWater: 8, anomalyParts: 8 },
-        effectText: '🚀 Desbloqueia o Couraçado Dreadnought (5× poder de fogo e escudo) na Nave',
+        effectText: '🚀 Desbloqueia o Couraçado na Frota de Mineração da Galáxia',
         minFloor: 75,
         era: 'Era Espacial'
     },
@@ -1212,7 +1212,7 @@ export const BACKROOMS_RESEARCHES: BackroomsResearch[] = [
         name: 'Propulsão de Antimatéria',
         description: 'Desenvolve propulsores que usam aniquilação de pósitrons para expedições interestelares rápidos.',
         cost: { scrap: 380, almondWater: 8, anomalyParts: 8 },
-        effectText: '-25% Tempo de Expedições espaciais / da Galáxia',
+        effectText: '-25% Tempo das missões da Frota de Mineração na Galáxia',
         minFloor: 78,
         era: 'Era Espacial'
     },
@@ -1222,7 +1222,7 @@ export const BACKROOMS_RESEARCHES: BackroomsResearch[] = [
         name: 'Mineração de Asteroides',
         description: 'Envia sondas autônomas para capturar meteoroides ricos em minérios estelares.',
         cost: { scrap: 450, almondWater: 10, anomalyParts: 10 },
-        effectText: '+40% Recursos e poeira estelar extraídos na Galáxia',
+        effectText: '+40% Minério da frota e +40% Ouro, Mithril e Almas dos setores da Galáxia',
         minFloor: 82,
         era: 'Era Espacial'
     },
@@ -1242,7 +1242,7 @@ export const BACKROOMS_RESEARCHES: BackroomsResearch[] = [
         name: 'Portal do Vazio Estelar',
         description: 'Canaliza o vácuo espacial profundo para colheita autônoma de Matéria do Vazio e Starlight.',
         cost: { scrap: 600, almondWater: 14, anomalyParts: 14 },
-        effectText: '🌌 Expedições Galácticas Coletam Poeira Cósmica e Matéria do Vazio',
+        effectText: '🌌 Missões da frota e incursões planetárias trazem Poeira Cósmica e Matéria do Vazio',
         minFloor: 90,
         era: 'Era Espacial'
     },

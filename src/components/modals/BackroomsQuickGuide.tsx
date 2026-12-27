@@ -39,6 +39,10 @@ export const TAB_DESCRIPTIONS: Record<string, BackroomsTabDescription> = {
         title: 'Contrabando',
         summary: 'Despache comboios de risco em troca de ouro e Marcas do Caos.',
     },
+    deepDive: {
+        title: 'Deep-Dive',
+        summary: 'Desça cinco salas com seus heróis em troca de sucata, peças e relíquias.',
+    },
 };
 
 export const GEAR_META: Array<{

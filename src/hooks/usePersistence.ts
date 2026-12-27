@@ -4,6 +4,8 @@ import type { FusionState } from './useFusionLoops';
 import type { HybridAvatarState } from './useHybridAvatar';
 import type { ExpeditionModesState } from './useExpeditionModes';
 import type { LogisticsState } from './useLogistics';
+import type { MegFrontierState } from './useMegFrontier';
+import { mergeGalaxy } from '../engine/galaxy';
 import type { AriaMissionsState } from './useAriaMissions';
 import type { LiminalMarketState } from './useLiminalMarket';
 import { calcOfflineRiftFragments } from '../engine/modifiersManager';
@@ -220,6 +222,8 @@ export interface PersistenceProps {
     hydrateAriaMissions: (saved: unknown) => void;
     liminalMarketState?: LiminalMarketState;
     hydrateLiminalMarket?: (saved: unknown) => void;
+    megFrontierState?: MegFrontierState;
+    hydrateMegFrontier?: (saved: unknown) => void;
     setMarketTimer: React.Dispatch<React.SetStateAction<number>>;
     // ── Sinergias Transversais (modifiersManager) ──
     highestRiftFloor?: number;
@@ -366,7 +370,7 @@ export const usePersistence = (props: PersistenceProps) => {
         marketStock,
         setMarketStock,
         marketTimer,
-        setMarketTrend, hydrateFusion, hydrateHybridAvatar, hydrateExpeditionModes, hydrateLogistics, hydrateAriaMissions, hydrateLiminalMarket,
+        setMarketTrend, hydrateFusion, hydrateHybridAvatar, hydrateExpeditionModes, hydrateLogistics, hydrateAriaMissions, hydrateLiminalMarket, hydrateMegFrontier,
         setMarketTimer,
         dungeonFirstTickBuff,
         setDungeonFirstTickBuff,
@@ -514,7 +518,7 @@ export const usePersistence = (props: PersistenceProps) => {
                 if (state.starlight) setStarlight(state.starlight);
                 if (state.starlightUpgrades) setStarlightUpgrades(state.starlightUpgrades);
                 if (state.theme) setTheme(state.theme);
-                if (state.galaxy) setGalaxy(state.galaxy); // Galaxy Load
+                if (state.galaxy) setGalaxy(mergeGalaxy(state.galaxy)); // Galaxy Load
                 if (state.monsterKills) setMonsterKills(state.monsterKills);
                 if (state.gameStats) setGameStats(prev => ({ ...prev, ...state.gameStats }));
                 if (state.activeExpeditions) setActiveExpeditions(state.activeExpeditions);
@@ -631,6 +635,7 @@ export const usePersistence = (props: PersistenceProps) => {
                 if (state.logisticsState) hydrateLogistics(state.logisticsState);
                 if (state.ariaMissionsState) hydrateAriaMissions(state.ariaMissionsState);
                 if (state.liminalMarketState) hydrateLiminalMarket?.(state.liminalMarketState);
+                if (state.megFrontierState) hydrateMegFrontier?.(state.megFrontierState);
                 if (typeof state.riftFragments === 'number') props.setRiftFragments?.(state.riftFragments);
                 props.setVoidAscensions?.(resolveSavedAscensions(state));
                 if (state.dungeonMastery) props.setDungeonMastery?.(prev => ({ ...prev, ...state.dungeonMastery }));
@@ -816,6 +821,7 @@ export const usePersistence = (props: PersistenceProps) => {
                 logisticsState: p.logisticsState,
                 ariaMissionsState: p.ariaMissionsState,
                 liminalMarketState: p.liminalMarketState,
+                megFrontierState: p.megFrontierState,
                 riftFragments: p.riftFragments,
                 voidAscensions: p.voidAscensions,
                 dungeonMastery: p.dungeonMastery,

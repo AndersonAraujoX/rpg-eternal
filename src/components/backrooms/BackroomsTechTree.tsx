@@ -4,6 +4,13 @@ import { Cpu, CheckCircle2, Lock, Sparkles, Zap, Search, Layers, Compass, Atom, 
 import type { BackroomsResearch, BackroomsResources, ContainedEntity } from '../../engine/backrooms';
 import { BACKROOMS_ENTITIES, BACKROOMS_RESEARCHES } from '../../engine/backrooms';
 import { getMissingCreature } from '../../engine/megContainment';
+import { getMachinesFromTech } from '../../engine/industryMachines';
+
+const MachinesLine: React.FC<{ techId: string }> = ({ techId }) => {
+    const machines = getMachinesFromTech(techId);
+    if (machines.length === 0) return null;
+    return <p className="text-[10px] text-stone-300 leading-snug"><b>Na Indústria:</b> {machines.join(', ')}</p>;
+};
 
 export interface BackroomsTechTreeProps {
     floor: number;
@@ -429,6 +436,7 @@ export const BackroomsTechTree: React.FC<BackroomsTechTreeProps> = ({
                                                             <Sparkles size={11} className="text-stone-300 flex-shrink-0" />
                                                             <span className="truncate">{tech.effectText}</span>
                                                         </div>
+                                                        <MachinesLine techId={tech.id} />
 
                                                         {/* Mini Cost bar */}
                                                         {!isUnlocked && (
@@ -508,6 +516,7 @@ export const BackroomsTechTree: React.FC<BackroomsTechTreeProps> = ({
                                                 <Zap size={11} className="text-stone-300 flex-shrink-0" />
                                                 <span className="font-semibold">{tech.effectText}</span>
                                             </div>
+                                            <MachinesLine techId={tech.id} />
 
                                             {!isUnlocked && (
                                                 <div className="flex justify-between text-[10px] font-bold">
@@ -593,6 +602,7 @@ export const BackroomsTechTree: React.FC<BackroomsTechTreeProps> = ({
                                         <div className="text-stone-200 font-semibold pl-4">
                                             {selectedTech.effectText}
                                         </div>
+                                        <MachinesLine techId={selectedTech.id} />
                                     </div>
 
                                     {/* Resource Cost Breakdown */}

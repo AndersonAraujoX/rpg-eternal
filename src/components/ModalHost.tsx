@@ -198,7 +198,7 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
     isMiningFrenzy, setIsMiningFrenzy, starForgeDailyUses,
     hasDonatedHighTierIndustry, unpurifiedRelics, unlockedRiftPerks, purifyRelic, convertSeasonalFish,
     mechanizedCardsFused, fuseMechanizedCards, voidOvergrowthActive,
-    fusion, marketTrend, hybridAvatar, expeditionModes, logistics, liminalMarket,
+    fusion, marketTrend, hybridAvatar, expeditionModes, logistics, liminalMarket, megFrontier,
     collectionBonus, socialBridges, unlockedEraAutomations
   } = game;
 
@@ -263,6 +263,7 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
           adrenalineShotsAvailable={globalModifiers?.industry?.adrenalineShotsAvailable || 0}
           onUseAdrenalineShot={actions.useAdrenalineShot}
           socialBridges={socialBridges}
+          megFrontier={megFrontier}
         />
       )}
       {showQuests && (
@@ -310,6 +311,8 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
           }}
           fusionLoops={fusion}
           industryInventory={industry.inventory}
+          megTechs={backroomsUnlockedTechs}
+          megFrontier={megFrontier}
         />
       )}
 
@@ -363,7 +366,7 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
           expeditionModes={expeditionModes}
         />
       )}
-      {showBreedingModal && <BreedingModal isOpen={true} onClose={() => setShowBreedingModal(false)} pets={pets} breedPets={breedPets} gold={gold} hybridAvatar={hybridAvatar} />}
+      {showBreedingModal && <BreedingModal isOpen={true} onClose={() => setShowBreedingModal(false)} pets={pets} breedPets={breedPets} gold={gold} hybridAvatar={hybridAvatar} megFrontier={megFrontier} />}
 
       {showGuildWar && (() => {
         const handleBombard = (id: string, weaponId: 'siege_catapult' | 'plasma_cannon') => {
@@ -669,6 +672,7 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
             else setShowGuildWar(true);
           }}
           liminalMarket={liminalMarket}
+          megFrontier={megFrontier}
           actions={{
             recruitExplorer,
             enlistMegHero,
