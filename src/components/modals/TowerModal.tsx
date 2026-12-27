@@ -1,6 +1,8 @@
 import React from 'react';
 import { Castle, Skull, X } from 'lucide-react';
 import type { Tower } from '../../engine/types';
+import { computeScaledEnemyHp, TOWER_BASE_HP, TOWER_HP_STEP } from '../../engine/bossScaling';
+import { formatNumber } from '../../utils';
 import { getDailyMutator, getTowerFloorMutator, PERMAFROST_FLOOR_INTERVAL, PERMAFROST_MUTATOR } from '../../engine/mutators';
 
 interface TowerModalProps {
@@ -26,14 +28,16 @@ export const TowerModal: React.FC<TowerModalProps> = ({ isOpen, onClose, tower, 
                 <div className="mb-6">
                     <div className="text-4xl font-bold text-stone-100 mb-2">ANDAR {tower.floor}</div>
                     <div className="text-stone-200 text-sm">Andar Máximo: {tower.maxFloor}</div>
+                    <div className="text-stone-300 text-sm tabular-nums">Vida do inimigo: {formatNumber(computeScaledEnemyHp(tower.floor, TOWER_BASE_HP, TOWER_HP_STEP))}</div>
                 </div>
 
                 <div className="bg-stone-950 p-4 rounded mb-6 border border-stone-700">
                     <p className="text-stone-300 text-sm mb-2">Regras da Torre:</p>
                     <ul className="text-left text-xs text-stone-200 list-disc pl-5 space-y-1">
                         <li>Os inimigos não respawnam.</li>
-                        <li>Se seu grupo for aniquilado, você é ejetado.</li>
-                        <li>A dificuldade aumenta exponencialmente (x1.5 HP por andar).</li>
+                        <li>Cada andar tem mais vida que o anterior. O começo é o trecho que mais cresce.</li>
+                        <li>O dano fica guardado enquanto você luta, sem limite de tempo.</li>
+                        <li>Recuar mantém o andar, mas o inimigo volta com a vida cheia.</li>
                         <li>Recompensas: Conhecimento Ancestral (Em breve).</li>
                     </ul>
                 </div>
@@ -67,11 +71,11 @@ export const TowerModal: React.FC<TowerModalProps> = ({ isOpen, onClose, tower, 
                     <button
                         onClick={() => { actions.prestigeTower(); onClose(); }}
                         className="w-full bg-stone-900 hover:bg-stone-700 text-stone-100 border border-stone-700 py-3 rounded font-bold transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                        disabled={tower.maxFloor < 20}
+                        disabled={tower.floor < 20}
                     >
-                        ASCENDER (Req: Andar 20)
+                        REINICIAR A TORRE (Andar atual 20+)
                     </button>
-                    <p className="text-xs text-stone-200 mt-1">Reseta a Torre para ganhar Luz Estelar com base no Andar Máximo.</p>
+                    <p className="text-xs text-stone-200 mt-1">Volta ao Andar 1 e paga 1 Luz Estelar a cada 10 andares do andar atual. O recorde é mantido.</p>
                 </div>
             </div>
         </div>
