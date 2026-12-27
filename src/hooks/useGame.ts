@@ -52,6 +52,7 @@ import { useRoguelike } from './useRoguelike';
 import { getPlanetaryRunRewards } from '../engine/roguelike';
 import { useBackrooms } from './useBackrooms';
 import { BACKROOMS_RESEARCHES } from '../engine/backrooms';
+import { getResearchBlock } from '../engine/megContainment';
 import { toMegGuildStatus } from '../engine/megAdvisor';
 import { getUnlocksState } from '../engine/features';
 import { checkGlobalSynergies } from '../engine/globalSynergies';
@@ -353,15 +354,14 @@ export const useGame = (
         const tech = BACKROOMS_RESEARCHES.find(t => t.id === techId);
         if (!tech) return;
 
-        const alreadyUnlocked = backrooms.backroomsUnlockedTechs.includes(techId);
-        const canAfford =
-            backrooms.backroomsResources.scrap >= tech.cost.scrap &&
-            backrooms.backroomsResources.almondWater >= tech.cost.almondWater &&
-            backrooms.backroomsResources.anomalyParts >= tech.cost.anomalyParts;
+        const blocked = getResearchBlock(tech, {
+            floor: backrooms.backroomsFloor, resources: backrooms.backroomsResources,
+            unlockedTechs: backrooms.backroomsUnlockedTechs, contained: backrooms.containedEntities
+        });
 
         backrooms.researchTech(techId);
 
-        if (!alreadyUnlocked && canAfford) {
+        if (!blocked) {
             if (techId === 'superconductors_liminal') {
                 addLog("⚡ Supercondutores Liminares pesquisados! Módulo de Eficiência III (-50% MW) liberado na Indústria!", "achievement");
             } else if (techId === 'liminal_beacons') {
@@ -386,7 +386,7 @@ export const useGame = (
                 addLog("🌀 Singularidade Inter-Dimensional ativada! Vitória dimensional suprema alcançada!", "achievement");
             }
         }
-    }, [backrooms.backroomsUnlockedTechs, backrooms.backroomsResources, backrooms.researchTech, setOuterSpaceUnlocked, addLog, setVictory]);
+    }, [backrooms.backroomsUnlockedTechs, backrooms.backroomsResources, backrooms.backroomsFloor, backrooms.containedEntities, backrooms.researchTech, setOuterSpaceUnlocked, addLog, setVictory]);
 
     useEffect(() => {
         if (backrooms.backroomsUnlockedTechs.includes('space_tech') || backrooms.backroomsUnlockedTechs.includes('space_warp')) {
@@ -647,6 +647,13 @@ export const useGame = (
     useEffect(() => {
         registerConquests(galaxyState.territories);
     }, [galaxyState.territories, registerConquests]);
+
+    // Vagas da M.E.G. acompanham os heróis recrutados (o Renascimento tranca os demais)
+    const { syncMegHeroes } = backrooms;
+    const unlockedHeroKey = heroes.filter(h => h.unlocked).map(h => h.id).join(',');
+    useEffect(() => {
+        syncMegHeroes(unlockedHeroKey.split(','));
+    }, [unlockedHeroKey, backrooms.backroomsExplorers, syncMegHeroes]);
 
     const storyTutorialRef = useRef(storyTutorial);
     storyTutorialRef.current = storyTutorial;
@@ -4553,6 +4560,8 @@ export const useGame = (
             backroomsResources: backrooms.backroomsResources,
             backroomsLogs: backrooms.backroomsLogs,
             recruitExplorer: backrooms.recruitExplorer,
+            enlistMegHero: backrooms.enlistMegHero,
+            dismissMegHero: backrooms.dismissMegHero,
             sendExplorer: backrooms.sendExplorer,
             recallExplorer: backrooms.recallExplorer,
             restExplorer: backrooms.restExplorer,

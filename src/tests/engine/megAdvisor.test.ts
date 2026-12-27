@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { INITIAL_BACKROOMS_EXPLORERS, getTransitionBoss, type BackroomsExplorer } from '../../engine/backrooms';
+import { BACKROOMS_ENTITIES, INITIAL_BACKROOMS_EXPLORERS, getTransitionBoss, type BackroomsExplorer } from '../../engine/backrooms';
 import { generateGuildWarMap } from '../../engine/guildWar';
 import {
     MEG_PASSAGES, NO_GUILD, countOwnedTerritories, findNewEntrances, getMegGate, getPassageFloors, migrateFoundEntrances, isMegPassageBlocked, suggestMegNextStep, toMegGuildStatus, type MegAdvisorState
@@ -96,7 +96,11 @@ describe('sugestão do próximo passo', () => {
     });
 
     it('sugere pesquisa, captura e, sem nada a fazer, seguir em frente', () => {
-        expect(suggest({ resources: { ...poor, scrap: 15 } })).toMatchObject({ id: 'research', target: 'techTree' });
+        const rat = BACKROOMS_ENTITIES.filter(e => e.id === 'crypt_rat');
+        expect(suggest({ resources: { ...poor, scrap: 15 }, containedEntities: rat })).toMatchObject({ id: 'research', target: 'techTree' });
+        expect(suggest({ resources: { ...poor, scrap: 15, almondWater: 1 } }).text).toContain('Rato-Rei');
+        const heroOnly = exploring.filter(e => e.heroId);
+        expect(suggest({ explorers: heroOnly, resources: { ...poor, almondWater: 1 } })).toMatchObject({ id: 'capture_team', target: 'exploradores' });
         expect(suggest({ resources: { ...poor, almondWater: 5, anomalyParts: 5 } })).toMatchObject({ id: 'capture', target: 'entidades' });
         expect(suggest({}).id).toBe('keep_going');
         expect(suggest({ floor: 95 }).text).toContain('100');

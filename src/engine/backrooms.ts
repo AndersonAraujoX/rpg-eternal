@@ -1,3 +1,4 @@
+import { MEG_LEADER, createMegHero } from './megHeroes';
 import { createPeriodName, getMegEra, type MegEraId } from './megEras';
 
 export type BackroomsClass = 'scout' | 'soldier' | 'scientist';
@@ -26,6 +27,10 @@ export interface BackroomsExplorer {
     eraId?: MegEraId;
     /** Setor para onde volta depois de um recuo automático */
     returnSector?: string | null;
+    /** Herói da equipe principal ocupando uma vaga da M.E.G. */
+    heroId?: string;
+    /** Herói fora da equipe, com nível e equipamento guardados */
+    benched?: boolean;
 }
 
 export interface BackroomsLevel {
@@ -532,6 +537,7 @@ export const BACKROOMS_LEVELS: BackroomsLevel[] = [
 ];
 
 export const INITIAL_BACKROOMS_EXPLORERS: BackroomsExplorer[] = [
+    createMegHero(MEG_LEADER),
     {
         id: 'exp_init_1',
         name: 'Aldo do Moinho',
@@ -949,6 +955,12 @@ export function simulateBackroomsTick(
                     explorer.sanity = 15;
                     explorer.assignedLevel = null;
                     pushLog(`📡 [Torre de Rádio] Sinal de emergência transmitido! ${explorer.emoji} ${explorer.name} foi resgatado no ${lvl.name} antes de se perder!`);
+                } else if (explorer.heroId) {
+                    explorer.status = 'resting';
+                    explorer.hp = Math.max(1, explorer.hp);
+                    explorer.sanity = Math.max(1, explorer.sanity);
+                    explorer.assignedLevel = null;
+                    pushLog(`🛡️ ${explorer.emoji} ${explorer.name} chegou ao limite e voltou ao acampamento para descansar.`);
                 } else {
                     explorer.status = 'lost';
                     explorer.assignedLevel = null;
@@ -1014,12 +1026,15 @@ export interface BackroomsResearch {
     effectText: string;
     minFloor: number;
     era: string;
+    /** Criatura que a equipe precisa conter para estudar esta tecnologia */
+    creatureId: string;
 }
 
 export const BACKROOMS_RESEARCHES: BackroomsResearch[] = [
     // Era 1: Medieval
     {
         id: 'alchemical_distill',
+        creatureId: 'crypt_rat',
         name: 'Destilação Alquímica',
         description: 'Desenvolve métodos industriais para purificar Almond Water em escala laboratorial.',
         cost: { scrap: 20, almondWater: 1, anomalyParts: 0 },
@@ -1029,6 +1044,7 @@ export const BACKROOMS_RESEARCHES: BackroomsResearch[] = [
     },
     {
         id: 'cult_rotation',
+        creatureId: 'crypt_rat',
         name: 'Rotação de Culturas',
         description: 'Implementa técnicas de rodízio de plantio nas fazendas e canteiros terrestres.',
         cost: { scrap: 15, almondWater: 0, anomalyParts: 0 },
@@ -1038,6 +1054,7 @@ export const BACKROOMS_RESEARCHES: BackroomsResearch[] = [
     },
     {
         id: 'iron_metallurgy',
+        creatureId: 'will_o_wisp',
         name: 'Metalurgia do Ferro',
         description: 'Desenvolve forjas de fusão para produzir ferramentas e brocas de escavação duráveis.',
         cost: { scrap: 25, almondWater: 0, anomalyParts: 0 },
@@ -1047,6 +1064,7 @@ export const BACKROOMS_RESEARCHES: BackroomsResearch[] = [
     },
     {
         id: 'windmills',
+        creatureId: 'deathmoth',
         name: 'Moinhos de Vento/Água',
         description: 'Utiliza energia mecânica rudimentar para acelerar tarefas cotidianas repetitivas.',
         cost: { scrap: 35, almondWater: 1, anomalyParts: 0 },
@@ -1057,15 +1075,17 @@ export const BACKROOMS_RESEARCHES: BackroomsResearch[] = [
     // Era 2: Industrial
     {
         id: 'steam_engine',
+        creatureId: 'lime_gargoyle',
         name: 'Motor a Vapor',
         description: 'Substitui a tração manual por pistões a vapor automatizados nos distritos mercantis.',
         cost: { scrap: 50, almondWater: 2, anomalyParts: 1 },
-        effectText: '+15% Produção passiva de Ouro',
+        effectText: '+15% Produção passiva de Ouro e 2ª vaga de herói na M.E.G.',
         minFloor: 16,
         era: 'Era Industrial & Vapor'
     },
     {
         id: 'superconductors_liminal',
+        creatureId: 'soot_golem',
         name: 'Supercondutores Liminares',
         description: 'Materiais de resistência nula recuperados de salas liminares para redes elétricas perfeitas.',
         cost: { scrap: 65, almondWater: 2, anomalyParts: 1 },
@@ -1075,6 +1095,7 @@ export const BACKROOMS_RESEARCHES: BackroomsResearch[] = [
     },
     {
         id: 'large_mining',
+        creatureId: 'soot_golem',
         name: 'Extração de Larga Escala',
         description: 'Estabelece eixos de poços profundos com elevadores a vapor para exploração mineral em massa.',
         cost: { scrap: 80, almondWater: 3, anomalyParts: 2 },
@@ -1084,6 +1105,7 @@ export const BACKROOMS_RESEARCHES: BackroomsResearch[] = [
     },
     {
         id: 'liminal_beacons',
+        creatureId: 'gear_spider',
         name: 'Balizas de Frequência Liminar',
         description: 'Emissores de ressonância dimensional que aceleram máquinas industriais vizinhas.',
         cost: { scrap: 95, almondWater: 3, anomalyParts: 2 },
@@ -1094,6 +1116,7 @@ export const BACKROOMS_RESEARCHES: BackroomsResearch[] = [
     // Era 3: Atômica
     {
         id: 'fission_nuclear',
+        creatureId: 'smiler',
         name: 'Fissão Nuclear',
         description: 'Aproveita a energia da quebra do átomo para irradiar e amplificar a força da guilda.',
         cost: { scrap: 120, almondWater: 3, anomalyParts: 3 },
@@ -1103,6 +1126,7 @@ export const BACKROOMS_RESEARCHES: BackroomsResearch[] = [
     },
     {
         id: 'quantum_automation',
+        creatureId: 'gear_spider',
         name: 'Automação Quântica',
         description: 'Inseridores e esteiras sem atrito acelerados por micro-portais gravitacionais.',
         cost: { scrap: 140, almondWater: 4, anomalyParts: 3 },
@@ -1112,16 +1136,18 @@ export const BACKROOMS_RESEARCHES: BackroomsResearch[] = [
     },
     {
         id: 'silicon_network',
+        creatureId: 'tesla_eel',
         name: 'Redes de Silício (Microchips)',
-        description: 'Desenvolve chips lógicos de computação para coordenar ressurreições automáticas.',
+        description: 'Desenvolve chips lógicos de computação para coordenar uma equipe maior em campo.',
         cost: { scrap: 150, almondWater: 4, anomalyParts: 4 },
-        effectText: '+10% Velocidade de ressurreição automática',
+        effectText: '3ª vaga de herói na M.E.G.',
         minFloor: 46,
         era: 'Era Atômica & Digital'
     },
     // Era 4: Quântica
     {
         id: 'dimensional_science_pack',
+        creatureId: 'static_ghost',
         name: 'Pacote de Ciência Dimensional',
         description: 'Sintetiza pacotes de pesquisa contendo dados de microfendas liminares purificadas.',
         cost: { scrap: 180, almondWater: 5, anomalyParts: 4 },
@@ -1131,6 +1157,7 @@ export const BACKROOMS_RESEARCHES: BackroomsResearch[] = [
     },
     {
         id: 'cosmic_radar',
+        creatureId: 'static_ghost',
         name: 'Radar Cósmico Transdimensional',
         description: 'Sensores de longo alcance capazes de mapear setores estelares ocultos na Galáxia.',
         cost: { scrap: 210, almondWater: 5, anomalyParts: 5 },
@@ -1140,6 +1167,7 @@ export const BACKROOMS_RESEARCHES: BackroomsResearch[] = [
     },
     {
         id: 'clean_fusion',
+        creatureId: 'partygoer',
         name: 'Fusão Limpa Comercial',
         description: 'Reatores de fusão estável fornecem eletricidade limpa ilimitada para o mercado.',
         cost: { scrap: 230, almondWater: 5, anomalyParts: 5 },
@@ -1149,6 +1177,7 @@ export const BACKROOMS_RESEARCHES: BackroomsResearch[] = [
     },
     {
         id: 'quantum_computing',
+        creatureId: 'partygoer',
         name: 'Computação Quântica',
         description: 'Computadores quânticos analisam fraquezas dos inimigos em tempo real.',
         cost: { scrap: 250, almondWater: 6, anomalyParts: 6 },
@@ -1159,6 +1188,7 @@ export const BACKROOMS_RESEARCHES: BackroomsResearch[] = [
     // Era 5: Espacial
     {
         id: 'antimatter_reactor',
+        creatureId: 'white_surgeon',
         name: 'Reator de Antimatéria',
         description: 'Gerador industrial de energia colossal gerada pela aniquilação controlada de matéria escura.',
         cost: { scrap: 300, almondWater: 7, anomalyParts: 7 },
@@ -1168,6 +1198,7 @@ export const BACKROOMS_RESEARCHES: BackroomsResearch[] = [
     },
     {
         id: 'hyperdense_alloy_hull',
+        creatureId: 'white_surgeon',
         name: 'Casco de Liga Hiper-Densa',
         description: 'Estrutura blindada forjada com partículas liminares para o Couraçado Dreadnought.',
         cost: { scrap: 340, almondWater: 8, anomalyParts: 8 },
@@ -1177,6 +1208,7 @@ export const BACKROOMS_RESEARCHES: BackroomsResearch[] = [
     },
     {
         id: 'antimatter_prop',
+        creatureId: 'white_surgeon',
         name: 'Propulsão de Antimatéria',
         description: 'Desenvolve propulsores que usam aniquilação de pósitrons para expedições interestelares rápidos.',
         cost: { scrap: 380, almondWater: 8, anomalyParts: 8 },
@@ -1186,6 +1218,7 @@ export const BACKROOMS_RESEARCHES: BackroomsResearch[] = [
     },
     {
         id: 'asteroid_mining',
+        creatureId: 'vacuum_ray',
         name: 'Mineração de Asteroides',
         description: 'Envia sondas autônomas para capturar meteoroides ricos em minérios estelares.',
         cost: { scrap: 450, almondWater: 10, anomalyParts: 10 },
@@ -1195,6 +1228,7 @@ export const BACKROOMS_RESEARCHES: BackroomsResearch[] = [
     },
     {
         id: 'space_warp',
+        creatureId: 'vacuum_ray',
         name: 'Estudos de Dobra Espacial',
         description: 'Estuda métricas de dobra Alcubierre para cruzar a galáxia instantaneamente.',
         cost: { scrap: 500, almondWater: 12, anomalyParts: 12 },
@@ -1204,6 +1238,7 @@ export const BACKROOMS_RESEARCHES: BackroomsResearch[] = [
     },
     {
         id: 'stellar_void_portal',
+        creatureId: 'vacuum_ray',
         name: 'Portal do Vazio Estelar',
         description: 'Canaliza o vácuo espacial profundo para colheita autônoma de Matéria do Vazio e Starlight.',
         cost: { scrap: 600, almondWater: 14, anomalyParts: 14 },
@@ -1214,6 +1249,7 @@ export const BACKROOMS_RESEARCHES: BackroomsResearch[] = [
     // Era 6: Inter-Dimensional
     {
         id: 'vacuum_siphon',
+        creatureId: 'vacuum_ray',
         name: 'Sifão do Vácuo Quântico',
         description: 'Drena energia e recursos de dimensões adjacentes vazias diretamente para a Mochila.',
         cost: { scrap: 700, almondWater: 15, anomalyParts: 15 },
@@ -1223,6 +1259,7 @@ export const BACKROOMS_RESEARCHES: BackroomsResearch[] = [
     },
     {
         id: 'dimensional_singularity',
+        creatureId: 'hour_eater',
         name: 'Singularidade Inter-Dimensional',
         description: 'Abre o portal final unindo todas as realidades alternativas. Vitória dimensional suprema.',
         cost: { scrap: 1000, almondWater: 20, anomalyParts: 20 },
@@ -1233,6 +1270,7 @@ export const BACKROOMS_RESEARCHES: BackroomsResearch[] = [
     // Era 7: Inovações Liminares & Grandes Projetos
     {
         id: 'tech_black_market',
+        creatureId: 'faceling',
         name: 'Rotas do Mercado Negro',
         description: 'Mapeia rotas de contrabando através de fendas liminares para estabelecer o Mercado Negro interdimensional.',
         cost: { scrap: 50, almondWater: 2, anomalyParts: 0 },
@@ -1242,6 +1280,7 @@ export const BACKROOMS_RESEARCHES: BackroomsResearch[] = [
     },
     {
         id: 'tech_deep_dive',
+        creatureId: 'hound',
         name: 'Operação Deep-Dive Roguelike',
         description: 'Protocolo de incursão ativa com esquadrão tático de 3 heróis nas salas mais profundas das Backrooms.',
         cost: { scrap: 80, almondWater: 3, anomalyParts: 1 },
@@ -1251,6 +1290,7 @@ export const BACKROOMS_RESEARCHES: BackroomsResearch[] = [
     },
     {
         id: 'tech_pet_bioengineering',
+        creatureId: 'hound',
         name: 'Bio-Engenharia Quimérica de Pets',
         description: 'Infunde DNA de mascotes com Fluido Liminar e amostras biológicas do SCP-999 e SCP-682.',
         cost: { scrap: 120, almondWater: 3, anomalyParts: 3 },
@@ -1260,6 +1300,7 @@ export const BACKROOMS_RESEARCHES: BackroomsResearch[] = [
     },
     {
         id: 'tech_colosseum',
+        creatureId: 'skin_stealer',
         name: 'Coliseu das Lendas Dimensionais',
         description: 'Arena tática com grade de posicionamento em Vanguarda, Meio e Retaguarda para duelos de heróis.',
         cost: { scrap: 160, almondWater: 4, anomalyParts: 4 },
@@ -1269,6 +1310,7 @@ export const BACKROOMS_RESEARCHES: BackroomsResearch[] = [
     },
     {
         id: 'tech_cosmic_fleets',
+        creatureId: 'partygoer',
         name: 'Armada de Frotas Cósmicas',
         description: 'Hangar orbital para forjar naves capitânia com Ligas Hiper-Densas e heróis como Almirantes de Bordo.',
         cost: { scrap: 220, almondWater: 5, anomalyParts: 5 },

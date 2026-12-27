@@ -349,10 +349,10 @@ export const STORY_CHAPTERS: StoryChapter[] = [
         emotion: 'serious',
         dialogueLines: [
             'Os primeiros batedores voltaram desorientados — aquele lugar drena a mente, não apenas o corpo.',
-            'Juntei a alquimia tradicional da vila com amostras dos corredores. Pesquise "Destilação Alquímica" no Terminal M.E.G. para produzirmos Água de Amêndoa!'
+            'Juntei a alquimia tradicional da vila com amostras dos corredores. Peça à equipe que contenha o Rato-Rei das Catacumbas e, com o que aprendermos, pesquise "Destilação Alquímica" para produzirmos Água de Amêndoa!'
         ],
-        dialogue: 'Os corredores drenam a sanidade dos exploradores. Vá ao Terminal M.E.G. e pesquise "Destilação Alquímica" para purificar Água de Amêndoa.',
-        hint: 'Abra o Terminal M.E.G., acesse Pesquisas Tecnológicas e libere Destilação Alquímica.',
+        dialogue: 'Os corredores drenam a sanidade dos exploradores. Contenha o Rato-Rei no Bestiário da M.E.G. e pesquise "Destilação Alquímica" para purificar Água de Amêndoa.',
+        hint: 'Na M.E.G., contenha o Rato-Rei no Bestiário e depois libere Destilação Alquímica em Tech Tree.',
         objectiveDescription: 'Pesquise "Destilação Alquímica" no Terminal M.E.G.',
         targetModal: 'backrooms',
         actionLabel: 'Abrir Terminal M.E.G.',

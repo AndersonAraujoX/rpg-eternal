@@ -1,6 +1,7 @@
 import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
+import { BACKROOMS_ENTITIES } from '../../engine/backrooms';
 import { BackroomsTechTree } from '../../components/backrooms/BackroomsTechTree';
 
 describe('BackroomsTechTree - Inovações Liminares Expansion (AAA Pattern)', () => {
@@ -38,6 +39,7 @@ describe('BackroomsTechTree - Inovações Liminares Expansion (AAA Pattern)', ()
                 floor={60}
                 resources={mockResources}
                 unlockedTechs={[]}
+                containedEntities={BACKROOMS_ENTITIES}
                 onResearchTech={onResearchMock}
             />
         );
@@ -53,6 +55,15 @@ describe('BackroomsTechTree - Inovações Liminares Expansion (AAA Pattern)', ()
 
         // Assert
         expect(onResearchMock).toHaveBeenCalledWith('tech_black_market');
+    });
+
+    it('sem a criatura contida, leva ao Bestiário em vez de pesquisar', () => {
+        const onShowCreatures = vi.fn();
+        render(<BackroomsTechTree floor={60} resources={mockResources} unlockedTechs={[]} onShowCreatures={onShowCreatures} onResearchTech={vi.fn()} />);
+        fireEvent.click(screen.getAllByText(/Rotas do Mercado Negro/i)[0]);
+        expect(screen.queryByRole('button', { name: /Iniciar Pesquisa/i })).toBeNull();
+        fireEvent.click(screen.getByRole('button', { name: /Conter Faceling/i }));
+        expect(onShowCreatures).toHaveBeenCalled();
     });
 
     it('deve exibir a nova Era 7: Inovações Liminares no seletor de eras', () => {

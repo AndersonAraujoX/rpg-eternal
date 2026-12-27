@@ -2,7 +2,7 @@ import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { BackroomsManagerModal } from '../../../components/modals/BackroomsManagerModal';
-import { INITIAL_BACKROOMS_EXPLORERS, INITIAL_BACKROOMS_OUTPOST, INITIAL_BACKROOMS_RESOURCES, NoclipEvent } from '../../../engine/backrooms';
+import { BACKROOMS_ENTITIES, INITIAL_BACKROOMS_EXPLORERS, INITIAL_BACKROOMS_OUTPOST, INITIAL_BACKROOMS_RESOURCES, NoclipEvent } from '../../../engine/backrooms';
 
 describe('BackroomsManagerModal Component (M.E.G. V2.0)', () => {
     const mockActions = {
@@ -216,6 +216,7 @@ describe('BackroomsManagerModal Component (M.E.G. V2.0)', () => {
             <BackroomsManagerModal
                 isOpen={true}
                 onClose={() => {}}
+                containedEntities={[BACKROOMS_ENTITIES.find(e => e.id === 'crypt_rat')!]}
                 explorers={INITIAL_BACKROOMS_EXPLORERS}
                 outpost={INITIAL_BACKROOMS_OUTPOST}
                 resources={{ scrap: 1000, almondWater: 100, anomalyParts: 50 }}

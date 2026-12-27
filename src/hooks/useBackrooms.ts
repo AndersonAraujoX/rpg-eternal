@@ -3,7 +3,7 @@ import type {
     BackroomsClass, BackroomsExplorer, BackroomsOutpost, BackroomsResources, ContainedEntity, SectorModules, NoclipEvent 
 } from '../engine/backrooms';
 import { 
-    createRandomExplorer, simulateBackroomsTick, BACKROOMS_LEVELS, BACKROOMS_RESEARCHES, getTransitionBoss, 
+    createRandomExplorer, simulateBackroomsTick, BACKROOMS_LEVELS, BACKROOMS_ENTITIES, BACKROOMS_RESEARCHES, getTransitionBoss, 
     INITIAL_BACKROOMS_EXPLORERS, INITIAL_BACKROOMS_OUTPOST, INITIAL_BACKROOMS_RESOURCES,
     captureEntity as engineCaptureEntity, resolveNoclipEvent as engineResolveNoclipEvent,
     upgradeSectorModule as engineUpgradeSectorModule, sealDimensionalRift as engineSealDimensionalRift,
@@ -12,6 +12,11 @@ import {
 import {
     DRONE_SCRAP_MULT, MEG_ROLE_LABELS, applyMegAutomation, getFeatureFloor, getMegEra, isMegFeatureUnlocked
 } from '../engine/megEras';
+import { applyContainmentToll, getResearchBlock, planContainment } from '../engine/megContainment';
+import {
+    MEG_LEADER, benchMegHero, enlistMegHero as engineEnlistMegHero, getMegHeroSlots, syncMegHeroes as engineSyncMegHeroes,
+    type MegHeroSource
+} from '../engine/megHeroes';
 import { NO_GUILD, describeMegGate, findNewEntrances, getMegGate, getPassageFloors, isMegPassageBlocked, type MegGuildStatus } from '../engine/megAdvisor';
 
 export function useBackrooms() {
@@ -65,6 +70,24 @@ export function useBackrooms() {
             addLog(`❌ Recursos insuficientes! Recrutar requer ${scrapCost} sucatas.`);
         }
     };
+
+    const enlistMegHero = (hero: MegHeroSource) => {
+        const result = engineEnlistMegHero(backroomsExplorers, hero, backroomsUnlockedTechs);
+        if (result.success) setBackroomsExplorers(result.explorers);
+        addLog(`${result.success ? '🛡️' : '❌'} ${result.message}`);
+        return result.success;
+    };
+
+    const dismissMegHero = (heroId: string) => {
+        const hero = backroomsExplorers.find(e => e.heroId === heroId && !e.benched);
+        if (!hero || heroId === MEG_LEADER.id) return;
+        setBackroomsExplorers(prev => prev.map(e => e.heroId === heroId ? benchMegHero(e) : e));
+        addLog(`🎒 ${hero.name} deixou a M.E.G. e abriu uma vaga.`);
+    };
+
+    const syncMegHeroes = useCallback((unlockedHeroIds: string[]) => {
+        setBackroomsExplorers(prev => engineSyncMegHeroes(prev, unlockedHeroIds, backroomsUnlockedTechs));
+    }, [backroomsUnlockedTechs]);
 
     const sendExplorer = (explorerId: string, levelId: string) => {
         const lvl = BACKROOMS_LEVELS.find(l => l.id === levelId);
@@ -195,36 +218,42 @@ export function useBackrooms() {
         const tech = BACKROOMS_RESEARCHES.find(t => t.id === techId);
         if (!tech) return;
 
-        if (backroomsUnlockedTechs.includes(techId)) {
-            addLog(`❌ Tecnologia ${tech.name} já foi pesquisada.`);
+        const block = getResearchBlock(tech, {
+            floor: backroomsFloor, resources: backroomsResources, unlockedTechs: backroomsUnlockedTechs, contained: containedEntities
+        });
+        if (block) {
+            addLog(`❌ ${block}`);
             return;
         }
 
-        if (
-            backroomsResources.scrap >= tech.cost.scrap &&
-            backroomsResources.almondWater >= tech.cost.almondWater &&
-            backroomsResources.anomalyParts >= tech.cost.anomalyParts
-        ) {
-            setBackroomsResources(prev => ({
-                ...prev,
-                scrap: Math.max(0, prev.scrap - tech.cost.scrap),
-                almondWater: Math.max(0, prev.almondWater - tech.cost.almondWater),
-                anomalyParts: Math.max(0, prev.anomalyParts - tech.cost.anomalyParts)
-            }));
-            setBackroomsUnlockedTechs(prev => [...prev, techId]);
-            addLog(`🔬 Tecnologia Pesquisada: ${tech.name}!`);
-        } else {
-            addLog(`❌ Recursos de pesquisa insuficientes para ${tech.name}.`);
-        }
+        setBackroomsResources(prev => ({
+            ...prev,
+            scrap: Math.max(0, prev.scrap - tech.cost.scrap),
+            almondWater: Math.max(0, prev.almondWater - tech.cost.almondWater),
+            anomalyParts: Math.max(0, prev.anomalyParts - tech.cost.anomalyParts)
+        }));
+        setBackroomsUnlockedTechs(prev => [...prev, techId]);
+        addLog(`🔬 Tecnologia Pesquisada: ${tech.name}!`);
+        const slots = getMegHeroSlots([...backroomsUnlockedTechs, techId]);
+        if (slots > getMegHeroSlots(backroomsUnlockedTechs)) addLog(`🛡️ Vaga aberta: a M.E.G. agora aceita ${slots} heróis.`);
     };
 
     // Novas Ações M.E.G. V2.0
     const captureEntity = (entityId: string) => {
         const result = engineCaptureEntity(entityId, backroomsResources, containedEntities, backroomsFloor);
-        if (result.success) {
+        const entity = BACKROOMS_ENTITIES.find(e => e.id === entityId);
+        if (result.success && entity) {
+            const { ready, team, missing } = planContainment(entity, backroomsExplorers);
+            if (!ready) {
+                addLog(`❌ Falta gente em condições para conter ${entity.name}: ${missing.join(', ')}.`);
+                return false;
+            }
             setBackroomsResources(result.newResources);
             setContainedEntities(result.newCaptured);
-            addLog(`🔮 ${result.message}`);
+            setBackroomsExplorers(prev => applyContainmentToll(entity, team, prev));
+            addLog(`🔮 ${team.map(e => e.name).join(', ')} ${team.length === 1 ? 'conteve' : 'contiveram'} ${entity.name} e ${team.length === 1 ? 'foi' : 'foram'} descansar.`);
+            const studies = BACKROOMS_RESEARCHES.filter(t => t.creatureId === entityId && !backroomsUnlockedTechs.includes(t.id));
+            if (studies.length > 0) addLog(`📖 Novos estudos possíveis: ${studies.map(t => t.name).join(', ')}.`);
             return true;
         } else {
             addLog(`❌ ${result.message}`);
@@ -477,6 +506,9 @@ export function useBackrooms() {
         setDimensionalInstability,
         // Actions
         recruitExplorer,
+        enlistMegHero,
+        dismissMegHero,
+        syncMegHeroes,
         sendExplorer,
         recallExplorer,
         restExplorer,

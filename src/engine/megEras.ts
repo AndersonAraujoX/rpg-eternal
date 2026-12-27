@@ -192,7 +192,7 @@ export function migrateExplorersToEra(explorers: BackroomsExplorer[], floor: num
     if (!Array.isArray(explorers)) return [];
     const era = getMegEra(floor);
     return explorers.map((exp, i) => {
-        if (exp.eraId) return exp;
+        if (exp.eraId || exp.heroId) return exp;
         const rename = era.minFloor < 31 && LEGACY_NAMES.has(exp.name);
         return {
             ...exp,

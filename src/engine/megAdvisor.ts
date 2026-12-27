@@ -1,3 +1,4 @@
+import { getResearchBlock, planContainment } from './megContainment';
 import {
     BACKROOMS_ENTITIES, BACKROOMS_LEVELS, BACKROOMS_RESEARCHES, getTransitionBoss,
     type BackroomsExplorer, type BackroomsResources, type ContainedEntity
@@ -167,12 +168,23 @@ export function suggestMegNextStep(state: MegAdvisorState): MegSuggestion {
         && (resources.liminalFluid ?? 0) >= (cost.liminalFluid ?? 0);
 
     const tech = BACKROOMS_RESEARCHES.find(t =>
-        t.minFloor <= floor && !state.unlockedTechs.includes(t.id) && affordable(t.cost));
+        getResearchBlock(t, { floor, resources, unlockedTechs: state.unlockedTechs, contained: state.containedEntities }) === null);
     if (tech) return { id: 'research', text: `Já dá para pesquisar ${tech.name}: ${tech.effectText}.`, target: 'techTree' };
 
     const captured = new Set(state.containedEntities.map(e => e.entityId || e.id));
-    const creature = BACKROOMS_ENTITIES.find(e => e.minFloor <= floor && !captured.has(e.id) && affordable(e.captureCost));
-    if (creature) return { id: 'capture', text: `Capture ${creature.name}: ${creature.synergyBonusText}.`, target: 'entidades' };
+    const creature = [...BACKROOMS_ENTITIES].sort((a, b) => a.minFloor - b.minFloor).find(e => e.minFloor <= floor && !captured.has(e.id) && affordable(e.captureCost));
+    if (creature) {
+        const { ready, missing } = planContainment(creature, explorers);
+        if (!ready) {
+            return { id: 'capture_team', text: `Para conter ${creature.name}, falta na equipe: ${missing.join(', ')}. Recrute ou deixe descansar.`, target: 'exploradores' };
+        }
+        const study = BACKROOMS_RESEARCHES.find(t => t.creatureId === creature.id && !state.unlockedTechs.includes(t.id));
+        return {
+            id: 'capture',
+            text: study ? `Contenha ${creature.name} para poder pesquisar ${study.name}.` : `Contenha ${creature.name}: ${creature.synergyBonusText}.`,
+            target: 'entidades'
+        };
+    }
 
     const idle = available.find(e => e.status === 'idle' && isHealthy(e));
     if (idle) return { id: 'send_more', text: `${idle.name} está sem tarefa. Envie para acelerar a exploração.`, target: 'exploradores' };

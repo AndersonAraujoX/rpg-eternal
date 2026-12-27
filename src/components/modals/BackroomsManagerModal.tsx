@@ -4,12 +4,15 @@ import type {
     BackroomsClass, BackroomsExplorer, BackroomsOutpost, BackroomsResources, ContainedEntity, SectorModules, NoclipEvent 
 } from '../../engine/backrooms';
 import { 
-    BACKROOMS_LEVELS, BACKROOMS_ENTITIES, NOCLIP_LEVELS, EXPLORER_TALENTS, 
+    BACKROOMS_LEVELS, BACKROOMS_ENTITIES, BACKROOMS_RESEARCHES, NOCLIP_LEVELS, EXPLORER_TALENTS, 
     getTransitionBoss, isSectorStabilized 
 } from '../../engine/backrooms';
 import { MEG_ROLE_LABELS, getFeatureFloor, getMegEra, getProfession, isComputerEra, isMegFeatureUnlocked } from '../../engine/megEras';
 import { NO_GUILD, getMegGate, suggestMegNextStep, type MegGuildStatus } from '../../engine/megAdvisor';
 import { MegEraPanel } from '../backrooms/MegEraPanel';
+import { describeContainment, planContainment } from '../../engine/megContainment';
+import { MegHeroSlots } from '../backrooms/MegHeroSlots';
+import type { MegHeroSource } from '../../engine/megHeroes';
 import { NpcInstructorWidget } from '../NpcInstructorWidget';
 import { BackroomsTechTree } from '../backrooms/BackroomsTechTree';
 import { BackroomsMilestones } from '../backrooms/BackroomsMilestones';
@@ -24,6 +27,7 @@ interface BackroomsManagerModalProps {
     isOpen: boolean;
     onClose: () => void;
     explorers: BackroomsExplorer[];
+    heroes?: MegHeroSource[];
     outpost: BackroomsOutpost;
     resources: BackroomsResources;
     logs: string[];
@@ -40,6 +44,8 @@ interface BackroomsManagerModalProps {
     onNavigate?: (target: 'guild' | 'guild_war') => void;
     actions: {
         recruitExplorer: (role?: BackroomsClass) => void;
+        enlistMegHero?: (hero: MegHeroSource) => void;
+        dismissMegHero?: (heroId: string) => void;
         sendExplorer: (explorerId: string, levelId: string) => void;
         recallExplorer: (explorerId: string) => void;
         restExplorer: (explorerId: string) => void;
@@ -58,7 +64,7 @@ interface BackroomsManagerModalProps {
 }
 
 export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
-    isOpen, onClose, explorers, outpost, resources, logs, unlockedTechs = [],
+    isOpen, onClose, explorers: roster, heroes = [], outpost, resources, logs, unlockedTechs = [],
     floor, floorProgress, bossHp, containedEntities = [], sectorModules = {},
     activeNoclipEvent = null, dimensionalInstability = 0, heroPower = 50, guildStatus = NO_GUILD, onNavigate,
     actions, currentTutorialIndex, liminalMarket
@@ -84,6 +90,8 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
 
     if (!isOpen) return null;
 
+    // Heróis no banco guardam o progresso, mas não fazem parte da equipe
+    const explorers = roster.filter(e => !e.benched).sort((a, b) => Number(!!b.heroId) - Number(!!a.heroId));
     const transitionBoss = getTransitionBoss(floor);
     const era = getMegEra(floor);
     const hasComputers = isComputerEra(floor);
@@ -517,6 +525,14 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
                                     </div>
                                 </div>
 
+                                <MegHeroSlots
+                                    explorers={explorers}
+                                    heroes={heroes}
+                                    unlockedTechs={unlockedTechs}
+                                    onEnlist={actions.enlistMegHero}
+                                    onDismiss={actions.dismissMegHero}
+                                />
+
                                 {/* Explorers List */}
                                 <div className="flex flex-col gap-3">
                                     <div className="flex justify-between items-center border-b border-stone-700 pb-1">
@@ -554,7 +570,7 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
                                                                 <span className="text-lg">{exp.emoji}</span>
                                                                 <span className="text-stone-200 font-bold">{exp.name}</span>
                                                                 <span className="text-[10px] bg-stone-900 text-stone-200 px-1.5 py-0.5 rounded font-bold border border-stone-700">
-                                                                    {[getProfession(exp)?.title, MEG_ROLE_LABELS[exp.classType].label].filter(Boolean).join(' • ')}
+                                                                    {[exp.heroId ? 'Herói' : getProfession(exp)?.title, MEG_ROLE_LABELS[exp.classType].label].filter(Boolean).join(' • ')}
                                                                 </span>
                                                                 <span className="text-[10px] bg-stone-900 text-stone-200 px-1.5 py-0.5 rounded font-bold border border-stone-700">
                                                                     Nv. {expLevel}
@@ -829,7 +845,7 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
                                         <Skull size={16} /> Câmaras de Contenção & Bestiário M.E.G.
                                     </h3>
                                     <p className="text-[11px] text-stone-300">
-                                        Isole e contenha anomalias liminares icônicas. Entidades contidas geram sinergias ativas na Indústria, na Vila e na Galáxia.
+                                        A equipe da M.E.G. enfrenta as criaturas; heróis não participam. O grupo volta ferido e descansa, e cada criatura contida libera o estudo de novas tecnologias.
                                     </p>
                                 </div>
                                 <div className="text-xs bg-stone-900 px-3 py-1 rounded border border-stone-700 text-stone-200 font-bold">
@@ -846,6 +862,8 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
                                         resources.almondWater >= cost.almondWater &&
                                         resources.anomalyParts >= cost.anomalyParts &&
                                         (!cost.liminalFluid || (resources.liminalFluid || 0) >= cost.liminalFluid);
+                                    const plan = planContainment(entity, explorers);
+                                    const studies = BACKROOMS_RESEARCHES.filter(t => t.creatureId === entity.id);
 
                                     return (
                                         <div 
@@ -886,6 +904,10 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
                                                         {entity.synergyEffect || entity.synergyBonusText}
                                                     </span>
                                                 </div>
+
+                                                <p className="text-[10px] text-stone-300 leading-snug">
+                                                    <span className="font-bold text-stone-200">Libera o estudo de:</span> {studies.map(t => t.name).join(', ')}
+                                                </p>
                                             </div>
 
                                             <div className="border-t border-stone-700 pt-2 flex flex-col gap-2">
@@ -898,6 +920,18 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
                                                     </div>
                                                 </div>
 
+                                                {!isContained && (
+                                                    <div className="flex items-start justify-between gap-2 text-[10px] text-stone-400">
+                                                        <span>Equipe:</span>
+                                                        <span className="text-right text-stone-200">{describeContainment(entity)}</span>
+                                                    </div>
+                                                )}
+                                                {!isContained && isReached && (
+                                                    <p className={`text-[10px] ${plan.ready ? 'text-stone-300' : 'text-red-400'}`}>
+                                                        {plan.ready ? `Vai: ${plan.team.map(e => e.name).join(', ')}` : `Falta em condições: ${plan.missing.join(', ')}`}
+                                                    </p>
+                                                )}
+
                                                 {isContained ? (
                                                     <div className="bg-stone-900 border border-emerald-500 text-emerald-400 py-1.5 rounded text-center text-xs font-bold flex items-center justify-center gap-1.5">
                                                         <CheckCircle2 size={14} className="text-emerald-400" /> CÂMARA ATIVA & OPERACIONAL
@@ -905,9 +939,9 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
                                                 ) : (
                                                     <button
                                                         onClick={() => actions.captureEntity && actions.captureEntity(entity.id)}
-                                                        disabled={!canAfford}
+                                                        disabled={!canAfford || !plan.ready}
                                                         className={`w-full py-1.5 rounded text-xs font-bold border transition-colors flex items-center justify-center gap-1.5 ${
-                                                            canAfford 
+                                                            canAfford && plan.ready 
                                                                 ? 'bg-amber-600 hover:bg-amber-500 text-stone-950 border-amber-500 cursor-pointer' 
                                                                 : 'bg-stone-950 text-stone-500 border-stone-700 cursor-not-allowed'
                                                         }`}
@@ -1166,6 +1200,8 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
                                 floor={floor}
                                 resources={resources}
                                 unlockedTechs={unlockedTechs}
+                                containedEntities={containedEntities}
+                                onShowCreatures={() => setActiveTab('entidades')}
                                 onResearchTech={(techId) => actions.researchTech && actions.researchTech(techId)}
                             />
                         </div>

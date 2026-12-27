@@ -187,7 +187,7 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
     performRoguelikeCombatAction, resolveRoguelikeRest, resolveRoguelikeEventOption,
     buyRoguelikeUpgrade, abandonRoguelikeRun,
     backroomsExplorers, backroomsOutpost, backroomsResources, backroomsLogs,
-    recruitExplorer, sendExplorer, recallExplorer, restExplorer, useAlmondWater,
+    recruitExplorer, enlistMegHero, dismissMegHero, sendExplorer, recallExplorer, restExplorer, useAlmondWater,
     upgradeOutpost, craftGear, backroomsUnlockedTechs, researchTech,
     backroomsFloor, isBackroomsUnlocked, backroomsFloorProgress, backroomsBossHp, foundEntrances,
     containedEntities, sectorModules, activeNoclipEvent, dimensionalInstability,
@@ -647,6 +647,7 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
           onClose={() => setShowBackrooms(false)}
           currentTutorialIndex={currentTutorialIndex}
           explorers={backroomsExplorers}
+          heroes={heroes}
           outpost={backroomsOutpost}
           resources={backroomsResources}
           logs={backroomsLogs}
@@ -670,6 +671,8 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
           liminalMarket={liminalMarket}
           actions={{
             recruitExplorer,
+            enlistMegHero,
+            dismissMegHero,
             sendExplorer,
             recallExplorer,
             restExplorer,

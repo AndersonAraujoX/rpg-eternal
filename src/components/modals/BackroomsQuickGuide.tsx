@@ -13,7 +13,7 @@ export const TAB_DESCRIPTIONS: Record<string, BackroomsTabDescription> = {
     },
     entidades: {
         title: 'Bestiário',
-        summary: 'Cada criatura aparece a partir de um andar. Capture com água e peças para ganhar bônus passivos.',
+        summary: 'A equipe contém as criaturas que aparecem. Cada uma dá um bônus e libera o estudo de tecnologias.',
     },
     conquista: {
         title: 'Fortificações',
@@ -29,7 +29,7 @@ export const TAB_DESCRIPTIONS: Record<string, BackroomsTabDescription> = {
     },
     techTree: {
         title: 'Tech Tree',
-        summary: 'Desbloqueie pesquisas M.E.G. como Destilação Alquímica e novas funções.',
+        summary: 'Cada tecnologia nasce do estudo de uma criatura que a equipe já conteve.',
     },
     marcos: {
         title: 'Marcos',

@@ -1,13 +1,16 @@
 import type { LucideIcon } from 'lucide-react';
 import React, { useState, useMemo } from 'react';
 import { Cpu, CheckCircle2, Lock, Sparkles, Zap, Search, Layers, Compass, Atom, Rocket, Eye, Castle, Settings, Monitor, Microscope, Orbit, FlaskConical, Sprout, Pickaxe, Wind, Factory, Mountain, RadioTower, Radiation, Bot, Laptop, TestTube, Satellite, CircuitBoard, Shield, Gauge, Gem, CircleDot, EyeOff, Dna, Landmark, Wrench, Droplets, Bug } from 'lucide-react';
-import type { BackroomsResearch, BackroomsResources } from '../../engine/backrooms';
-import { BACKROOMS_RESEARCHES } from '../../engine/backrooms';
+import type { BackroomsResearch, BackroomsResources, ContainedEntity } from '../../engine/backrooms';
+import { BACKROOMS_ENTITIES, BACKROOMS_RESEARCHES } from '../../engine/backrooms';
+import { getMissingCreature } from '../../engine/megContainment';
 
 export interface BackroomsTechTreeProps {
     floor: number;
     resources: BackroomsResources;
     unlockedTechs: string[];
+    containedEntities?: ContainedEntity[];
+    onShowCreatures?: () => void;
     onResearchTech: (techId: string) => void;
 }
 
@@ -137,6 +140,8 @@ export const BackroomsTechTree: React.FC<BackroomsTechTreeProps> = ({
     floor,
     resources,
     unlockedTechs,
+    containedEntities = [],
+    onShowCreatures,
     onResearchTech
 }) => {
     const [viewMode, setViewMode] = useState<'tree' | 'matrix'>('tree');
@@ -174,6 +179,7 @@ export const BackroomsTechTree: React.FC<BackroomsTechTreeProps> = ({
     // Check afford status
     const canAfford = (tech: BackroomsResearch) => {
         return (
+            getMissingCreature(tech, containedEntities) === null &&
             resources.scrap >= tech.cost.scrap &&
             resources.almondWater >= tech.cost.almondWater &&
             resources.anomalyParts >= tech.cost.anomalyParts
@@ -198,7 +204,7 @@ export const BackroomsTechTree: React.FC<BackroomsTechTreeProps> = ({
                             </span>
                         </div>
                         <p className="text-[10px] text-stone-300 mt-0.5">
-                            Avance pelas Eras dimensionais transformando sucatas e anomalias em multiplicadores cósmicos.
+                            Avance pelas Eras dimensionais estudando as criaturas que a equipe contém.
                         </p>
                     </div>
                 </div>
@@ -412,7 +418,7 @@ export const BackroomsTechTree: React.FC<BackroomsTechTreeProps> = ({
                                                                     </span>
                                                                 ) : (
                                                                     <span className="text-[10px] bg-stone-950 text-stone-300 border border-stone-700 px-1.5 py-0.5 rounded">
-                                                                        Pendente
+                                                                        {getMissingCreature(tech, containedEntities) ? 'Falta criatura' : 'Pendente'}
                                                                     </span>
                                                                 )}
                                                             </div>
@@ -542,6 +548,7 @@ export const BackroomsTechTree: React.FC<BackroomsTechTreeProps> = ({
                             const isUnlocked = unlockedTechs.includes(selectedTech.id);
                             const isFloorLocked = floor < selectedTech.minFloor;
                             const affordable = canAfford(selectedTech);
+                            const creatureToContain = getMissingCreature(selectedTech, containedEntities);
                             const meta = TECH_META[selectedTech.id] || { icon: Microscope, category: 'Exploração' };
                             const cfg = ERA_CONFIG[selectedTech.era] || ERA_CONFIG['Era Medieval'];
 
@@ -563,6 +570,9 @@ export const BackroomsTechTree: React.FC<BackroomsTechTreeProps> = ({
                                             </span>
                                             <span className="text-[10px] text-stone-300 mt-0.5">
                                                 Requisito: Andar {selectedTech.minFloor} (Atual: {floor})
+                                            </span>
+                                            <span className={`text-[10px] mt-0.5 ${creatureToContain && !isUnlocked ? 'text-red-400' : 'text-stone-300'}`}>
+                                                Criatura estudada: {BACKROOMS_ENTITIES.find(e => e.id === selectedTech.creatureId)?.name}
                                             </span>
                                         </div>
                                     </div>
@@ -650,6 +660,13 @@ export const BackroomsTechTree: React.FC<BackroomsTechTreeProps> = ({
                                             <div className="w-full py-2.5 px-4 rounded border border-red-800 bg-red-950 text-red-400 font-bold text-xs flex items-center justify-center gap-2 text-center">
                                                 <Lock size={14} /> Bloqueado: Alcance o Andar {selectedTech.minFloor}
                                             </div>
+                                        ) : creatureToContain ? (
+                                            <button
+                                                onClick={onShowCreatures}
+                                                className="w-full py-2.5 px-4 rounded border border-amber-600 bg-stone-900 hover:bg-stone-800 text-stone-200 font-bold text-xs flex items-center justify-center gap-2 text-center"
+                                            >
+                                                <Lock size={14} aria-hidden /> Conter {creatureToContain.name}
+                                            </button>
                                         ) : (
                                             <button
                                                 onClick={() => onResearchTech(selectedTech.id)}
