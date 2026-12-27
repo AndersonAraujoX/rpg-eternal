@@ -177,7 +177,7 @@ describe('GuildWarMobaBattle - Armas Liminares M.E.G. (AAA Pattern)', () => {
             );
 
             // Assert
-            expect(screen.getByText(/🌀 Noclip 3s/i)).toBeDefined();
+            expect(screen.getByText(/Noclip 3s/i)).toBeDefined();
         });
 
         it('deve exibir efeito e badge de entidade liminar invocada no campo de batalha', () => {

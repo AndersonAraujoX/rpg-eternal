@@ -1,8 +1,9 @@
 import React from 'react';
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, act } from '@testing-library/react';
 import { NpcGuideTab } from '../../components/NpcGuideTab';
 import { TUTORIAL_NPC, TUTORIAL_STEPS } from '../../data/npcTutorial';
+import type { VoiceCallbacks, VoicePlayer } from '../../engine/voicePlayer';
 
 describe('NpcGuideTab Component (AAA Pattern)', () => {
     describe('Árvore de Conquista dos Modos (Novo Fluxo da Aria)', () => {
@@ -212,6 +213,207 @@ describe('NpcGuideTab Component (AAA Pattern)', () => {
             expect(container).toBeDefined();
             expect(screen.getByTestId('npc-guide-tab')).toBeInTheDocument();
             expect(screen.getByTestId('aria-conquest-tree-section')).toBeInTheDocument();
+        });
+    });
+
+    describe('Continuidade de Voz da Aria (VoicePlayer - AAA)', () => {
+        const createMockVoicePlayer = (playImpl?: VoicePlayer['play']) => {
+            const play = vi.fn(playImpl ?? (() => true));
+            const stop = vi.fn();
+            const player = {
+                play,
+                stop,
+                isPlaying: vi.fn().mockReturnValue(false),
+                getCurrentText: vi.fn().mockReturnValue(null)
+            } as unknown as VoicePlayer;
+            return { player, play, stop };
+        };
+
+        it('deve reproduzir e parar a fala do passo atual e atualizar texto em Diretrizes', () => {
+            // Arrange
+            let capturedCallbacks: VoiceCallbacks = {};
+            const { player, play, stop } = createMockVoicePlayer((_text, callbacks) => {
+                capturedCallbacks = callbacks ?? {};
+                return true;
+            });
+
+            render(
+                <NpcGuideTab
+                    currentTutorialIndex={0}
+                    gameState={{ gold: 1000 }}
+                    initialSection="directives"
+                    voicePlayer={player}
+                    isSoundOn={true}
+                />
+            );
+
+            // Act 1: Play
+            const toggleBtn = screen.getByTestId('aria-guide-voice-toggle');
+            fireEvent.click(toggleBtn);
+
+            // Assert 1
+            expect(play).toHaveBeenCalledTimes(1);
+            expect(play).toHaveBeenCalledWith(
+                TUTORIAL_STEPS[0].dialogue,
+                expect.objectContaining({
+                    onChar: expect.any(Function),
+                    onEnd: expect.any(Function),
+                    onError: expect.any(Function)
+                })
+            );
+            expect(toggleBtn.getAttribute('aria-pressed')).toBe('true');
+
+            // Act 2: Typewriter callback
+            act(() => {
+                capturedCallbacks.onChar?.('Saudações', 9);
+            });
+            expect(screen.getByText(/"Saudações"/)).toBeInTheDocument();
+
+            // Act 3: Stop
+            stop.mockClear();
+            fireEvent.click(toggleBtn);
+
+            // Assert 3
+            expect(stop).toHaveBeenCalledTimes(1);
+            expect(toggleBtn.getAttribute('aria-pressed')).toBe('false');
+        });
+
+        it('deve reproduzir o texto de conclusão quando o tutorial estiver concluído', () => {
+            // Arrange
+            const { player, play } = createMockVoicePlayer();
+
+            render(
+                <NpcGuideTab
+                    currentTutorialIndex={TUTORIAL_STEPS.length}
+                    initialSection="directives"
+                    voicePlayer={player}
+                    isSoundOn={true}
+                />
+            );
+
+            // Act
+            fireEvent.click(screen.getByTestId('aria-guide-voice-toggle'));
+
+            // Assert
+            expect(play).toHaveBeenCalledWith(
+                TUTORIAL_NPC.completedBanner,
+                expect.any(Object)
+            );
+        });
+
+        it('deve parar a voz automaticamente ao trocar de aba ou desmontar', () => {
+            // Arrange
+            const { player, stop } = createMockVoicePlayer();
+            const { unmount } = render(
+                <NpcGuideTab
+                    currentTutorialIndex={0}
+                    gameState={{ gold: 1000 }}
+                    initialSection="tree"
+                    voicePlayer={player}
+                    isSoundOn={true}
+                />
+            );
+            fireEvent.click(screen.getByTestId('aria-guide-voice-toggle'));
+            stop.mockClear();
+
+            // Act 1: Switch tab to compendium
+            fireEvent.click(screen.getByTestId('aria-tab-compendium-btn'));
+
+            // Assert 1
+            expect(stop).toHaveBeenCalledTimes(1);
+
+            // Act 2: Unmount
+            stop.mockClear();
+            unmount();
+
+            // Assert 2
+            expect(stop).toHaveBeenCalledTimes(1);
+        });
+
+        it('deve silenciar botão, impedir play e parar áudio ativo quando isSoundOn for false', () => {
+            // Arrange
+            const { player, play, stop } = createMockVoicePlayer();
+            const { rerender } = render(
+                <NpcGuideTab
+                    currentTutorialIndex={0}
+                    gameState={{ gold: 1000 }}
+                    voicePlayer={player}
+                    isSoundOn={true}
+                />
+            );
+            const toggleBtn = screen.getByTestId('aria-guide-voice-toggle');
+            fireEvent.click(toggleBtn);
+            play.mockClear();
+            stop.mockClear();
+
+            // Act: Turn sound off
+            rerender(
+                <NpcGuideTab
+                    currentTutorialIndex={0}
+                    gameState={{ gold: 1000 }}
+                    voicePlayer={player}
+                    isSoundOn={false}
+                />
+            );
+
+            // Assert
+            expect(stop).toHaveBeenCalled();
+            expect(toggleBtn).toBeDisabled();
+            expect(toggleBtn.getAttribute('aria-pressed')).toBe('false');
+
+            // Act: Click while disabled/muted
+            fireEvent.click(toggleBtn);
+
+            // Assert
+            expect(play).not.toHaveBeenCalled();
+        });
+
+        it('deve tratar erro de áudio (onError e retorno false) resetando estado para parado', () => {
+            // Arrange 1: onError
+            let capturedCallbacks: VoiceCallbacks = {};
+            const errMock = createMockVoicePlayer((_text, callbacks) => {
+                capturedCallbacks = callbacks ?? {};
+                return true;
+            });
+
+            const { rerender } = render(
+                <NpcGuideTab
+                    currentTutorialIndex={0}
+                    gameState={{ gold: 1000 }}
+                    voicePlayer={errMock.player}
+                    isSoundOn={true}
+                />
+            );
+
+            const toggleBtn = screen.getByTestId('aria-guide-voice-toggle');
+            fireEvent.click(toggleBtn);
+            expect(toggleBtn.getAttribute('aria-pressed')).toBe('true');
+
+            // Act 1
+            act(() => {
+                capturedCallbacks.onError?.(new Error('Synth unavailable'));
+            });
+
+            // Assert 1
+            expect(toggleBtn.getAttribute('aria-pressed')).toBe('false');
+
+            // Arrange 2: play returns false
+            const failMock = createMockVoicePlayer(() => false);
+            rerender(
+                <NpcGuideTab
+                    currentTutorialIndex={0}
+                    gameState={{ gold: 1000 }}
+                    voicePlayer={failMock.player}
+                    isSoundOn={true}
+                />
+            );
+
+            // Act 2
+            fireEvent.click(toggleBtn);
+
+            // Assert 2
+            expect(failMock.play).toHaveBeenCalledTimes(1);
+            expect(toggleBtn.getAttribute('aria-pressed')).toBe('false');
         });
     });
 });

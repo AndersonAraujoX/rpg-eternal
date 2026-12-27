@@ -1,5 +1,5 @@
 import React from 'react';
-import { Building, Shield, Coins, ArrowUp, Lock, Users, Sword } from 'lucide-react';
+import { Building, Shield, Coins, ArrowUp, Lock, Users, Sword, X } from 'lucide-react';
 import { GUILDS } from '../../engine/types';
 import type { Guild, GameActions } from '../../engine/types';
 import { MONUMENT_DEFINITIONS, getMonumentCost, getMonumentValue } from '../../engine/guild';
@@ -23,8 +23,8 @@ export const GuildModal: React.FC<GuildModalProps> = ({ isOpen, onClose, guild, 
     return (
         <div className="absolute inset-0 z-40 flex items-center justify-center bg-stone-950">
             <div className="bg-stone-900 border-2 border-emerald-600 w-full max-w-4xl max-h-[90vh] overflow-y-auto p-6 rounded relative">
-                <button onClick={onClose} className="absolute top-4 right-4 text-stone-100 font-bold hover:text-red-400">X</button>
-                <h2 className="text-emerald-400 text-3xl font-bold mb-6 flex items-center justify-center gap-2 border-b border-stone-700 pb-2">
+                <button aria-label="Fechar" onClick={onClose} className="absolute top-4 right-4 text-stone-400 hover:text-stone-100"><X size={16} aria-hidden /></button>
+                <h2 className="text-stone-100 text-3xl font-bold mb-6 flex items-center justify-center gap-2 border-b border-stone-700 pb-2">
                     <Building size={32} /> GUILDA
                     {guildQueue.length > 0 && (
                         <span className="ml-2 bg-amber-600 text-stone-950 text-sm px-2 py-0.5 rounded font-bold">
@@ -62,7 +62,7 @@ export const GuildModal: React.FC<GuildModalProps> = ({ isOpen, onClose, guild, 
                                 <div className="w-full h-3 bg-stone-950 rounded overflow-hidden mb-1 relative border border-stone-700">
                                     <div className="h-full bg-emerald-500 transition-all duration-500" style={{ width: `${(guild.xp / guild.maxXp) * 100}%` }}></div>
                                 </div>
-                                <div className="text-right text-[10px] text-stone-500">{formatNumber(guild.xp)} / {formatNumber(guild.maxXp)} XP</div>
+                                <div className="text-right text-[10px] text-stone-400">{formatNumber(guild.xp)} / {formatNumber(guild.maxXp)} XP</div>
                             </div>
 
                             <div className="bg-stone-900 border border-stone-700 p-4 rounded">
@@ -82,7 +82,7 @@ export const GuildModal: React.FC<GuildModalProps> = ({ isOpen, onClose, guild, 
                                         <span className="text-[10px] text-stone-200 opacity-75">+1K XP</span>
                                     </button>
                                 </div>
-                                <div className="mt-2 text-center text-[10px] text-stone-500">
+                                <div className="mt-2 text-center text-[10px] text-stone-400">
                                     Lifetime Contribution: {formatNumber(guild.totalContribution || 0)} G
                                 </div>
                             </div>
@@ -92,7 +92,7 @@ export const GuildModal: React.FC<GuildModalProps> = ({ isOpen, onClose, guild, 
                         <div className="col-span-1 md:col-span-2">
                             <h3 className="text-xl font-bold text-stone-100 mb-4 flex items-center gap-2">
                                 <Building className="text-emerald-400" /> Monuments
-                                <span className="text-xs font-normal text-stone-500 ml-auto bg-stone-800 px-2 py-1 rounded">Max Level: {guild.level}</span>
+                                <span className="text-xs font-normal text-stone-400 ml-auto bg-stone-800 px-2 py-1 rounded">Max Level: {guild.level}</span>
                             </h3>
 
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -125,7 +125,7 @@ export const GuildModal: React.FC<GuildModalProps> = ({ isOpen, onClose, guild, 
                                             <p className="text-sm text-stone-400 mb-3 h-10 overflow-hidden text-ellipsis">{monument.description}</p>
 
                                             <div className="bg-stone-950 p-2 rounded mb-3 flex justify-between items-center">
-                                                <span className="text-xs text-stone-500">Cur Bonus:</span>
+                                                <span className="text-xs text-stone-400">Cur Bonus:</span>
                                                 <span className="text-sm font-bold text-stone-100">
                                                     {monument.effectType.includes('mult') ? `+${Math.round(value * 100)}%` : `+${formatNumber(value)}`}
                                                 </span>
@@ -138,7 +138,7 @@ export const GuildModal: React.FC<GuildModalProps> = ({ isOpen, onClose, guild, 
                                                         disabled={!canAfford || isCap}
                                                         className={`w-full py-2 px-3 rounded text-sm font-bold flex items-center justify-between transition-colors
                                                             ${isCap
-                                                                ? 'bg-stone-700 text-stone-500 cursor-not-allowed border border-stone-600'
+                                                                ? 'bg-stone-800 text-stone-500 cursor-not-allowed border border-stone-600'
                                                                 : canAfford
                                                                     ? 'bg-amber-600 hover:bg-amber-500 text-stone-950 border border-amber-500'
                                                                     : 'bg-red-950 text-red-400 border border-red-800 cursor-not-allowed'
@@ -157,7 +157,7 @@ export const GuildModal: React.FC<GuildModalProps> = ({ isOpen, onClose, guild, 
                                                         )}
                                                     </button>
                                                     {!isCap && (
-                                                        <div className="text-[10px] text-center mt-1 text-stone-500">
+                                                        <div className="text-[10px] text-center mt-1 text-stone-400">
                                                             Next: {monument.effectType.includes('mult') ? `+${Math.round(nextValue * 100)}%` : `+${formatNumber(nextValue)}`}
                                                         </div>
                                                     )}

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Castle, Skull } from 'lucide-react';
+import { Castle, Skull, X } from 'lucide-react';
 import type { Tower } from '../../engine/types';
 import { getDailyMutator, getTowerFloorMutator, PERMAFROST_FLOOR_INTERVAL, PERMAFROST_MUTATOR } from '../../engine/mutators';
 
@@ -20,7 +20,7 @@ export const TowerModal: React.FC<TowerModalProps> = ({ isOpen, onClose, tower, 
     return (
         <div className="absolute inset-0 z-40 flex items-center justify-center bg-stone-950">
             <div className="bg-stone-900 border-2 border-stone-700 w-full max-w-lg p-6 rounded relative text-center">
-                <button onClick={onClose} className="absolute top-2 right-2 text-stone-100 font-bold">X</button>
+                <button aria-label="Fechar" onClick={onClose} className="absolute top-2 right-2 text-stone-400 hover:text-stone-100"><X size={16} aria-hidden /></button>
                 <h2 className="text-stone-200 text-2xl font-bold mb-4 flex items-center justify-center gap-2"><Castle /> TORRE DA ETERNIDADE</h2>
 
                 <div className="mb-6">

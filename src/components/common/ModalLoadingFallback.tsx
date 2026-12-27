@@ -18,18 +18,18 @@ export const ModalLoadingFallback: React.FC<ModalLoadingFallbackProps> = ({
             role="status"
             aria-live="polite"
             data-testid="modal-loading-fallback"
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm select-none"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 select-none tabular-nums"
         >
-            <div className="bg-stone-900 border-2 border-amber-600/60 p-6 rounded-xl shadow-2xl flex flex-col items-center gap-3 min-w-[240px] text-center font-mono">
+            <div className="bg-stone-900 border-2 border-stone-700 p-6 rounded flex flex-col items-center gap-3 min-w-[240px] text-center tabular-nums">
                 <Loader2
                     data-testid="modal-loading-spinner"
-                    className="animate-spin text-amber-400"
+                    className="animate-spin text-amber-500"
                     size={32}
                 />
                 {title && (
                     <h3
                         data-testid="modal-loading-title"
-                        className="text-amber-200 font-bold text-sm tracking-wide uppercase"
+                        className="text-stone-200 font-bold text-sm"
                     >
                         {title}
                     </h3>

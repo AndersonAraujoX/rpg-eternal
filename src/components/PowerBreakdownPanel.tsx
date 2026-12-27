@@ -75,7 +75,7 @@ export const PowerBreakdownPanel: React.FC<PowerBreakdownPanelProps> = ({
                     {breakdown && (
                         <div className="bg-stone-950 border border-stone-700 rounded p-2">
                             <div className="font-bold text-stone-200 mb-1">Seu DPS atual vem de</div>
-                            {breakdown.shares.length === 0 && <div className="text-[11px] text-stone-500">Coloque heróis em combate para medir.</div>}
+                            {breakdown.shares.length === 0 && <div className="text-[11px] text-stone-400">Coloque heróis em combate para medir.</div>}
                             {breakdown.shares.map(s => (
                                 <div key={s.id} className="mb-1">
                                     <div className="flex justify-between text-[11px] text-stone-200">
@@ -114,7 +114,7 @@ export const PowerBreakdownPanel: React.FC<PowerBreakdownPanelProps> = ({
                             <span className="tabular-nums text-[10px]">{cursedRelicsCount}/{cursedSlotLimit} slots</span>
                         </div>
                         {fusion.cursedRelics.length === 0 ? (
-                            <div className="text-[11px] text-stone-500">Nenhuma relíquia amaldiçoada equipada.</div>
+                            <div className="text-[11px] text-stone-400">Nenhuma relíquia amaldiçoada equipada.</div>
                         ) : (
                             <div className="flex flex-wrap gap-1">
                                 {fusion.cursedRelics.map(relic => (

@@ -1,19 +1,6 @@
 import React, { useState } from 'react';
-import {
-    X,
-    Lock,
-    CheckCircle2,
-    Trophy,
-    Sparkles,
-    Map,
-    ArrowRight,
-    ArrowDown,
-    Shield,
-    Swords,
-    Layers,
-    ExternalLink,
-    HelpCircle
-} from 'lucide-react';
+import { UiIcon } from '../common/UiIcon';
+import { X, Lock, CheckCircle2, Trophy, Sparkles, Map, ArrowRight, ArrowDown, Shield, Swords, Layers, ExternalLink, HelpCircle } from 'lucide-react';
 import {
     FEATURES_LIST,
     type GameStateForUnlocks,
@@ -56,29 +43,24 @@ export const JourneyModal: React.FC<JourneyModalProps> = ({ isOpen, onClose, sta
     };
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 backdrop-blur-md transition-all duration-300 p-2 sm:p-4">
-            <div className="relative bg-slate-950 border-2 border-amber-500/40 w-full max-w-6xl h-[92vh] rounded-3xl shadow-2xl shadow-amber-500/10 overflow-hidden flex flex-col">
-                {/* Efeitos de iluminação de fundo */}
-                <div className="absolute -top-24 left-1/4 w-96 h-96 bg-amber-500/10 blur-[130px] pointer-events-none" />
-                <div className="absolute top-1/2 -left-20 w-80 h-80 bg-blue-500/10 blur-[120px] pointer-events-none" />
-                <div className="absolute -bottom-20 right-1/4 w-96 h-96 bg-purple-500/10 blur-[130px] pointer-events-none" />
-
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 transition-colors duration-300 p-2 sm:p-4 tabular-nums">
+            <div className="relative bg-stone-950 border-2 border-stone-700 w-full max-w-6xl h-[92vh] rounded overflow-hidden flex flex-col">
                 {/* Header Principal */}
-                <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center px-6 sm:px-8 py-5 border-b border-slate-800/80 bg-slate-900/80 backdrop-blur-lg relative z-10 gap-4">
+                <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center px-6 sm:px-8 py-5 border-b border-stone-700 bg-stone-900 relative z-10 gap-4">
                     <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center shadow-lg shadow-amber-500/10">
-                            <Map className="text-amber-400" size={22} />
+                        <div className="w-10 h-10 rounded bg-stone-900 border border-stone-700 flex items-center justify-center">
+                            <Map className="text-stone-200" size={22} />
                         </div>
                         <div>
                             <div className="flex items-center gap-2">
-                                <h2 className="text-2xl font-black text-white tracking-wide uppercase">
+                                <h2 className="text-2xl font-bold text-stone-100">
                                     Jornada de Destino
                                 </h2>
-                                <span className="bg-amber-500/20 text-amber-300 text-[10px] font-mono px-2 py-0.5 rounded-full border border-amber-500/30 uppercase font-black">
+                                <span className="bg-stone-900 text-stone-200 text-[10px] tabular-nums px-2 py-0.5 rounded border border-stone-700 font-bold">
                                     Árvore de Progressão
                                 </span>
                             </div>
-                            <p className="text-xs text-slate-400">
+                            <p className="text-xs text-stone-400">
                                 Fluxo Principal e Ramificações Estratégicas do RPG
                             </p>
                         </div>
@@ -86,13 +68,13 @@ export const JourneyModal: React.FC<JourneyModalProps> = ({ isOpen, onClose, sta
 
                     <div className="flex items-center gap-4 w-full sm:w-auto justify-between sm:justify-end">
                         {/* Seletor de Modo */}
-                        <div className="flex bg-slate-900 p-1 rounded-xl border border-slate-800">
+                        <div className="flex bg-stone-900 p-1 rounded border border-stone-700">
                             <button
                                 onClick={() => setViewMode('tree')}
-                                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
+                                className={`px-3 py-1.5 rounded text-xs font-bold transition-colors flex items-center gap-1.5 ${
                                     viewMode === 'tree'
-                                        ? 'bg-amber-500 text-slate-950 shadow-md shadow-amber-500/20'
-                                        : 'text-slate-400 hover:text-white'
+                                        ? 'bg-amber-600 text-stone-950'
+                                        : 'text-stone-400 hover:text-stone-100'
                                 }`}
                             >
                                 <Layers size={14} />
@@ -100,10 +82,10 @@ export const JourneyModal: React.FC<JourneyModalProps> = ({ isOpen, onClose, sta
                             </button>
                             <button
                                 onClick={() => setViewMode('catalog')}
-                                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
+                                className={`px-3 py-1.5 rounded text-xs font-bold transition-colors flex items-center gap-1.5 ${
                                     viewMode === 'catalog'
-                                        ? 'bg-amber-500 text-slate-950 shadow-md shadow-amber-500/20'
-                                        : 'text-slate-400 hover:text-white'
+                                        ? 'bg-amber-600 text-stone-950'
+                                        : 'text-stone-400 hover:text-stone-100'
                                 }`}
                             >
                                 <HelpCircle size={14} />
@@ -113,17 +95,17 @@ export const JourneyModal: React.FC<JourneyModalProps> = ({ isOpen, onClose, sta
 
                         {/* Barra de Progresso Geral */}
                         <div className="hidden lg:flex flex-col items-end">
-                            <span className="text-[10px] text-slate-400 uppercase tracking-widest font-bold">
+                            <span className="text-[10px] text-stone-400 font-bold">
                                 Conquistas da Árvore
                             </span>
                             <div className="flex items-center gap-2 mt-0.5">
-                                <div className="w-28 bg-slate-800 h-2 rounded-full overflow-hidden border border-slate-700">
+                                <div className="w-28 bg-stone-800 h-2 rounded overflow-hidden border border-stone-700">
                                     <div
-                                        className="bg-gradient-to-r from-amber-500 via-yellow-400 to-emerald-400 h-full rounded-full transition-all duration-700"
+                                        className="bg-amber-600 h-full rounded transition-all duration-700"
                                         style={{ width: `${treePercentage}%` }}
                                     />
                                 </div>
-                                <span className="text-sm font-mono font-black text-amber-400">
+                                <span className="text-sm tabular-nums font-bold text-stone-200">
                                     {unlockedTreeCount}/{totalTreeNodes}
                                 </span>
                             </div>
@@ -131,7 +113,7 @@ export const JourneyModal: React.FC<JourneyModalProps> = ({ isOpen, onClose, sta
 
                         <button
                             onClick={onClose}
-                            className="text-slate-400 hover:text-white transition-colors hover:rotate-90 duration-200 p-1.5 rounded-xl hover:bg-slate-800"
+                            className="text-stone-400 hover:text-stone-100 transition-colors duration-200 p-1.5 rounded hover:bg-stone-800"
                             aria-label="Fechar"
                         >
                             <X size={20} />
@@ -147,15 +129,15 @@ export const JourneyModal: React.FC<JourneyModalProps> = ({ isOpen, onClose, sta
                             {/* 1. LINHA SUPERIOR (FLUXO PRINCIPAL) */}
                             {/* ========================================================================= */}
                             <section className="space-y-4">
-                                <div className="flex items-center justify-between border-b border-slate-800/80 pb-2.5">
+                                <div className="flex items-center justify-between border-b border-stone-700 pb-2.5">
                                     <div className="flex items-center gap-2">
-                                        <span className="flex h-2.5 w-2.5 rounded-full bg-amber-400 animate-ping" />
-                                        <h3 className="text-sm font-black uppercase tracking-wider text-amber-400 flex items-center gap-2">
+                                        <span className="flex h-2.5 w-2.5 rounded-full bg-amber-500" />
+                                        <h3 className="text-sm font-bold text-stone-200 flex items-center gap-2">
                                             Linha Superior (Fluxo Principal)
                                         </h3>
                                     </div>
-                                    <span className="text-[11px] text-slate-400 font-medium">
-                                        Torre infinita ➔ Vila ➔ Boss mundial
+                                    <span className="text-[11px] text-stone-400 font-medium">
+                                        Torre infinita Vila Boss mundial
                                     </span>
                                 </div>
 
@@ -176,13 +158,13 @@ export const JourneyModal: React.FC<JourneyModalProps> = ({ isOpen, onClose, sta
                             {/* Separador e Indicador de Bifurcação Central */}
                             <div className="relative py-2">
                                 <div className="absolute inset-0 flex items-center">
-                                    <div className="w-full border-t border-dashed border-slate-800" />
+                                    <div className="w-full border-t border-dashed border-stone-700" />
                                 </div>
                                 <div className="relative flex justify-center">
-                                    <span className="bg-slate-950 px-4 py-1.5 rounded-full border border-slate-800 text-[11px] font-bold text-slate-400 uppercase tracking-widest flex items-center gap-2 shadow-lg">
-                                        <ArrowDown size={13} className="text-amber-400 animate-bounce" />
+                                    <span className="bg-stone-950 px-4 py-1.5 rounded border border-stone-700 text-[11px] font-bold text-stone-400 flex items-center gap-2">
+                                        <ArrowDown size={13} className="text-stone-200" />
                                         Bifurcação Estratégica (A partir da Vila)
-                                        <ArrowDown size={13} className="text-amber-400 animate-bounce" />
+                                        <ArrowDown size={13} className="text-stone-200" />
                                     </span>
                                 </div>
                             </div>
@@ -192,22 +174,21 @@ export const JourneyModal: React.FC<JourneyModalProps> = ({ isOpen, onClose, sta
                             {/* ========================================================================= */}
                             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
                                 {/* RAMIFICAÇÃO ESQUERDA: Vila → Guildas → GVG & Conquista do Andar */}
-                                <section className="bg-slate-900/40 border border-blue-900/40 rounded-2xl p-5 sm:p-6 relative overflow-hidden space-y-5">
-                                    <div className="absolute top-0 right-0 w-48 h-48 bg-blue-500/5 blur-3xl pointer-events-none" />
+                                <section className="bg-stone-900 border border-stone-700 rounded p-5 sm:p-6 relative overflow-hidden space-y-5">
 
-                                    <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+                                    <div className="flex items-center justify-between border-b border-stone-700 pb-3">
                                         <div className="flex items-center gap-2">
-                                            <div className="p-1.5 rounded-lg bg-blue-500/20 text-blue-400">
+                                            <div className="p-1.5 rounded bg-stone-900 text-stone-200">
                                                 <Shield size={16} />
                                             </div>
                                             <div>
-                                                <h4 className="text-sm font-black uppercase text-blue-400 tracking-wide">
+                                                <h4 className="text-sm font-bold text-stone-200">
                                                     Ramificação Esquerda
                                                 </h4>
-                                                <p className="text-[11px] text-slate-400">Vila ➔ Guildas</p>
+                                                <p className="text-[11px] text-stone-400">Vila Guildas</p>
                                             </div>
                                         </div>
-                                        <span className="text-[10px] uppercase font-bold px-2 py-0.5 rounded bg-blue-950 text-blue-300 border border-blue-800">
+                                        <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-stone-900 text-stone-200 border border-stone-700">
                                             Aliança de Guerra
                                         </span>
                                     </div>
@@ -224,9 +205,9 @@ export const JourneyModal: React.FC<JourneyModalProps> = ({ isOpen, onClose, sta
                                         ))}
 
                                         {/* Sub-nós de Guildas: GVG e Conquista do Andar */}
-                                        <div className="pl-4 border-l-2 border-blue-800/40 space-y-3 pt-1">
-                                            <div className="text-[10px] uppercase tracking-wider font-bold text-blue-300 flex items-center gap-1.5">
-                                                <ArrowRight size={12} className="text-blue-400" />
+                                        <div className="pl-4 border-l-2 border-stone-700 space-y-3 pt-1">
+                                            <div className="text-[10px] font-bold text-stone-200 flex items-center gap-1.5">
+                                                <ArrowRight size={12} className="text-stone-200" />
                                                 Evolução da Guilda:
                                             </div>
                                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -245,22 +226,21 @@ export const JourneyModal: React.FC<JourneyModalProps> = ({ isOpen, onClose, sta
                                 </section>
 
                                 {/* RAMIFICAÇÃO DIREITA: Vila → Backroom → Conquista / Tecnologia → Indústria → Galáxia */}
-                                <section className="bg-slate-900/40 border border-purple-900/40 rounded-2xl p-5 sm:p-6 relative overflow-hidden space-y-5">
-                                    <div className="absolute top-0 right-0 w-48 h-48 bg-purple-500/5 blur-3xl pointer-events-none" />
+                                <section className="bg-stone-900 border border-stone-700 rounded p-5 sm:p-6 relative overflow-hidden space-y-5">
 
-                                    <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+                                    <div className="flex items-center justify-between border-b border-stone-700 pb-3">
                                         <div className="flex items-center gap-2">
-                                            <div className="p-1.5 rounded-lg bg-purple-500/20 text-purple-400">
+                                            <div className="p-1.5 rounded bg-stone-900 text-stone-200">
                                                 <Swords size={16} />
                                             </div>
                                             <div>
-                                                <h4 className="text-sm font-black uppercase text-purple-400 tracking-wide">
+                                                <h4 className="text-sm font-bold text-stone-200">
                                                     Ramificação Direita
                                                 </h4>
-                                                <p className="text-[11px] text-slate-400">Vila ➔ Backroom</p>
+                                                <p className="text-[11px] text-stone-400">Vila Backroom</p>
                                             </div>
                                         </div>
-                                        <span className="text-[10px] uppercase font-bold px-2 py-0.5 rounded bg-purple-950 text-purple-300 border border-purple-800">
+                                        <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-stone-900 text-stone-200 border border-stone-700">
                                             Ciência & Cosmos
                                         </span>
                                     </div>
@@ -277,11 +257,11 @@ export const JourneyModal: React.FC<JourneyModalProps> = ({ isOpen, onClose, sta
                                         ))}
 
                                         {/* Sub-ramificações de Backroom */}
-                                        <div className="pl-4 border-l-2 border-purple-800/40 space-y-4 pt-1">
+                                        <div className="pl-4 border-l-2 border-stone-700 space-y-4 pt-1">
                                             {/* Ramo 1: Conquista do Andar das Backrooms */}
                                             <div>
-                                                <div className="text-[10px] uppercase tracking-wider font-bold text-purple-300 mb-2 flex items-center gap-1.5">
-                                                    <ArrowRight size={12} className="text-purple-400" />
+                                                <div className="text-[10px] font-bold text-stone-200 mb-2 flex items-center gap-1.5">
+                                                    <ArrowRight size={12} className="text-stone-200" />
                                                     Exploração de Níveis:
                                                 </div>
                                                 {rightNodes.filter(n => n.id === 'backrooms_conquest').map(node => (
@@ -297,8 +277,8 @@ export const JourneyModal: React.FC<JourneyModalProps> = ({ isOpen, onClose, sta
 
                                             {/* Ramo 2: Tecnologia → Indústria → Galáxia */}
                                             <div>
-                                                <div className="text-[10px] uppercase tracking-wider font-bold text-purple-300 mb-2 flex items-center gap-1.5">
-                                                    <ArrowRight size={12} className="text-purple-400" />
+                                                <div className="text-[10px] font-bold text-stone-200 mb-2 flex items-center gap-1.5">
+                                                    <ArrowRight size={12} className="text-stone-200" />
                                                     Cadeia Tecnológica & Espacial:
                                                 </div>
                                                 <div className="space-y-2.5">
@@ -311,8 +291,8 @@ export const JourneyModal: React.FC<JourneyModalProps> = ({ isOpen, onClose, sta
                                                                 onNavigate={handleNavigate}
                                                             />
                                                             {idx < 2 && (
-                                                                <div className="flex justify-center py-0.5 text-slate-600">
-                                                                    <ArrowDown size={14} className="text-purple-500/60" />
+                                                                <div className="flex justify-center py-0.5 text-stone-400">
+                                                                    <ArrowDown size={14} className="text-stone-300" />
                                                                 </div>
                                                             )}
                                                         </React.Fragment>
@@ -329,12 +309,12 @@ export const JourneyModal: React.FC<JourneyModalProps> = ({ isOpen, onClose, sta
                         /* 2. CATÁLOGO COMPLETO DE RECURSOS (VISÃO CLÁSSICA) */
                         /* ========================================================================= */
                         <div className="space-y-4">
-                            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+                            <div className="flex items-center justify-between border-b border-stone-700 pb-3">
                                 <div>
-                                    <h3 className="text-base font-bold text-white">Catálogo Geral de Recursos</h3>
-                                    <p className="text-xs text-slate-400">Lista exaustiva de todos os sistemas, edifícios e mecânicas auxiliares</p>
+                                    <h3 className="text-base font-bold text-stone-100">Catálogo Geral de Recursos</h3>
+                                    <p className="text-xs text-stone-400">Lista exaustiva de todos os sistemas, edifícios e mecânicas auxiliares</p>
                                 </div>
-                                <span className="text-xs font-mono font-bold text-amber-400">
+                                <span className="text-xs tabular-nums font-bold text-stone-200">
                                     {unlockedCatalogCount} / {totalCatalogFeatures} Ativos
                                 </span>
                             </div>
@@ -347,41 +327,41 @@ export const JourneyModal: React.FC<JourneyModalProps> = ({ isOpen, onClose, sta
                                     return (
                                         <div
                                             key={feature.id}
-                                            className={`p-4 rounded-xl border transition-all flex items-center justify-between gap-4 ${
+                                            className={`p-4 rounded border transition-colors flex items-center justify-between gap-4 ${
                                                 isUnlocked
-                                                    ? 'bg-slate-900/40 border-emerald-900/50 hover:border-emerald-700'
-                                                    : 'bg-slate-950/60 border-slate-900 opacity-60'
+                                                    ? 'bg-stone-900 border-stone-700 hover:border-stone-500'
+                                                    : 'bg-stone-950 border-stone-700 opacity-60'
                                             }`}
                                         >
                                             <div className="flex items-center gap-3">
-                                                <div className={`w-9 h-9 rounded-lg flex items-center justify-center text-lg ${
-                                                    isUnlocked ? 'bg-emerald-950/60 text-emerald-400' : 'bg-slate-900 text-slate-500'
+                                                <div className={`w-9 h-9 rounded flex items-center justify-center text-lg ${
+                                                    isUnlocked ? 'bg-stone-900 text-emerald-400' : 'bg-stone-900 text-stone-400'
                                                 }`}>
-                                                    {feature.icon}
+                                                    <UiIcon glyph={feature.icon} size={20} />
                                                 </div>
                                                 <div>
                                                     <div className="flex items-center gap-2">
-                                                        <h4 className="text-sm font-bold text-white">{feature.name}</h4>
-                                                        <span className="text-[10px] text-slate-500 font-mono">#{idx + 1}</span>
+                                                        <h4 className="text-sm font-bold text-stone-100">{feature.name}</h4>
+                                                        <span className="text-[10px] text-stone-400 tabular-nums">#{idx + 1}</span>
                                                     </div>
-                                                    <p className="text-xs text-slate-400 line-clamp-1">{feature.description}</p>
+                                                    <p className="text-xs text-stone-400 line-clamp-1">{feature.description}</p>
                                                 </div>
                                             </div>
 
                                             <div className="text-right min-w-[130px]">
                                                 {isUnlocked ? (
-                                                    <span className="text-[10px] text-emerald-400 font-bold uppercase tracking-wider flex items-center justify-end gap-1">
+                                                    <span className="text-[10px] text-emerald-400 font-bold flex items-center justify-end gap-1">
                                                         <CheckCircle2 size={12} /> Liberado
                                                     </span>
                                                 ) : (
                                                     <div>
-                                                        <span className="text-[10px] text-amber-500 font-medium block">
-                                                            🔒 {feature.unlockRequirementText}
+                                                        <span className="text-[10px] text-stone-300 font-medium block">
+                                                            {feature.unlockRequirementText}
                                                         </span>
                                                         {progress.max > 1 && (
-                                                            <div className="w-full bg-slate-900 h-1.5 rounded-full overflow-hidden mt-1">
+                                                            <div className="w-full bg-stone-900 h-1.5 rounded overflow-hidden mt-1">
                                                                 <div
-                                                                    className="bg-amber-500 h-full rounded-full"
+                                                                    className="bg-amber-600 h-full rounded"
                                                                     style={{ width: `${progress.percentage}%` }}
                                                                 />
                                                             </div>
@@ -398,12 +378,12 @@ export const JourneyModal: React.FC<JourneyModalProps> = ({ isOpen, onClose, sta
                 </div>
 
                 {/* Footer Informativo */}
-                <div className="border-t border-slate-900 px-6 sm:px-8 py-3.5 bg-slate-950 text-center flex items-center justify-between text-xs text-slate-500 relative z-10">
+                <div className="border-t border-stone-700 px-6 sm:px-8 py-3.5 bg-stone-950 text-center flex items-center justify-between text-xs text-stone-400 relative z-10">
                     <div className="flex items-center gap-2">
-                        <Trophy size={14} className="text-amber-500" />
+                        <Trophy size={14} className="text-stone-300" />
                         <span>Avance na Torre e na Vila para expandir as ramificações de Guildas e Backrooms.</span>
                     </div>
-                    <span className="font-mono text-[11px] text-slate-600 hidden sm:inline">
+                    <span className="tabular-nums text-[11px] text-stone-400 hidden sm:inline">
                         Esquema de Progressão v2.0
                     </span>
                 </div>
@@ -436,25 +416,25 @@ const ProgressionNodeCard: React.FC<ProgressionNodeCardProps> = ({
     // Definição das cores por tema
     const borderColors = {
         gold: isUnlocked
-            ? 'border-emerald-500/50 bg-emerald-950/20 shadow-[0_0_20px_rgba(16,185,129,0.15)]'
+            ? 'border-stone-700 bg-stone-900'
             : inProgress
-                ? 'border-amber-500/40 bg-amber-950/15'
-                : 'border-slate-800/80 bg-slate-900/30 opacity-60',
+                ? 'border-stone-700 bg-stone-900'
+                : 'border-stone-700 bg-stone-900 opacity-60',
         blue: isUnlocked
-            ? 'border-cyan-500/50 bg-cyan-950/20 shadow-[0_0_20px_rgba(6,182,212,0.15)]'
+            ? 'border-stone-700 bg-stone-900'
             : inProgress
-                ? 'border-blue-500/40 bg-blue-950/15'
-                : 'border-slate-800/80 bg-slate-900/30 opacity-60',
+                ? 'border-stone-700 bg-stone-900'
+                : 'border-stone-700 bg-stone-900 opacity-60',
         purple: isUnlocked
-            ? 'border-purple-500/50 bg-purple-950/20 shadow-[0_0_20px_rgba(168,85,247,0.15)]'
+            ? 'border-stone-700 bg-stone-900'
             : inProgress
-                ? 'border-purple-500/40 bg-purple-950/15'
-                : 'border-slate-800/80 bg-slate-900/30 opacity-60'
+                ? 'border-stone-700 bg-stone-900'
+                : 'border-stone-700 bg-stone-900 opacity-60'
     };
 
     return (
         <div
-            className={`rounded-2xl border p-4 transition-all duration-300 relative group flex flex-col justify-between ${
+            className={`rounded border p-4 transition-colors duration-300 relative group flex flex-col justify-between ${
                 borderColors[theme]
             } ${compact ? 'py-3' : 'p-4'}`}
         >
@@ -463,28 +443,28 @@ const ProgressionNodeCard: React.FC<ProgressionNodeCardProps> = ({
                 <div className="flex items-start justify-between gap-2 mb-2">
                     <div className="flex items-center gap-2.5">
                         <div
-                            className={`w-10 h-10 rounded-xl flex items-center justify-center text-xl shadow-md ${
+                            className={`w-10 h-10 rounded flex items-center justify-center text-xl ${
                                 isUnlocked
-                                    ? 'bg-slate-800/80 text-white'
-                                    : 'bg-slate-900 text-slate-500'
+                                    ? 'bg-stone-800 text-stone-100'
+                                    : 'bg-stone-900 text-stone-400'
                             }`}
                         >
-                            {node.icon}
+                            <UiIcon glyph={node.icon} size={20} />
                         </div>
                         <div>
                             <div className="flex items-center gap-1.5">
-                                <h4 className={`font-black tracking-tight ${compact ? 'text-sm' : 'text-base'} ${
-                                    isUnlocked ? 'text-white' : 'text-slate-300'
+                                <h4 className={`font-bold ${compact ? 'text-sm' : 'text-base'} ${
+                                    isUnlocked ? 'text-stone-100' : 'text-stone-300'
                                 }`}>
                                     {node.shortName}
                                 </h4>
                                 {stepNumber && (
-                                    <span className="text-[10px] text-slate-500 font-mono font-bold">
+                                    <span className="text-[10px] text-stone-400 tabular-nums font-bold">
                                         #{stepNumber}
                                     </span>
                                 )}
                             </div>
-                            <span className="text-[11px] text-slate-400 block leading-tight font-medium">
+                            <span className="text-[11px] text-stone-400 block leading-tight font-medium">
                                 {node.name}
                             </span>
                         </div>
@@ -492,15 +472,15 @@ const ProgressionNodeCard: React.FC<ProgressionNodeCardProps> = ({
 
                     {/* Badge do Status */}
                     {isUnlocked ? (
-                        <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 flex items-center gap-1">
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-stone-900 text-emerald-400 border border-stone-700 flex items-center gap-1">
                             <Sparkles size={9} /> Ativo
                         </span>
                     ) : inProgress ? (
-                        <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/30 flex items-center gap-1">
-                            ⚡ Em Foco
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-stone-900 text-stone-200 border border-stone-700 flex items-center gap-1">
+                            Em Foco
                         </span>
                     ) : (
-                        <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 border border-slate-700 flex items-center gap-1">
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-stone-800 text-stone-400 border border-stone-700 flex items-center gap-1">
                             <Lock size={9} /> Bloqueado
                         </span>
                     )}
@@ -508,31 +488,31 @@ const ProgressionNodeCard: React.FC<ProgressionNodeCardProps> = ({
 
                 {/* Descrição resumida */}
                 {!compact && (
-                    <p className="text-xs text-slate-400 leading-relaxed mb-3">
+                    <p className="text-xs text-stone-400 leading-relaxed mb-3">
                         {node.description}
                     </p>
                 )}
             </div>
 
             {/* Parte Inferior: Requisitos, Progresso e Ação */}
-            <div className="mt-2 pt-2 border-t border-slate-800/60 space-y-2">
+            <div className="mt-2 pt-2 border-t border-stone-700 space-y-2">
                 {!isUnlocked ? (
                     <div>
                         <div className="flex items-center justify-between text-[11px] mb-1">
-                            <span className="text-slate-400 font-medium">Requisito:</span>
-                            <span className="text-amber-400/90 font-mono font-semibold text-[10px]">
+                            <span className="text-stone-400 font-medium">Requisito:</span>
+                            <span className="text-stone-200 tabular-nums font-semibold text-[10px]">
                                 {node.unlockRequirementText}
                             </span>
                         </div>
                         {node.progress.max > 1 && (
                             <div>
-                                <div className="flex justify-between text-[10px] text-slate-500 font-mono mb-0.5">
+                                <div className="flex justify-between text-[10px] text-stone-400 tabular-nums mb-0.5">
                                     <span>Progresso</span>
                                     <span>{node.progress.current} / {node.progress.max}</span>
                                 </div>
-                                <div className="w-full bg-slate-900 h-1.5 rounded-full overflow-hidden border border-slate-800">
+                                <div className="w-full bg-stone-900 h-1.5 rounded overflow-hidden border border-stone-700">
                                     <div
-                                        className="bg-amber-500 h-full rounded-full transition-all duration-500"
+                                        className="bg-amber-600 h-full rounded transition-all duration-500"
                                         style={{ width: `${node.progress.percentage}%` }}
                                     />
                                 </div>
@@ -541,13 +521,13 @@ const ProgressionNodeCard: React.FC<ProgressionNodeCardProps> = ({
                     </div>
                 ) : (
                     <div className="flex items-center justify-between">
-                        <span className="text-[10px] text-emerald-400/80 font-bold uppercase tracking-wider flex items-center gap-1">
+                        <span className="text-[10px] text-emerald-400 font-bold flex items-center gap-1">
                             <CheckCircle2 size={11} /> Mecânica Pronta
                         </span>
                         {node.navigationTarget && onNavigate && (
                             <button
                                 onClick={() => onNavigate(node.navigationTarget)}
-                                className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white transition-all flex items-center gap-1 border border-slate-700"
+                                className="text-[10px] font-bold px-2.5 py-1 rounded bg-stone-800 hover:bg-stone-700 text-stone-200 hover:text-stone-100 transition-colors flex items-center gap-1 border border-stone-700"
                             >
                                 <span>Acessar</span>
                                 <ExternalLink size={10} />

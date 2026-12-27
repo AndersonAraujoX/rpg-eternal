@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { Sword, Shield, Flag, Coins, Activity, TrendingUp, Star, Radio, Droplets, ShieldAlert } from 'lucide-react';
+import { Sword, Shield, Flag, Coins, Activity, TrendingUp, Star, Radio, Droplets, ShieldAlert, Orbit, Target, Zap } from 'lucide-react';
 import type { Territory } from '../../engine/types';
 import { TERRITORY_MODULE_UPGRADE_COSTS } from '../../engine/guildWar';
 import { formatNumber } from '../../utils';
@@ -122,7 +122,7 @@ export function GuildWarMap({
         <div className="flex flex-1 overflow-hidden">
             {/* Map */}
             <div className="flex-1 bg-stone-950 relative overflow-hidden flex items-center justify-center"
-                style={{ backgroundImage: 'radial-gradient(ellipse at 50% 50%, #1a0a00 0%, #080808 100%)' }}>
+               >
                 <div className="absolute inset-0 opacity-10 pointer-events-none"
                     style={{ backgroundImage: 'linear-gradient(#4a2000 1px, transparent 1px), linear-gradient(90deg, #4a2000 1px, transparent 1px)', backgroundSize: '40px 40px' }} />
 
@@ -155,8 +155,8 @@ export function GuildWarMap({
                                 <div className="relative flex items-center justify-center">
                                     <Flag className="w-4 h-4" />
                                     {isRift && (
-                                        <span className="absolute -top-3 -right-3 text-[11px]" style={{ animationDuration: '4s' }}>
-                                            🌀
+                                        <span className="absolute -top-3 -right-3 text-[11px]">
+                                            <Orbit size={12} aria-hidden />
                                         </span>
                                     )}
                                 </div>
@@ -213,7 +213,7 @@ export function GuildWarMap({
                         <div className={`p-3 rounded border ${ownerColor(selected.owner)}`}>
                             <div className="text-xs font-bold opacity-60 mb-1">Controlado Por</div>
                             <div className="text-base font-bold">
-                                {selected.owner === 'player' ? '🏆 Sua Guilda' : `🏴 Clã ${selected.owner}`}
+                                {selected.owner === 'player' ? 'Sua Guilda' : `Clã ${selected.owner}`}
                             </div>
                         </div>
 
@@ -224,7 +224,7 @@ export function GuildWarMap({
                                 <div className="text-stone-100 font-bold">
                                     +{(selected.bonus.value * 100).toFixed(1)}% {selected.bonus.type.toUpperCase()}
                                 </div>
-                                <div className="text-xs text-stone-500">Bônus Global Passivo</div>
+                                <div className="text-xs text-stone-400">Bônus Global Passivo</div>
                             </div>
                         </div>
 
@@ -302,7 +302,7 @@ export function GuildWarMap({
                                     className={`w-full py-2 rounded font-bold text-sm flex items-center justify-center gap-2 transition-colors
                                         ${gold >= selected.upgradeCost
                                             ? 'bg-amber-600 hover:bg-amber-500 text-stone-950'
-                                            : 'bg-stone-700 text-stone-500 cursor-not-allowed'}`}
+                                            : 'bg-stone-800 text-stone-500 cursor-not-allowed'}`}
                                 >
                                     <TrendingUp className="w-4 h-4" />
                                     Melhorar — {formatNumber(selected.upgradeCost)} Ouro
@@ -442,7 +442,7 @@ export function GuildWarMap({
                                                     ? 'bg-stone-900 border-amber-600 hover:bg-stone-800 text-stone-200'
                                                     : 'bg-stone-800 border-stone-700 text-stone-500 cursor-not-allowed opacity-50'}`}
                                         >
-                                            <span className="text-xl mb-1">🪨</span>
+                                            <Target size={20} className="mb-1" aria-hidden />
                                             <span>Catapulta</span>
                                             <span className="text-[10px] opacity-75">{industryInventory['siege_catapult'] || 0} Disponíveis</span>
                                         </button>
@@ -454,7 +454,7 @@ export function GuildWarMap({
                                                     ? 'bg-stone-900 border-stone-700 hover:bg-stone-800 text-stone-200'
                                                     : 'bg-stone-800 border-stone-700 text-stone-500 cursor-not-allowed opacity-50'}`}
                                         >
-                                            <span className="text-xl mb-1">☄️</span>
+                                            <Zap size={20} className="mb-1" aria-hidden />
                                             <span>Canhão Plasma</span>
                                             <span className="text-[10px] opacity-75">{industryInventory['plasma_cannon'] || 0} Disponíveis</span>
                                         </button>
@@ -475,7 +475,7 @@ export function GuildWarMap({
                         )}
                     </div>
                 ) : (
-                    <div className="flex-1 flex flex-col items-center justify-center text-stone-500 text-center">
+                    <div className="flex-1 flex flex-col items-center justify-center text-stone-400 text-center">
                         <Flag className="w-14 h-14 mb-4 opacity-20" />
                         <p className="text-sm">Selecione um território no mapa para ver detalhes e opções.</p>
                     </div>

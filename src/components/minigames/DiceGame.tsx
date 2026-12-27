@@ -88,30 +88,30 @@ export function DiceGame({ gold, onWin, onLose, onPerfectWin, backroomsFloor = 1
     };
 
     return (
-        <div className="bg-black/40 p-4 rounded border border-amber-900/50 flex flex-col items-center gap-3">
-            <h3 className="text-amber-500 font-bold flex items-center gap-2"><Dices size={16} /> Dados de Alto Risco</h3>
+        <div className="bg-stone-950 p-4 rounded border border-stone-700 flex flex-col items-center gap-3">
+            <h3 className="text-stone-300 font-bold flex items-center gap-2"><Dices size={16} /> Dados de Alto Risco</h3>
 
             <div className="flex gap-4 my-2">
-                <div className={`w-12 h-12 bg-white rounded flex items-center justify-center text-2xl text-black font-bold shadow-lg ${rolling ? 'animate-bounce' : ''}`}>{dice[0]}</div>
-                <div className={`w-12 h-12 bg-white rounded flex items-center justify-center text-2xl text-black font-bold shadow-lg ${rolling ? 'animate-bounce delay-75' : ''}`}>{dice[1]}</div>
+                <div className={`w-12 h-12 bg-white rounded flex items-center justify-center text-2xl text-black font-bold ${rolling ? '' : ''}`}>{dice[0]}</div>
+                <div className={`w-12 h-12 bg-white rounded flex items-center justify-center text-2xl text-black font-bold ${rolling ? 'delay-75' : ''}`}>{dice[1]}</div>
             </div>
 
-            <div className="text-sm font-mono h-6 text-yellow-300">{message}</div>
+            <div className="text-sm tabular-nums h-6 text-yellow-400">{message}</div>
 
             <div className="flex gap-2 items-center">
-                <span className="text-xs text-gray-400">Aposta:</span>
+                <span className="text-xs text-stone-400">Aposta:</span>
                 <input
                     type="number"
                     value={bet}
                     onChange={(e) => setBet(Math.max(1, parseInt(e.target.value) || 0))}
-                    className="w-20 bg-gray-900 border border-gray-700 rounded px-2 py-1 text-sm text-center"
+                    className="w-20 bg-stone-900 border border-stone-700 rounded px-2 py-1 text-sm text-center"
                     min="1"
                     max={gold}
                 />
                 <button
                     onClick={rollDice}
                     disabled={rolling || gold < bet}
-                    className="btn-retro bg-amber-600 text-white px-4 py-1 rounded disabled:opacity-50 hover:bg-amber-500"
+                    className="btn-retro bg-amber-600 text-stone-950 px-4 py-1 rounded disabled:opacity-50 hover:bg-amber-500"
                 >
                     ROLAR
                 </button>

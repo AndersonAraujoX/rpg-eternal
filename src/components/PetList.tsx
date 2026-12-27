@@ -17,7 +17,7 @@ export const PetList: React.FC<PetListProps> = ({ pets, actions, gold, souls, au
             <div className="flex-1 flex flex-col items-center justify-center p-8 bg-stone-800 text-center text-stone-400">
                 <PawPrint size={20} className="mb-2" aria-hidden />
                 <p className="text-sm font-semibold">Nenhum mascote recrutado ainda.</p>
-                <p className="text-xs text-stone-500 max-w-xs mt-1">
+                <p className="text-xs text-stone-400 max-w-xs mt-1">
                     Visite a Taverna na Vila para invocar novos companheiros e lutar ao lado de seus heróis!
                 </p>
             </div>
@@ -98,7 +98,7 @@ export const PetList: React.FC<PetListProps> = ({ pets, actions, gold, souls, au
 
                         {/* Passive Bonus Description */}
                         <div className="bg-stone-950 px-2 py-1.5 rounded border border-stone-700 text-left">
-                            <span className="text-[10px] text-stone-500 font-semibold block tabular-nums">Bônus Passivo</span>
+                            <span className="text-[10px] text-stone-400 font-semibold block tabular-nums">Bônus Passivo</span>
                             <span className="text-[10px] text-emerald-400 font-bold block mt-0.5">{pet.bonus}</span>
                         </div>
 

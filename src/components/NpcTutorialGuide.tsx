@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { TUTORIAL_STEPS, TUTORIAL_NPC, type TutorialProgressInfo } from '../data/npcTutorial';
+import { VoicePlayer } from '../engine/voicePlayer';
 import { 
     Sparkles, 
     Lightbulb, 
@@ -11,7 +12,9 @@ import {
     Coins,
     Wrench,
     Milk,
-    Dna
+    Dna,
+    Volume2,
+    Square
 } from 'lucide-react';
 
 export interface NpcTutorialGuideProps {
@@ -21,6 +24,7 @@ export interface NpcTutorialGuideProps {
     className?: string;
     isCompactDefault?: boolean;
     onOpenAriaSidebar?: () => void;
+    voicePlayer?: VoicePlayer;
 }
 
 export const NpcTutorialGuide: React.FC<NpcTutorialGuideProps> = ({
@@ -29,14 +33,59 @@ export const NpcTutorialGuide: React.FC<NpcTutorialGuideProps> = ({
     onOpenModal,
     className = '',
     isCompactDefault = false,
-    onOpenAriaSidebar
+    onOpenAriaSidebar,
+    voicePlayer: injectedVoicePlayer
 }) => {
     const [isMinimized, setIsMinimized] = useState<boolean>(isCompactDefault);
     const [showHint, setShowHint] = useState<boolean>(false);
     const [imgError, setImgError] = useState<boolean>(false);
+    const [isPlayingAudio, setIsPlayingAudio] = useState<boolean>(false);
+    const [typedText, setTypedText] = useState<string | null>(null);
+
+    const player = useMemo(
+        () => injectedVoicePlayer ?? new VoicePlayer(),
+        [injectedVoicePlayer]
+    );
 
     const isCompleted = currentTutorialIndex >= TUTORIAL_STEPS.length;
     const currentStep = !isCompleted ? TUTORIAL_STEPS[currentTutorialIndex] : null;
+    const activeDialogueText = isCompleted ? TUTORIAL_NPC.completedBanner : (currentStep?.dialogue ?? '');
+
+    useEffect(() => {
+        player.stop();
+        setIsPlayingAudio(false);
+        setTypedText(null);
+        return () => {
+            player.stop();
+        };
+    }, [currentTutorialIndex, isMinimized, player]);
+
+    const handleToggleAudio = () => {
+        if (!activeDialogueText) return;
+        if (isPlayingAudio) {
+            player.stop();
+            setIsPlayingAudio(false);
+            setTypedText(null);
+            return;
+        }
+        setIsPlayingAudio(true);
+        setTypedText('');
+        const started = player.play(activeDialogueText, {
+            onChar: (visible) => setTypedText(visible),
+            onEnd: () => {
+                setIsPlayingAudio(false);
+                setTypedText(null);
+            },
+            onError: () => {
+                setIsPlayingAudio(false);
+                setTypedText(null);
+            }
+        });
+        if (!started) {
+            setIsPlayingAudio(false);
+            setTypedText(null);
+        }
+    };
 
     // Progress computation
     const progress: TutorialProgressInfo | null = currentStep && currentStep.calculateProgress
@@ -73,18 +122,38 @@ export const NpcTutorialGuide: React.FC<NpcTutorialGuideProps> = ({
                                 </span>
                             </div>
                             <p className="text-[11px] text-emerald-200 mt-0.5">
-                                {TUTORIAL_NPC.completedBanner}
+                                {typedText ?? TUTORIAL_NPC.completedBanner}
                             </p>
                         </div>
                     </div>
-                    <button
-                        onClick={() => setIsMinimized(!isMinimized)}
-                        className="text-emerald-400 hover:text-emerald-200 p-1 transition-colors"
-                        title={isMinimized ? 'Expandir' : 'Minimizar'}
-                        aria-label="Toggle Minimize"
-                    >
-                        {isMinimized ? <ChevronDown size={16} /> : <ChevronUp size={16} />}
-                    </button>
+                    <div className="flex items-center gap-1.5 flex-shrink-0">
+                        {activeDialogueText && (
+                            <button
+                                type="button"
+                                data-testid="toggle-audio-button"
+                                onClick={handleToggleAudio}
+                                aria-label={isPlayingAudio ? 'Parar áudio da Aria' : 'Ouvir fala da Aria'}
+                                aria-pressed={isPlayingAudio}
+                                className={`px-2 py-1 rounded text-[10px] font-bold flex items-center gap-1 transition-colors border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${
+                                    isPlayingAudio
+                                        ? 'bg-amber-600 text-stone-950 border-amber-600'
+                                        : 'bg-stone-800 text-stone-200 border-stone-700 hover:bg-stone-700'
+                                }`}
+                                title={isPlayingAudio ? 'Parar áudio' : 'Ouvir fala da Aria'}
+                            >
+                                {isPlayingAudio ? <Square size={11} /> : <Volume2 size={12} />}
+                                <span>{isPlayingAudio ? 'Parar' : 'Ouvir'}</span>
+                            </button>
+                        )}
+                        <button
+                            onClick={() => setIsMinimized(!isMinimized)}
+                            className="text-emerald-400 hover:text-emerald-200 p-1 transition-colors"
+                            title={isMinimized ? 'Expandir' : 'Minimizar'}
+                            aria-label="Toggle Minimize"
+                        >
+                            {isMinimized ? <ChevronDown size={16} /> : <ChevronUp size={16} />}
+                        </button>
+                    </div>
                 </div>
 
                 {!isMinimized && (
@@ -188,6 +257,24 @@ export const NpcTutorialGuide: React.FC<NpcTutorialGuideProps> = ({
                 </div>
 
                 <div className="flex items-center gap-1.5">
+                    {activeDialogueText && (
+                        <button
+                            type="button"
+                            data-testid="toggle-audio-button"
+                            onClick={handleToggleAudio}
+                            aria-label={isPlayingAudio ? 'Parar áudio da Aria' : 'Ouvir fala da Aria'}
+                            aria-pressed={isPlayingAudio}
+                            className={`px-2 py-1 rounded text-[10px] font-bold flex items-center gap-1 transition-colors border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${
+                                isPlayingAudio
+                                    ? 'bg-amber-600 text-stone-950 border-amber-600'
+                                    : 'bg-stone-800 text-stone-200 border-stone-700 hover:bg-stone-700'
+                            }`}
+                            title={isPlayingAudio ? 'Parar áudio' : 'Ouvir fala da Aria'}
+                        >
+                            {isPlayingAudio ? <Square size={11} /> : <Volume2 size={12} />}
+                            <span>{isPlayingAudio ? 'Parar' : 'Ouvir'}</span>
+                        </button>
+                    )}
                     {currentStep.hint && (
                         <button
                             data-testid="toggle-hint-button"
@@ -214,7 +301,7 @@ export const NpcTutorialGuide: React.FC<NpcTutorialGuideProps> = ({
             {/* Speech Bubble / Dialogue */}
             <div className="mt-2.5 bg-stone-900 border border-stone-700 rounded p-2.5 text-[11px] leading-relaxed text-stone-100 relative">
                 <div className="italic">
-                    "{currentStep.dialogue}"
+                    "{typedText ?? currentStep.dialogue}"
                 </div>
             </div>
 

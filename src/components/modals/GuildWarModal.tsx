@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { X, Sword, Map as MapIcon, Coins, Lock, Flag, Shield, Flame, Sparkles } from 'lucide-react';
+import { X, Sword, Map as MapIcon, Coins, Lock, Flag, Flame, Sparkles, Swords } from 'lucide-react';
 import type { Guild, TownEvent, Hero, Territory } from '../../engine/types';
 import type { GvGWarState } from '../../engine/guildWar';
 import type {
@@ -93,7 +93,7 @@ export function GuildWarModal({
     return (
         <div className="fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-3 tabular-nums">
             <div className="bg-stone-900 border border-stone-700 rounded w-full max-w-6xl h-[88vh] flex flex-col relative overflow-hidden">
-                <button
+                <button aria-label="Fechar"
                     onClick={onClose}
                     className="absolute top-4 right-4 text-stone-400 hover:text-stone-100 z-20 bg-stone-800 p-1.5 rounded hover:bg-stone-700"
                 >
@@ -105,7 +105,7 @@ export function GuildWarModal({
                     <div className="flex items-center justify-between mb-3">
                         <div className="flex items-center gap-3">
                             <div className="w-10 h-10 rounded bg-stone-900 border border-stone-700 flex items-center justify-center text-xl">
-                                ⚔️
+                                <Swords size={20} aria-hidden />
                             </div>
                             <div>
                                 <h2 className="text-xl font-bold text-stone-200 flex items-center gap-2">
@@ -208,7 +208,7 @@ export function GuildWarModal({
                             <div className="max-w-2xl w-full bg-stone-900 border border-stone-700 rounded p-6 space-y-6">
                                 <div className="text-center space-y-2">
                                     <div className="w-16 h-16 rounded bg-stone-900 border border-stone-700 flex items-center justify-center text-3xl mx-auto">
-                                        🚩
+                                        <Flag size={24} aria-hidden />
                                     </div>
                                     <h3 className="text-2xl font-bold text-stone-100">
                                         Arena de Conquista: MOBA & Pega-Bandeira
@@ -227,7 +227,7 @@ export function GuildWarModal({
                                     <div className="grid grid-cols-3 gap-2">
                                         {activeHeroes.slice(0, 3).map((hero) => (
                                             <div key={hero.id} className="p-2 flex items-center gap-2">
-                                                <span className="text-xl">{hero.emoji || '⚔️'}</span>
+                                                <span className="text-xl">{hero.emoji || <Sword size={16} aria-hidden />}</span>
                                                 <div className="overflow-hidden">
                                                     <div className="font-bold text-xs text-stone-100 truncate">{hero.name}</div>
                                                     <div className="text-[10px] text-stone-400 tabular-nums">Lv.{hero.level} {hero.class}</div>
@@ -249,7 +249,7 @@ export function GuildWarModal({
                                     >
                                         {territories.filter(t => t.owner !== 'Ocean').map(t => (
                                             <option key={t.id} value={t.id}>
-                                                {t.owner === 'player' ? '🏆 [Conquistado] ' : '🏴 [Inimigo] '}
+                                                {t.owner === 'player' ? '[Conquistado] ' : '[Inimigo] '}
                                                 {t.name} (Poder: {formatNumber(t.difficulty)} | Bônus: +{(t.bonus.value * 100).toFixed(0)}% {t.bonus.type.toUpperCase()})
                                             </option>
                                         ))}

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Shield, Grid, Footprints, Skull, Archive, AlertTriangle, DoorOpen, Lock, Key } from 'lucide-react';
+import { Shield, Grid, Footprints, Skull, Archive, AlertTriangle, DoorOpen, Lock, Key, X, Flame, Snowflake, Leaf, Eye } from 'lucide-react';
 import type { DungeonState } from '../../engine/dungeon';
 import type { GridTileType, MoveDirection } from '../../engine/tacticalDungeonGrid';
 import {
@@ -21,13 +21,13 @@ interface DungeonModalProps {
 }
 
 const TILE_VIEW: Record<GridTileType, { icon: string; label: string; bg: string }> = {
-    floor: { icon: '', label: 'Piso', bg: 'bg-slate-800' },
-    wall: { icon: '', label: 'Parede', bg: 'bg-slate-600' },
-    trap: { icon: '⚠️', label: 'Armadilha', bg: 'bg-orange-900/40' },
-    chest: { icon: '📦', label: 'Baú', bg: 'bg-yellow-900/40' },
-    altar: { icon: '⛩️', label: 'Altar', bg: 'bg-cyan-900/40' },
-    elite_monster: { icon: '👹', label: 'Guardião', bg: 'bg-red-900/40' },
-    stairs_down: { icon: '🪜', label: 'Escada', bg: 'bg-green-900/40' }
+    floor: { icon: '', label: 'Piso', bg: 'bg-stone-800' },
+    wall: { icon: '', label: 'Parede', bg: 'bg-stone-600' },
+    trap: { icon: '⚠️', label: 'Armadilha', bg: 'bg-stone-900' },
+    chest: { icon: '📦', label: 'Baú', bg: 'bg-stone-900' },
+    altar: { icon: '⛩️', label: 'Altar', bg: 'bg-stone-900' },
+    elite_monster: { icon: '👹', label: 'Guardião', bg: 'bg-red-950' },
+    stairs_down: { icon: '🪜', label: 'Escada', bg: 'bg-stone-900' }
 };
 
 const ARROW_DIRECTIONS: Record<string, MoveDirection> = {
@@ -63,30 +63,30 @@ const TacticalPanel: React.FC<{ modes: ExpeditionModes; onClose: () => void }> =
     if (!run) {
         const remaining = getRemainingEntries(modes.state, 'grid');
         return (
-            <div className="max-w-lg text-center space-y-4 p-4 text-slate-300">
-                <h3 className="text-xl font-bold text-white">Grade Tática</h3>
-                <p className="text-sm text-slate-400">
+            <div className="max-w-lg text-center space-y-4 p-4 text-stone-300">
+                <h3 className="text-xl font-bold text-stone-100">Grade Tática</h3>
+                <p className="text-sm text-stone-400">
                     Explore até {GRID_MAX_DEPTH} andares sob névoa. Ladino ou Assassino desarma armadilhas,
                     Paladino ou Clérigo dobra a cura dos altares e Mago enxerga mais longe.
                 </p>
-                <ul className="text-sm text-slate-400 text-left list-disc pl-5">
+                <ul className="text-sm text-stone-400 text-left list-disc pl-5">
                     <li>Sair pela escada: 100% do saque e +{GRID_FRAGMENTS_PER_FLOOR} Fragmentos de Fenda por andar.</li>
                     <li>Abandonar antes da escada: metade do saque.</li>
                     <li>Equipe derrotada: saque perdido e +{GRID_DEATH_FATIGUE} de fadiga.</li>
                 </ul>
                 {lastReport?.mode === 'grid' && (
-                    <div className="bg-slate-800 border border-slate-700 rounded p-3 text-sm">
+                    <div className="bg-stone-800 border border-stone-700 rounded p-3 text-sm">
                         {lastReport.message} Ouro +{lastReport.gold.toLocaleString()} · Chaves +{lastReport.keys} · Sucata +{lastReport.scraps} · Fragmentos +{lastReport.riftFragments}
                     </div>
                 )}
                 <button
                     onClick={modes.startGrid}
                     disabled={remaining <= 0}
-                    className="bg-purple-700 px-4 py-2 rounded text-white font-bold hover:bg-purple-600 disabled:opacity-40 disabled:cursor-not-allowed"
+                    className="bg-amber-600 px-4 py-2 rounded text-stone-950 font-bold hover:bg-amber-500 disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                     Iniciar Incursão ({GRID_GOLD_COST.toLocaleString()} Ouro)
                 </button>
-                <p className="text-xs text-slate-500">Entradas hoje: {remaining}/{EXPEDITION_DAILY_LIMIT}</p>
+                <p className="text-xs text-stone-400">Entradas hoje: {remaining}/{EXPEDITION_DAILY_LIMIT}</p>
             </div>
         );
     }
@@ -96,18 +96,18 @@ const TacticalPanel: React.FC<{ modes: ExpeditionModes; onClose: () => void }> =
     const blocked = grid.combatTriggered || grid.floorCompleted;
 
     return (
-        <div className="space-y-3 text-slate-200">
-            <div className="flex flex-wrap justify-between gap-3 text-sm bg-slate-800 rounded px-3 py-2">
+        <div className="space-y-3 text-stone-200">
+            <div className="flex flex-wrap justify-between gap-3 text-sm bg-stone-800 rounded px-3 py-2">
                 <span className="font-bold">Andar {grid.depth}/{GRID_MAX_DEPTH}</span>
-                <span>❤️ {grid.partyHp}/{grid.maxPartyHp}</span>
-                <span>💰 {grid.goldLooted.toLocaleString()}</span>
-                <span>🔑 {grid.keysFound}</span>
-                <span>🔩 {run.scraps}</span>
+                <span>Vida {grid.partyHp}/{grid.maxPartyHp}</span>
+                <span>Ouro {grid.goldLooted.toLocaleString()}</span>
+                <span>Chaves {grid.keysFound}</span>
+                <span>Sucata {run.scraps}</span>
             </div>
             <p role="status" className="text-sm text-center text-yellow-200">{run.message}</p>
 
             <div className="flex flex-wrap items-center justify-center gap-6">
-                <div className="grid gap-[1px] bg-slate-700" style={{ gridTemplateColumns: `repeat(${grid.width}, 40px)` }}>
+                <div className="grid gap-[1px] bg-stone-700" style={{ gridTemplateColumns: `repeat(${grid.width}, 40px)` }}>
                     {grid.tiles.flat().map(tile => {
                         const isPlayer = grid.playerPosition.x === tile.x && grid.playerPosition.y === tile.y;
                         const view = TILE_VIEW[tile.type];
@@ -117,11 +117,11 @@ const TacticalPanel: React.FC<{ modes: ExpeditionModes; onClose: () => void }> =
                                 key={`${tile.x}-${tile.y}`}
                                 title={label}
                                 aria-label={label}
-                                className={`flex items-center justify-center ${tile.explored ? view.bg : 'bg-black'}`}
+                                className={`flex items-center justify-center ${tile.explored ? view.bg : 'bg-stone-950'}`}
                                 style={{ width: 40, height: 40 }}
                             >
                                 {isPlayer
-                                    ? <Shield size={24} className="text-cyan-400" />
+                                    ? <Shield size={24} className="text-stone-200" />
                                     : tile.explored && (!tile.cleared || tile.type === 'stairs_down') && view.icon}
                             </div>
                         );
@@ -134,7 +134,7 @@ const TacticalPanel: React.FC<{ modes: ExpeditionModes; onClose: () => void }> =
                             aria-label={b.label}
                             disabled={blocked}
                             onClick={() => moveGrid(b.direction)}
-                            className={`${b.cell} w-12 h-12 rounded bg-slate-700 hover:bg-slate-600 disabled:opacity-40`}
+                            className={`${b.cell} w-12 h-12 rounded bg-stone-700 hover:bg-stone-600 disabled:opacity-40`}
                         >
                             {b.icon}
                         </button>
@@ -145,22 +145,22 @@ const TacticalPanel: React.FC<{ modes: ExpeditionModes; onClose: () => void }> =
             <div className="flex flex-wrap justify-center gap-2 text-sm">
                 {grid.combatTriggered && (
                     <>
-                        <button onClick={() => modes.resolveGridElite('fight')} className="bg-red-700 px-3 py-2 rounded text-white hover:bg-red-600">
+                        <button onClick={() => modes.resolveGridElite('fight')} className="bg-red-700 px-3 py-2 rounded text-stone-100 hover:bg-red-600">
                             Lutar (~{elite.damage} de dano, +{elite.scraps} Sucata)
                         </button>
-                        <button onClick={() => modes.resolveGridElite('flee')} className="bg-slate-700 px-3 py-2 rounded text-white hover:bg-slate-600">
+                        <button onClick={() => modes.resolveGridElite('flee')} className="bg-stone-700 px-3 py-2 rounded text-stone-100 hover:bg-stone-600">
                             Contornar (-{GRID_FLEE_DAMAGE} de vida, sem saque)
                         </button>
                     </>
                 )}
                 {grid.floorCompleted && grid.depth < GRID_MAX_DEPTH && (
-                    <button onClick={() => modes.descendGrid(grid.depth)} className="bg-purple-700 px-3 py-2 rounded text-white hover:bg-purple-600">
+                    <button onClick={() => modes.descendGrid(grid.depth)} className="bg-amber-600 px-3 py-2 rounded text-stone-950 hover:bg-amber-500">
                         Descer ao Andar {grid.depth + 1}
                     </button>
                 )}
                 <button
                     onClick={modes.finishGrid}
-                    className={`px-3 py-2 rounded text-white ${grid.floorCompleted ? 'bg-green-700 hover:bg-green-600' : 'bg-red-900 hover:bg-red-800'}`}
+                    className={`px-3 py-2 rounded text-stone-100 ${grid.floorCompleted ? 'bg-amber-600 hover:bg-amber-500 text-stone-950' : 'bg-red-950 hover:bg-red-800'}`}
                 >
                     {grid.floorCompleted ? 'Encerrar com o Saque' : 'Abandonar (perde metade do saque)'}
                 </button>
@@ -197,23 +197,23 @@ export const DungeonModal: React.FC<DungeonModalProps> = ({
     const tabs = expeditionModes && (
         <div role="tablist" className="flex gap-2 mb-3">
             {hasDungeon && (
-                <button role="tab" aria-selected={!showTactical} onClick={closeTactical} className={`px-3 py-1 rounded text-sm font-bold ${showTactical ? 'bg-slate-800 text-slate-400' : 'bg-purple-700 text-white'}`}>
-                    🏰 Masmorra
+                <button role="tab" aria-selected={!showTactical} onClick={closeTactical} className={`px-3 py-1 rounded text-sm font-bold ${showTactical ? 'bg-stone-800 text-stone-400' : 'bg-amber-600 text-stone-950'}`}>
+                    Masmorra
                 </button>
             )}
-            <button role="tab" aria-selected={showTactical} onClick={() => setTab('tactical')} className={`px-3 py-1 rounded text-sm font-bold ${showTactical ? 'bg-purple-700 text-white' : 'bg-slate-800 text-slate-400'}`}>
-                🗺️ Grade Tática
+            <button role="tab" aria-selected={showTactical} onClick={() => setTab('tactical')} className={`px-3 py-1 rounded text-sm font-bold ${showTactical ? 'bg-amber-600 text-stone-950' : 'bg-stone-800 text-stone-400'}`}>
+                Grade Tática
             </button>
         </div>
     );
 
     if (expeditionModes && showTactical) {
         return (
-            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/95">
-                <div className="bg-slate-900 border-2 border-slate-600 rounded-lg p-4 shadow-2xl relative max-w-full max-h-full overflow-auto">
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 tabular-nums">
+                <div className="bg-stone-900 border-2 border-stone-600 rounded p-4 relative max-w-full max-h-full overflow-auto">
                     <div className="flex justify-between items-start gap-4">
                         {tabs}
-                        <button onClick={closeTactical} aria-label="Fechar Grade Tática" className="text-slate-400 hover:text-white px-2">✕</button>
+                        <button onClick={closeTactical} aria-label="Fechar Grade Tática" className="text-stone-400 hover:text-stone-100 px-2"><X size={16} aria-hidden /></button>
                     </div>
                     <TacticalPanel modes={expeditionModes} onClose={closeTactical} />
                 </div>
@@ -226,39 +226,39 @@ export const DungeonModal: React.FC<DungeonModalProps> = ({
     const cellSize = 40;
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/95">
-            <div className="bg-slate-900 border-2 border-slate-600 rounded-lg p-4 shadow-2xl relative max-w-full max-h-full overflow-auto">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 tabular-nums">
+            <div className="bg-stone-900 border-2 border-stone-600 rounded p-4 relative max-w-full max-h-full overflow-auto">
                 {tabs}
                 {/* Cabeçalho */}
-                <div className="flex justify-between items-center mb-4 text-slate-200">
+                <div className="flex justify-between items-center mb-4 text-stone-200">
                     <h2 className="text-xl font-bold flex items-center gap-2">
                         <Grid /> Masmorra Nível {dungeon.level}
                     </h2>
-                    <div className="text-sm text-slate-400">Use as Setas para Mover | ESC para Sair</div>
+                    <div className="text-sm text-stone-400">Use as Setas para Mover | ESC para Sair</div>
                     {/* Exibição de Chaves */}
-                    <div className="flex gap-2 bg-slate-800 px-3 py-1 rounded border border-slate-700">
+                    <div className="flex gap-2 bg-stone-800 px-3 py-1 rounded border border-stone-700">
                         {Object.entries(dungeon.keys || {}).map(([element, count]) => (
                             count > 0 && (
-                                <span key={element} className="text-xs flex items-center gap-1 font-mono" style={{ color: element === 'fire' ? '#f87171' : element === 'water' ? '#60a5fa' : '#a3e635' }}>
+                                <span key={element} className="text-xs flex items-center gap-1 tabular-nums" style={{ color: element === 'fire' ? '#f87171' : element === 'water' ? '#60a5fa' : '#a3e635' }}>
                                     <Key size={14} /> {count}
                                 </span>
                             )
                         ))}
                     </div>
                     <div className="flex gap-2">
-                        <button onClick={onOpenMastery} className="bg-yellow-600 px-3 py-1 rounded text-white text-sm hover:bg-yellow-500 flex items-center gap-1">
+                        <button onClick={onOpenMastery} className="bg-amber-600 px-3 py-1 rounded text-stone-950 text-sm hover:bg-amber-500 flex items-center gap-1">
                             <Grid size={16} /> Maestria
                         </button>
-                        <button onClick={onDescend} className="bg-purple-700 px-3 py-1 rounded text-white text-sm hover:bg-purple-600 flex items-center gap-1">
+                        <button onClick={onDescend} className="bg-amber-600 px-3 py-1 rounded text-stone-950 text-sm hover:bg-amber-500 flex items-center gap-1">
                             <Footprints size={16} /> Descer
                         </button>
-                        <button onClick={onExit} className="bg-red-900 px-3 py-1 rounded text-white text-sm hover:bg-red-800">Abandonar</button>
+                        <button onClick={onExit} className="bg-red-950 px-3 py-1 rounded text-stone-100 text-sm hover:bg-red-800">Abandonar</button>
                     </div>
                 </div>
 
                 {/* Grade */}
                 <div
-                    className="grid gap-[1px] bg-slate-800 border border-slate-700"
+                    className="grid gap-[1px] bg-stone-800 border border-stone-700"
                     style={{
                         gridTemplateColumns: `repeat(${dungeon.width}, ${cellSize}px)`,
                         width: 'fit-content',
@@ -271,58 +271,58 @@ export const DungeonModal: React.FC<DungeonModalProps> = ({
                             const isRevealed = dungeon.revealed[y][x];
 
                             let content = null;
-                            let bgClass = 'bg-slate-900';
+                            let bgClass = 'bg-stone-900';
 
                             if (!isRevealed) {
-                                bgClass = 'bg-black';
+                                bgClass = 'bg-stone-950';
                             } else {
-                                if (cell === 'wall') bgClass = 'bg-slate-600';
-                                else if (cell === 'empty') bgClass = 'bg-slate-800';
-                                else if (cell === 'start') bgClass = 'bg-green-900/50';
-                                else if (cell === 'exit') bgClass = 'bg-yellow-900/50';
+                                if (cell === 'wall') bgClass = 'bg-stone-600';
+                                else if (cell === 'empty') bgClass = 'bg-stone-800';
+                                else if (cell === 'start') bgClass = 'bg-stone-900';
+                                else if (cell === 'exit') bgClass = 'bg-stone-900';
 
                                 if (cell === 'chest') content = <Archive size={20} className="text-yellow-400" />;
-                                if (cell === 'enemy') content = <Skull size={20} className="text-red-500" />;
-                                if (cell === 'boss') content = <div className="text-purple-500 animate-pulse"><Skull size={28} /></div>;
-                                if (cell === 'trap') content = <AlertTriangle size={20} className="text-orange-500 opacity-50" />;
+                                if (cell === 'enemy') content = <Skull size={20} className="text-red-400" />;
+                                if (cell === 'boss') content = <div className="text-stone-300"><Skull size={28} /></div>;
+                                if (cell === 'trap') content = <AlertTriangle size={20} className="text-stone-300 opacity-50" />;
                                 if (cell === 'exit') content = <DoorOpen size={24} className="text-yellow-200" />;
                                 if (typeof cell === 'string' && cell.startsWith('lock_')) {
                                     const el = cell.split('_')[1];
-                                    let color = 'text-gray-400';
+                                    let color = 'text-stone-400';
                                     if (el === 'fire') color = 'text-red-500';
                                     if (el === 'water') color = 'text-blue-400';
-                                    if (el === 'nature') color = 'text-green-500';
-                                    if (el === 'earth') color = 'text-amber-700';
+                                    if (el === 'nature') color = 'text-emerald-500';
+                                    if (el === 'earth') color = 'text-stone-300';
                                     if (el === 'air') color = 'text-sky-200';
                                     if (el === 'light') color = 'text-yellow-200';
                                     if (el === 'dark') color = 'text-purple-900';
                                     content = <Lock size={20} className={color} />;
-                                    bgClass = 'bg-slate-800 border-2 border-slate-600';
+                                    bgClass = 'bg-stone-800 border-2 border-stone-600';
                                 }
 
                                 if (typeof cell === 'string' && cell.startsWith('hazard_')) {
                                     const el = cell.split('_')[1];
                                     if (el === 'fire') {
-                                        bgClass = 'bg-red-900/40 border border-red-500/30';
-                                        content = <span className="text-red-500 text-xs font-bold animate-pulse">🔥</span>;
+                                        bgClass = 'bg-red-950 border border-red-800';
+                                        content = <Flame size={16} className="text-red-400" />;
                                     }
                                     if (el === 'ice') {
-                                        bgClass = 'bg-cyan-900/40 border border-cyan-500/30';
-                                        content = <span className="text-cyan-300 text-xs font-bold">❄️</span>;
+                                        bgClass = 'bg-stone-900 border border-stone-700';
+                                        content = <Snowflake size={16} className="text-sky-400" />;
                                     }
                                     if (el === 'nature') {
-                                        bgClass = 'bg-green-900/40 border border-green-500/30';
-                                        content = <span className="text-green-500 text-xs font-bold">🌿</span>;
+                                        bgClass = 'bg-stone-900 border border-stone-700';
+                                        content = <Leaf size={16} className="text-emerald-400" />;
                                     }
                                     if (el === 'dark') {
-                                        bgClass = 'bg-purple-900/40 border border-purple-500/30';
-                                        content = <span className="text-purple-500 text-xs font-bold">👁️</span>;
+                                        bgClass = 'bg-stone-900 border border-stone-700';
+                                        content = <Eye size={16} className="text-stone-300" />;
                                     }
                                 }
                             }
 
                             if (isPlayer) {
-                                content = <div className="text-cyan-400 animate-pulse"><Shield size={24} /></div>;
+                                content = <div className="text-stone-200"><Shield size={24} /></div>;
                             }
 
                             return (

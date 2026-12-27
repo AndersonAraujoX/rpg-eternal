@@ -65,28 +65,28 @@ export function BreedingModal({ isOpen, onClose, pets, breedPets, gold, hybridAv
     const preview = (parent1 && parent2) ? calculateBreedingResult(parent1, parent2) : null;
 
     return (
-        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-            <div className="bg-gray-900 border border-purple-500/30 rounded-xl w-full max-w-5xl p-6 relative shadow-2xl flex flex-col max-h-[90vh]">
-                <button onClick={onClose} className="absolute top-4 right-4 text-gray-400 hover:text-white"><X className="w-6 h-6" /></button>
+        <div className="fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4 tabular-nums">
+            <div className="bg-stone-900 border border-stone-700 rounded w-full max-w-5xl p-6 relative flex flex-col max-h-[90vh]">
+                <button aria-label="Fechar" onClick={onClose} className="absolute top-4 right-4 text-stone-400 hover:text-stone-100"><X className="w-6 h-6" /></button>
 
-                <div className="mb-6 border-b border-gray-800 pb-4">
-                    <h2 className="text-3xl font-bold flex items-center gap-3 text-purple-400">
-                        <Dna className="w-8 h-8 animate-pulse" />
+                <div className="mb-6 border-b border-stone-700 pb-4">
+                    <h2 className="text-3xl font-bold flex items-center gap-3 text-stone-200">
+                        <Dna className="w-8 h-8" />
                         Chimera Fusion Lab
                     </h2>
-                    <p className="text-gray-400 text-sm mt-1">Fuse two pets to create a powerful Chimera. <span className="text-red-400 font-bold">WARNING: Parents will be consumed!</span></p>
+                    <p className="text-stone-400 text-sm mt-1">Fuse two pets to create a powerful Chimera. <span className="text-red-400 font-bold">WARNING: Parents will be consumed!</span></p>
                     {hybridAvatar && (
                         <div className="flex gap-2 mt-4">
-                            {([['breeding', '🧬 Fusão de Pets'], ['altar', '✨ Altar Híbrido']] as const).map(([id, label]) => (
+                            {([['breeding', 'Fusão de Pets'], ['altar', 'Altar Híbrido']] as const).map(([id, label]) => (
                                 <button
                                     key={id}
                                     type="button"
                                     aria-pressed={activeTab === id}
                                     disabled={isHatching}
                                     onClick={() => setActiveTab(id)}
-                                    className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-all disabled:opacity-50 ${activeTab === id
-                                        ? 'bg-purple-700 border-purple-500 text-white'
-                                        : 'bg-gray-800 border-gray-700 text-gray-400 hover:text-white'}`}
+                                    className={`px-3 py-1.5 rounded text-xs font-bold border transition-colors disabled:opacity-50 ${activeTab === id
+                                        ? 'bg-amber-600 border-amber-500 text-stone-950'
+                                        : 'bg-stone-800 border-stone-700 text-stone-400 hover:text-stone-100'}`}
                                 >
                                     {label}
                                 </button>
@@ -99,9 +99,9 @@ export function BreedingModal({ isOpen, onClose, pets, breedPets, gold, hybridAv
 
                 <div className={showAltar ? 'hidden' : 'grid grid-cols-1 md:grid-cols-3 gap-8 flex-1 overflow-hidden'}>
                     {/* Parent Selection */}
-                    <div className="col-span-1 flex flex-col min-h-0 bg-gray-950/30 rounded-lg p-4 border border-gray-800">
-                        <h3 className="font-bold text-gray-300 mb-3 flex items-center gap-2"><Sparkles size={16} /> Select Specimens</h3>
-                        <div className="overflow-y-auto space-y-2 pr-2 flex-1 scrollbar-thin scrollbar-thumb-purple-900 scrollbar-track-gray-900">
+                    <div className="col-span-1 flex flex-col min-h-0 bg-stone-950 rounded p-4 border border-stone-700">
+                        <h3 className="font-bold text-stone-300 mb-3 flex items-center gap-2"><Sparkles size={16} /> Select Specimens</h3>
+                        <div className="overflow-y-auto space-y-2 pr-2 flex-1 custom-scroll">
                             {pets.filter(p => !p.isDead).map(pet => {
                                 const isSelected = parent1?.id === pet.id || parent2?.id === pet.id;
                                 const isChimera = pet.rarity === 'chimera';
@@ -109,30 +109,30 @@ export function BreedingModal({ isOpen, onClose, pets, breedPets, gold, hybridAv
                                     <div
                                         key={pet.id}
                                         onClick={() => handleSelect(pet)}
-                                        className={`p-3 rounded-lg border cursor-pointer transition-all flex items-center gap-3 group relative
+                                        className={`p-3 rounded border cursor-pointer transition-colors flex items-center gap-3 group relative
                                             ${isSelected
-                                                ? 'bg-purple-900/40 border-purple-500 shadow-[0_0_10px_rgba(168,85,247,0.2)]'
+                                                ? 'bg-stone-900 border-stone-700'
                                                 : isChimera
-                                                    ? 'bg-indigo-900/20 border-pink-500/50 animate-divine-shimmer'
-                                                    : 'bg-gray-800 border-gray-700 hover:border-purple-500/50 hover:bg-gray-750'}
+                                                    ? 'bg-stone-900 border-stone-700'
+                                                    : 'bg-stone-800 border-stone-700 hover:border-stone-500 hover:bg-stone-800'}
                                         `}
                                     >
-                                        <span className="text-3xl filter drop-shadow-lg">{pet.emoji}</span>
+                                        <span className="text-3xl">{pet.emoji}</span>
                                         <div className="flex-1 min-w-0">
-                                            <div className={`font-bold text-sm truncate ${isChimera ? 'text-purple-300' : 'text-gray-200'}`}>{pet.name}</div>
-                                            <div className="text-xs text-gray-400 flex items-center gap-2">
-                                                <span className={`px-1.5 py-0.5 rounded text-[10px] uppercase font-bold
-                                                    ${pet.rarity === 'common' ? 'bg-gray-700 text-gray-300' :
+                                            <div className={`font-bold text-sm truncate ${isChimera ? 'text-amber-500' : 'text-stone-200'}`}>{pet.name}</div>
+                                            <div className="text-xs text-stone-400 flex items-center gap-2">
+                                                <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold
+                                                    ${pet.rarity === 'common' ? 'bg-stone-700 text-stone-300' :
                                                         pet.rarity === 'rare' ? 'bg-blue-900 text-blue-300' :
                                                             pet.rarity === 'epic' ? 'bg-purple-900 text-purple-300' :
                                                                 pet.rarity === 'legendary' ? 'bg-orange-900 text-orange-300' :
-                                                                    'bg-pink-900 text-pink-300 border border-pink-700'
+                                                                    'bg-stone-900 text-stone-200 border border-stone-700'
                                                     }
                                                 `}>{pet.rarity}</span>
                                                 <span>Lvl {pet.level}</span>
                                             </div>
                                         </div>
-                                        {isSelected && <div className="absolute right-2 top-2 w-3 h-3 bg-green-500 rounded-full shadow-lg animate-pulse" />}
+                                        {isSelected && <div className="absolute right-2 top-2 w-3 h-3 bg-emerald-500 rounded-full" />}
                                     </div>
                                 );
                             })}
@@ -140,116 +140,101 @@ export function BreedingModal({ isOpen, onClose, pets, breedPets, gold, hybridAv
                     </div>
 
                     {/* Fusion Chamber */}
-                    <div className="col-span-1 md:col-span-2 flex flex-col items-center justify-center bg-gray-950 rounded-xl p-8 border border-gray-800 relative overflow-hidden">
+                    <div className="col-span-1 md:col-span-2 flex flex-col items-center justify-center bg-stone-950 rounded p-8 border border-stone-700 relative overflow-hidden">
 
-                        {/* Background Effect */}
-                        <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-purple-900/20 via-transparent to-transparent opacity-50 pointer-events-none" />
-
-                        <div className="flex items-center gap-8 mb-12 z-10 w-full justify-center">
+                                                <div className="flex items-center gap-8 mb-12 z-10 w-full justify-center">
                             {/* Parent 1 Slot */}
                             <div className="flex flex-col items-center gap-2">
-                                <div className={`w-28 h-28 rounded-full border-4 flex items-center justify-center text-5xl relative transition-all duration-300
+                                <div className={`w-28 h-28 rounded-full border-2 flex items-center justify-center text-5xl relative transition-colors duration-300
                                     ${parent1
-                                        ? 'border-purple-500 bg-purple-900/20 shadow-[0_0_20px_rgba(168,85,247,0.3)] scale-105'
-                                        : 'border-gray-800 bg-gray-900/50 border-dashed'}
+                                        ? 'border-stone-700 bg-stone-900 scale-105'
+                                        : 'border-stone-700 bg-stone-900 border-dashed'}
                                 `}>
                                     {parent1 ? (
                                         <>
-                                            <span className="animate-bounce-slow">{parent1.emoji}</span>
-                                            <button onClick={() => setParent1(null)} className="absolute -top-1 -right-1 bg-gray-800 hover:bg-red-500 text-gray-400 hover:text-white rounded-full p-1 border border-gray-600 transition-colors"><X size={14} /></button>
+                                            <span>{parent1.emoji}</span>
+                                            <button aria-label="Fechar" onClick={() => setParent1(null)} className="absolute -top-1 -right-1 bg-stone-800 hover:bg-red-500 text-stone-400 hover:text-stone-100 rounded p-1 border border-stone-600 transition-colors"><X size={14} /></button>
                                         </>
                                     ) : <span className="opacity-20 text-4xl">?</span>}
                                 </div>
-                                {parent1 && <div className="text-sm font-bold text-gray-300">{parent1.name}</div>}
+                                {parent1 && <div className="text-sm font-bold text-stone-300">{parent1.name}</div>}
                             </div>
 
                             <div className="flex flex-col items-center">
-                                <Heart className={`w-10 h-10 ${canBreed ? 'text-pink-500 animate-pulse drop-shadow-[0_0_10px_rgba(236,72,153,0.5)]' : 'text-gray-700'}`} />
-                                <div className="h-px w-32 bg-gray-800 my-2 relative">
-                                    {canBreed && <div className="absolute inset-0 bg-gradient-to-r from-transparent via-purple-500 to-transparent animate-shimmer" />}
+                                <Heart className={`w-10 h-10 ${canBreed ? 'text-stone-300' : 'text-stone-400'}`} />
+                                <div className="h-px w-32 bg-stone-800 my-2 relative">
+                                    {canBreed && <div className="absolute inset-0 bg-amber-600" />}
                                 </div>
-                                <span className="text-[10px] text-gray-500 uppercase tracking-widest font-bold">Fusion Node</span>
+                                <span className="text-[10px] text-stone-400 font-bold">Fusion Node</span>
                             </div>
 
                             {/* Parent 2 Slot */}
                             <div className="flex flex-col items-center gap-2">
-                                <div className={`w-28 h-28 rounded-full border-4 flex items-center justify-center text-5xl relative transition-all duration-300
+                                <div className={`w-28 h-28 rounded-full border-2 flex items-center justify-center text-5xl relative transition-colors duration-300
                                     ${parent2
-                                        ? 'border-purple-500 bg-purple-900/20 shadow-[0_0_20px_rgba(168,85,247,0.3)] scale-105'
-                                        : 'border-gray-800 bg-gray-900/50 border-dashed'}
-                                    ${isHatching ? 'animate-ping opacity-50' : ''}
+                                        ? 'border-stone-700 bg-stone-900 scale-105'
+                                        : 'border-stone-700 bg-stone-900 border-dashed'}
+                                    ${isHatching ? 'opacity-50' : ''}
                                 `}>
                                     {parent2 ? (
                                         <>
-                                            <span className="animate-bounce-slow" style={{ animationDelay: '0.1s' }}>{parent2.emoji}</span>
-                                            {!isHatching && <button onClick={() => setParent2(null)} className="absolute -top-1 -right-1 bg-gray-800 hover:bg-red-500 text-gray-400 hover:text-white rounded-full p-1 border border-gray-600 transition-colors"><X size={14} /></button>}
+                                            <span style={{ animationDelay: '0.1s' }}>{parent2.emoji}</span>
+                                            {!isHatching && <button aria-label="Fechar" onClick={() => setParent2(null)} className="absolute -top-1 -right-1 bg-stone-800 hover:bg-red-500 text-stone-400 hover:text-stone-100 rounded p-1 border border-stone-600 transition-colors"><X size={14} /></button>}
                                         </>
                                     ) : <span className="opacity-20 text-4xl">?</span>}
                                 </div>
-                                {parent2 && <div className="text-sm font-bold text-gray-300">{parent2.name}</div>}
+                                {parent2 && <div className="text-sm font-bold text-stone-300">{parent2.name}</div>}
                             </div>
                         </div>
 
                         {/* Result Preview / Hatching Animation */}
                         {isHatching && hatchedPet ? (
                             <div className="relative z-20 flex flex-col items-center">
-                                {/* Cosmic Energy Orbs */}
-                                <div className="absolute inset-x-0 top-0 flex justify-center -translate-y-1/2">
-                                    <div className="w-64 h-64 rounded-full bg-purple-500/30 blur-[60px] animate-pulse" />
-                                    <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-40 h-40 border-t-2 border-pink-500 rounded-full animate-spin" />
-                                    <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-48 h-48 border-r-2 border-purple-400 rounded-full animate-spin-reverse" />
-                                </div>
-
-                                <div className="relative p-10 bg-gray-900/80 border-2 border-pink-500/50 rounded-full shadow-[0_0_100px_rgba(168,85,247,0.6)] animate-hatch-shake">
-                                    <div className="text-8xl filter drop-shadow-[0_0_20px_rgba(255,255,255,0.8)] animate-bounce-rapid">
+                                <div className="relative p-10 bg-stone-950 border border-stone-700 rounded animate-hatch-shake">
+                                    <div className="text-8xl">
                                         🥚
                                     </div>
-                                    <div className="absolute inset-0 bg-white/40 rounded-full animate-egg-burst mix-blend-overlay" />
+                                    <div className="absolute inset-0 bg-white rounded animate-egg-burst" />
 
                                     {/* Emerging Pet */}
-                                    <div className="absolute inset-0 flex items-center justify-center opacity-0 animate-reveal-pet">
-                                        <div className="text-8xl drop-shadow-[0_0_30px_rgba(255,255,255,1)]">
+                                    <div className="absolute inset-0 flex items-center justify-center bg-stone-950 rounded opacity-0 animate-reveal-pet">
+                                        <div className="text-8xl">
                                             {hatchedPet.emoji}
                                         </div>
                                     </div>
                                 </div>
 
                                 <div className="mt-8 text-center">
-                                    <div className="text-2xl font-black text-transparent bg-clip-text bg-gradient-to-r from-purple-400 via-pink-300 to-purple-400 animate-gradient-x mb-2 uppercase tracking-tighter">
-                                        Fusing Cosmic DNA...
-                                    </div>
-                                    <div className="flex gap-1 justify-center">
-                                        <div className="w-2 h-2 rounded-full bg-purple-500 animate-bounce" style={{ animationDelay: '0s' }} />
-                                        <div className="w-2 h-2 rounded-full bg-pink-500 animate-bounce" style={{ animationDelay: '0.1s' }} />
-                                        <div className="w-2 h-2 rounded-full bg-purple-500 animate-bounce" style={{ animationDelay: '0.2s' }} />
+                                    <div className="text-2xl font-bold text-stone-100 mb-2">
+                                        Fundindo DNA...
                                     </div>
                                 </div>
                             </div>
                         ) : preview ? (
-                            <div className="relative z-10 -mt-4 animate-in fade-in slide-in-from-bottom-4 duration-500">
-                                <div className="bg-gray-900/90 backdrop-blur border border-purple-500 p-6 rounded-2xl shadow-2xl relative w-80 text-center group">
-                                    <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-purple-600 text-white text-[10px] uppercase font-bold px-3 py-1 rounded-full shadow-lg tracking-wider">
+                            <div className="relative z-10 -mt-4 duration-500">
+                                <div className="bg-stone-900 border border-stone-700 p-6 rounded relative w-80 text-center group">
+                                    <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-amber-600 text-stone-950 text-[10px] font-bold px-3 py-1 rounded">
                                         Predicted Result
                                     </div>
 
-                                    <div className="text-6xl mb-4 filter drop-shadow-2xl animate-pulse-slow">{preview.emoji}</div>
-                                    <h3 className="text-2xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-400 mb-1">{preview.name}</h3>
-                                    <div className="text-xs text-purple-300 mb-4 font-mono">{preview.bonus}</div>
+                                    <div className="text-6xl mb-4">{preview.emoji}</div>
+                                    <h3 className="text-2xl font-bold text-stone-100 mb-1">{preview.name}</h3>
+                                    <div className="text-xs text-stone-200 mb-4 tabular-nums">{preview.bonus}</div>
 
-                                    <div className="grid grid-cols-2 gap-2 text-left bg-gray-950 p-3 rounded border border-gray-800">
+                                    <div className="grid grid-cols-2 gap-2 text-left p-3">
                                         <StatPreview label="Attack" val={preview.stats.attack} oldVal={Math.floor((parent1!.stats.attack + parent2!.stats.attack) / 2)} />
                                         <StatPreview label="HP" val={preview.stats.hp} oldVal={Math.floor((parent1!.stats.hp + parent2!.stats.hp) / 2)} />
                                         <StatPreview label="Speed" val={preview.stats.speed} oldVal={Math.floor((parent1!.stats.speed + parent2!.stats.speed) / 2)} />
                                         <StatPreview label="Defense" val={preview.stats.defense} oldVal={Math.floor((parent1!.stats.defense + parent2!.stats.defense) / 2)} />
                                     </div>
 
-                                    <div className="mt-2 text-[10px] text-gray-500 italic">
+                                    <div className="mt-2 text-[10px] text-stone-400">
                                         Stats are estimated based on fusion multiplier.
                                     </div>
                                 </div>
                             </div>
                         ) : (
-                            <div className="text-center text-gray-600 flex flex-col items-center">
+                            <div className="text-center text-stone-400 flex flex-col items-center">
                                 <Info size={48} className="mb-2 opacity-50" />
                                 <p>Select two pets to preview fusion results.</p>
                             </div>
@@ -259,14 +244,14 @@ export function BreedingModal({ isOpen, onClose, pets, breedPets, gold, hybridAv
                             <button
                                 onClick={handleBreed}
                                 disabled={!canBreed}
-                                className={`group relative px-10 py-4 rounded-xl font-bold text-lg flex items-center gap-3 transition-all overflow-hidden
+                                className={`group relative px-10 py-4 rounded font-bold text-lg flex items-center gap-3 transition-colors overflow-hidden
                                     ${canBreed
-                                        ? 'bg-gradient-to-r from-purple-700 via-pink-700 to-purple-700 bg-size-200 hover:bg-pos-100 shadow-[0_0_30px_rgba(168,85,247,0.4)] text-white scale-105 hover:scale-110'
-                                        : 'bg-gray-800 text-gray-600 cursor-not-allowed border border-gray-700'}
+                                        ? 'bg-amber-600 bg-size-200 hover:bg-pos-100 text-stone-950 scale-105'
+                                        : 'bg-stone-800 text-stone-500 cursor-not-allowed border border-stone-700'}
                                 `}
                             >
-                                <div className="absolute inset-0 bg-white/20 translate-y-full group-hover:translate-y-0 transition-transform duration-300" />
-                                <Sparkles className={`w-6 h-6 ${canBreed ? 'animate-spin-slow' : ''}`} />
+                                <div className="absolute inset-0 bg-white translate-y-full transition-transform duration-300" />
+                                <Sparkles className={`w-6 h-6 ${canBreed ? '' : ''}`} />
                                 <div className="flex flex-col items-start leading-tight">
                                     <span>{canBreed ? 'INITIATE FUSION' : 'Start Fusion'}</span>
                                     <span className="text-[10px] font-normal opacity-80">{breedingCost} Gold Cost</span>
@@ -274,7 +259,7 @@ export function BreedingModal({ isOpen, onClose, pets, breedPets, gold, hybridAv
                             </button>
                         </div>
                         {gold < breedingCost && parent1 && parent2 && (
-                            <div className="text-red-400 text-sm font-bold mt-4 animate-pulse">Insufficient Resources: Need {breedingCost} Gold</div>
+                            <div className="text-red-400 text-sm font-bold mt-4">Insufficient Resources: Need {breedingCost} Gold</div>
                         )}
                     </div>
                 </div>
@@ -287,11 +272,11 @@ const StatPreview = ({ label, val, oldVal }: { label: string, val: number, oldVa
     const increase = val - oldVal;
     return (
         <div className="flex justify-between items-center text-xs">
-            <span className="text-gray-400">{label}</span>
+            <span className="text-stone-400">{label}</span>
             <div className="flex items-center gap-1">
-                <span className="text-gray-500 line-through text-[10px]">{oldVal}</span>
-                <span className="text-green-400 font-bold">{val}</span>
-                {increase > 0 && <span className="text-[9px] text-green-500">(+{increase})</span>}
+                <span className="text-stone-400 line-through text-[10px]">{oldVal}</span>
+                <span className="text-emerald-400 font-bold">{val}</span>
+                {increase > 0 && <span className="text-[10px] text-emerald-400">(+{increase})</span>}
             </div>
         </div>
     );
@@ -308,10 +293,10 @@ const AvatarBonusList = ({ bonus }: { bonus: AvatarModifiers }) => (
             { label: 'Defesa', value: bonus.defenseBonus, cap: AVATAR_BONUS_CAP.defense },
             { label: 'Chance Crítica', value: bonus.critChanceBonus, cap: AVATAR_BONUS_CAP.critChance }
         ].map(({ label, value, cap }) => (
-            <li key={label} className="bg-gray-950 border border-gray-800 rounded p-2">
-                <div className="text-xs text-gray-400">{label}</div>
-                <div className="font-bold text-green-400">{percent(value)}</div>
-                <div className="text-[10px] text-gray-500">{value >= cap ? 'Teto atingido' : `Teto ${percent(cap)}`}</div>
+            <li key={label} className="bg-stone-950 border border-stone-700 rounded p-2">
+                <div className="text-xs text-stone-400">{label}</div>
+                <div className="font-bold text-emerald-400">{percent(value)}</div>
+                <div className="text-[10px] text-stone-400">{value >= cap ? 'Teto atingido' : `Teto ${percent(cap)}`}</div>
             </li>
         ))}
     </ul>
@@ -320,12 +305,12 @@ const AvatarBonusList = ({ bonus }: { bonus: AvatarModifiers }) => (
 const CandidateSelect = ({ label, value, options, emptyText, onChange }: {
     label: string; value: string; options: AvatarCandidate[]; emptyText: string; onChange: (id: string) => void;
 }) => (
-    <label className="flex flex-col gap-1 text-sm font-bold text-gray-300">
+    <label className="flex flex-col gap-1 text-sm font-bold text-stone-300">
         {label}
         <select
             value={value}
             onChange={e => onChange(e.target.value)}
-            className="bg-gray-800 border border-gray-700 rounded-lg p-2 text-sm font-normal text-gray-200"
+            className="bg-stone-800 border border-stone-700 rounded p-2 text-sm font-normal text-stone-200"
         >
             <option value="">{options.length > 0 ? 'Selecione...' : emptyText}</option>
             {options.map(o => (
@@ -351,31 +336,31 @@ const HybridAltarSection = ({ system }: { system: HybridAvatarSystem }) => {
         const relic = system.sealedRelic;
         return (
             <section aria-label="Altar Híbrido" className="flex-1 overflow-y-auto space-y-4">
-                <div className="bg-gray-950 border border-purple-500/50 rounded-xl p-6 space-y-4">
+                <div className="bg-stone-950 border border-stone-700 rounded p-6 space-y-4">
                     <div className="text-center">
-                        <div className="text-xs uppercase font-bold text-purple-300">Avatar ativo · Tier {avatar.tier}</div>
-                        <h3 className="text-2xl font-bold text-white">{avatar.name}</h3>
-                        <p className="text-purple-300 text-sm">{avatar.title}</p>
-                        <p className="text-gray-400 text-xs mt-1">{avatar.uniqueAura}</p>
+                        <div className="text-xs font-bold text-stone-200">Avatar ativo · Tier {avatar.tier}</div>
+                        <h3 className="text-2xl font-bold text-stone-100">{avatar.name}</h3>
+                        <p className="text-stone-200 text-sm">{avatar.title}</p>
+                        <p className="text-stone-400 text-xs mt-1">{avatar.uniqueAura}</p>
                     </div>
                     <AvatarBonusList bonus={system.avatarBonus} />
                     {!system.activeAvatar && (
-                        <p role="status" className="text-amber-400 text-sm text-center">Bônus suspenso: coloque o herói do avatar na formação de combate.</p>
+                        <p role="status" className="text-stone-200 text-sm text-center">Bônus suspenso: coloque o herói do avatar na formação de combate.</p>
                     )}
-                    <p className="text-gray-400 text-sm text-center">
+                    <p className="text-stone-400 text-sm text-center">
                         Selados no altar: {sealedPet ? `${sealedPet.emoji} ${sealedPet.name}` : 'nenhum pet'} e {relic ? `${relic.emoji} ${relic.name}` : 'nenhuma relíquia'}.
                     </p>
                     {confirming ? (
-                        <div role="alert" className="border border-red-500/50 bg-red-950/30 rounded-lg p-4 text-center space-y-3">
+                        <div role="alert" className="border border-red-800 bg-red-950 rounded p-4 text-center space-y-3">
                             <p className="text-sm text-red-200">O bônus acaba e a quimera e a relíquia voltam para você. Almas e Matéria do Vazio não são devolvidas.</p>
                             <div className="flex justify-center gap-2">
-                                <button type="button" onClick={() => { system.dissolve(); setConfirming(false); setSelection(EMPTY_SELECTION); }} className="px-4 py-2 rounded-lg bg-red-700 hover:bg-red-600 text-white text-sm font-bold">Confirmar dissolução</button>
-                                <button type="button" onClick={() => setConfirming(false)} className="px-4 py-2 rounded-lg bg-gray-800 text-gray-300 text-sm font-bold">Cancelar</button>
+                                <button type="button" onClick={() => { system.dissolve(); setConfirming(false); setSelection(EMPTY_SELECTION); }} className="px-4 py-2 rounded bg-red-700 hover:bg-red-600 text-stone-100 text-sm font-bold">Confirmar dissolução</button>
+                                <button type="button" onClick={() => setConfirming(false)} className="px-4 py-2 rounded bg-stone-800 text-stone-300 text-sm font-bold">Cancelar</button>
                             </div>
                         </div>
                     ) : (
                         <div className="text-center">
-                            <button type="button" onClick={() => setConfirming(true)} className="px-4 py-2 rounded-lg bg-gray-800 border border-gray-700 hover:border-red-500 text-gray-300 text-sm font-bold">Dissolver avatar</button>
+                            <button type="button" onClick={() => setConfirming(true)} className="px-4 py-2 rounded bg-stone-800 border border-stone-700 hover:border-red-500 text-stone-300 text-sm font-bold">Dissolver avatar</button>
                         </div>
                     )}
                 </div>
@@ -388,7 +373,7 @@ const HybridAltarSection = ({ system }: { system: HybridAvatarSystem }) => {
 
     return (
         <section aria-label="Altar Híbrido" className="flex-1 overflow-y-auto space-y-4">
-            <p className="text-gray-400 text-sm">
+            <p className="text-stone-400 text-sm">
                 Una um herói, uma quimera e uma relíquia em um avatar que fortalece todo o grupo enquanto o herói estiver em combate.
                 O herói continua seu. A quimera e a relíquia ficam seladas no altar e voltam se você dissolver o avatar.
             </p>
@@ -397,40 +382,40 @@ const HybridAltarSection = ({ system }: { system: HybridAvatarSystem }) => {
                 <CandidateSelect label="Pet Quimera" value={selection.petId} options={pets} emptyText="Nenhuma quimera: crie uma na Fusão de Pets" onChange={petId => pick({ petId })} />
                 <CandidateSelect label="Relíquia" value={selection.relicId} options={relics} emptyText="Nenhuma relíquia: compre na Câmara" onChange={relicId => pick({ relicId })} />
             </div>
-            <p className="text-xs text-gray-500">
+            <p className="text-xs text-stone-400">
                 O tier vem do nível do herói (1 a cada 50) somado à geração da quimera e fica fixo após a fusão. A relíquia define só o nome da aura: escolha a que menos usa.
             </p>
 
             {preview && bonus && (
-                <div className="bg-gray-950 border border-purple-500/40 rounded-xl p-4 space-y-3">
+                <div className="bg-stone-950 border border-stone-700 rounded p-4 space-y-3">
                     <div className="text-center">
-                        <div className="text-xs uppercase font-bold text-purple-300">Prévia · Tier {preview.tier}</div>
-                        <h3 className="text-xl font-bold text-white">{preview.name}</h3>
-                        <p className="text-sm text-purple-300">Afinidade: {preview.title}</p>
-                        <p className="text-xs text-gray-400">{preview.uniqueAura}</p>
+                        <div className="text-xs font-bold text-stone-200">Prévia · Tier {preview.tier}</div>
+                        <h3 className="text-xl font-bold text-stone-100">{preview.name}</h3>
+                        <p className="text-sm text-stone-200">Afinidade: {preview.title}</p>
+                        <p className="text-xs text-stone-400">{preview.uniqueAura}</p>
                     </div>
                     <AvatarBonusList bonus={bonus} />
                 </div>
             )}
 
-            <p className="text-sm text-gray-300 text-center">
+            <p className="text-sm text-stone-300 text-center">
                 Custo: {AVATAR_SOULS_COST.toLocaleString('pt-BR')} Almas e {AVATAR_VOID_MATTER_COST} Matéria do Vazio
             </p>
-            {reason && <p role="status" className="text-amber-400 text-sm text-center">{reason}</p>}
+            {reason && <p role="status" className="text-stone-200 text-sm text-center">{reason}</p>}
 
             {confirming && !reason ? (
-                <div role="alert" className="border border-red-500/50 bg-red-950/30 rounded-lg p-4 text-center space-y-3">
+                <div role="alert" className="border border-red-800 bg-red-950 rounded p-4 text-center space-y-3">
                     <p className="text-sm text-red-200">
                         A quimera e a relíquia saem do seu inventário e deixam de dar seus bônus próprios até a dissolução. O custo não é devolvido.
                     </p>
                     <div className="flex justify-center gap-2">
-                        <button type="button" onClick={() => { system.fuse(selection); setConfirming(false); setSelection(EMPTY_SELECTION); }} className="px-4 py-2 rounded-lg bg-purple-700 hover:bg-purple-600 text-white text-sm font-bold">Confirmar fusão</button>
-                        <button type="button" onClick={() => setConfirming(false)} className="px-4 py-2 rounded-lg bg-gray-800 text-gray-300 text-sm font-bold">Cancelar</button>
+                        <button type="button" onClick={() => { system.fuse(selection); setConfirming(false); setSelection(EMPTY_SELECTION); }} className="px-4 py-2 rounded bg-amber-600 hover:bg-amber-500 text-stone-950 text-sm font-bold">Confirmar fusão</button>
+                        <button type="button" onClick={() => setConfirming(false)} className="px-4 py-2 rounded bg-stone-800 text-stone-300 text-sm font-bold">Cancelar</button>
                     </div>
                 </div>
             ) : (
                 <div className="text-center">
-                    <button type="button" disabled={reason !== null} onClick={() => setConfirming(true)} className="px-6 py-3 rounded-xl bg-purple-700 hover:bg-purple-600 disabled:bg-gray-800 disabled:text-gray-600 disabled:cursor-not-allowed text-white font-bold">Fundir avatar</button>
+                    <button type="button" disabled={reason !== null} onClick={() => setConfirming(true)} className="px-6 py-3 rounded bg-amber-600 hover:bg-amber-500 disabled:bg-stone-800 disabled:text-stone-950 disabled:cursor-not-allowed text-stone-950 font-bold">Fundir avatar</button>
                 </div>
             )}
         </section>
@@ -438,55 +423,11 @@ const HybridAltarSection = ({ system }: { system: HybridAvatarSystem }) => {
 };
 
 // --- STYLES ---
+// Animações do momento da fusão: são o retorno da ação, não enfeite
 const STYLES = `
-@keyframes hatch-shake {
-    0%, 100% { transform: rotate(0deg) scale(1); }
-    10%, 30%, 50%, 70%, 90% { transform: rotate(-5deg); }
-    20%, 40%, 60%, 80% { transform: rotate(5deg); }
-    95% { transform: scale(1.1); }
-}
-
-@keyframes bounce-rapid {
-    0%, 100% { transform: translateY(0); }
-    50% { transform: translateY(-30px); }
-}
-
-@keyframes egg-burst {
-    0% { transform: scale(1); opacity: 0; }
-    80% { transform: scale(1.5); opacity: 0.8; }
-    100% { transform: scale(2); opacity: 0; }
-}
-
-@keyframes reveal-pet {
-    0%, 70% { opacity: 0; transform: scale(0.5) rotate(-45deg); }
-    85% { opacity: 1; transform: scale(1.2) rotate(10deg); }
-    100% { opacity: 1; transform: scale(1) rotate(0deg); }
-}
-
-@keyframes spin-reverse {
-    from { transform: translate(-50%, -50%) rotate(360deg); }
-    to { transform: translate(-50%, -50%) rotate(0deg); }
-}
-
-@keyframes divine-shimmer {
-    0% { border-color: rgba(236, 72, 153, 0.5); box-shadow: 0 0 5px rgba(236, 72, 153, 0.2); }
-    50% { border-color: rgba(168, 85, 247, 0.8); box-shadow: 0 0 15px rgba(168, 85, 247, 0.5); }
-    100% { border-color: rgba(236, 72, 153, 0.5); box-shadow: 0 0 5px rgba(236, 72, 153, 0.2); }
-}
-
-.animate-divine-shimmer { animation: divine-shimmer 2s infinite ease-in-out; }
-
-.bg-size-200 { background-size: 200% auto; }
-.bg-pos-100 { background-position: 100% center; }
-.animate-gradient-x {
-    background-size: 200% 200%;
-    animation: gradient-x 3s ease infinite;
-}
-@keyframes gradient-x {
-    0% { background-position: 0% 50%; }
-    50% { background-position: 100% 50%; }
-    100% { background-position: 0% 50%; }
-}
+.animate-hatch-shake { animation: hatch-shake 1.2s ease-in-out infinite; }
+.animate-egg-burst { animation: egg-burst 2s ease-out forwards; }
+.animate-reveal-pet { animation: reveal-pet 2s ease-out forwards; }
 `;
 
 // Inject styles

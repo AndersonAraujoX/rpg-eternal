@@ -33,7 +33,7 @@ export function GuildWarGvG({
             <div className={`flex items-center gap-2.5 px-3 py-1.5 rounded border transition-colors ${
                 patronDeity === 'aurelius' 
                     ? 'bg-stone-900 border-stone-700 text-stone-200' 
-                    : 'bg-stone-900 border-stone-700 text-stone-500'
+                    : 'bg-stone-900 border-stone-700 text-stone-400'
             }`}>
                 <div>
                     <div className="font-bold">Aurelius Padroeiro</div>
@@ -45,7 +45,7 @@ export function GuildWarGvG({
             <div className={`flex items-center gap-2.5 px-3 py-1.5 rounded border transition-colors ${
                 activeEvent?.type === 'festival'
                     ? 'bg-stone-900 border-stone-700 text-emerald-400'
-                    : 'bg-stone-900 border-stone-700 text-stone-500'
+                    : 'bg-stone-900 border-stone-700 text-stone-400'
             }`}>
                 <div>
                     <div className="font-bold">Festival Ativo</div>
@@ -57,7 +57,7 @@ export function GuildWarGvG({
             <div className={`flex items-center gap-2.5 px-3 py-1.5 rounded border transition-colors ${
                 (activeEvent?.type === 'crisis' || activeEvent?.type === 'raid')
                     ? 'bg-red-950 border-red-800 text-red-400'
-                    : 'bg-stone-900 border-stone-700 text-stone-500'
+                    : 'bg-stone-900 border-stone-700 text-stone-400'
             }`}>
                 <div>
                     <div className="font-bold">Vila sob Ataque</div>
@@ -94,11 +94,11 @@ export function GuildWarGvG({
                             <div className="flex justify-between items-center text-lg">
                                 <span className="text-emerald-400 font-bold">{gvgWarState.playerGuildName}</span>
                                 <span className="text-3xl font-bold text-stone-100">
-                                    {gvgWarState.playerScore} <span className="text-stone-500 text-lg">vs</span> {gvgWarState.rivalScore}
+                                    {gvgWarState.playerScore} <span className="text-stone-400 text-lg">vs</span> {gvgWarState.rivalScore}
                                 </span>
                                 <span className="text-red-400 font-bold">{gvgWarState.rivalGuildName}</span>
                             </div>
-                            <div className="text-xs text-stone-500">Torres destruídas: {gvgWarState.towers.filter(t => t.destroyed).length}/5</div>
+                            <div className="text-xs text-stone-400">Torres destruídas: {gvgWarState.towers.filter(t => t.destroyed).length}/5</div>
                         </div>
                     )}
                     <div className="space-y-3">
@@ -137,9 +137,9 @@ export function GuildWarGvG({
                     </div>
                     <div className="text-center">
                         <div className="text-3xl font-bold text-stone-100">
-                            {gvgWarState.playerScore} <span className="text-stone-500 text-lg mx-1">vs</span> {gvgWarState.rivalScore}
+                            {gvgWarState.playerScore} <span className="text-stone-400 text-lg mx-1">vs</span> {gvgWarState.rivalScore}
                         </div>
-                        <div className="text-[10px] text-stone-500 mt-1">Rodada {gvgWarState.tickCount}/60</div>
+                        <div className="text-[10px] text-stone-400 mt-1">Rodada {gvgWarState.tickCount}/60</div>
                     </div>
                     <div className="text-right">
                         <div className="text-xs text-stone-400">Guilda Rival</div>
@@ -159,7 +159,7 @@ export function GuildWarGvG({
                         <Zap className="w-4 h-4" />
                         <span className="font-bold">Ataques: {gvgWarState.playerAttacksLeft}/3</span>
                     </div>
-                    <div className="text-stone-500 text-xs">
+                    <div className="text-stone-400 text-xs">
                         Torres destruídas: <span className="text-stone-200 font-bold">{towerDestroyedCount}/5</span>
                     </div>
                 </div>
@@ -188,12 +188,12 @@ export function GuildWarGvG({
                                     <div className="flex items-center gap-2">
                                         <span className="text-2xl">{tower.destroyed ? '🏚️' : '🏰'}</span>
                                         <div>
-                                            <div className={`font-bold text-sm ${tower.destroyed ? 'text-stone-500 line-through' : 'text-stone-100'}`}>
+                                            <div className={`font-bold text-sm ${tower.destroyed ? 'text-stone-400 line-through' : 'text-stone-100'}`}>
                                                 {tower.name}
                                             </div>
-                                            <div className="text-[10px] text-stone-500 flex items-center gap-1">
+                                            <div className="text-[10px] text-stone-400 flex items-center gap-1">
                                                 <span className="text-lg">{tower.defenderAvatar}</span>
-                                                {tower.defenderName} — {formatNumber(tower.defenderPower)}
+                                                {tower.defenderName} — Poder {formatNumber(tower.defenderPower)}
                                             </div>
                                         </div>
                                     </div>
@@ -204,7 +204,7 @@ export function GuildWarGvG({
                                             className={`px-4 py-2 rounded text-xs font-bold transition-colors flex items-center gap-1
                                                 ${gvgWarState.playerAttacksLeft > 0
                                                     ? 'bg-red-700 hover:bg-red-600 text-stone-100'
-                                                    : 'bg-stone-700 text-stone-500 cursor-not-allowed'
+                                                    : 'bg-stone-800 text-stone-500 cursor-not-allowed'
                                                 }`}
                                         >
                                             <Sword className="w-3 h-3" /> Atacar

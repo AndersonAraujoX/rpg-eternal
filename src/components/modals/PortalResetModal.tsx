@@ -100,25 +100,24 @@ export const PortalResetModal: React.FC<PortalResetModalProps> = ({
     if (!isOpen) return null;
 
     return (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/90 backdrop-blur-sm">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 tabular-nums">
             {phase === 'confirm' && (
-                <div className="bg-slate-900 border-4 border-purple-600 w-full max-w-md max-h-[90vh] overflow-y-auto p-8 rounded-xl shadow-2xl text-center animate-fade-in">
-                    <div className="text-6xl mb-4">🌀</div>
-                    <h2 className="text-purple-300 text-2xl font-bold mb-2 uppercase tracking-tighter">{title}</h2>
-                    <p className="text-gray-300 mb-4">{message}</p>
+                <div className="bg-stone-900 border-2 border-stone-700 w-full max-w-md max-h-[90vh] overflow-y-auto p-8 rounded text-center">
+                    <h2 className="text-stone-200 text-2xl font-bold mb-2">{title}</h2>
+                    <p className="text-stone-300 mb-4">{message}</p>
 
                     {(soulsGained !== undefined || rewardText) && (
-                        <div className="bg-purple-900/30 border border-purple-700 rounded-lg p-4 mb-4">
+                        <div className="bg-stone-900 border border-stone-700 rounded p-4 mb-4">
                             {soulsGained !== undefined && <div className="text-yellow-400 text-3xl font-bold">+{soulsGained} Almas</div>}
-                            {rewardText && <div className="text-cyan-400 text-xl font-bold">{rewardText}</div>}
+                            {rewardText && <div className="text-stone-200 text-xl font-bold">{rewardText}</div>}
                         </div>
                     )}
 
                     {hasAnyPreservation && (
-                        <div className="bg-slate-800/80 border border-slate-700 rounded-lg p-4 mb-4 text-left animate-fade-in text-sm">
+                        <div className="bg-stone-800 border border-stone-700 rounded p-4 mb-4 text-left text-sm">
                             <h3 className="text-yellow-400 font-bold mb-2 flex items-center gap-1.5">
-                                {hasRealityAnchor && <span>⚓</span>}
-                                {hasPortalStabilizer && <span>🌀</span>}
+                                
+                                
                                 {hasRealityAnchor && hasPortalStabilizer
                                     ? ' Ancorador + Estabilizador Ativos'
                                     : hasRealityAnchor
@@ -126,26 +125,26 @@ export const PortalResetModal: React.FC<PortalResetModalProps> = ({
                                         : ' Estabilizador de Portal Ativo'
                                 }
                             </h3>
-                            <p className="text-gray-300 text-xs mb-3">
+                            <p className="text-stone-300 text-xs mb-3">
                                 Escolha proteger edifícios ou um herói dos efeitos do reset de Rebirth:
                             </p>
                             
                             <div className="flex gap-2 mb-3">
                                 <button
                                     onClick={() => { setPreserveType('none'); setSelectedBuildings([]); setSelectedHero(''); }}
-                                    className={`flex-1 py-1 px-1.5 rounded font-bold text-[10px] uppercase transition-colors ${preserveType === 'none' ? 'bg-purple-600 text-white border border-purple-400' : 'bg-slate-950 text-gray-400 border border-transparent hover:bg-slate-700'}`}
+                                    className={`flex-1 py-1 px-1.5 rounded font-bold text-[10px] transition-colors ${preserveType === 'none' ? 'bg-amber-600 text-stone-950 border border-amber-500' : 'bg-stone-950 text-stone-400 border border-transparent hover:bg-stone-700'}`}
                                 >
                                     Nenhum
                                 </button>
                                 <button
                                     onClick={() => { setPreserveType('buildings'); setSelectedHero(''); }}
-                                    className={`flex-1 py-1 px-1.5 rounded font-bold text-[10px] uppercase transition-colors ${preserveType === 'buildings' ? 'bg-purple-600 text-white border border-purple-400' : 'bg-slate-950 text-gray-400 border border-transparent hover:bg-slate-700'}`}
+                                    className={`flex-1 py-1 px-1.5 rounded font-bold text-[10px] transition-colors ${preserveType === 'buildings' ? 'bg-amber-600 text-stone-950 border border-amber-500' : 'bg-stone-950 text-stone-400 border border-transparent hover:bg-stone-700'}`}
                                 >
                                     Prédios (Max {maxBuildingSlots})
                                 </button>
                                 <button
                                     onClick={() => { setPreserveType('hero'); setSelectedBuildings([]); }}
-                                    className={`flex-1 py-1 px-1.5 rounded font-bold text-[10px] uppercase transition-colors ${preserveType === 'hero' ? 'bg-purple-600 text-white border border-purple-400' : 'bg-slate-950 text-gray-400 border border-transparent hover:bg-slate-700'}`}
+                                    className={`flex-1 py-1 px-1.5 rounded font-bold text-[10px] transition-colors ${preserveType === 'hero' ? 'bg-amber-600 text-stone-950 border border-amber-500' : 'bg-stone-950 text-stone-400 border border-transparent hover:bg-stone-700'}`}
                                 >
                                     Herói (Max {maxHeroSlots})
                                 </button>
@@ -159,15 +158,15 @@ export const PortalResetModal: React.FC<PortalResetModalProps> = ({
                                             <button
                                                 key={b.id}
                                                 onClick={() => handleBuildingToggle(b.id)}
-                                                className={`py-1 px-2 rounded text-[11px] text-left transition-all flex items-center justify-between ${isSelected ? 'bg-purple-700/50 border border-purple-500 text-white font-semibold' : 'bg-slate-950 border border-slate-800 text-gray-400 hover:border-slate-650'}`}
+                                                className={`py-1 px-2 rounded text-[11px] text-left transition-colors flex items-center justify-between ${isSelected ? 'bg-stone-900 border border-stone-700 text-stone-100 font-semibold' : 'bg-stone-950 border border-stone-700 text-stone-400 hover:border-stone-600'}`}
                                             >
                                                 <span className="truncate">{b.name} (Lv{b.level})</span>
-                                                {isSelected && <span className="text-yellow-400">✓</span>}
+                                                
                                             </button>
                                         );
                                     })}
                                     {buildings.filter(b => b.level > 0).length === 0 && (
-                                        <div className="col-span-2 text-center text-xs text-gray-500 py-2">
+                                        <div className="col-span-2 text-center text-xs text-stone-400 py-2">
                                             Nenhum edifício construído.
                                         </div>
                                     )}
@@ -182,18 +181,18 @@ export const PortalResetModal: React.FC<PortalResetModalProps> = ({
                                             <button
                                                 key={h.id}
                                                 onClick={() => setSelectedHero(h.id)}
-                                                className={`py-1 px-2 rounded text-[11px] text-left transition-all flex items-center gap-1.5 justify-between ${isSelected ? 'bg-purple-700/50 border border-purple-500 text-white font-semibold' : 'bg-slate-950 border border-slate-800 text-gray-400 hover:border-slate-650'}`}
+                                                className={`py-1 px-2 rounded text-[11px] text-left transition-colors flex items-center gap-1.5 justify-between ${isSelected ? 'bg-stone-900 border border-stone-700 text-stone-100 font-semibold' : 'bg-stone-950 border border-stone-700 text-stone-400 hover:border-stone-600'}`}
                                             >
                                                 <div className="flex items-center gap-1 min-w-0">
                                                     <span>{h.emoji}</span>
                                                     <span className="truncate">{h.name} (Lv{h.level})</span>
                                                 </div>
-                                                {isSelected && <span className="text-yellow-400">✓</span>}
+                                                
                                             </button>
                                         );
                                     })}
                                     {heroes.filter(h => h.unlocked).length === 0 && (
-                                        <div className="col-span-2 text-center text-xs text-gray-500 py-2">
+                                        <div className="col-span-2 text-center text-xs text-stone-400 py-2">
                                             Nenhum herói recrutado.
                                         </div>
                                     )}
@@ -203,11 +202,11 @@ export const PortalResetModal: React.FC<PortalResetModalProps> = ({
                     )}
 
                     {fusionLoops && (
-                        <div className="bg-slate-800/80 border border-purple-700/60 rounded-lg p-4 mb-4 text-left text-sm">
-                            <h3 className="text-purple-300 font-bold mb-2 flex items-center gap-1.5">
-                                <span>⚖️</span> Doutrina da Ascensão
+                        <div className="bg-stone-800 border border-stone-700 rounded p-4 mb-4 text-left text-sm">
+                            <h3 className="text-stone-200 font-bold mb-2 flex items-center gap-1.5">
+                                Doutrina da Ascensão
                             </h3>
-                            <p className="text-gray-400 text-xs mb-3">
+                            <p className="text-stone-400 text-xs mb-3">
                                 Escolha a doutrina que guiará seu próximo ciclo e vale até a próxima ascensão:
                             </p>
                             <div className="space-y-2">
@@ -219,18 +218,18 @@ export const PortalResetModal: React.FC<PortalResetModalProps> = ({
                                             type="button"
                                             aria-pressed={isSelected}
                                             onClick={() => setChosenDoctrine(doctrine.id)}
-                                            className={`w-full text-left p-2.5 rounded-lg border transition-all ${isSelected
-                                                ? 'bg-purple-900/50 border-purple-400 shadow-md shadow-purple-900/40'
-                                                : 'bg-slate-950/80 border-slate-700 hover:border-purple-500/60'
+                                            className={`w-full text-left p-2.5 rounded border transition-colors ${isSelected
+                                                ? 'bg-stone-900 border-amber-600'
+                                                : 'bg-stone-950 border-stone-700 hover:border-stone-500'
                                                 }`}
                                         >
                                             <div className="flex items-center justify-between gap-2">
-                                                <span className="font-bold text-white text-xs flex items-center gap-1.5">
+                                                <span className="font-bold text-stone-100 text-xs flex items-center gap-1.5">
                                                     <span>{doctrine.icon}</span>
                                                     <span>{doctrine.name}</span>
                                                 </span>
                                                 {isSelected && (
-                                                    <span className="px-1.5 py-0.5 rounded bg-purple-600 text-[10px] font-bold text-white uppercase">
+                                                    <span className="px-1.5 py-0.5 rounded bg-amber-600 text-[10px] font-bold text-stone-950">
                                                         {fusionLoops.state.doctrine === doctrine.id ? 'Ativa' : 'Escolhida'}
                                                     </span>
                                                 )}
@@ -238,7 +237,7 @@ export const PortalResetModal: React.FC<PortalResetModalProps> = ({
                                             <div className="text-[11px] text-emerald-400 mt-1">
                                                 + {doctrine.boon}
                                             </div>
-                                            <div className="text-[11px] text-amber-400 mt-0.5">
+                                            <div className="text-[11px] text-stone-200 mt-0.5">
                                                 − {doctrine.drawback}
                                             </div>
                                         </button>
@@ -248,12 +247,12 @@ export const PortalResetModal: React.FC<PortalResetModalProps> = ({
                         </div>
                     )}
 
-                    {warning && <p className="text-red-400 text-xs mb-4">⚠️ {warning}</p>}
+                    {warning && <p className="text-red-400 text-xs mb-4">{warning}</p>}
 
                     <div className="flex gap-3">
-                        <button onClick={onCancel} className="flex-1 py-2.5 bg-gray-800 hover:bg-gray-750 text-white rounded-lg font-bold text-sm transition-colors border border-gray-700">Cancelar</button>
-                        <button onClick={handleReset} disabled={Boolean(fusionLoops) && !doctrineId} className="flex-1 py-2.5 bg-purple-700 hover:bg-purple-650 disabled:opacity-40 disabled:cursor-not-allowed text-white rounded-lg font-bold text-sm transition-colors border border-purple-500 shadow-lg shadow-purple-900/50">
-                            🌀 Atravessar Portal
+                        <button onClick={onCancel} className="flex-1 py-2.5 bg-stone-800 hover:bg-stone-800 text-stone-100 rounded font-bold text-sm transition-colors border border-stone-700">Cancelar</button>
+                        <button onClick={handleReset} disabled={Boolean(fusionLoops) && !doctrineId} className="flex-1 py-2.5 bg-amber-600 hover:bg-amber-500 disabled:opacity-40 disabled:cursor-not-allowed text-stone-950 rounded font-bold text-sm transition-colors border border-amber-500">
+                            Atravessar Portal
                         </button>
                     </div>
                 </div>
@@ -263,35 +262,30 @@ export const PortalResetModal: React.FC<PortalResetModalProps> = ({
                 <div className="flex flex-col items-center justify-center gap-8">
                     <div className="relative flex items-center justify-center" style={{ width: 300, height: 300 }}>
                         {[120, 100, 80].map((r, i) => (
-                            <div key={i} className="absolute rounded-full border-4 border-purple-500 animate-ping"
+                            <div key={i} className="absolute rounded-full border-2 border-stone-600"
                                 style={{
                                     width: r * (portalSize / 100) * 2,
                                     height: r * (portalSize / 100) * 2,
-                                    opacity: 0.3 - i * 0.08,
-                                    animationDelay: `${i * 0.2}s`,
-                                    boxShadow: '0 0 40px rgba(168,85,247,0.8)'
+                                    opacity: 0.3 - i * 0.08
                                 }} />
                         ))}
-                        <div className="absolute rounded-full transition-all duration-100"
+                        <div className="absolute rounded-full bg-stone-900 border-4 border-amber-600"
                             style={{
                                 width: 130 * (portalSize / 100),
                                 height: 130 * (portalSize / 100),
-                                background: `radial-gradient(circle, rgba(88,28,135,1) 0%, rgba(124,58,237,0.8) 40%, rgba(196,181,253,0.4) 70%, transparent 100%)`,
-                                boxShadow: '0 0 80px rgba(139,92,246,1), 0 0 20px rgba(196,181,253,0.8)',
                             }} />
-                        <div className="text-6xl z-10 transition-all duration-300"
+                        <div className="text-6xl z-10 transition-colors duration-300"
                             style={{ opacity: portalSize > 50 ? 1 : 0, transform: `scale(${portalSize / 100})` }}>
                             🧙
                         </div>
                     </div>
-                    <div className="text-purple-300 text-xl font-bold animate-pulse">Cruzando o Portal...</div>
+                    <div className="text-stone-200 text-xl font-bold">Cruzando o Portal...</div>
                 </div>
             )}
 
             {phase === 'done' && (
-                <div className="text-center animate-fade-in">
-                    <div className="text-8xl mb-4">✨</div>
-                    <div className="text-white text-2xl font-bold">Sucesso!</div>
+                <div className="text-center">
+                    <div className="text-stone-100 text-2xl font-bold">Sucesso!</div>
                 </div>
             )}
         </div>

@@ -1,8 +1,9 @@
 import React from 'react';
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, act } from '@testing-library/react';
 import { NpcTutorialGuide } from '../../components/NpcTutorialGuide';
 import { TUTORIAL_NPC, TUTORIAL_STEPS } from '../../data/npcTutorial';
+import { VoicePlayer } from '../../engine/voicePlayer';
 
 describe('NpcTutorialGuide Component (AAA Pattern)', () => {
     describe('Happy Path: Rendering Active Tutorial Step', () => {
@@ -139,6 +140,132 @@ describe('NpcTutorialGuide Component (AAA Pattern)', () => {
 
             // Assert
             expect(onOpenAriaMock).toHaveBeenCalledTimes(1);
+        });
+
+        it('should play and stop step synth voice and update typewriter text when clicking the audio toggle button', () => {
+            // Arrange
+            let capturedCallbacks: { onChar?: (text: string, index: number) => void; onEnd?: () => void } = {};
+            const playSpy = vi.fn().mockImplementation((_text, callbacks) => {
+                capturedCallbacks = callbacks ?? {};
+                return true;
+            });
+            const stopSpy = vi.fn();
+            const mockPlayer = {
+                play: playSpy,
+                stop: stopSpy,
+                isPlaying: vi.fn().mockReturnValue(false),
+                getCurrentText: vi.fn().mockReturnValue(null)
+            } as unknown as VoicePlayer;
+
+            render(
+                <NpcTutorialGuide
+                    currentTutorialIndex={0}
+                    gameState={{ gold: 1000 }}
+                    voicePlayer={mockPlayer}
+                />
+            );
+
+            // Act 1: click to play
+            const audioBtn = screen.getByTestId('toggle-audio-button');
+            fireEvent.click(audioBtn);
+
+            // Assert 1
+            expect(playSpy).toHaveBeenCalledTimes(1);
+            expect(playSpy).toHaveBeenCalledWith(
+                TUTORIAL_STEPS[0].dialogue,
+                expect.objectContaining({
+                    onChar: expect.any(Function),
+                    onEnd: expect.any(Function),
+                    onError: expect.any(Function)
+                })
+            );
+            expect(audioBtn.getAttribute('aria-pressed')).toBe('true');
+
+            // Act 2: emit partial typewriter text
+            act(() => {
+                capturedCallbacks.onChar?.('Saudações', 9);
+            });
+            expect(screen.getByText(/"Saudações"/)).toBeDefined();
+
+            // Act 3: click to stop
+            stopSpy.mockClear();
+            fireEvent.click(audioBtn);
+
+            // Assert 3
+            expect(stopSpy).toHaveBeenCalledTimes(1);
+            expect(audioBtn.getAttribute('aria-pressed')).toBe('false');
+            expect(screen.getByText(new RegExp(TUTORIAL_STEPS[0].dialogue, 'i'))).toBeDefined();
+        });
+
+        it('should stop voice playback when changing tutorial step or unmounting', () => {
+            // Arrange
+            const stopSpy = vi.fn();
+            const mockPlayer = {
+                play: vi.fn().mockReturnValue(true),
+                stop: stopSpy,
+                isPlaying: vi.fn().mockReturnValue(false),
+                getCurrentText: vi.fn().mockReturnValue(null)
+            } as unknown as VoicePlayer;
+
+            const { rerender, unmount } = render(
+                <NpcTutorialGuide
+                    currentTutorialIndex={0}
+                    gameState={{ gold: 1000 }}
+                    voicePlayer={mockPlayer}
+                />
+            );
+            stopSpy.mockClear();
+
+            // Act 1: change step
+            rerender(
+                <NpcTutorialGuide
+                    currentTutorialIndex={1}
+                    gameState={{ gold: 40000 }}
+                    voicePlayer={mockPlayer}
+                />
+            );
+
+            // Assert 1
+            expect(stopSpy).toHaveBeenCalled();
+
+            // Act 2: unmount
+            stopSpy.mockClear();
+            unmount();
+
+            // Assert 2
+            expect(stopSpy).toHaveBeenCalledTimes(1);
+        });
+
+        it('should render audio toggle button on completion banner and play completedBanner text', () => {
+            // Arrange
+            const playSpy = vi.fn().mockReturnValue(true);
+            const mockPlayer = {
+                play: playSpy,
+                stop: vi.fn(),
+                isPlaying: vi.fn().mockReturnValue(false),
+                getCurrentText: vi.fn().mockReturnValue(null)
+            } as unknown as VoicePlayer;
+
+            render(
+                <NpcTutorialGuide
+                    currentTutorialIndex={TUTORIAL_STEPS.length}
+                    voicePlayer={mockPlayer}
+                />
+            );
+
+            // Act
+            const audioBtn = screen.getByTestId('toggle-audio-button');
+            fireEvent.click(audioBtn);
+
+            // Assert
+            expect(playSpy).toHaveBeenCalledWith(
+                TUTORIAL_NPC.completedBanner,
+                expect.objectContaining({
+                    onChar: expect.any(Function),
+                    onEnd: expect.any(Function),
+                    onError: expect.any(Function)
+                })
+            );
         });
     });
 

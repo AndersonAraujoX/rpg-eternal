@@ -1,8 +1,6 @@
+import type { LucideIcon } from 'lucide-react';
 import React, { useState, useMemo } from 'react';
-import { 
-    Cpu, CheckCircle2, Lock, Sparkles, ChevronRight, Zap, Search, 
-    Layers, Compass, Atom, Rocket, Eye, ShieldAlert, Award
-} from 'lucide-react';
+import { Cpu, CheckCircle2, Lock, Sparkles, Zap, Search, Layers, Compass, Atom, Rocket, Eye, Castle, Settings, Monitor, Microscope, Orbit, FlaskConical, Sprout, Pickaxe, Wind, Factory, Mountain, RadioTower, Radiation, Bot, Laptop, TestTube, Satellite, CircuitBoard, Shield, Gauge, Gem, CircleDot, EyeOff, Dna, Landmark, Wrench, Droplets, Bug } from 'lucide-react';
 import type { BackroomsResearch, BackroomsResources } from '../../engine/backrooms';
 import { BACKROOMS_RESEARCHES } from '../../engine/backrooms';
 
@@ -14,9 +12,9 @@ export interface BackroomsTechTreeProps {
 }
 
 // Visual metadata for Era branding and categories
-const ERA_CONFIG: Record<string, { icon: string; color: string; border: string; bg: string; accent: string; label: string }> = {
+const ERA_CONFIG: Record<string, { icon: LucideIcon; color: string; border: string; bg: string; accent: string; label: string }> = {
     'Era Medieval': {
-        icon: '🏰',
+        icon: Castle,
         color: 'text-stone-200',
         border: 'border-stone-700',
         bg: 'bg-stone-900',
@@ -24,7 +22,7 @@ const ERA_CONFIG: Record<string, { icon: string; color: string; border: string; 
         label: 'Era 1: Medieval'
     },
     'Era Industrial & Vapor': {
-        icon: '⚙️',
+        icon: Settings,
         color: 'text-stone-200',
         border: 'border-stone-700',
         bg: 'bg-stone-900',
@@ -32,7 +30,7 @@ const ERA_CONFIG: Record<string, { icon: string; color: string; border: string; 
         label: 'Era 2: Industrial'
     },
     'Era Atômica & Digital': {
-        icon: '🖥️',
+        icon: Monitor,
         color: 'text-emerald-400',
         border: 'border-stone-700',
         bg: 'bg-stone-900',
@@ -40,7 +38,7 @@ const ERA_CONFIG: Record<string, { icon: string; color: string; border: string; 
         label: 'Era 3: Atômica'
     },
     'Era Quântica & Fusão': {
-        icon: '🔬',
+        icon: Microscope,
         color: 'text-stone-200',
         border: 'border-stone-700',
         bg: 'bg-stone-900',
@@ -48,7 +46,7 @@ const ERA_CONFIG: Record<string, { icon: string; color: string; border: string; 
         label: 'Era 4: Quântica'
     },
     'Era Espacial': {
-        icon: '🚀',
+        icon: Rocket,
         color: 'text-stone-200',
         border: 'border-stone-700',
         bg: 'bg-stone-900',
@@ -56,7 +54,7 @@ const ERA_CONFIG: Record<string, { icon: string; color: string; border: string; 
         label: 'Era 5: Espacial'
     },
     'Era Inter-Dimensional': {
-        icon: '🌀',
+        icon: Orbit,
         color: 'text-stone-200',
         border: 'border-stone-700',
         bg: 'bg-stone-900',
@@ -64,7 +62,7 @@ const ERA_CONFIG: Record<string, { icon: string; color: string; border: string; 
         label: 'Era 6: Inter-Dimensional'
     },
     'Inovações Liminares': {
-        icon: '🌌',
+        icon: Orbit,
         color: 'text-stone-200',
         border: 'border-stone-700',
         bg: 'bg-stone-900',
@@ -74,35 +72,35 @@ const ERA_CONFIG: Record<string, { icon: string; color: string; border: string; 
 };
 
 // Tech icons and categories
-const TECH_META: Record<string, { icon: string; category: 'Economia' | 'Combate' | 'Exploração' | 'Cósmico'; targetModule: 'industry' | 'galaxy' | 'combat' | 'economy' | 'cosmic' }> = {
-    alchemical_distill: { icon: '🧴', category: 'Exploração', targetModule: 'economy' },
-    cult_rotation: { icon: '🌱', category: 'Economia', targetModule: 'economy' },
-    iron_metallurgy: { icon: '⛏️', category: 'Economia', targetModule: 'economy' },
-    windmills: { icon: '💨', category: 'Economia', targetModule: 'economy' },
-    steam_engine: { icon: '🚂', category: 'Economia', targetModule: 'economy' },
-    superconductors_liminal: { icon: '⚡', category: 'Economia', targetModule: 'industry' },
-    large_mining: { icon: '🌋', category: 'Economia', targetModule: 'economy' },
-    liminal_beacons: { icon: '📡', category: 'Economia', targetModule: 'industry' },
-    fission_nuclear: { icon: '☢️', category: 'Combate', targetModule: 'combat' },
-    quantum_automation: { icon: '🤖', category: 'Economia', targetModule: 'industry' },
-    silicon_network: { icon: '💻', category: 'Combate', targetModule: 'combat' },
-    dimensional_science_pack: { icon: '🧪', category: 'Economia', targetModule: 'industry' },
-    cosmic_radar: { icon: '🛰️', category: 'Exploração', targetModule: 'galaxy' },
-    clean_fusion: { icon: '⚡', category: 'Economia', targetModule: 'economy' },
-    quantum_computing: { icon: '🔮', category: 'Combate', targetModule: 'combat' },
-    antimatter_reactor: { icon: '⚛️', category: 'Economia', targetModule: 'industry' },
-    hyperdense_alloy_hull: { icon: '🛸', category: 'Cósmico', targetModule: 'galaxy' },
-    antimatter_prop: { icon: '✨', category: 'Cósmico', targetModule: 'galaxy' },
-    asteroid_mining: { icon: '☄️', category: 'Cósmico', targetModule: 'galaxy' },
-    space_warp: { icon: '🌌', category: 'Cósmico', targetModule: 'galaxy' },
-    stellar_void_portal: { icon: '🌌', category: 'Cósmico', targetModule: 'galaxy' },
-    vacuum_siphon: { icon: '🕳️', category: 'Cósmico', targetModule: 'cosmic' },
-    dimensional_singularity: { icon: '👁️', category: 'Cósmico', targetModule: 'cosmic' },
-    tech_black_market: { icon: '🕶️', category: 'Economia', targetModule: 'economy' },
-    tech_deep_dive: { icon: '🧭', category: 'Exploração', targetModule: 'combat' },
-    tech_pet_bioengineering: { icon: '🧬', category: 'Exploração', targetModule: 'economy' },
-    tech_colosseum: { icon: '🏛️', category: 'Combate', targetModule: 'combat' },
-    tech_cosmic_fleets: { icon: '🚀', category: 'Cósmico', targetModule: 'galaxy' }
+const TECH_META: Record<string, { icon: LucideIcon; category: 'Economia' | 'Combate' | 'Exploração' | 'Cósmico'; targetModule: 'industry' | 'galaxy' | 'combat' | 'economy' | 'cosmic' }> = {
+    alchemical_distill: { icon: FlaskConical, category: 'Exploração', targetModule: 'economy' },
+    cult_rotation: { icon: Sprout, category: 'Economia', targetModule: 'economy' },
+    iron_metallurgy: { icon: Pickaxe, category: 'Economia', targetModule: 'economy' },
+    windmills: { icon: Wind, category: 'Economia', targetModule: 'economy' },
+    steam_engine: { icon: Factory, category: 'Economia', targetModule: 'economy' },
+    superconductors_liminal: { icon: Zap, category: 'Economia', targetModule: 'industry' },
+    large_mining: { icon: Mountain, category: 'Economia', targetModule: 'economy' },
+    liminal_beacons: { icon: RadioTower, category: 'Economia', targetModule: 'industry' },
+    fission_nuclear: { icon: Radiation, category: 'Combate', targetModule: 'combat' },
+    quantum_automation: { icon: Bot, category: 'Economia', targetModule: 'industry' },
+    silicon_network: { icon: Laptop, category: 'Combate', targetModule: 'combat' },
+    dimensional_science_pack: { icon: TestTube, category: 'Economia', targetModule: 'industry' },
+    cosmic_radar: { icon: Satellite, category: 'Exploração', targetModule: 'galaxy' },
+    clean_fusion: { icon: Zap, category: 'Economia', targetModule: 'economy' },
+    quantum_computing: { icon: CircuitBoard, category: 'Combate', targetModule: 'combat' },
+    antimatter_reactor: { icon: Atom, category: 'Economia', targetModule: 'industry' },
+    hyperdense_alloy_hull: { icon: Shield, category: 'Cósmico', targetModule: 'galaxy' },
+    antimatter_prop: { icon: Gauge, category: 'Cósmico', targetModule: 'galaxy' },
+    asteroid_mining: { icon: Gem, category: 'Cósmico', targetModule: 'galaxy' },
+    space_warp: { icon: Orbit, category: 'Cósmico', targetModule: 'galaxy' },
+    stellar_void_portal: { icon: Orbit, category: 'Cósmico', targetModule: 'galaxy' },
+    vacuum_siphon: { icon: CircleDot, category: 'Cósmico', targetModule: 'cosmic' },
+    dimensional_singularity: { icon: Eye, category: 'Cósmico', targetModule: 'cosmic' },
+    tech_black_market: { icon: EyeOff, category: 'Economia', targetModule: 'economy' },
+    tech_deep_dive: { icon: Compass, category: 'Exploração', targetModule: 'combat' },
+    tech_pet_bioengineering: { icon: Dna, category: 'Exploração', targetModule: 'economy' },
+    tech_colosseum: { icon: Landmark, category: 'Combate', targetModule: 'combat' },
+    tech_cosmic_fleets: { icon: Rocket, category: 'Cósmico', targetModule: 'galaxy' }
 };
 
 // Tech branch lineage / flow connections
@@ -278,7 +276,7 @@ export const BackroomsTechTree: React.FC<BackroomsTechTreeProps> = ({
                                         : 'bg-stone-950 text-stone-300 border-stone-700 hover:border-stone-500'
                                 }`}
                             >
-                                <span>{cfg.icon}</span>
+                                <cfg.icon size={16} aria-hidden />
                                 <span className="hidden sm:inline">{era.replace('Era ', '')}</span>
                                 <span className={`text-[10px] px-1 rounded ${isEraComplete ? 'bg-stone-900 text-emerald-400 border border-stone-700' : 'bg-stone-900 text-stone-300'}`}>
                                     {unlockedInEra}/{countInEra}
@@ -337,7 +335,7 @@ export const BackroomsTechTree: React.FC<BackroomsTechTreeProps> = ({
                                         {/* Era Header Banner */}
                                         <div className={`flex justify-between items-center px-3 py-1.5 rounded border ${cfg.border} ${cfg.bg}`}>
                                             <div className="flex items-center gap-2">
-                                                <span className="text-base">{cfg.icon}</span>
+                                                <cfg.icon size={16} aria-hidden />
                                                 <span className={`text-xs font-bold ${cfg.color}`}>
                                                     {era}
                                                 </span>
@@ -361,7 +359,7 @@ export const BackroomsTechTree: React.FC<BackroomsTechTreeProps> = ({
                                                 const isFloorLocked = floor < tech.minFloor;
                                                 const isSelected = selectedTechId === tech.id;
                                                 const affordable = canAfford(tech);
-                                                const meta = TECH_META[tech.id] || { icon: '🔬', category: 'Exploração' };
+                                                const meta = TECH_META[tech.id] || { icon: Microscope, category: 'Exploração' };
 
                                                 return (
                                                     <div
@@ -383,7 +381,7 @@ export const BackroomsTechTree: React.FC<BackroomsTechTreeProps> = ({
                                                         <div className="flex justify-between items-start gap-2">
                                                             <div className="flex items-center gap-2">
                                                                 <span className="text-xl p-1 bg-stone-950 rounded border border-stone-700 flex items-center justify-center">
-                                                                    {meta.icon}
+                                                                    <meta.icon size={20} aria-hidden />
                                                                 </span>
                                                                 <div className="flex flex-col">
                                                                     <span className={`text-xs font-bold ${
@@ -430,13 +428,13 @@ export const BackroomsTechTree: React.FC<BackroomsTechTreeProps> = ({
                                                         {!isUnlocked && (
                                                             <div className="flex items-center justify-between text-[10px] pt-1 border-t border-stone-700 font-bold">
                                                                 <span className={resources.scrap >= tech.cost.scrap ? 'text-yellow-400' : 'text-red-400'}>
-                                                                    {tech.cost.scrap}
+                                                                    <Wrench size={12} className="inline-block align-[-2px]" aria-label="Sucata" /> {tech.cost.scrap}
                                                                 </span>
                                                                 <span className={resources.almondWater >= tech.cost.almondWater ? 'text-emerald-400' : 'text-red-400'}>
-                                                                    {tech.cost.almondWater}
+                                                                    <Droplets size={12} className="inline-block align-[-2px]" aria-label="Água de Amêndoa" /> {tech.cost.almondWater}
                                                                 </span>
                                                                 <span className={resources.anomalyParts >= tech.cost.anomalyParts ? 'text-stone-200' : 'text-red-400'}>
-                                                                    {tech.cost.anomalyParts}
+                                                                    <Bug size={12} className="inline-block align-[-2px]" aria-label="Peças Anômalas" /> {tech.cost.anomalyParts}
                                                                 </span>
                                                             </div>
                                                         )}
@@ -456,7 +454,7 @@ export const BackroomsTechTree: React.FC<BackroomsTechTreeProps> = ({
                                 const isFloorLocked = floor < tech.minFloor;
                                 const isSelected = selectedTechId === tech.id;
                                 const affordable = canAfford(tech);
-                                const meta = TECH_META[tech.id] || { icon: '🔬', category: 'Exploração' };
+                                const meta = TECH_META[tech.id] || { icon: Microscope, category: 'Exploração' };
 
                                 return (
                                     <div
@@ -476,7 +474,7 @@ export const BackroomsTechTree: React.FC<BackroomsTechTreeProps> = ({
                                             <div className="flex justify-between items-start gap-1 pb-2 border-b border-stone-700">
                                                 <div className="flex items-center gap-2">
                                                     <span className="text-xl p-1 bg-stone-950 rounded border border-stone-700">
-                                                        {meta.icon}
+                                                        <meta.icon size={20} aria-hidden />
                                                     </span>
                                                     <div>
                                                         <h4 className={`text-xs font-bold ${isUnlocked ? 'text-emerald-400' : 'text-stone-200'}`}>
@@ -508,13 +506,13 @@ export const BackroomsTechTree: React.FC<BackroomsTechTreeProps> = ({
                                             {!isUnlocked && (
                                                 <div className="flex justify-between text-[10px] font-bold">
                                                     <span className={resources.scrap >= tech.cost.scrap ? 'text-yellow-400' : 'text-red-400'}>
-                                                        {tech.cost.scrap}
+                                                        <Wrench size={12} className="inline-block align-[-2px]" aria-label="Sucata" /> {tech.cost.scrap}
                                                     </span>
                                                     <span className={resources.almondWater >= tech.cost.almondWater ? 'text-emerald-400' : 'text-red-400'}>
-                                                        {tech.cost.almondWater}
+                                                        <Droplets size={12} className="inline-block align-[-2px]" aria-label="Água de Amêndoa" /> {tech.cost.almondWater}
                                                     </span>
                                                     <span className={resources.anomalyParts >= tech.cost.anomalyParts ? 'text-stone-200' : 'text-red-400'}>
-                                                        {tech.cost.anomalyParts}
+                                                        <Bug size={12} className="inline-block align-[-2px]" aria-label="Peças Anômalas" /> {tech.cost.anomalyParts}
                                                     </span>
                                                 </div>
                                             )}
@@ -544,7 +542,7 @@ export const BackroomsTechTree: React.FC<BackroomsTechTreeProps> = ({
                             const isUnlocked = unlockedTechs.includes(selectedTech.id);
                             const isFloorLocked = floor < selectedTech.minFloor;
                             const affordable = canAfford(selectedTech);
-                            const meta = TECH_META[selectedTech.id] || { icon: '🔬', category: 'Exploração' };
+                            const meta = TECH_META[selectedTech.id] || { icon: Microscope, category: 'Exploração' };
                             const cfg = ERA_CONFIG[selectedTech.era] || ERA_CONFIG['Era Medieval'];
 
                             return (
@@ -552,7 +550,7 @@ export const BackroomsTechTree: React.FC<BackroomsTechTreeProps> = ({
                                     {/* Tech Identity */}
                                     <div className="flex items-start gap-3 bg-stone-900 p-2.5 rounded border border-stone-700">
                                         <div className="text-3xl p-2 rounded bg-stone-950 border border-stone-700 flex items-center justify-center">
-                                            {meta.icon}
+                                            <meta.icon size={20} aria-hidden />
                                         </div>
                                         <div className="flex-1 flex flex-col">
                                             <div className="flex items-center justify-between">

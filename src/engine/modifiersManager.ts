@@ -267,6 +267,70 @@ const SACRED_CONSTELLATION_ELEMENTAL_MULT = 2.0;
 /** Multiplicador de preço (escassez) quando World Boss está vivo */
 const WAR_ECONOMY_PRICE_MULT = 3.0; // preços triplicam (200% mais caro)
 
+// ─────────────────────────────────────────────
+// Salvaguardas Numéricas (Caps & Soft-Caps)
+// ─────────────────────────────────────────────
+
+/**
+ * Limites de segurança (caps/soft-caps) para evitar explosão de multiplicadores,
+ * NaN ou Infinity ao empilhar Cozinha + Relíquias Amaldiçoadas + Avatar Híbrido + Sinergias.
+ */
+export const MODIFIER_CAPS = {
+    /** Bônus máximo de velocidade de ataque vindo da fusão (cozinha × doutrina) */
+    attackSpeedBonus: 3.0,
+    /** Bônus máximo de dano crítico vindo da fusão */
+    critDamageBonus: 5.0,
+    /** Regeneração máxima por turno vinda da cozinha (% do HP máximo) */
+    cookingRegen: 0.25,
+    /** Bônus máximo de ouro de chefes vindo da cozinha */
+    bossGoldBonus: 2.0,
+    /** Regeneração máxima por turno vinda de pets (% do HP máximo) */
+    petRegen: 0.20,
+    /** Roubo de vida máximo vindo de pets */
+    petLifesteal: 0.50,
+    /** Bônus aditivo máximo de dano da aura de pets */
+    petAuraDamage: 1.0,
+    /** Multiplicador máximo de reações elementais */
+    reactionMult: 4.0,
+    /** Multiplicador máximo de velocidade dos bots Starlight via Poeira Cósmica */
+    starlightBotSpeedMult: 5.0,
+    /** Multiplicador máximo de velocidade do Jardim */
+    gardenSpeedMult: 10.0,
+    /** Bônus aditivo máximo de taxa de sucesso na Forja */
+    forgeSuccessRateBonus: 0.50,
+    /** Início do soft-cap para multiplicador de ataque de relíquias amaldiçoadas */
+    cursedAttackSoftCapStart: 4.0,
+    /** Teto rígido para multiplicador de ataque de relíquias amaldiçoadas */
+    cursedAttackHardCap: 10.0,
+    /** Teto rígido para fator individual no PowerBreakdown */
+    powerFactorMultCap: 1000,
+} as const;
+
+/**
+ * Garante um número finito dentro do intervalo [min, max].
+ * Valores NaN, ±Infinity ou não-numéricos retornam `fallback`.
+ */
+export function clampFinite(value: number, min: number, max: number, fallback: number = min): number {
+    if (typeof value !== 'number' || !Number.isFinite(value)) return fallback;
+    return Math.min(max, Math.max(min, value));
+}
+
+/**
+ * Aplica soft-cap suave (C¹ contínuo em `softStart`) com saturação hiperbólica até `hardCap`.
+ * - Para `value <= softStart`: retorna o valor exato (não altera o comportamento normal).
+ * - Para `value > softStart`: comprime suavemente o excesso sem nunca ultrapassar `hardCap`.
+ */
+export function applySoftCap(value: number, softStart: number, hardCap: number): number {
+    if (typeof value !== 'number' || Number.isNaN(value)) return 1;
+    if (value === Infinity) return hardCap;
+    if (value === -Infinity || value <= 0) return 0;
+    if (value <= softStart) return value;
+    if (hardCap <= softStart) return hardCap;
+    const range = hardCap - softStart;
+    const excess = value - softStart;
+    return softStart + range * (excess / (excess + range));
+}
+
 /**
  * Teto do bônus do Avatar Híbrido. O tier do motor cresce sem limite (nível do herói / 50 + geração
  * da quimera); o ataque para no tier 7, a defesa e o crítico no tier 6.
@@ -284,10 +348,10 @@ export function resolveAvatarModifiers(avatar?: HybridAvatar | null): AvatarModi
     return {
         name: avatar.name,
         title: avatar.title,
-        tier: avatar.tier,
-        attackBonus: Math.min(bonus.attackBonus, AVATAR_BONUS_CAP.attack),
-        defenseBonus: Math.min(bonus.defenseBonus, AVATAR_BONUS_CAP.defense),
-        critChanceBonus: Math.min(bonus.critChanceBonus, AVATAR_BONUS_CAP.critChance)
+        tier: clampFinite(avatar.tier, 0, Number.MAX_SAFE_INTEGER, 0),
+        attackBonus: clampFinite(bonus.attackBonus, 0, AVATAR_BONUS_CAP.attack, 0),
+        defenseBonus: clampFinite(bonus.defenseBonus, 0, AVATAR_BONUS_CAP.defense, 0),
+        critChanceBonus: clampFinite(bonus.critChanceBonus, 0, AVATAR_BONUS_CAP.critChance, 0)
     };
 }
 
@@ -323,10 +387,13 @@ function isDiceLuckBuffActive(diceLuckUntil?: number): boolean {
 
 /** Calcula o multiplicador de velocidade de bots com base na Poeira Cósmica disponível */
 function calcBotSpeedFromDust(cosmicDust: number): number {
-    if (cosmicDust <= 0) return 1.0;
+    if (!Number.isFinite(cosmicDust) || cosmicDust <= 0) {
+        return cosmicDust === Infinity ? MODIFIER_CAPS.starlightBotSpeedMult : 1.0;
+    }
     // Consumimos em "lotes" de COSMIC_DUST_PER_BOT_SPEED_TICK
     const batches = Math.floor(cosmicDust / COSMIC_DUST_PER_BOT_SPEED_TICK);
-    return 1.0 + batches * BOT_SPEED_PER_DUST_BATCH;
+    const raw = 1.0 + batches * BOT_SPEED_PER_DUST_BATCH;
+    return clampFinite(raw, 1.0, MODIFIER_CAPS.starlightBotSpeedMult, 1.0);
 }
 
 /** +20% de regeneração do prato equivale a 2% do HP máximo por turno */
@@ -339,17 +406,22 @@ function calcPetFusion(pets: Pet[], genomes: Record<string, PetGenome>) {
     let petLifesteal = 0;
     let petAuraDamage = 0;
     for (const pet of pets) {
-        if (pet.isDead || (pet.assignment && pet.assignment !== 'combat')) continue;
-        if (/regen/i.test(pet.bonus)) petRegen += PET_REGEN_HP;
-        const lifesteal = pet.bonus.match(/(\d+)% Life Steal/i);
-        if (lifesteal) petLifesteal += parseInt(lifesteal[1]) / 100;
+        if (!pet || pet.isDead || (pet.assignment && pet.assignment !== 'combat')) continue;
+        const bonusText = typeof pet.bonus === 'string' ? pet.bonus : '';
+        if (/regen/i.test(bonusText)) petRegen += PET_REGEN_HP;
+        const lifesteal = bonusText.match(/(\d+)% Life Steal/i);
+        if (lifesteal) petLifesteal += parseInt(lifesteal[1], 10) / 100;
 
         const genome = genomes[pet.id];
-        if (!genome || genome.isBreached) continue;
-        if (genome.splicedGenes.some(g => g.id === 'panacea_dna')) petRegen += PET_REGEN_HP;
-        if (genome.splicedGenes.some(g => g.id === 'tickle_gel')) petAuraDamage += EUPHORIA_AURA_DAMAGE;
+        if (!genome || genome.isBreached || !Array.isArray(genome.splicedGenes)) continue;
+        if (genome.splicedGenes.some(g => g?.id === 'panacea_dna')) petRegen += PET_REGEN_HP;
+        if (genome.splicedGenes.some(g => g?.id === 'tickle_gel')) petAuraDamage += EUPHORIA_AURA_DAMAGE;
     }
-    return { petRegen, petLifesteal, petAuraDamage };
+    return {
+        petRegen: clampFinite(petRegen, 0, MODIFIER_CAPS.petRegen, 0),
+        petLifesteal: clampFinite(petLifesteal, 0, MODIFIER_CAPS.petLifesteal, 0),
+        petAuraDamage: clampFinite(petAuraDamage, 0, MODIFIER_CAPS.petAuraDamage, 0),
+    };
 }
 
 // ─────────────────────────────────────────────
@@ -361,40 +433,58 @@ function calcPetFusion(pets: Pet[], genomes: Record<string, PetGenome>) {
  */
 export function calculateGlobalModifiers(state: ModifiersState): GlobalModifiers {
     const {
-        activeSynergies,
-        buildings,
-        items,
-        highestRiftFloor = 0,
+        activeSynergies: rawSynergies,
+        buildings: rawBuildings,
+        items: rawItems,
+        highestRiftFloor: rawHighestRiftFloor = 0,
         diceLuckUntil,
-        cosmicDust = 0,
+        cosmicDust: rawCosmicDust = 0,
         rareFishCount: providedRareFishCount,
-        industryInventory = {},
-        starlightUpgrades = {},
+        industryInventory: rawIndustryInventory = {},
+        starlightUpgrades: rawStarlightUpgrades = {},
         dungeonFirstTickBuff = false,
-        backroomsFloor = 1,
+        backroomsFloor: rawBackroomsFloor = 1,
         isBackroomsUnlocked = false,
         patronDeity = null,
         starForgeDailyUses = 0,
         hasDonatedHighTierIndustry = false,
         activeEvent = null,
         // ── 5ª Camada ────────────────────────────────────────────────────
-        voidMatter = 0,
+        voidMatter: rawVoidMatter = 0,
         voidOvergrowthActive = false,
-        runes = [],
-        deityFavor = 0,
+        runes: rawRunes = [],
+        deityFavor: rawDeityFavor = 0,
         isWorldBossAlive = false,
         // ── 6ª Camada ────────────────────────────────────────────────────
         mechanizedCardsFused = false,
         isWorldBossModalActive = false,
         // ── Ciclos Fechados ──────────────────────────────────────────────
-        dishBuffs = [],
-        cursedRelics = [],
-        pets = [],
-        petGenomes = {},
+        dishBuffs: rawDishBuffs = [],
+        cursedRelics: rawCursedRelics = [],
+        pets: rawPets = [],
+        petGenomes: rawPetGenomes = {},
         marketTrendType = 'neutral',
         doctrine = null,
         activeAvatar = null,
-    } = state;
+    } = state ?? ({} as ModifiersState);
+
+    const activeSynergies = Array.isArray(rawSynergies) ? rawSynergies : [];
+    const buildings = Array.isArray(rawBuildings) ? rawBuildings : [];
+    const items = Array.isArray(rawItems) ? rawItems : [];
+    const industryInventory = rawIndustryInventory && typeof rawIndustryInventory === 'object' ? rawIndustryInventory : {};
+    const starlightUpgrades = rawStarlightUpgrades && typeof rawStarlightUpgrades === 'object' ? rawStarlightUpgrades : {};
+    const runes = Array.isArray(rawRunes) ? rawRunes : [];
+    const dishBuffs = Array.isArray(rawDishBuffs) ? rawDishBuffs : [];
+    const cursedRelics = Array.isArray(rawCursedRelics) ? rawCursedRelics : [];
+    const pets = Array.isArray(rawPets) ? rawPets : [];
+    const petGenomes = rawPetGenomes && typeof rawPetGenomes === 'object' ? rawPetGenomes : {};
+
+    const highestRiftFloor = clampFinite(rawHighestRiftFloor, 0, Number.MAX_SAFE_INTEGER, 0);
+    const cosmicDust = rawCosmicDust === Infinity ? Infinity : clampFinite(rawCosmicDust, 0, Number.MAX_SAFE_INTEGER, 0);
+    const backroomsFloor = clampFinite(rawBackroomsFloor, 1, 1000, 1);
+    const voidMatter = clampFinite(rawVoidMatter, 0, Number.MAX_SAFE_INTEGER, 0);
+    const deityFavor = clampFinite(rawDeityFavor, 0, Number.MAX_SAFE_INTEGER, 0);
+    void starForgeDailyUses;
 
     const activeIds: string[] = [];
 
@@ -669,31 +759,31 @@ export function calculateGlobalModifiers(state: ModifiersState): GlobalModifiers
         combat: {
             fusion: {
                 freezeImmune: cooking.freezeImmune,
-                attackSpeedBonus: cooking.attackSpeedBonus * banquet,
-                critDamageBonus: cooking.critDamageBonus * banquet,
-                cookingRegen: cooking.regenBonus * COOKING_REGEN_TO_HP * banquet,
-                bossGoldBonus: cooking.goldDropBonus * banquet,
-                reactionMult: doctrineEffects.reactionMult,
+                attackSpeedBonus: clampFinite(cooking.attackSpeedBonus * banquet, 0, MODIFIER_CAPS.attackSpeedBonus, 0),
+                critDamageBonus: clampFinite(cooking.critDamageBonus * banquet, 0, MODIFIER_CAPS.critDamageBonus, 0),
+                cookingRegen: clampFinite(cooking.regenBonus * COOKING_REGEN_TO_HP * banquet, 0, MODIFIER_CAPS.cookingRegen, 0),
+                bossGoldBonus: clampFinite(cooking.goldDropBonus * banquet, 0, MODIFIER_CAPS.bossGoldBonus, 0),
+                reactionMult: clampFinite(doctrineEffects.reactionMult, 0.1, MODIFIER_CAPS.reactionMult, 1),
                 ...petFusion,
                 cursedRelics,
             },
             avatar,
-            waterHeroCritDamageBonus,
+            waterHeroCritDamageBonus: clampFinite(waterHeroCritDamageBonus, 0, MAX_RARE_FISH_CRIT_DMG_BONUS, 0),
             dungeonFirstTickBonus,
             divineRetribution,
         },
         crafting: {
-            forgeSuccessRateBonus,
-            starlightBotSpeedMult,
-            starlightOfflineCapacityBonus,
+            forgeSuccessRateBonus: clampFinite(forgeSuccessRateBonus, 0, MODIFIER_CAPS.forgeSuccessRateBonus, 0),
+            starlightBotSpeedMult: clampFinite(starlightBotSpeedMult, 1.0, MODIFIER_CAPS.starlightBotSpeedMult, 1.0),
+            starlightOfflineCapacityBonus: clampFinite(starlightOfflineCapacityBonus, 1.0, 10.0, 1.0),
         },
         offline: {
-            riftFragmentsPerHour,
+            riftFragmentsPerHour: clampFinite(riftFragmentsPerHour, 0, MAX_RIFT_FRAGMENTS_PER_HOUR, 0),
         },
         collection: {
-            passiveFishPerHour: passiveFishPerHour * doctrineEffects.automationMult,
-            gardenSpeedMult,
-            fishingLendaryChance: tech.modifiers.fishingLendaryChance,
+            passiveFishPerHour: clampFinite(passiveFishPerHour * doctrineEffects.automationMult, 0, 1_000_000, 0),
+            gardenSpeedMult: clampFinite(gardenSpeedMult, 0.1, MODIFIER_CAPS.gardenSpeedMult, 1.0),
+            fishingLendaryChance: clampFinite(tech.modifiers.fishingLendaryChance, 0, 1.0, 0),
         },
         market: {
             metalOrePriceBonus,
@@ -802,25 +892,31 @@ export interface PowerBreakdown {
  * ganho é dividido na proporção do log de cada um, o que independe da ordem dos fatores.
  */
 export function calculatePowerBreakdown(sources: DamageSources, factors: PowerFactor[]): PowerBreakdown {
-    const total = sources.heroes + sources.reactions + sources.pets;
+    const heroes = clampFinite(sources?.heroes, 0, Number.MAX_SAFE_INTEGER, 0);
+    const reactions = clampFinite(sources?.reactions, 0, Number.MAX_SAFE_INTEGER, 0);
+    const pets = clampFinite(sources?.pets, 0, Number.MAX_SAFE_INTEGER, 0);
+    const total = heroes + reactions + pets;
     if (total <= 0) return { shares: [], penalties: [] };
 
-    const boosts = factors.filter(f => f.mult > 1.0001);
-    const penalties = factors.filter(f => f.mult < 0.9999);
+    const safeFactors = (Array.isArray(factors) ? factors : []).filter(
+        f => f && typeof f.mult === 'number' && Number.isFinite(f.mult) && f.mult > 0
+    );
+    const boosts = safeFactors.filter(f => f.mult > 1.0001);
+    const penalties = safeFactors.filter(f => f.mult < 0.9999);
     const logTotal = boosts.reduce((sum, f) => sum + Math.log(f.mult), 0);
-    const heroShare = sources.heroes / total;
-    const baseShare = heroShare * Math.exp(-logTotal);
+    const heroShare = heroes / total;
+    const baseShare = logTotal > 0 ? heroShare * Math.exp(-logTotal) : heroShare;
 
     const shares = [
         { id: 'heroes', label: 'Heróis', icon: '⚔️', share: baseShare },
         ...boosts.map(({ id, label, icon, mult }) => ({
-            id, label, icon, share: (heroShare - baseShare) * (Math.log(mult) / logTotal)
+            id, label, icon, share: logTotal > 0 ? (heroShare - baseShare) * (Math.log(mult) / logTotal) : 0
         })),
-        { id: 'reactions', label: 'Reações Elementais', icon: '🔥', share: sources.reactions / total },
-        { id: 'pets', label: 'Pets', icon: '🐾', share: sources.pets / total }
+        { id: 'reactions', label: 'Reações Elementais', icon: '🔥', share: reactions / total },
+        { id: 'pets', label: 'Pets', icon: '🐾', share: pets / total }
     ];
 
-    return { shares: shares.filter(s => s.share > 0).sort((a, b) => b.share - a.share), penalties };
+    return { shares: shares.filter(s => s.share > 0 && Number.isFinite(s.share)).sort((a, b) => b.share - a.share), penalties };
 }
 
 export interface PowerFactorInput {
@@ -849,40 +945,44 @@ const MAX_ATTACK_SPEED_BONUS = 3;
 
 /** Traduz o estado do combate nos multiplicadores que o painel de Fontes de Poder exibe. */
 export function buildPowerFactors(i: PowerFactorInput): PowerFactor[] {
-    const speed = (bonus: number) => 1 + Math.min(bonus, MAX_ATTACK_SPEED_BONUS);
-    const crit = (bonus: number, chance = i.critChance) => 1 + chance * (1 + bonus);
+    const speed = (bonus: number) => 1 + clampFinite(bonus, 0, MAX_ATTACK_SPEED_BONUS, 0);
+    const crit = (bonus: number, chance = i.critChance) => 1 + clampFinite(chance, 0, 1, 0) * (1 + clampFinite(bonus, 0, MODIFIER_CAPS.critDamageBonus, 0));
     const avatar = i.avatar ?? NEUTRAL_AVATAR;
-    const curse = resolveCursedCombatProfile(i.fusion.cursedRelics, i.vitality);
+    const curse = resolveCursedCombatProfile(Array.isArray(i.fusion.cursedRelics) ? i.fusion.cursedRelics : [], clampFinite(i.vitality, 0, 1, 1));
+    const safeCurseAttackMult = applySoftCap(curse.attackMult, MODIFIER_CAPS.cursedAttackSoftCapStart, MODIFIER_CAPS.cursedAttackHardCap);
+    const safeMult = (v: number) => clampFinite(v, 0.01, MODIFIER_CAPS.powerFactorMultCap, 1);
 
     // Bônus aditivos são creditados em sequência: cada fonte leva o que acrescenta sobre as anteriores
-    const s1 = i.synergies.attackSpeed;
-    const s2 = s1 + i.resonance.attackSpeed;
-    const s3 = s2 + i.fusion.attackSpeedBonus;
-    const c1 = i.synergies.critDamage;
-    const c2 = c1 + i.resonance.critDamage;
-    const c3 = c2 + i.fusion.critDamageBonus;
-    const c4 = c3 + curse.critDamageBonus;
+    const s1 = clampFinite(i.synergies.attackSpeed, 0, MAX_ATTACK_SPEED_BONUS, 0);
+    const s2 = s1 + clampFinite(i.resonance.attackSpeed, 0, MAX_ATTACK_SPEED_BONUS, 0);
+    const s3 = s2 + clampFinite(i.fusion.attackSpeedBonus, 0, MODIFIER_CAPS.attackSpeedBonus, 0);
+    const c1 = clampFinite(i.synergies.critDamage, 0, MODIFIER_CAPS.critDamageBonus, 0);
+    const c2 = c1 + clampFinite(i.resonance.critDamage, 0, MODIFIER_CAPS.critDamageBonus, 0);
+    const c3 = c2 + clampFinite(i.fusion.critDamageBonus, 0, MODIFIER_CAPS.critDamageBonus, 0);
+    const c4 = c3 + clampFinite(curse.critDamageBonus, 0, MODIFIER_CAPS.critDamageBonus, 0);
 
-    const rawAttack = i.heroAttack + i.gearAttack;
-    const gear = i.heroAttack > 0 ? rawAttack / i.heroAttack : 1;
+    const heroAttack = clampFinite(i.heroAttack, 0, Number.MAX_SAFE_INTEGER, 0);
+    const gearAttack = clampFinite(i.gearAttack, 0, Number.MAX_SAFE_INTEGER, 0);
+    const rawAttack = heroAttack + gearAttack;
+    const gear = heroAttack > 0 ? rawAttack / heroAttack : 1;
     const doctrine = rawAttack > 0
-        ? (i.heroAttack * i.doctrine.heroBaseMult + i.gearAttack * i.doctrine.gearMult) / rawAttack
+        ? (heroAttack * clampFinite(i.doctrine.heroBaseMult, 0.1, 10, 1) + gearAttack * clampFinite(i.doctrine.gearMult, 0.1, 10, 1)) / rawAttack
         : 1;
 
     return [
-        { id: 'gear', label: 'Equipamentos', icon: '🛡️', mult: gear * i.voidGearMult },
-        { id: 'synergies', label: 'Sinergias', icon: '🔗', mult: speed(s1) * crit(c1) / crit(0) },
-        { id: 'resonance', label: 'Ressonância e Tecnologias', icon: '💎', mult: i.resonance.damageMult * speed(s2) / speed(s1) * crit(c2) / crit(c1) },
-        { id: 'banquet', label: 'Banquete', icon: '🍲', mult: speed(s3) / speed(s2) * crit(c3) / crit(c2) },
-        { id: 'cursed', label: 'Relíquia Amaldiçoada', icon: '🩸', mult: curse.attackMult * (1 + curse.attackSpeedBonus) * crit(c4) / crit(c3) },
+        { id: 'gear', label: 'Equipamentos', icon: '🛡️', mult: safeMult(gear * safeMult(i.voidGearMult)) },
+        { id: 'synergies', label: 'Sinergias', icon: '🔗', mult: safeMult(speed(s1) * crit(c1) / crit(0)) },
+        { id: 'resonance', label: 'Ressonância e Tecnologias', icon: '💎', mult: safeMult(safeMult(i.resonance.damageMult) * speed(s2) / speed(s1) * crit(c2) / crit(c1)) },
+        { id: 'banquet', label: 'Banquete', icon: '🍲', mult: safeMult(speed(s3) / speed(s2) * crit(c3) / crit(c2)) },
+        { id: 'cursed', label: 'Relíquia Amaldiçoada', icon: '🩸', mult: safeMult(safeCurseAttackMult * (1 + clampFinite(curse.attackSpeedBonus, 0, MAX_ATTACK_SPEED_BONUS, 0)) * crit(c4) / crit(c3)) },
         // Último na sequência do crítico: a chance extra vale sobre todo o dano crítico acumulado
-        { id: 'avatar', label: 'Avatar Híbrido', icon: '🌟', mult: (1 + avatar.attackBonus) * crit(c4, i.critChance + avatar.critChanceBonus) / crit(c4) },
-        { id: 'pet_aura', label: 'Aura de Pets', icon: '🧬', mult: 1 + i.fusion.petAuraDamage },
-        { id: 'legacy', label: 'Almas, Talentos e Conquistas', icon: '👻', mult: i.legacyMult },
-        { id: 'artifacts', label: 'Artefatos', icon: '🏺', mult: i.artifactMult },
-        { id: 'monuments', label: 'Monumentos e Padroeiro', icon: '🗿', mult: i.monumentMult },
-        { id: 'divinity', label: 'Divindade', icon: '✨', mult: 1 + i.divinity * 0.1 },
-        { id: 'doctrine', label: 'Doutrina', icon: '📜', mult: doctrine },
-        { id: 'morale', label: 'Moral da Equipe', icon: '🎺', mult: i.moraleMult }
+        { id: 'avatar', label: 'Avatar Híbrido', icon: '🌟', mult: safeMult((1 + clampFinite(avatar.attackBonus, 0, AVATAR_BONUS_CAP.attack, 0)) * crit(c4, i.critChance + clampFinite(avatar.critChanceBonus, 0, AVATAR_BONUS_CAP.critChance, 0)) / crit(c4)) },
+        { id: 'pet_aura', label: 'Aura de Pets', icon: '🧬', mult: safeMult(1 + clampFinite(i.fusion.petAuraDamage, 0, MODIFIER_CAPS.petAuraDamage, 0)) },
+        { id: 'legacy', label: 'Almas, Talentos e Conquistas', icon: '👻', mult: safeMult(i.legacyMult) },
+        { id: 'artifacts', label: 'Artefatos', icon: '🏺', mult: safeMult(i.artifactMult) },
+        { id: 'monuments', label: 'Monumentos e Padroeiro', icon: '🗿', mult: safeMult(i.monumentMult) },
+        { id: 'divinity', label: 'Divindade', icon: '✨', mult: safeMult(1 + clampFinite(i.divinity, 0, 1000, 0) * 0.1) },
+        { id: 'doctrine', label: 'Doutrina', icon: '📜', mult: safeMult(doctrine) },
+        { id: 'morale', label: 'Moral da Equipe', icon: '🎺', mult: safeMult(i.moraleMult) }
     ];
 }

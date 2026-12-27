@@ -107,28 +107,23 @@ export function MiningClicker({
     const hasComboBoost = isBackroomsUnlocked && backroomsFloor >= 38;
 
     return (
-        <div className={`p-4 rounded border flex flex-col items-center gap-3 transition-all duration-350 ${
+        <div className={`p-4 rounded border flex flex-col items-center gap-3 transition-colors duration-350 ${
             isFrenzyActive 
-                ? 'bg-orange-950/40 border-orange-500 shadow-[0_0_20px_rgba(239,68,68,0.2)]' 
-                : 'bg-black/40 border-slate-700'
+                ? 'bg-stone-900 border-amber-600' 
+                : 'bg-stone-950 border-stone-700'
         }`}>
-            <h3 className={`font-bold flex items-center gap-2 text-xs uppercase tracking-wider ${
-                isFrenzyActive ? 'text-orange-400 animate-pulse' : 'text-slate-400'
+            <h3 className={`font-bold flex items-center gap-2 text-xs ${
+                isFrenzyActive ? 'text-stone-200' : 'text-stone-400'
             }`}>
-                {isFrenzyActive ? <Zap className="animate-spin text-orange-400" size={14} /> : <Hammer size={14} />}
+                {isFrenzyActive ? <Zap className="text-stone-200" size={14} /> : <Hammer size={14} />}
                 {isFrenzyActive ? 'Modo Frenesi Ativo!' : 'Mineração Ativa'}
             </h3>
 
             <div className="relative group cursor-pointer my-1" onClick={clickRock}>
-                {isFrenzyActive && (
-                    <div className="absolute inset-0 rounded-full bg-orange-500/20 filter blur-xl animate-ping" />
-                )}
                 <div className={`text-6xl transition-transform duration-75 select-none ${
                     animating 
                         ? 'scale-90 rotate-2' 
-                        : isFrenzyActive 
-                            ? 'hover:scale-105 animate-bounce' 
-                            : 'hover:scale-105'
+                        : ''
                 }`}>
                     🪨
                 </div>
@@ -136,16 +131,14 @@ export function MiningClicker({
 
             {/* Health Bar */}
             <div className="w-full">
-                <div className="flex justify-between text-[9px] text-gray-500 mb-1 font-mono uppercase">
+                <div className="flex justify-between text-[10px] text-stone-400 mb-1 tabular-nums">
                     <span>Resistência da Rocha</span>
                     <span>{hp} / {maxHp}</span>
                 </div>
-                <div className="w-full h-1.5 bg-gray-800 rounded-full overflow-hidden border border-gray-700">
+                <div className="w-full h-1.5 bg-stone-800 rounded overflow-hidden border border-stone-700">
                     <div
                         className={`h-full transition-all duration-75 ${
-                            isFrenzyActive 
-                                ? 'bg-gradient-to-r from-red-600 to-orange-500' 
-                                : 'bg-gradient-to-r from-orange-850 to-stone-500'
+                            isFrenzyActive ? 'bg-red-600' : 'bg-stone-400'
                         }`}
                         style={{ width: `${(hp / maxHp) * 100}%` }}
                     />
@@ -153,28 +146,26 @@ export function MiningClicker({
             </div>
 
             {/* Combo Bar */}
-            <div className="w-full mt-1 border-t border-slate-800/60 pt-2">
-                <div className="flex justify-between text-[9px] mb-1 font-mono uppercase">
-                    <span className={isFrenzyActive ? 'text-orange-400 font-bold' : 'text-gray-400'}>
+            <div className="w-full mt-1 border-t border-stone-700 pt-2">
+                <div className="flex justify-between text-[10px] mb-1 tabular-nums">
+                    <span className={isFrenzyActive ? 'text-stone-200 font-bold' : 'text-stone-400'}>
                         {isFrenzyActive ? 'Tempo Restante' : 'Combo Multiplicador'}
                     </span>
-                    <span className={isFrenzyActive ? 'text-orange-400 font-bold' : 'text-slate-300'}>
+                    <span className={isFrenzyActive ? 'text-stone-200 font-bold' : 'text-stone-300'}>
                         {isFrenzyActive ? `${frenzyTimeLeft}s` : `${combo}%`}
                     </span>
                 </div>
-                <div className="w-full h-2 bg-slate-900 rounded overflow-hidden border border-slate-800">
+                <div className="w-full h-2 bg-stone-900 rounded overflow-hidden border border-stone-700">
                     <div
                         className={`h-full transition-all duration-300 ${
-                            isFrenzyActive 
-                                ? 'bg-orange-500 animate-pulse' 
-                                : 'bg-purple-650'
+                            isFrenzyActive ? 'bg-red-600' : 'bg-amber-600'
                         }`}
                         style={{ width: `${isFrenzyActive ? (frenzyTimeLeft / 15) * 100 : combo}%` }}
                     />
                 </div>
                 {!isFrenzyActive && (
-                    <div className="text-[8px] text-gray-550 mt-1 font-mono text-center">
-                        {hasComboBoost ? '⚡ Pulso Cinético: +10% Combo/click' : 'Clique rápido para carregar Frenesi!'}
+                    <div className="text-[10px] text-stone-400 mt-1 tabular-nums text-center">
+                        {hasComboBoost ? 'Pulso Cinético: +10% Combo/click' : 'Clique rápido para carregar Frenesi!'}
                     </div>
                 )}
             </div>

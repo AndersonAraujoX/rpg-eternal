@@ -331,7 +331,7 @@ export const IsometricTownGrid: React.FC<IsometricTownGridProps> = ({
                 {/* LAYER 2: PLACED BUILDINGS */}
                 {placedBuildingsList.map(building => {
                     const levelBadgeColor = building.level >= 10 
-                        ? 'bg-stone-900 text-stone-950 font-bold border-amber-600' 
+                        ? 'bg-amber-600 text-stone-950 font-bold border-amber-500' 
                         : building.level >= 5 
                         ? 'bg-amber-600 text-stone-950 font-bold border-amber-500' 
                         : 'bg-stone-800 text-stone-300 border-stone-600';

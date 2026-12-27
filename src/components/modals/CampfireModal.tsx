@@ -15,18 +15,15 @@ export const CampfireModal: React.FC<CampfireModalProps> = ({ isOpen, onClose, h
     const availableHeroes = heroes.filter(h => !h.isDead);
 
     return (
-        <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 animate-in fade-in duration-200">
-            <div className="bg-slate-900 border border-orange-500/30 rounded-lg p-6 max-w-2xl w-full shadow-2xl relative overflow-hidden">
-                {/* Efeito Ambiente de Fundo */}
-                <div className="absolute inset-0 bg-orange-900/10 pointer-events-none" />
-                <div className="absolute -bottom-20 -right-20 w-64 h-64 bg-orange-500/20 rounded-full blur-[100px] pointer-events-none" />
+        <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 duration-200 tabular-nums">
+            <div className="bg-stone-900 border border-stone-700 rounded p-6 max-w-2xl w-full relative overflow-hidden">
 
                 <div className="flex justify-between items-center mb-6 relative z-10">
-                    <h2 className="text-2xl font-bold font-display text-orange-400 flex items-center gap-2">
-                        <Flame className="w-8 h-8 animate-pulse text-orange-500" />
+                    <h2 className="text-2xl font-bold font-display text-stone-200 flex items-center gap-2">
+                        <Flame className="w-8 h-8 text-stone-300" />
                         Fogueira Aconchegante
                     </h2>
-                    <button onClick={onClose} className="text-slate-400 hover:text-white transition-colors">
+                    <button aria-label="Fechar" onClick={onClose} className="text-stone-400 hover:text-stone-100 transition-colors">
                         <X className="w-6 h-6" />
                     </button>
                 </div>
@@ -38,18 +35,18 @@ export const CampfireModal: React.FC<CampfireModalProps> = ({ isOpen, onClose, h
                         const maxFatigue = hero.maxFatigue || 100;
                         const fatiguePercent = (fatigue / maxFatigue) * 100;
 
-                        let statusColor = 'text-green-400';
-                        if (fatiguePercent >= 80) statusColor = 'text-red-500';
+                        let statusColor = 'text-emerald-400';
+                        if (fatiguePercent >= 80) statusColor = 'text-red-400';
                         else if (fatiguePercent >= 50) statusColor = 'text-yellow-400';
 
                         return (
-                            <div key={hero.id} className={`p-4 rounded-lg border transition-all ${isResting ? 'bg-orange-900/20 border-orange-500/50 shadow-[inset_0_0_20px_rgba(249,115,22,0.1)]' : 'bg-slate-800/50 border-slate-700 hover:border-slate-600'}`}>
+                            <div key={hero.id} className={`p-4 rounded border transition-colors ${isResting ? 'bg-stone-900 border-stone-700' : 'bg-stone-800 border-stone-700 hover:border-stone-600'}`}>
                                 <div className="flex justify-between items-start mb-2">
                                     <div>
-                                        <div className="font-bold text-lg text-slate-200">{hero.name}</div>
-                                        <div className="text-xs text-slate-400">Nvl {hero.level} {hero.class}</div>
+                                        <div className="font-bold text-lg text-stone-200">{hero.name}</div>
+                                        <div className="text-xs text-stone-400">Nvl {hero.level} {hero.class}</div>
                                     </div>
-                                    {isResting && <Tent className="w-5 h-5 text-orange-400" />}
+                                    {isResting && <Tent className="w-5 h-5 text-stone-200" />}
                                 </div>
 
                                 <div className="mb-3">
@@ -60,7 +57,7 @@ export const CampfireModal: React.FC<CampfireModalProps> = ({ isOpen, onClose, h
                                         </span>
                                         <span className={statusColor}>{Math.floor(fatigue)} / {maxFatigue}</span>
                                     </div>
-                                    <div className="h-2 bg-slate-700 rounded-full overflow-hidden">
+                                    <div className="h-2 bg-stone-700 rounded overflow-hidden">
                                         <div
                                             className={`h-full transition-all duration-500 ${fatiguePercent >= 80 ? 'bg-red-500' : fatiguePercent >= 50 ? 'bg-yellow-500' : 'bg-emerald-500'}`}
                                             style={{ width: `${fatiguePercent}%` }}
@@ -74,14 +71,14 @@ export const CampfireModal: React.FC<CampfireModalProps> = ({ isOpen, onClose, h
                                     {isResting ? (
                                         <button
                                             onClick={() => onAssign(hero.id, 'combat')}
-                                            className="flex-1 py-2 bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-400 border border-emerald-500/30 rounded text-sm font-medium transition-colors flex items-center justify-center gap-2"
+                                            className="flex-1 py-2 bg-stone-900 hover:bg-stone-800 text-emerald-400 border border-stone-700 rounded text-sm font-medium transition-colors flex items-center justify-center gap-2"
                                         >
                                             Voltar ao Combate
                                         </button>
                                     ) : (
                                         <button
                                             onClick={() => onAssign(hero.id, 'campfire')}
-                                            className="flex-1 py-2 bg-orange-600/20 hover:bg-orange-600/30 text-orange-400 border border-orange-500/30 rounded text-sm font-medium transition-colors flex items-center justify-center gap-2"
+                                            className="flex-1 py-2 bg-stone-900 hover:bg-stone-800 text-stone-200 border border-stone-700 rounded text-sm font-medium transition-colors flex items-center justify-center gap-2"
                                         >
                                             <Coffee className="w-4 h-4" />
                                             Descansar na Fogueira
@@ -93,7 +90,7 @@ export const CampfireModal: React.FC<CampfireModalProps> = ({ isOpen, onClose, h
                     })}
                 </div>
 
-                <div className="mt-6 text-center text-xs text-slate-500 relative z-10">
+                <div className="mt-6 text-center text-xs text-stone-400 relative z-10">
                     Descanso recupera 5 de Fadiga por segundo. Combate gera 1 de Fadiga a cada ~10s.
                 </div>
             </div>

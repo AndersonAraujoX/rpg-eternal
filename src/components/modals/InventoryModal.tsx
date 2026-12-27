@@ -10,9 +10,9 @@ interface InventoryModalProps {
 }
 
 const RARITY_COLORS: Record<string, string> = {
-    legendary: 'bg-amber-600 text-stone-950',
-    epic: 'bg-amber-600 text-stone-950',
-    rare: 'bg-amber-600 text-stone-950',
+    legendary: 'bg-orange-700 text-stone-100',
+    epic: 'bg-purple-700 text-stone-100',
+    rare: 'bg-blue-700 text-stone-100',
     common: 'bg-stone-600 text-stone-100',
 };
 
@@ -56,12 +56,12 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({ isOpen, onClose,
     return (
         <div className="absolute inset-0 z-40 flex items-center justify-center bg-stone-950">
             <div className="bg-stone-900 border-2 border-stone-500 w-full max-w-lg p-6 rounded relative">
-                <button onClick={onClose} className="absolute top-3 right-3 text-stone-400 hover:text-stone-100 font-bold text-lg">×</button>
+                <button aria-label="Fechar" onClick={onClose} className="absolute top-3 right-3 text-stone-400 hover:text-stone-100 font-bold text-lg">×</button>
 
                 <h2 className="text-stone-300 text-xl font-bold mb-5 flex items-center gap-2">
                     <Briefcase className="w-5 h-5" />
                     Inventário
-                    <span className="text-sm font-normal text-stone-500 ml-2">({items.length} itens)</span>
+                    <span className="text-sm font-normal text-stone-400 ml-2">({items.length} itens)</span>
                 </h2>
 
                 {/* Rarity badges */}
@@ -71,7 +71,7 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({ isOpen, onClose,
                             {rarityCounts[r]} {r.charAt(0).toUpperCase() + r.slice(1)}
                         </span>
                     ))}
-                    {items.length === 0 && <span className="text-stone-500 text-sm">Sem itens</span>}
+                    {items.length === 0 && <span className="text-stone-400 text-sm">Sem itens</span>}
                 </div>
 
                 {/* Aggregate stats panel */}
@@ -128,7 +128,7 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({ isOpen, onClose,
                                                 item.rarity === 'rare' ? 'text-blue-400' :
                                                     'text-stone-300'
                                             }`}>{item.name}</span>
-                                        <span className="text-[10px] text-stone-500">{item.rarity}</span>
+                                        <span className="text-[10px] text-stone-400">{item.rarity}</span>
                                     </div>
                                     <div className="text-right">
                                         <span className="text-emerald-400 tabular-nums text-xs">+{item.value} {item.stat}</span>
@@ -136,7 +136,7 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({ isOpen, onClose,
                                 </div>
                             ))
                         ) : (
-                            <div className="text-center text-stone-500 py-4">
+                            <div className="text-center text-stone-400 py-4">
                                 <Briefcase className="w-8 h-8 mx-auto mb-2 opacity-30" />
                                 <p className="text-xs">Inventário vazio</p>
                             </div>

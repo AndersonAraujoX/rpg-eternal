@@ -203,12 +203,12 @@ describe('Altar Híbrido no BreedingModal', () => {
     it('não aparece sem a prop', () => {
         render(createElement(BreedingModal, { ...base, pets: [chimera] }));
 
-        expect(screen.queryByText('✨ Altar Híbrido')).toBeNull();
+        expect(screen.queryByText('Altar Híbrido')).toBeNull();
     });
 
     it('mostra prévia, exige confirmação para fundir e permite dissolver', () => {
         render(createElement(Altar));
-        fireEvent.click(screen.getByText('✨ Altar Híbrido'));
+        fireEvent.click(screen.getByText('Altar Híbrido'));
         expect((screen.getByText('Fundir avatar') as HTMLButtonElement).disabled).toBe(true);
         fireEvent.change(screen.getByLabelText(/^Herói/), { target: { value: 'h1' } });
         fireEvent.change(screen.getByLabelText(/^Pet Quimera/), { target: { value: 'c1' } });

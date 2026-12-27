@@ -1,5 +1,5 @@
 import React from 'react';
-import { Sparkles, Zap, Shield, Flame, Droplet, Sun, Moon, Leaf, Compass, X } from 'lucide-react';
+import { Sparkles, Flame, Droplet, Sun, Moon, Leaf, Compass, X } from 'lucide-react';
 import type { ElementType } from '../../engine/types';
 import { formatNumber } from '../../utils';
 
@@ -38,10 +38,10 @@ export const ElementalResonanceModal: React.FC<ElementalResonanceModalProps> = (
             id: 'neutral',
             name: 'Equilíbrio (Neutro)',
             description: '+1.5% Ouro & XP globais por nível',
-            colorClass: 'text-gray-300',
-            bgClass: 'bg-gray-950/40',
-            borderClass: 'border-gray-800/80 hover:border-gray-650',
-            icon: <Compass className="w-5 h-5 text-gray-400" />,
+            colorClass: 'text-stone-300',
+            bgClass: 'bg-stone-950',
+            borderClass: 'border-stone-700 hover:border-stone-600',
+            icon: <Compass className="w-5 h-5 text-stone-400" />,
             emoji: '⚪'
         },
         {
@@ -49,19 +49,19 @@ export const ElementalResonanceModal: React.FC<ElementalResonanceModalProps> = (
             name: 'Chama (Fogo)',
             description: '+2.5% multiplicador de Dano por nível',
             colorClass: 'text-red-400',
-            bgClass: 'bg-red-950/20',
-            borderClass: 'border-red-900/30 hover:border-red-500/50',
-            icon: <Flame className="w-5 h-5 text-red-500" />,
+            bgClass: 'bg-red-950',
+            borderClass: 'border-red-800 hover:border-red-800',
+            icon: <Flame className="w-5 h-5 text-red-400" />,
             emoji: '🔥'
         },
         {
             id: 'water',
             name: 'Maré (Água)',
             description: '+1.5% HP Máximo & Defesa por nível',
-            colorClass: 'text-blue-400',
-            bgClass: 'bg-blue-950/20',
-            borderClass: 'border-blue-900/30 hover:border-blue-500/50',
-            icon: <Droplet className="w-5 h-5 text-blue-500" />,
+            colorClass: 'text-stone-200',
+            bgClass: 'bg-stone-900',
+            borderClass: 'border-stone-700 hover:border-stone-500',
+            icon: <Droplet className="w-5 h-5 text-stone-300" />,
             emoji: '💧'
         },
         {
@@ -69,9 +69,9 @@ export const ElementalResonanceModal: React.FC<ElementalResonanceModalProps> = (
             name: 'Crescimento (Natureza)',
             description: '+2.0% Velocidade de combate por nível',
             colorClass: 'text-emerald-400',
-            bgClass: 'bg-emerald-950/20',
-            borderClass: 'border-emerald-900/30 hover:border-emerald-500/50',
-            icon: <Leaf className="w-5 h-5 text-emerald-500" />,
+            bgClass: 'bg-stone-900',
+            borderClass: 'border-stone-700 hover:border-stone-500',
+            icon: <Leaf className="w-5 h-5 text-emerald-400" />,
             emoji: '🍃'
         },
         {
@@ -79,19 +79,19 @@ export const ElementalResonanceModal: React.FC<ElementalResonanceModalProps> = (
             name: 'Aurora (Luz)',
             description: '+1.0% Roubo de Vida global por nível',
             colorClass: 'text-yellow-400',
-            bgClass: 'bg-yellow-950/15',
-            borderClass: 'border-yellow-900/35 hover:border-yellow-500/50',
-            icon: <Sun className="w-5 h-5 text-yellow-500" />,
+            bgClass: 'bg-stone-900',
+            borderClass: 'border-stone-700 hover:border-stone-500',
+            icon: <Sun className="w-5 h-5 text-yellow-400" />,
             emoji: '☀️'
         },
         {
             id: 'dark',
             name: 'Eclipse (Trevas)',
             description: '+2.0% Dano Crítico global por nível',
-            colorClass: 'text-purple-400',
-            bgClass: 'bg-purple-950/20',
-            borderClass: 'border-purple-900/30 hover:border-purple-500/50',
-            icon: <Moon className="w-5 h-5 text-purple-500" />,
+            colorClass: 'text-stone-200',
+            bgClass: 'bg-stone-900',
+            borderClass: 'border-stone-700 hover:border-stone-500',
+            icon: <Moon className="w-5 h-5 text-stone-300" />,
             emoji: '🌑'
         }
     ];
@@ -101,24 +101,24 @@ export const ElementalResonanceModal: React.FC<ElementalResonanceModalProps> = (
     };
 
     return (
-        <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4 backdrop-blur-sm">
-            <div className="bg-gray-900 border-2 border-indigo-900/50 rounded-xl p-6 max-w-3xl w-full shadow-2xl relative">
-                <button
+        <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4 tabular-nums">
+            <div className="bg-stone-900 border-2 border-stone-700 rounded p-6 max-w-3xl w-full relative">
+                <button aria-label="Fechar"
                     onClick={onClose}
-                    className="absolute top-4 right-4 text-gray-400 hover:text-white transition-colors"
+                    className="absolute top-4 right-4 text-stone-400 hover:text-stone-100 transition-colors"
                 >
                     <X size={20} />
                 </button>
 
-                <div className="flex items-center gap-3 mb-6 border-b border-gray-800 pb-4">
-                    <div className="p-3 bg-indigo-950/40 rounded-lg border border-indigo-900/30">
-                        <Sparkles className="w-6 h-6 text-indigo-400" />
+                <div className="flex items-center gap-3 mb-6 border-b border-stone-700 pb-4">
+                    <div className="p-3 bg-stone-900 rounded border border-stone-700">
+                        <Sparkles className="w-6 h-6 text-stone-200" />
                     </div>
                     <div>
-                        <h2 className="text-2xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-cyan-500">
+                        <h2 className="text-2xl font-bold text-stone-100">
                             Templo Elemental
                         </h2>
-                        <p className="text-gray-400 text-sm">Use essências extraídas de chefes e monstros para despertar ressonâncias elementais permanentes.</p>
+                        <p className="text-stone-400 text-sm">Use essências extraídas de chefes e monstros para despertar ressonâncias elementais permanentes.</p>
                     </div>
                 </div>
 
@@ -132,27 +132,27 @@ export const ElementalResonanceModal: React.FC<ElementalResonanceModalProps> = (
                         return (
                             <div
                                 key={el.id}
-                                className={`flex flex-col justify-between p-4 rounded-xl border transition-all duration-300 ${el.bgClass} ${el.borderClass}`}
+                                className={`flex flex-col justify-between p-4 rounded border transition-colors duration-300 ${el.bgClass} ${el.borderClass}`}
                             >
                                 <div className="flex justify-between items-start mb-2">
                                     <div className="flex items-center gap-2.5">
-                                        <div className="p-1.5 bg-gray-950/40 rounded border border-gray-800/80">
+                                        <div className="p-1.5 bg-stone-950 rounded border border-stone-700">
                                             {el.icon}
                                         </div>
                                         <div>
                                             <h4 className={`font-bold ${el.colorClass}`}>{el.name}</h4>
-                                            <span className="text-gray-500 text-[10px]">Ressonância Atual</span>
+                                            <span className="text-stone-400 text-[10px]">Ressonância Atual</span>
                                         </div>
                                     </div>
-                                    <div className="bg-gray-950/60 px-2 py-0.5 rounded border border-gray-800 text-xs font-bold text-indigo-300">
+                                    <div className="bg-stone-950 px-2 py-0.5 rounded border border-stone-700 text-xs font-bold text-stone-200">
                                         Nível {level}
                                     </div>
                                 </div>
 
-                                <div className="my-3 text-xs text-gray-300 leading-relaxed min-h-[32px]">
+                                <div className="my-3 text-xs text-stone-300 leading-relaxed min-h-[32px]">
                                     {el.description}
-                                    <div className="text-[10px] text-gray-550 mt-0.5">
-                                        Bônus atual: <span className="text-indigo-400 font-semibold">
+                                    <div className="text-[10px] text-stone-400 mt-0.5">
+                                        Bônus atual: <span className="text-stone-200 font-semibold">
                                             {el.id === 'neutral' && `+${(level * 1.5).toFixed(1)}% Ouro/XP`}
                                             {el.id === 'fire' && `+${(level * 2.5).toFixed(1)}% Dano`}
                                             {el.id === 'water' && `+${(level * 1.5).toFixed(1)}% HP & Defesa`}
@@ -163,19 +163,19 @@ export const ElementalResonanceModal: React.FC<ElementalResonanceModalProps> = (
                                     </div>
                                 </div>
 
-                                <div className="flex justify-between items-center mt-2 border-t border-gray-800/40 pt-3">
+                                <div className="flex justify-between items-center mt-2 border-t border-stone-700 pt-3">
                                     <div className="text-xs">
-                                        <div className="text-gray-500">Suas Essências:</div>
-                                        <span className="font-bold text-gray-300 flex items-center gap-1">
+                                        <div className="text-stone-400">Suas Essências:</div>
+                                        <span className="font-bold text-stone-300 flex items-center gap-1">
                                             {el.emoji} {formatNumber(essence)}
                                         </span>
                                     </div>
                                     <button
                                         onClick={() => actions.upgradeResonance(el.id)}
                                         disabled={!canUpgrade}
-                                        className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${canUpgrade
-                                            ? 'bg-indigo-650 hover:bg-indigo-550 border border-indigo-500 text-white hover:scale-[1.03] shadow-md shadow-indigo-900/10'
-                                            : 'bg-gray-850 border border-gray-800 text-gray-500 cursor-not-allowed'
+                                        className={`px-3 py-1.5 rounded text-xs font-bold transition-colors ${canUpgrade
+                                            ? 'bg-amber-600 hover:bg-amber-500 border border-stone-700 text-stone-950'
+                                            : 'bg-stone-800 border border-stone-700 text-stone-500 cursor-not-allowed'
                                             }`}
                                     >
                                         Melhorar (Custo: {cost})

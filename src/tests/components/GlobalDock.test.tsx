@@ -33,6 +33,28 @@ describe('GlobalDock Component - 4-Axis Navigation & Badges (AAA Pattern)', () =
         expect(screen.getByText(/\+60 MW/i)).toBeInTheDocument();
     });
 
+    it('deve desabilitar botões em lockedDestinations e impedir chamada a onOpenModal', () => {
+        // Arrange
+        const onOpenMock = vi.fn();
+        render(
+            <GlobalDock
+                onOpenModal={onOpenMock}
+                lockedDestinations={{
+                    backrooms: 'Requer Posto Avançado M.E.G. na Vila.',
+                }}
+            />
+        );
+
+        // Act
+        const backroomsBtn = screen.getByTestId('dock-btn-backrooms');
+        fireEvent.click(backroomsBtn);
+
+        // Assert
+        expect(backroomsBtn).toBeDisabled();
+        expect(backroomsBtn.getAttribute('title')).toContain('Bloqueado: Requer Posto Avançado M.E.G. na Vila.');
+        expect(onOpenMock).not.toHaveBeenCalled();
+    });
+
     it('deve agrupar todos os acessos estritamente nos 4 Eixos Contínuos', () => {
         // Arrange
         const onOpenMock = vi.fn();

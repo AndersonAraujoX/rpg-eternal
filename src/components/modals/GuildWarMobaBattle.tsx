@@ -1,15 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
-import {
-    Sword,
-    Shield,
-    Flag,
-    Zap,
-    Heart,
-    Flame,
-    Activity,
-    Target,
-    Award
-} from 'lucide-react';
+import { Sword, Shield, Flag, Zap, Heart, Flame, Activity, Target, Award, Trophy, Skull, Dna, DoorOpen, Milk } from 'lucide-react';
 import type {
     GuildWarMobaState,
     MobaTacticalStance,
@@ -65,10 +55,10 @@ export function GuildWarMobaBattle({
         ? battleState.units.find(u => u.id === battleState.flag.carrierId)
         : null;
 
-    const lanes: { id: MobaLane; label: string; icon: string }[] = [
-        { id: 'top', label: 'Rota Superior', icon: '⛰️' },
-        { id: 'mid', label: 'Rota Central (Altar)', icon: '🏛️' },
-        { id: 'bot', label: 'Rota Inferior', icon: '🌲' }
+    const lanes: { id: MobaLane; label: string }[] = [
+        { id: 'top', label: 'Rota Superior' },
+        { id: 'mid', label: 'Rota Central (Altar)' },
+        { id: 'bot', label: 'Rota Inferior' }
     ];
 
     const alliedHeroes = battleState.units.filter(u => u.side === 'allied' && u.type === 'hero');
@@ -81,7 +71,7 @@ export function GuildWarMobaBattle({
                     {/* Aliados */}
                     <div className="flex items-center gap-3">
                         <div className="w-10 h-10 rounded bg-stone-900 border border-stone-700 flex items-center justify-center text-xl">
-                            🛡️
+                            <Shield size={20} aria-hidden />
                         </div>
                         <div>
                             <div className="text-xs text-emerald-400 font-bold">
@@ -98,7 +88,7 @@ export function GuildWarMobaBattle({
                         <div className="flex items-center gap-2 text-xs tabular-nums text-stone-400 bg-stone-800 px-3 py-1 rounded border border-stone-700">
                             <Target className="w-3.5 h-3.5 text-stone-200" />
                             <span>{battleState.territoryName}</span>
-                            <span className="text-stone-500">|</span>
+                            <span className="text-stone-400">|</span>
                             <span>Tempo: {battleState.tickCount}s</span>
                         </div>
 
@@ -147,7 +137,7 @@ export function GuildWarMobaBattle({
                             </div>
                         </div>
                         <div className="w-10 h-10 rounded bg-red-950 border border-red-800 flex items-center justify-center text-xl">
-                            💀
+                            <Skull size={20} aria-hidden />
                         </div>
                     </div>
                 </div>
@@ -187,7 +177,6 @@ export function GuildWarMobaBattle({
                                 {/* Nome da Rota & Indicadores */}
                                 <div className="flex justify-between items-center text-xs mb-2">
                                     <div className="flex items-center gap-1.5 font-bold text-stone-300">
-                                        <span>{lane.icon}</span>
                                         <span>{lane.label}</span>
                                         {isSelectedLane && (
                                             <span className="text-[10px] bg-stone-900 text-stone-200 px-1.5 py-0.5 rounded border border-stone-700 tabular-nums">
@@ -195,7 +184,7 @@ export function GuildWarMobaBattle({
                                             </span>
                                         )}
                                     </div>
-                                    <div className="text-[10px] text-stone-500 tabular-nums">
+                                    <div className="text-[10px] text-stone-400 tabular-nums">
                                         Aliados: {laneUnits.filter(u => u.side === 'allied').length} | Rivais: {laneUnits.filter(u => u.side === 'rival').length}
                                     </div>
                                 </div>
@@ -203,7 +192,7 @@ export function GuildWarMobaBattle({
                                 {/* Pista da Rota com Trilhos (0% a 100%) */}
                                 <div className="relative h-16 bg-stone-950 rounded border border-stone-700 overflow-hidden flex items-center px-6">
                                     {/* Linha de marcha */}
-                                    <div className="absolute inset-x-0 h-1 bg-stone-900" />
+                                    <div className="absolute inset-x-0 h-1 bg-stone-700" />
 
                                     {/* Base / Nexus Aliado (apenas no Mid, em pos 0%) */}
                                     {alliedNexus && (
@@ -336,7 +325,7 @@ export function GuildWarMobaBattle({
                                                 <div
                                                     className={`w-6 h-6 rounded-full flex items-center justify-center text-xs border ${
                                                         unit.type === 'liminal_entity'
-                                                            ? 'bg-stone-900 border-amber-600 text-stone-200 ring-2 ring-stone-700'
+                                                            ? 'bg-stone-900 border-purple-400 text-stone-100' /* roxo = unidade liminar */
                                                             : isAlly
                                                                 ? 'bg-stone-900 border-emerald-400 text-stone-100'
                                                                 : 'bg-red-950 border-red-500 text-stone-100'
@@ -381,9 +370,9 @@ export function GuildWarMobaBattle({
                                             <div>
                                                 <div className="font-bold text-stone-200 text-[11px] flex items-center gap-1">
                                                     <span>{hero.name}</span>
-                                                    {hero.isCarrier && <span className="text-[10px]">🚩</span>}
+                                                    {hero.isCarrier && <Flag size={12} className="text-yellow-400" aria-label="Portador da bandeira" />}
                                                 </div>
-                                                <div className="text-[10px] text-stone-500 tabular-nums">
+                                                <div className="text-[10px] text-stone-400 tabular-nums">
                                                     Rota {hero.lane.toUpperCase()} • {hero.attack}
                                                 </div>
                                             </div>
@@ -391,7 +380,7 @@ export function GuildWarMobaBattle({
                                         <div className="text-right">
                                             {hero.isDead ? (
                                                 <span className="text-[10px] text-red-400 tabular-nums font-bold">
-                                                    {hero.respawnTimer}s
+                                                    Volta em {hero.respawnTimer}s
                                                 </span>
                                             ) : (
                                                 <div className="space-y-0.5">
@@ -418,9 +407,9 @@ export function GuildWarMobaBattle({
                         </div>
                         <div className="grid grid-cols-3 gap-1.5">
                             {[
-                                { id: 'push' as const, label: 'Avançar', icon: '⚔️' },
-                                { id: 'flag' as const, label: 'Bandeira', icon: '🚩' },
-                                { id: 'defend' as const, label: 'Defender', icon: '🛡️' }
+                                { id: 'push' as const, label: 'Avançar' },
+                                { id: 'flag' as const, label: 'Bandeira' },
+                                { id: 'defend' as const, label: 'Defender' }
                             ].map(stance => (
                                 <button
                                     key={stance.id}
@@ -430,7 +419,6 @@ export function GuildWarMobaBattle({
                                         : 'bg-stone-800 text-stone-400 border-stone-700 hover:text-stone-100 hover:bg-stone-800'
                                         }`}
                                 >
-                                    <span className="text-sm">{stance.icon}</span>
                                     <span className="text-[10px]">{stance.label}</span>
                                 </button>
                             ))}
@@ -453,7 +441,7 @@ export function GuildWarMobaBattle({
                                     : 'bg-stone-800 border-stone-700 text-stone-500 cursor-not-allowed opacity-60'
                                     }`}
                             >
-                                <span className="text-base">☄️</span>
+                                <Flame size={16} aria-hidden />
                                 <span className="text-[10px] font-bold">Bombardeio</span>
                                 <span className="text-[10px] tabular-nums text-stone-400">
                                     {battleState.abilities.tactical_bombard.cooldown === 0 ? 'Pronto' : `${battleState.abilities.tactical_bombard.cooldown}s`}
@@ -469,7 +457,7 @@ export function GuildWarMobaBattle({
                                     : 'bg-stone-800 border-stone-700 text-stone-500 cursor-not-allowed opacity-60'
                                     }`}
                             >
-                                <span className="text-base">⚡</span>
+                                <Zap size={16} aria-hidden />
                                 <span className="text-[10px] font-bold">Grito Guerra</span>
                                 <span className="text-[10px] tabular-nums text-stone-400">
                                     {battleState.abilities.battle_cry.cooldown === 0 ? 'Pronto' : `${battleState.abilities.battle_cry.cooldown}s`}
@@ -485,7 +473,7 @@ export function GuildWarMobaBattle({
                                     : 'bg-stone-800 border-stone-700 text-stone-500 cursor-not-allowed opacity-60'
                                     }`}
                             >
-                                <span className="text-base">💚</span>
+                                <Heart size={16} aria-hidden />
                                 <span className="text-[10px] font-bold">Cura Total</span>
                                 <span className="text-[10px] tabular-nums text-stone-400">
                                     {battleState.abilities.emergency_heal.cooldown === 0 ? 'Pronto' : `${battleState.abilities.emergency_heal.cooldown}s`}
@@ -505,10 +493,10 @@ export function GuildWarMobaBattle({
                             {/* Seletor Rápido de Entidade */}
                             <div className="grid grid-cols-4 gap-1">
                                 {[
-                                    { id: 'smiler' as const, name: 'Smiler', icon: '😈', title: 'Cega torres da rota' },
-                                    { id: 'hound' as const, name: 'Hound', icon: '🐕', title: 'Caça o portador da bandeira' },
-                                    { id: 'skin_stealer' as const, name: 'Stealer', icon: '👤', title: 'Avanço invisível até o Nexus' },
-                                    { id: 'partygoer' as const, name: 'Party', icon: '🎈', title: 'Caos e bônus de score' }
+                                    { id: 'smiler' as const, name: 'Smiler', title: 'Cega torres da rota' },
+                                    { id: 'hound' as const, name: 'Hound', title: 'Caça o portador da bandeira' },
+                                    { id: 'skin_stealer' as const, name: 'Stealer', title: 'Avanço invisível até o Nexus' },
+                                    { id: 'partygoer' as const, name: 'Party', title: 'Caos e bônus de score' }
                                 ].map(ent => (
                                     <button
                                         key={ent.id}
@@ -520,7 +508,6 @@ export function GuildWarMobaBattle({
                                             }`}
                                         title={ent.title}
                                     >
-                                        <div className="text-sm">{ent.icon}</div>
                                         <div className="text-[10px] font-bold truncate">{ent.name}</div>
                                     </button>
                                 ))}
@@ -541,7 +528,7 @@ export function GuildWarMobaBattle({
                                         : 'bg-stone-800 border-stone-700 text-stone-500 cursor-not-allowed opacity-60'
                                         }`}
                                 >
-                                    <span className="text-base">🧬</span>
+                                    <Dna size={16} aria-hidden />
                                     <span className="text-[10px] font-bold">Invocar</span>
                                     <span className="text-[10px] tabular-nums text-stone-400">
                                         {(battleState.abilities.summon_entity?.cooldown || 0) === 0 ? 'Pronto' : `${Math.ceil(battleState.abilities.summon_entity?.cooldown || 0)}s`}
@@ -562,7 +549,7 @@ export function GuildWarMobaBattle({
                                         : 'bg-stone-800 border-stone-700 text-stone-500 cursor-not-allowed opacity-60'
                                         }`}
                                 >
-                                    <span className="text-base">🚪</span>
+                                    <DoorOpen size={16} aria-hidden />
                                     <span className="text-[10px] font-bold">Túnel Noclip</span>
                                     <span className="text-[10px] tabular-nums text-stone-400">
                                         {(battleState.abilities.noclip_flank?.cooldown || 0) === 0 ? 'Pronto' : `${Math.ceil(battleState.abilities.noclip_flank?.cooldown || 0)}s`}
@@ -583,7 +570,7 @@ export function GuildWarMobaBattle({
                                         : 'bg-stone-800 border-stone-700 text-stone-500 cursor-not-allowed opacity-60'
                                         }`}
                                 >
-                                    <span className="text-base">🥛</span>
+                                    <Milk size={16} aria-hidden />
                                     <span className="text-[10px] font-bold">Cura Amêndoa</span>
                                     <span className="text-[10px] tabular-nums text-stone-400">
                                         {(battleState.abilities.almond_curative_surge?.cooldown || 0) === 0 ? 'Pronto' : `${Math.ceil(battleState.abilities.almond_curative_surge?.cooldown || 0)}s`}
@@ -605,7 +592,7 @@ export function GuildWarMobaBattle({
                                 }`}
                         >
                             <Sword className="w-3.5 h-3.5" />
-                            <span>Golpe Manual do Jogador ({formatNumber(partyPower * 0.85)})</span>
+                            <span>Golpe Manual do Jogador ({formatNumber(partyPower * 0.85)} de dano)</span>
                         </button>
                     </div>
 
@@ -648,7 +635,7 @@ export function GuildWarMobaBattle({
                         {battleState.winner === 'allied' ? (
                             <>
                                 <div className="w-16 h-16 rounded bg-stone-900 border border-stone-700 flex items-center justify-center text-4xl mx-auto">
-                                    🏆
+                                    <Trophy size={24} aria-hidden />
                                 </div>
                                 <h3 className="text-2xl font-bold text-emerald-400">
                                     VITÓRIA GLORIOSA!
@@ -675,7 +662,7 @@ export function GuildWarMobaBattle({
                         ) : (
                             <>
                                 <div className="w-16 h-16 rounded bg-red-950 border border-red-800 flex items-center justify-center text-4xl mx-auto">
-                                    💀
+                                    <Skull size={20} aria-hidden />
                                 </div>
                                 <h3 className="text-2xl font-bold text-red-400">
                                     DERROTA NO CONFRONTO

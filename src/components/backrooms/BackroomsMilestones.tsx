@@ -242,7 +242,7 @@ export const BackroomsMilestones: React.FC<BackroomsMilestonesProps> = ({
                             {/* Card Header */}
                             <div className="flex justify-between items-start gap-2">
                                 <div className="flex items-center gap-2">
-                                    <div className={`p-1.5 rounded border ${isPassed ? 'border-emerald-600 bg-stone-900 text-emerald-400' : 'border-stone-700 bg-stone-950 text-stone-500'}`}>
+                                    <div className={`p-1.5 rounded border ${isPassed ? 'border-emerald-600 bg-stone-900 text-emerald-400' : 'border-stone-700 bg-stone-950 text-stone-400'}`}>
                                         {milestone.icon}
                                     </div>
                                     <div>
@@ -258,7 +258,7 @@ export const BackroomsMilestones: React.FC<BackroomsMilestonesProps> = ({
                                 <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded border flex items-center gap-1 ${
                                     isPassed
                                         ? 'bg-stone-900 text-emerald-400 border-emerald-600'
-                                        : 'bg-stone-950 text-stone-500 border-stone-700'
+                                        : 'bg-stone-950 text-stone-400 border-stone-700'
                                 }`}>
                                     {isPassed ? <CheckCircle2 size={10} /> : <Lock size={10} />}
                                     Andar {milestone.floor}
@@ -274,9 +274,9 @@ export const BackroomsMilestones: React.FC<BackroomsMilestonesProps> = ({
                             <div className={`p-2 rounded border text-[10px] font-bold flex items-center gap-1.5 ${
                                 isPassed
                                     ? 'bg-stone-950 border-stone-700 text-emerald-400'
-                                    : 'bg-stone-950 border-stone-700 text-stone-500'
+                                    : 'bg-stone-950 border-stone-700 text-stone-400'
                             }`}>
-                                <Sparkles size={11} className={isPassed ? 'text-emerald-400 flex-shrink-0' : 'text-stone-500 flex-shrink-0'} />
+                                <Sparkles size={11} className={isPassed ? 'text-emerald-400 flex-shrink-0' : 'text-stone-400 flex-shrink-0'} />
                                 <span>{milestone.effect}</span>
                             </div>
                         </div>

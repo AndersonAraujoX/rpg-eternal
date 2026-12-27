@@ -1,8 +1,11 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { X, Target, Lightbulb, ArrowRight, Compass, ChevronRight, ExternalLink, Layers, AlertTriangle, BookOpen, Castle, Home, DoorOpen, Users, Hammer } from 'lucide-react';
+import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
+import { UiIcon } from './common/UiIcon';
+import { X, Target, Lightbulb, ArrowRight, Compass, ChevronRight, ExternalLink, Layers, AlertTriangle, BookOpen, Castle, Home, DoorOpen, Users, Hammer, Volume2, Square } from 'lucide-react';
 import ariaGuideImg from '../assets/npc/aria_guide.png';
 import { generateAriaAdvice, type NextStepSummary, type TacticalAction } from '../engine/ariaAdvisor';
 import { evaluateJourneyProgress, detectActiveBottlenecks } from '../engine/smartTutorial';
+import { TUTORIAL_NPC, TUTORIAL_STEPS } from '../data/npcTutorial';
+import { VoicePlayer } from '../engine/voicePlayer';
 import type { AriaMissions } from '../hooks/useAriaMissions';
 
 export interface AriaSidebarProps {
@@ -15,6 +18,10 @@ export interface AriaSidebarProps {
     hideTrigger?: boolean;
     /** Contratos da Aria; sem esta prop a aba "Contratos" não aparece */
     ariaMissions?: AriaMissions;
+    /** Player de voz injetável para testes ou reuso de instância */
+    voicePlayer?: VoicePlayer;
+    /** Toggle global de som do jogo (padrão: true) */
+    isSoundOn?: boolean;
 }
 
 const formatDuration = (seconds: number): string => {
@@ -40,7 +47,7 @@ const AriaContractsPanel: React.FC<{
                 <div className="text-[10px] font-bold text-stone-200 mb-1">Próximo sistema</div>
                 {nextSystem ? (
                     <p className="text-[11px] text-stone-200">
-                        <span className="font-bold">{nextSystem.icon} {nextSystem.name}</span>
+                        <span className="font-bold">{nextSystem.name}</span>
                         {' · '}
                         {nextSystem.step === 'build' ? 'Pronto para construir na Vila' : nextSystem.requirement}
                     </p>
@@ -136,7 +143,7 @@ const AriaContractsPanel: React.FC<{
                 );
             })}
 
-            <p className="text-[10px] text-stone-500">Contratos cumpridos: {state.completedCount}</p>
+            <p className="text-[10px] text-stone-400">Contratos cumpridos: {state.completedCount}</p>
         </div>
     );
 };
@@ -149,7 +156,9 @@ export const AriaSidebar: React.FC<AriaSidebarProps> = ({
     onToggle,
     className = '',
     hideTrigger = false,
-    ariaMissions
+    ariaMissions,
+    voicePlayer: injectedVoicePlayer,
+    isSoundOn = true
 }) => {
     // Permite uso como componente controlado ou não-controlado
     const [internalOpen, setInternalOpen] = useState(false);
@@ -157,11 +166,27 @@ export const AriaSidebar: React.FC<AriaSidebarProps> = ({
 
     const [imgError, setImgError] = useState(false);
     const [activeTab, setActiveTab] = useState<'guide' | 'contracts'>('guide');
+    const [isPlayingAudio, setIsPlayingAudio] = useState(false);
+    const [typedText, setTypedText] = useState<string | null>(null);
     const showContracts = Boolean(ariaMissions) && activeTab === 'contracts';
     const claimableContracts = ariaMissions?.state.contracts.filter(c => c.completed).length ?? 0;
     const drawerRef = useRef<HTMLDivElement>(null);
 
+    const player = useMemo(
+        () => injectedVoicePlayer ?? new VoicePlayer(),
+        [injectedVoicePlayer]
+    );
+
+    const stopVoice = useCallback(() => {
+        player.stop();
+        setIsPlayingAudio(false);
+        setTypedText(null);
+    }, [player]);
+
     const setOpenState = (open: boolean) => {
+        if (!open) {
+            stopVoice();
+        }
         if (onToggle) {
             onToggle(open);
         } else {
@@ -173,6 +198,53 @@ export const AriaSidebar: React.FC<AriaSidebarProps> = ({
     const advice: NextStepSummary = generateAriaAdvice(gameState, currentTutorialIndex);
     const journey = evaluateJourneyProgress(gameState);
     const bottlenecks = detectActiveBottlenecks(gameState);
+
+    const isTutorialCompleted = currentTutorialIndex >= TUTORIAL_STEPS.length;
+    const activeVoiceText = isTutorialCompleted
+        ? TUTORIAL_NPC.completedBanner
+        : (advice.ariaSpeech || TUTORIAL_STEPS[currentTutorialIndex]?.dialogue || '');
+
+    // Interrompe áudio ao fechar gaveta, trocar de aba, mudar passo ou silenciar som
+    useEffect(() => {
+        if (!isOpen || !isSoundOn) {
+            stopVoice();
+        }
+    }, [isOpen, isSoundOn, stopVoice]);
+
+    useEffect(() => {
+        stopVoice();
+    }, [activeTab, currentTutorialIndex, stopVoice]);
+
+    useEffect(() => {
+        return () => {
+            player.stop();
+        };
+    }, [player]);
+
+    const handleToggleAudio = () => {
+        if (!isSoundOn || !activeVoiceText) return;
+        if (isPlayingAudio) {
+            stopVoice();
+            return;
+        }
+        setIsPlayingAudio(true);
+        setTypedText('');
+        const started = player.play(activeVoiceText, {
+            onChar: (visible) => setTypedText(visible),
+            onEnd: () => {
+                setIsPlayingAudio(false);
+                setTypedText(null);
+            },
+            onError: () => {
+                setIsPlayingAudio(false);
+                setTypedText(null);
+            }
+        });
+        if (!started) {
+            setIsPlayingAudio(false);
+            setTypedText(null);
+        }
+    };
 
     // Fechar ao pressionar tecla Escape
     useEffect(() => {
@@ -345,13 +417,35 @@ export const AriaSidebar: React.FC<AriaSidebarProps> = ({
                     <div className="relative bg-stone-900 border border-stone-700 rounded p-3.5">
                         <div className="flex items-start gap-2.5">
                             <BookOpen size={16} className="flex-shrink-0 text-stone-400" aria-hidden />
-                            <div className="space-y-1">
-                                <div className="text-[10px] font-bold text-stone-200 flex items-center gap-1">
-                                    
-                                    Orientação Estratégica da Aria
+                            <div className="flex-1 min-w-0 space-y-1">
+                                <div className="flex items-center justify-between gap-2">
+                                    <div className="text-[10px] font-bold text-stone-200 flex items-center gap-1">
+                                        Orientação Estratégica da Aria
+                                    </div>
+                                    {activeVoiceText && (
+                                        <button
+                                            type="button"
+                                            data-testid="aria-sidebar-voice-toggle"
+                                            onClick={handleToggleAudio}
+                                            disabled={!isSoundOn}
+                                            aria-pressed={isPlayingAudio}
+                                            aria-label={isPlayingAudio ? 'Parar áudio da Aria' : 'Ouvir fala da Aria'}
+                                            title={!isSoundOn ? 'Som desativado' : isPlayingAudio ? 'Parar áudio' : 'Ouvir fala da Aria'}
+                                            className={`px-2 py-0.5 rounded text-[10px] font-bold flex items-center gap-1 transition-colors border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${
+                                                !isSoundOn
+                                                    ? 'bg-stone-900 text-stone-500 border-stone-800 cursor-not-allowed opacity-60'
+                                                    : isPlayingAudio
+                                                        ? 'bg-amber-600 text-stone-950 border-amber-600'
+                                                        : 'bg-stone-800 text-stone-200 border-stone-700 hover:bg-stone-700'
+                                            }`}
+                                        >
+                                            {isPlayingAudio ? <Square size={10} /> : <Volume2 size={11} />}
+                                            <span>{isPlayingAudio ? 'Parar' : 'Ouvir'}</span>
+                                        </button>
+                                    )}
                                 </div>
                                 <p className="text-[11px] text-stone-200 leading-relaxed">
-                                    "{advice.ariaSpeech}"
+                                    "{typedText ?? advice.ariaSpeech}"
                                 </p>
                             </div>
                         </div>
@@ -372,7 +466,7 @@ export const AriaSidebar: React.FC<AriaSidebarProps> = ({
                             {bottlenecks.map(b => (
                                 <div key={b.id} className="bg-stone-950 border border-red-800 rounded p-2 flex items-center justify-between gap-2">
                                     <div className="flex items-start gap-2 min-w-0">
-                                        <span className="text-base">{b.icon}</span>
+                                        <UiIcon glyph={b.icon} size={16} className="text-red-400" />
                                         <div className="min-w-0">
                                             <h5 className="font-bold text-[11px] text-red-400 truncate">{b.title}</h5>
                                             <p className="text-[10px] text-stone-300 line-clamp-2">{b.message}</p>
@@ -506,13 +600,13 @@ export const AriaSidebar: React.FC<AriaSidebarProps> = ({
                                     <span>Próximo Modo a Desbloquear</span>
                                 </div>
                                 <span className="text-[10px] text-stone-400 tabular-nums">
-                                    {advice.upcomingMilestone.icon} {advice.upcomingMilestone.shortName}
+                                    {advice.upcomingMilestone.shortName}
                                 </span>
                             </div>
 
                             <div className="flex items-start gap-2.5 mb-2">
                                 <span className="text-2xl p-1 bg-stone-800 rounded border border-stone-700">
-                                    {advice.upcomingMilestone.icon}
+                                    <UiIcon glyph={advice.upcomingMilestone.icon} size={20} />
                                 </span>
                                 <div>
                                     <h4 className="font-bold text-xs text-stone-100">
@@ -563,7 +657,7 @@ export const AriaSidebar: React.FC<AriaSidebarProps> = ({
                                         className="bg-stone-950 border border-stone-700 hover:border-stone-700 rounded p-2.5 transition-colors flex items-center justify-between gap-2"
                                     >
                                         <div className="flex items-start gap-2 min-w-0">
-                                            <span className="text-lg flex-shrink-0">{act.icon}</span>
+                                            <UiIcon glyph={act.icon} size={16} className="text-stone-400" />
                                             <div className="min-w-0">
                                                 <div className="flex items-center gap-1.5">
                                                     <h5 className="font-bold text-[11px] text-stone-200 truncate">
@@ -598,7 +692,7 @@ export const AriaSidebar: React.FC<AriaSidebarProps> = ({
                     <div className="bg-stone-900 border border-stone-700 rounded p-3">
                         <div className="text-[10px] font-bold text-stone-400 mb-2 flex items-center justify-between">
                             <span>Atalhos Rápidos</span>
-                            <span className="text-[10px] text-stone-500">Acesso Direto</span>
+                            <span className="text-[10px] text-stone-400">Acesso Direto</span>
                         </div>
                         <div className="grid grid-cols-3 gap-1.5">
                             <button

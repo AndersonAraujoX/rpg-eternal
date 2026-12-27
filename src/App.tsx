@@ -13,20 +13,16 @@ import { NpcTutorialGuide } from './components/NpcTutorialGuide';
 import { NpcGuideTab } from './components/NpcGuideTab';
 import { AriaSidebar } from './components/AriaSidebar';
 import { TUTORIAL_STEPS } from './data/npcTutorial';
-import { GlobalDock } from './components/common/GlobalDock';
 import { ModalHost } from './components/ModalHost';
-import {
-  evaluateJourneyProgress,
-  detectActiveBottlenecks,
-  claimAllTerritoryTributes,
-  autoEquipBestItems,
-  feedAllPets,
-  quickSanityRestore
-} from './engine/smartTutorial';
 import './index.css';
 import { WeatherOverlays } from './components/WeatherOverlays';
 import { BreachAlertBanner } from './components/BreachAlertBanner';
 import { PowerBreakdownPanel } from './components/PowerBreakdownPanel';
+import {
+  isDestinationUnlocked,
+  resolveKeyboardShortcut,
+  type ModalAccessState
+} from './engine/shortcutGuard';
 
 function App() {
   const industry = useIndustry();
@@ -182,7 +178,19 @@ function App() {
     return () => clearInterval(interval);
   }, []);
 
-  const handleOpenDockModal = (destination: string) => {
+  const modalAccessState: ModalAccessState = {
+    bossLevel: boss.level,
+    highestFloor: tower.maxFloor || 1,
+    voidAscensions,
+    buildings: buildings || [],
+    outerSpaceUnlocked: Boolean(outerSpaceUnlocked),
+    riftsUnlocked: Boolean(backroomsUnlockedTechs?.includes('rift_tech')),
+    industryUnlocked: Boolean(industry.scpFoundation?.unlocked) || (buildings || []).some(b => b.id === 'industry' && b.level > 0)
+  };
+  const modalAccessStateRef = useRef<ModalAccessState>(modalAccessState);
+  modalAccessStateRef.current = modalAccessState;
+
+  const openDestinationModal = (destination: string) => {
     if (destination === 'town') { actions.visitTown(); setShowTown(true); }
     else if (destination === 'tower') setShowTower(true);
     else if (destination === 'world_boss') setShowWorldBoss(true);
@@ -191,6 +199,7 @@ function App() {
     else if (destination === 'backrooms') setShowBackrooms(true);
     else if (destination === 'industry' || destination === 'industry_scp') setShowIndustry(true);
     else if (destination === 'galaxy') setShowGalaxy(true);
+    else if (destination === 'star_forge') setShowStarForge(true);
     else if (destination === 'journey') setShowJourney(true);
     else if (destination === 'tavern') setShowTavern(true);
     else if (destination === 'forge') setShowForge(true);
@@ -205,49 +214,18 @@ function App() {
     else if (destination === 'starlight') setShowStarlight(true);
     else if (destination === 'prestige') setShowPrestigeTree(true);
     else if (destination === 'dungeon') setShowMastery(true);
+    else if (destination === 'fishing') setShowFishing(true);
+    else if (destination === 'garden') setShowGarden(true);
+    else if (destination === 'runes') setShowRunes(true);
   };
 
-  const handleQuickAction = (action: 'claim_tributes' | 'auto_equip' | 'feed_pets' | 'quick_sanity') => {
-    if (action === 'claim_tributes') {
-      const res = claimAllTerritoryTributes(territories || [], {
-        gold,
-        liminalFluid: resources?.liminalFluid || 0,
-        voidAlloy: resources?.voidAlloy || 0,
-        backroomsScrap: backroomsResources?.scrap || 0
-      });
-      if (res.claimedGold > 0) setGold(prev => prev + res.claimedGold);
-      if (res.claimedFluid > 0 && setResources) {
-        setResources((prev: any) => ({
-          ...prev,
-          liminalFluid: (prev.liminalFluid || 0) + res.claimedFluid,
-          voidAlloy: (prev.voidAlloy || 0) + res.claimedVoidAlloy
-        }));
-      }
-      (actions as any).addLog?.(res.message);
-    } else if (action === 'auto_equip') {
-      const res = autoEquipBestItems(heroes, items);
-      if (res.equippedCount > 0) {
-        res.updatedHeroes.forEach(updated => {
-          const hero = heroes.find(h => h.id === updated.id);
-          if (hero) hero.equipment = updated.equipment;
-        });
-        game.setItems(res.remainingItems);
-      }
-      (actions as any).addLog?.(res.message);
-    } else if (action === 'feed_pets') {
-      const foodCount = resources?.food || 10;
-      const res = feedAllPets(pets, foodCount);
-      if (res.fedCount > 0 && setResources) {
-        setResources((prev: any) => ({ ...prev, food: Math.max(0, (prev.food || 0) - res.consumedFood) }));
-      }
-      (actions as any).addLog?.(res.message);
-    } else if (action === 'quick_sanity') {
-      const waterCount = backroomsResources?.almondWater || 0;
-      const res = quickSanityRestore(backroomsExplorers || [], waterCount);
-      if (res.restoredCount > 0) {
-        (actions as any).addLog?.(res.message);
-      }
+  const handleOpenDockModal = (destination: string) => {
+    const access = isDestinationUnlocked(destination, modalAccessStateRef.current);
+    if (!access.unlocked) {
+      (actions as any).addLog?.(`Bloqueado: ${access.reason || 'Requisitos não atingidos.'}`);
+      return;
     }
+    openDestinationModal(destination);
   };
 
   const fullGameState = {
@@ -282,9 +260,6 @@ function App() {
     gardenPlots
   };
 
-  const activeBottlenecks = detectActiveBottlenecks(fullGameState);
-  const currentJourney = evaluateJourneyProgress(fullGameState);
-
   const nowMs = Date.now();
   const readyAriaContractsCount = (ariaMissions?.state?.contracts || []).filter(
     (c: any) => c && c.completed === true && !c.claimed
@@ -317,9 +292,17 @@ function App() {
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       // Ignore if typing in an input
-      if ((e.target as HTMLElement).tagName === 'INPUT' || (e.target as HTMLElement).tagName === 'TEXTAREA') return;
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
 
-      if (e.key === 'Escape' || e.key === 'Esc') {
+      const shortcut = resolveKeyboardShortcut(e.key, {
+        ctrlKey: e.ctrlKey,
+        metaKey: e.metaKey,
+        altKey: e.altKey
+      });
+      if (!shortcut) return;
+
+      if (shortcut.action === 'escape') {
         setShowShop(false); setShowTavern(false); setShowStars(false); setShowBestiary(false);
         setShowSettings(false); setShowForge(false); setShowInventory(false); setShowTower(false);
         setShowGuild(false); setShowVoid(false); setShowArena(false); setShowQuests(false);
@@ -333,24 +316,44 @@ function App() {
         setShowDevTools(false); setShowStats(false); setShowGalaxy(false); setShowStarForge(false);
         setShowLeaderboard(false);
         setIsAriaSidebarOpen(false);
+        return;
       }
-      if (e.key.toLowerCase() === 's') setShowShop(prev => !prev);
-      if (e.key.toLowerCase() === 'i') setShowInventory(prev => !prev);
-      if (e.key.toLowerCase() === 't') setShowTavern(prev => !prev);
-      if (e.key.toLowerCase() === 'c') setShowBestiary(prev => !prev);
-      if (e.key.toLowerCase() === 'h') setShowHelp(prev => !prev);
-      if (e.key.toLowerCase() === 'g') setShowGuild(prev => !prev);
-      if (e.key.toLowerCase() === 'r') setShowRunes(prev => !prev);
-      if (e.key.toLowerCase() === 'a') setShowAchievements(prev => !prev);
-      if (e.key.toLowerCase() === 'j') setIsAriaSidebarOpen(prev => !prev);
-      if (e.key.toLowerCase() === 'b') setShowBackrooms(prev => !prev);
-      if (e.key.toLowerCase() === 'm') setShowMarket(prev => !prev);
-      if (e.key.toLowerCase() === 'w') setShowGuildWar(prev => !prev);
+
+      if (shortcut.action === 'aria') {
+        setIsAriaSidebarOpen(prev => !prev);
+        return;
+      }
+
+      const toggleWithGuard = (setter: React.Dispatch<React.SetStateAction<boolean>>, destination: string) => {
+        setter(prev => {
+          if (prev) return false;
+          const access = isDestinationUnlocked(destination, modalAccessStateRef.current);
+          if (!access.unlocked) {
+            (actions as any).addLog?.(`Bloqueado: ${access.reason || 'Requisitos não atingidos.'}`);
+            return false;
+          }
+          return true;
+        });
+      };
+
+      if (shortcut.action !== 'toggle') return;
+      const d = shortcut.destination;
+      if (d === 'shop') toggleWithGuard(setShowShop, d);
+      else if (d === 'inventory') toggleWithGuard(setShowInventory, d);
+      else if (d === 'tavern') toggleWithGuard(setShowTavern, d);
+      else if (d === 'bestiary') toggleWithGuard(setShowBestiary, d);
+      else if (d === 'help') toggleWithGuard(setShowHelp, d);
+      else if (d === 'guild') toggleWithGuard(setShowGuild, d);
+      else if (d === 'runes') toggleWithGuard(setShowRunes, d);
+      else if (d === 'achievements') toggleWithGuard(setShowAchievements, d);
+      else if (d === 'backrooms') toggleWithGuard(setShowBackrooms, d);
+      else if (d === 'market') toggleWithGuard(setShowMarket, d);
+      else if (d === 'guild_war') toggleWithGuard(setShowGuildWar, d);
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, []);
+  }, [actions]);
 
   const getBackgroundClass = (level: number) => {
     if (riftState?.active) return 'bg-rift'; // Update 81
@@ -466,6 +469,9 @@ function App() {
           setShowElementalResonance={setShowElementalResonance}
           setShowVoidInfusion={setShowVoidInfusion}
           setShowRelicChamber={setShowRelicChamber}
+          setShowMarket={setShowMarket}
+          setShowIndustry={setShowIndustry}
+          industryUnlocked={modalAccessState.industryUnlocked}
           pendingBadges={pendingBadges}
         />
 
@@ -552,6 +558,7 @@ function App() {
             {bottomTab === 'guide' && (
               <NpcGuideTab
                 currentTutorialIndex={currentTutorialIndex}
+                isSoundOn={isSoundOn}
                 gameState={{
                   gold,
                   souls,
@@ -616,14 +623,7 @@ function App() {
               backroomsUnlockedTechs,
               backroomsFloor
             }}
-            onOpenModal={(targetModal) => {
-              if (targetModal === 'town') { actions.visitTown(); setShowTown(true); }
-              else if (targetModal === 'backrooms') setShowBackrooms(true);
-              else if (targetModal === 'tavern') setShowTavern(true);
-              else if (targetModal === 'forge') setShowForge(true);
-              else if (targetModal === 'shop') setShowShop(true);
-              else if (targetModal === 'inventory') setShowInventory(true);
-            }}
+            onOpenModal={handleOpenDockModal}
             onOpenAriaSidebar={() => setIsAriaSidebarOpen(true)}
           />
         </div>
@@ -634,6 +634,7 @@ function App() {
         isOpen={isAriaSidebarOpen}
         onToggle={setIsAriaSidebarOpen}
         currentTutorialIndex={currentTutorialIndex}
+        isSoundOn={isSoundOn}
         gameState={fullGameState}
         ariaMissions={ariaMissions}
         onOpenModal={handleOpenDockModal}
@@ -691,26 +692,6 @@ function App() {
           showVoidInfusion, setShowVoidInfusion,
           showWorldBoss, setShowWorldBoss
         }}
-      />
-
-      {/* GLOBAL COMMAND & NAVIGATION DOCK */}
-      <GlobalDock
-        onOpenModal={handleOpenDockModal}
-        towerFloor={tower.maxFloor || 1}
-        backroomsFloor={backroomsFloor || 1}
-        backroomsScrap={backroomsResources?.scrap || 0}
-        industryMetrics={industry.metrics}
-        isScpUnlocked={Boolean(industry.scpFoundation?.unlocked)}
-        scpActiveBreach={Boolean(industry.scpFoundation?.activeBreach)}
-        playerTerritoriesCount={(territories || []).filter(t => t.owner === 'player').length}
-        hasTributesReady={(territories || []).some(t => t.owner === 'player' && ((t.defenseBonus || 0) > 0 || t.isLiminalRift))}
-        outerSpaceUnlocked={Boolean(outerSpaceUnlocked)}
-        currentJourneyStep={{ title: currentJourney.currentStep.title, stepNumber: currentJourney.currentStep.stepNumber }}
-        bottlenecksCount={activeBottlenecks.length}
-        onQuickAction={handleQuickAction}
-        isAriaOpen={isAriaSidebarOpen}
-        onToggleAria={setIsAriaSidebarOpen}
-        pendingBadges={pendingBadges}
       />
     </div>
   );

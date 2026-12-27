@@ -1,10 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { 
-    X, Heart, Shield, RefreshCw, HardHat, Eye, Wrench, Thermometer, UserPlus, Compass,
-    Zap, Award, Activity, Radio, AlertTriangle, Skull, CheckCircle2, ChevronRight,
-    Sparkles, Flame, BatteryCharging, Tv, ZoomIn, ZoomOut, Maximize2, ShieldAlert,
-    Layers, Globe, Binary, Lock, Unlock, ArrowUpRight, Radar
-} from 'lucide-react';
+import { X, Wrench, UserPlus, Compass, Zap, Award, Activity, Radio, AlertTriangle, Skull, CheckCircle2, Sparkles, Tv, Layers, Globe, Lock, Droplets, Bug, FlaskConical, Gem } from 'lucide-react';
 import type { 
     BackroomsExplorer, BackroomsOutpost, BackroomsResources, ContainedEntity, SectorModules, NoclipEvent 
 } from '../../engine/backrooms';
@@ -92,7 +87,7 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
         >
             {/* Main Terminal Container */}
             <div 
-                className="bg-stone-950 border-2 sm:border-2 border-amber-600 rounded relative text-stone-300 flex flex-col tabular-nums w-full max-w-6xl h-[92vh] max-h-[92vh] my-auto overflow-hidden"
+                className="bg-stone-950 border-2 sm:border-2 border-stone-700 rounded relative text-stone-300 flex flex-col tabular-nums w-full max-w-6xl h-[92vh] max-h-[92vh] my-auto overflow-hidden"
             >
                 {/* CRT Scanline Effect */}
                 {enableCrt && (
@@ -103,7 +98,7 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
                 <div className="bg-stone-900 px-3 sm:px-4 py-2 sm:py-2.5 border-b-2 sm:border-b-4 border-amber-600 flex flex-wrap justify-between items-center gap-2 shrink-0 z-30">
                     <div className="flex items-center gap-2.5">
                         <div className="w-7 h-7 sm:w-8 sm:h-8 rounded bg-stone-900 border border-amber-600 flex items-center justify-center text-sm sm:text-base">
-                            🏢
+                            <Compass size={16} aria-hidden />
                         </div>
                         <div>
                             <div className="flex items-center gap-2">
@@ -124,25 +119,25 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
                     <div className="flex items-center gap-2 sm:gap-3 flex-wrap">
                         <div className="flex gap-1.5 text-xs font-bold flex-wrap">
                             <span className="bg-stone-950 px-2 py-0.5 rounded border border-amber-600 text-stone-200 flex items-center gap-1 text-[11px]" title="Sucata Metálica">
-                                <span className="text-stone-100 font-bold">{resources.scrap}</span>
+                                <Wrench size={12} aria-hidden /> <span className="text-stone-100 font-bold">{resources.scrap}</span>
                             </span>
                             <span className="bg-stone-950 px-2 py-0.5 rounded border border-emerald-600 text-emerald-400 flex items-center gap-1 text-[11px]" title="Água de Amêndoa">
-                                <span className="text-stone-100 font-bold">{resources.almondWater}</span>
+                                <Droplets size={12} aria-hidden /> <span className="text-stone-100 font-bold">{resources.almondWater}</span>
                             </span>
                             <span className="bg-stone-950 px-2 py-0.5 rounded border border-stone-700 text-stone-200 flex items-center gap-1 text-[11px]" title="Peças de Anomalia">
-                                <span className="text-stone-100 font-bold">{resources.anomalyParts}</span>
+                                <Bug size={12} aria-hidden /> <span className="text-stone-100 font-bold">{resources.anomalyParts}</span>
                             </span>
                             <span className="bg-stone-950 px-2 py-0.5 rounded border border-stone-700 text-stone-200 flex items-center gap-1 text-[11px]" title="Fluido Liminar (Recurso Exótico)">
-                                <span className="text-stone-100 font-bold">{resources.liminalFluid || 0}</span>
+                                <FlaskConical size={12} aria-hidden /> <span className="text-stone-100 font-bold">{resources.liminalFluid || 0}</span>
                             </span>
                             <span className="bg-stone-950 px-2 py-0.5 rounded border border-stone-700 text-stone-200 flex items-center gap-1 text-[11px]" title="Liga do Vazio (Recurso Cósmico)">
-                                <span className="text-stone-100 font-bold">{resources.voidAlloy || 0}</span>
+                                <Gem size={12} aria-hidden /> <span className="text-stone-100 font-bold">{resources.voidAlloy || 0}</span>
                             </span>
                             <span className={`px-2 py-0.5 rounded border flex items-center gap-1 text-[11px] tabular-nums ${
                                 dimensionalInstability >= 80 
                                     ? 'bg-red-950 border-red-600 text-red-400' 
                                     : dimensionalInstability >= 40 
-                                        ? 'bg-stone-900 border-amber-600 text-stone-200' 
+                                        ? 'bg-stone-900 border-yellow-600 text-yellow-400' 
                                         : 'bg-stone-900 border-emerald-600 text-emerald-400'
                             }`} title="Instabilidade da Membrana Dimensional (0% = Perfeita, 100% = Invasão Iminente)">
                                 Instabilidade: <strong className="text-stone-100 font-bold">{dimensionalInstability.toFixed(0)}%</strong>
@@ -153,7 +148,7 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
                         <button 
                             onClick={() => setEnableCrt(prev => !prev)}
                             className={`p-1 sm:px-2 sm:py-1 rounded border text-[10px] flex items-center gap-1 transition-colors ${
-                                enableCrt ? 'bg-stone-900 text-stone-200 border-amber-600' : 'bg-stone-950 text-stone-500 border-stone-700'
+                                enableCrt ? 'bg-stone-900 text-stone-200 border-amber-600' : 'bg-stone-950 text-stone-400 border-stone-700'
                             }`}
                             title="Alternar efeito de monitor CRT"
                         >
@@ -164,7 +159,7 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
                         {/* Exit Button */}
                         <button 
                             onClick={onClose} 
-                            className="bg-red-600 hover:bg-red-500 text-stone-100 px-3 sm:px-4 py-1 sm:py-1.5 rounded border-2 border-red-400 hover:border-stone-700 cursor-pointer flex items-center gap-1.5 text-xs font-bold transition-colors shrink-0"
+                            className="bg-stone-900 hover:bg-stone-800 text-stone-100 px-3 sm:px-4 py-1 sm:py-1.5 rounded border border-stone-700 hover:border-stone-500 cursor-pointer flex items-center gap-1.5 text-xs font-bold transition-colors shrink-0"
                             title="Fechar Terminal (ESC)"
                         >
                             <X size={16} className="stroke-[3] text-stone-100" />
@@ -215,7 +210,7 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
                                     : 'bg-transparent text-stone-300 border-stone-700 hover:border-stone-500'
                             }`}
                         >
-                            <Globe size={12} /> [04] SALAS SECRETAS {activeNoclipEvent ? '🌀' : ''}
+                            <Globe size={12} /> [04] SALAS SECRETAS {activeNoclipEvent ? '(1)' : ''}
                         </button>
                         <button
                             onClick={() => setActiveTab('instabilidade')}
@@ -436,7 +431,7 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
                                                     disabled={resources.scrap < (outpost.refinery + 1) * 20 || resources.anomalyParts < outpost.refinery * 2}
                                                     className="px-2 py-1 rounded border border-amber-600 bg-stone-900 text-stone-200 text-[10px] hover:bg-stone-800 disabled:opacity-50 font-bold"
                                                 >
-                                                    🔧{(outpost.refinery + 1) * 20} 🦠{outpost.refinery * 2}
+                                                    {(outpost.refinery + 1) * 20} sucata, {outpost.refinery * 2} peças
                                                 </button>
                                             </div>
                                             <div className="flex justify-between items-center bg-stone-950 p-1.5 rounded border border-stone-700">
@@ -446,7 +441,7 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
                                                     disabled={resources.scrap < (outpost.quarters + 1) * 20 || resources.anomalyParts < outpost.quarters * 2}
                                                     className="px-2 py-1 rounded border border-amber-600 bg-stone-900 text-stone-200 text-[10px] hover:bg-stone-800 disabled:opacity-50 font-bold"
                                                 >
-                                                    🔧{(outpost.quarters + 1) * 20} 🦠{outpost.quarters * 2}
+                                                    {(outpost.quarters + 1) * 20} sucata, {outpost.quarters * 2} peças
                                                 </button>
                                             </div>
                                         </div>
@@ -501,7 +496,7 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
                                                                 exp.status === 'resting' ? 'bg-stone-900 text-emerald-400 border-stone-700' :
                                                                 exp.status === 'lost' ? 'bg-red-950 text-red-400 border-red-800 font-bold' : 'bg-stone-950 text-stone-300 border-stone-700'
                                                             }`}>
-                                                                {exp.status === 'lost' ? '💀 Perdido' : exp.status === 'exploring' ? '🧭 Explorando' : exp.status === 'resting' ? '⛺ Descansando' : '⏸️ Ocioso'}
+                                                                {exp.status === 'lost' ? 'Perdido' : exp.status === 'exploring' ? 'Explorando' : exp.status === 'resting' ? 'Descansando' : 'Ocioso'}
                                                             </span>
                                                         </div>
 
@@ -544,9 +539,9 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
                                                         {!isLost && (
                                                             <div className="flex flex-wrap items-center justify-between gap-2 bg-stone-950 p-2 rounded border border-stone-700 text-[10px] tabular-nums">
                                                                 <div className="flex gap-3">
-                                                                    <span>L.{exp.equipment.flashlight}/3</span>
-                                                                    <span>L.{exp.equipment.suit}/3</span>
-                                                                    <span>L.{exp.equipment.tracker}/3</span>
+                                                                    <span>Lanterna {exp.equipment.flashlight}/3</span>
+                                                                    <span>Traje {exp.equipment.suit}/3</span>
+                                                                    <span>Rastreador {exp.equipment.tracker}/3</span>
                                                                 </div>
                                                                 <button
                                                                     onClick={() => setSelectedTalentsExplorerId(isTalentExpanded ? null : exp.id)}
@@ -580,7 +575,7 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
                                                                                 <div>
                                                                                     <div className="font-bold text-[10px] flex items-center justify-between">
                                                                                         <span>{tal.name}</span>
-                                                                                        <span className="text-[10px]">{tal.icon || '⚡'}</span>
+                                                                                        <span className="text-[10px]">{tal.icon || <Zap size={12} aria-hidden />}</span>
                                                                                     </div>
                                                                                     <p className="text-[10px] leading-tight text-stone-300 mt-1">{tal.description}</p>
                                                                                 </div>
@@ -804,9 +799,9 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
                                                 <div className="flex items-center justify-between text-[10px] text-stone-400">
                                                     <span>Custo de Contenção:</span>
                                                     <div className="flex gap-1.5 font-bold">
-                                                        <span className="text-emerald-400">{cost.almondWater}</span>
-                                                        <span className="text-stone-200">{cost.anomalyParts}</span>
-                                                        {cost.liminalFluid ? <span className="text-stone-200">{cost.liminalFluid}</span> : null}
+                                                        <span className="text-emerald-400">{cost.almondWater} água</span>
+                                                        <span className="text-stone-200">{cost.anomalyParts} peças</span>
+                                                        {cost.liminalFluid ? <span className="text-stone-200">{cost.liminalFluid} fluido</span> : null}
                                                     </div>
                                                 </div>
 
@@ -859,13 +854,13 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
                                                     <span className="text-xl">{lvl.emoji}</span>
                                                     <div>
                                                         <h4 className="font-bold text-xs text-stone-200">{lvl.name}</h4>
-                                                        <span className="text-[10px] text-stone-500">Perigo: {lvl.dangerLevel}</span>
+                                                        <span className="text-[10px] text-stone-400">Perigo: {lvl.dangerLevel}</span>
                                                     </div>
                                                 </div>
                                                 <span className={`text-[10px] font-bold px-2 py-0.5 rounded border ${
                                                     stabilized 
                                                         ? 'bg-stone-900 text-emerald-400 border-emerald-600' 
-                                                        : 'bg-stone-950 text-stone-500 border-stone-700'
+                                                        : 'bg-stone-950 text-stone-400 border-stone-700'
                                                 }`}>
                                                     {stabilized ? 'Setor Conquistado' : 'Operação Inicial'}
                                                 </span>
@@ -887,7 +882,7 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
                                                         disabled={mods.radioTower >= 3 || resources.scrap < 50 * (mods.radioTower + 1)}
                                                         className="w-full py-1 rounded bg-stone-900 hover:bg-stone-800 border border-amber-600 text-[10px] text-stone-200 font-bold disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
                                                     >
-                                                        {mods.radioTower >= 3 ? 'MAX' : `🔧${50 * (mods.radioTower + 1)}`}
+                                                        {mods.radioTower >= 3 ? 'MAX' : `${50 * (mods.radioTower + 1)} sucata`}
                                                     </button>
                                                 </div>
 
@@ -905,7 +900,7 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
                                                         disabled={mods.waterCondenser >= 3 || resources.scrap < 35 * (mods.waterCondenser + 1)}
                                                         className="w-full py-1 rounded bg-stone-900 hover:bg-stone-800 border border-stone-700 text-[10px] text-stone-200 font-bold disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
                                                     >
-                                                        {mods.waterCondenser >= 3 ? 'MAX' : `🔧${35 * (mods.waterCondenser + 1)}`}
+                                                        {mods.waterCondenser >= 3 ? 'MAX' : `${35 * (mods.waterCondenser + 1)} sucata`}
                                                     </button>
                                                 </div>
 
@@ -923,7 +918,7 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
                                                         disabled={mods.scrapBeacon >= 3 || resources.scrap < 40 * (mods.scrapBeacon + 1)}
                                                         className="w-full py-1 rounded bg-stone-900 hover:bg-stone-800 border border-amber-600 text-[10px] text-stone-200 font-bold disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
                                                     >
-                                                        {mods.scrapBeacon >= 3 ? 'MAX' : `🔧${40 * (mods.scrapBeacon + 1)}`}
+                                                        {mods.scrapBeacon >= 3 ? 'MAX' : `${40 * (mods.scrapBeacon + 1)} sucata`}
                                                     </button>
                                                 </div>
                                             </div>
@@ -1008,10 +1003,10 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
                                         <div 
                                             className={`h-full rounded transition-all duration-500 ${
                                                 dimensionalInstability >= 80 
-                                                    ? 'bg-stone-900' 
+                                                    ? 'bg-red-600' 
                                                     : dimensionalInstability >= 40 
-                                                        ? 'bg-stone-900' 
-                                                        : 'bg-stone-900'
+                                                        ? 'bg-yellow-500' 
+                                                        : 'bg-emerald-500'
                                             }`}
                                             style={{ width: `${Math.min(100, dimensionalInstability)}%` }}
                                         />
@@ -1052,7 +1047,7 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
                                             <span className="flex items-center gap-1.5">
                                                 <Wrench size={13} /> Instalar Âncora de Sucata (-35%)
                                             </span>
-                                            <span className="text-[10px] tabular-nums text-stone-200">🔧50 🧴2</span>
+                                            <span className="text-[10px] tabular-nums text-stone-200">50 sucata, 2 água</span>
                                         </button>
 
                                         <button
@@ -1063,7 +1058,7 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
                                             <span className="flex items-center gap-1.5">
                                                 <Skull size={13} /> Despachar Patrulha da Guilda (-50%)
                                             </span>
-                                            <span className="text-[10px] tabular-nums text-red-400">+2 🦠 / +1</span>
+                                            <span className="text-[10px] tabular-nums text-red-400">+2 peças / +1</span>
                                         </button>
                                     </div>
                                 </div>
@@ -1283,7 +1278,7 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
                         <span className="flex items-center gap-1 text-emerald-400 font-bold">
                             <Activity size={12} /> SISTEMA OPERACIONAL M.E.G. V2.0 ONLINE
                         </span>
-                        <span className="text-stone-500 hidden sm:inline">•</span>
+                        <span className="text-stone-400 hidden sm:inline">•</span>
                         <span className="text-stone-300 hidden sm:inline">
                             Pressione <kbd className="bg-stone-950 border border-stone-700 px-1 py-0.2 rounded text-[10px] text-stone-200 font-bold">ESC</kbd> para fechar
                         </span>

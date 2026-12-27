@@ -1,6 +1,6 @@
 
 import React, { useState } from 'react';
-import { Coins, X, Info } from "lucide-react";
+import { Coins, X, Info } from 'lucide-react';
 import type { Hero } from "../../engine/types";
 import type { FusionLoops } from "../../hooks/useFusionLoops";
 import { COOKING_RECIPES } from "../../engine/tavernCooking";
@@ -79,10 +79,10 @@ export function TavernModal({
 
     return (
         <div className="fixed inset-0 bg-black/80 flex items-center justify-center p-4 z-50 tabular-nums">
-            <div className="bg-stone-900 p-6 rounded max-w-lg w-full border border-amber-600 relative flex flex-col gap-4 max-h-[90vh] overflow-y-auto">
-                <button onClick={onClose} className="absolute top-2 right-2 text-stone-400 hover:text-stone-100"><X size={20} /></button>
+            <div className="bg-stone-900 p-6 rounded max-w-lg w-full border border-stone-700 relative flex flex-col gap-4 max-h-[90vh] overflow-y-auto">
+                <button aria-label="Fechar" onClick={onClose} className="absolute top-2 right-2 text-stone-400 hover:text-stone-100"><X size={20} /></button>
 
-                <h2 className="text-2xl font-bold text-yellow-400 flex items-center gap-2"><Coins /> A Taverna</h2>
+                <h2 className="text-2xl font-bold text-stone-100 flex items-center gap-2"><Coins /> A Taverna</h2>
 
                 {/* Internal Tabs */}
                 <div className="flex gap-2 border-b border-stone-700 pb-2">
@@ -204,7 +204,7 @@ export function TavernModal({
                                 <div className="bg-stone-800 p-3 rounded border border-stone-700 space-y-2">
                                     <div className="text-xs font-bold text-emerald-400">Pratos Ativos</div>
                                     {dishBuffs.length === 0 ? (
-                                        <p className="text-xs text-stone-500">Nenhum prato ativo no momento.</p>
+                                        <p className="text-xs text-stone-400">Nenhum prato ativo no momento.</p>
                                     ) : (
                                         <div className="space-y-1.5">
                                             {dishBuffs.map(buff => (

@@ -92,7 +92,7 @@ export const MarketModal: React.FC<MarketModalProps> = ({
                             </div>
                         </div>
                     </div>
-                    <button onClick={onClose} className="p-1 hover:bg-white rounded transition-colors">
+                    <button aria-label="Fechar" onClick={onClose} className="p-1 hover:bg-white rounded transition-colors">
                         <X className="w-6 h-6 text-stone-400" />
                     </button>
                 </div>
@@ -138,7 +138,7 @@ export const MarketModal: React.FC<MarketModalProps> = ({
                 {/* Stock Grid */}
                 <div className="p-4 overflow-y-auto grid grid-cols-1 md:grid-cols-2 gap-4 flex-1">
                     {stock.length === 0 ? (
-                        <div className="col-span-2 text-center py-10 text-stone-500">
+                        <div className="col-span-2 text-center py-10 text-stone-400">
                             Sold Out
                         </div>
                     ) : (
@@ -165,7 +165,7 @@ export const MarketModal: React.FC<MarketModalProps> = ({
                                         disabled={!canAfford}
                                         className={`px-3 py-1.5 rounded text-sm font-bold transition-colors ${canAfford
                                             ? 'bg-amber-600 hover:bg-amber-500 text-stone-950'
-                                            : 'bg-stone-700 text-stone-500 cursor-not-allowed'
+                                            : 'bg-stone-800 text-stone-500 cursor-not-allowed'
                                             }`}
                                     >
                                         Buy
@@ -194,7 +194,7 @@ export const MarketModal: React.FC<MarketModalProps> = ({
                                 <div className="font-bold text-stone-300 text-xs flex items-center gap-1">
                                     Minério de Cobre
                                 </div>
-                                <div className="text-xs text-stone-500 tabular-nums mt-0.5">
+                                <div className="text-xs text-stone-400 tabular-nums mt-0.5">
                                     Estoque: {resources.copper || 0}
                                 </div>
                                 <div className={`text-xs tabular-nums mt-1 ${isWarEconomyActive ? 'text-red-400' : 'text-yellow-400'}`}>
@@ -226,7 +226,7 @@ export const MarketModal: React.FC<MarketModalProps> = ({
                                 <div className="font-bold text-stone-300 text-xs flex items-center gap-1">
                                     Minério de Ferro
                                 </div>
-                                <div className="text-xs text-stone-500 tabular-nums mt-0.5">
+                                <div className="text-xs text-stone-400 tabular-nums mt-0.5">
                                     Estoque: {resources.iron || 0}
                                 </div>
                                 <div className={`text-xs tabular-nums mt-1 ${isWarEconomyActive ? 'text-red-400' : 'text-yellow-400'}`}>
@@ -288,7 +288,7 @@ export const MarketModal: React.FC<MarketModalProps> = ({
                                 </span>
                             </h3>
                             {companies.length === 0 ? (
-                                <div className="text-center py-4 text-xs text-stone-500 bg-stone-800 rounded border border-stone-700">
+                                <div className="text-center py-4 text-xs text-stone-400 bg-stone-800 rounded border border-stone-700">
                                     Nenhuma empresa listada no momento.
                                 </div>
                             ) : (
@@ -372,7 +372,7 @@ export const MarketModal: React.FC<MarketModalProps> = ({
                                 Minérios Espaciais
                             </h3>
                             {!hasAnySpaceOre ? (
-                                <div className="text-center py-3 text-xs text-stone-500 bg-stone-800 rounded border border-stone-700">
+                                <div className="text-center py-3 text-xs text-stone-400 bg-stone-800 rounded border border-stone-700">
                                     Nenhum minério espacial em estoque. Despache sua frota na Galáxia!
                                 </div>
                             ) : (
@@ -413,7 +413,7 @@ export const MarketModal: React.FC<MarketModalProps> = ({
                                 Excedentes da Indústria
                             </h3>
                             {sellableSurplusItems.length === 0 ? (
-                                <div className="text-center py-3 text-xs text-stone-500 bg-stone-800 rounded border border-stone-700">
+                                <div className="text-center py-3 text-xs text-stone-400 bg-stone-800 rounded border border-stone-700">
                                     Nenhum excedente industrial disponível para venda.
                                 </div>
                             ) : (
@@ -457,7 +457,7 @@ export const MarketModal: React.FC<MarketModalProps> = ({
                 )}
 
                 {/* Footer */}
-                <div className="p-3 bg-stone-950 border-t border-stone-700 text-center text-xs text-stone-500 tabular-nums">
+                <div className="p-3 bg-stone-950 border-t border-stone-700 text-center text-xs text-stone-400 tabular-nums">
                     "No refunds. No questions."
                 </div>
 

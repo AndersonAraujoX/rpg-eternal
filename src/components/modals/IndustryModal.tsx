@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Settings, Zap, Package, Beaker, Plus, Trash2, Cpu, Rocket, CheckCircle2, Lock, Play, Layers, ShieldAlert, AlertTriangle, Activity, Skull, Flame, Radio, Wrench } from 'lucide-react';
+import { Settings, Zap, Package, Beaker, Plus, Trash2, Cpu, Rocket, CheckCircle2, Lock, Play, ShieldAlert, AlertTriangle, Activity, Radio, Wrench, X } from 'lucide-react';
 import { MACHINES, RECIPES, INDUSTRY_ITEMS, FACTORIO_TECHS, type MachineNode, type TechNode } from '../../engine/industry';
 import type { IndustryState } from '../../hooks/useIndustry';
 import {
@@ -86,7 +86,7 @@ const LogisticsPanel: React.FC<{ logistics: Logistics }> = ({ logistics }) => {
                                     {isGarden ? 'Colhe canteiros maduros' : `Conversão: ${def.give} → ${def.get}`}
                                     {route && ` • Entregue: ${route.delivered.toLocaleString()}`}
                                 </div>
-                                <div className={`text-[11px] font-bold ${status === 'running' ? 'text-emerald-400' : route?.active ? 'text-stone-200' : 'text-stone-500'}`}>
+                                <div className={`text-[11px] font-bold ${status === 'running' ? 'text-emerald-400' : route?.active ? 'text-stone-200' : 'text-stone-400'}`}>
                                     {ROUTE_STATUS_LABELS[status]}
                                     {status === 'running' && ` • ${drones} drone(s) • até ${ratePerSecond.toFixed(2)} ${isGarden ? 'canteiros' : 'un.'}/s`}
                                 </div>
@@ -161,11 +161,11 @@ const LogisticsPanel: React.FC<{ logistics: Logistics }> = ({ logistics }) => {
                             <div className="h-1.5 bg-stone-800 rounded overflow-hidden mt-1.5">
                                 <div className="h-full bg-sky-500" style={{ width: `${Math.min(100, (hub.stock / hub.capacity) * 100)}%` }} />
                             </div>
-                            {hub.reserve > 0 && <div className="text-[10px] text-stone-500 mt-1">Reserva mínima: {hub.reserve}</div>}
+                            {hub.reserve > 0 && <div className="text-[10px] text-stone-400 mt-1">Reserva mínima: {hub.reserve}</div>}
                         </div>
                     ))}
                 </div>
-                <p className="text-[10px] text-stone-500">A capacidade limita só as entregas dos drones; o que você já tem nunca é descartado.</p>
+                <p className="text-[10px] text-stone-400">A capacidade limita só as entregas dos drones; o que você já tem nunca é descartado.</p>
             </div>
         </div>
     );
@@ -262,7 +262,7 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
 
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 tabular-nums">
-            <div className="bg-stone-900 border-2 border-amber-600 w-full max-w-6xl h-[88vh] p-4 rounded flex flex-col">
+            <div className="bg-stone-900 border-2 border-stone-700 w-full max-w-6xl h-[88vh] p-4 rounded flex flex-col">
                 {/* Header */}
                 <div className="flex justify-between items-center mb-4 border-b border-stone-700 pb-3">
                     <div className="flex items-center gap-3">
@@ -271,7 +271,7 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                         </div>
                         <div>
                             <h2 className="text-2xl font-bold text-stone-200 tabular-nums flex items-center gap-2">
-                                COMPLEXO INDUSTRIAL <span className="text-xs bg-stone-900 text-stone-200 px-2 py-0.5 rounded border border-stone-700">FACTORIO EXPANSION</span>
+                                COMPLEXO INDUSTRIAL
                             </h2>
                             <p className="text-xs text-stone-400 tabular-nums">Automação • Petroquímica • Pesquisa • Foguete Espacial</p>
                         </div>
@@ -301,15 +301,16 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                         </div>
                         <div className="bg-stone-950 px-3 py-1.5 rounded border border-stone-700 flex flex-col items-center min-w-[110px]">
                             <span className="text-[10px] text-stone-400 tabular-nums">Eficiência</span>
-                            <span className={`font-bold tabular-nums text-sm ${(metrics.powerEfficiency * 100) < 100 ? 'text-stone-200' : 'text-stone-200'}`}>
+                            <span className={`font-bold tabular-nums text-sm ${(metrics.powerEfficiency * 100) < 100 ? 'text-yellow-400' : 'text-emerald-400'}`}>
                                 {(metrics.powerEfficiency * 100).toFixed(1)}%
                             </span>
                         </div>
                         <button 
-                            onClick={onClose} 
+                            onClick={onClose}
+                        aria-label="Fechar"
                             className="bg-stone-800 hover:bg-stone-700 border border-stone-600 text-stone-300 px-3.5 py-1.5 rounded font-bold text-sm transition-colors"
                         >
-                            ✕
+                            <X size={16} aria-hidden />
                         </button>
                     </div>
                 </div>
@@ -381,9 +382,9 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                                     : 'bg-stone-800 text-red-400 border border-red-800 hover:bg-red-950 hover:text-red-200'
                         }`}
                     >
-                        <ShieldAlert size={16} className={isScpUnlocked ? 'text-red-400' : 'text-stone-500'} />
+                        <ShieldAlert size={16} className={isScpUnlocked ? 'text-red-400' : 'text-stone-400'} />
                         <span>Subsolo: Sítio-19</span>
-                        {!isScpUnlocked && <Lock size={12} className="text-stone-500" />}
+                        {!isScpUnlocked && <Lock size={12} className="text-stone-400" />}
                         {isScpUnlocked && scpFoundation.activeBreach && (
                             <span className="w-2 h-2 rounded-full bg-red-500" />
                         )}
@@ -454,7 +455,7 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                                                 </div>
 
                                                 <div className="p-2">
-                                                    <div className="text-[10px] text-stone-500 mb-1 tabular-nums">Receita de Produção:</div>
+                                                    <div className="text-[10px] text-stone-400 mb-1 tabular-nums">Receita de Produção:</div>
                                                     <select
                                                         value={node.recipeId}
                                                         onChange={(e) => updateNode(node.id, { recipeId: e.target.value })}
@@ -666,7 +667,7 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                                                             <span className="text-2xl">{tech.emoji}</span>
                                                             <div>
                                                                 <div className="font-bold text-sm text-stone-200">{tech.name}</div>
-                                                                <div className="text-[10px] text-stone-500 tabular-nums">Tier {tech.tier}</div>
+                                                                <div className="text-[10px] text-stone-400 tabular-nums">Tier {tech.tier}</div>
                                                             </div>
                                                         </div>
                                                         {isUnlocked ? (
@@ -678,7 +679,7 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                                                                 <Play size={12} /> Pesquisando
                                                             </span>
                                                         ) : !hasPrereqs ? (
-                                                            <span className="text-stone-500 text-xs flex items-center gap-1 tabular-nums">
+                                                            <span className="text-stone-400 text-xs flex items-center gap-1 tabular-nums">
                                                                 <Lock size={12} /> Bloqueado
                                                             </span>
                                                         ) : null}
@@ -762,7 +763,7 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                                             <div className="font-bold text-stone-200 text-xs text-center line-clamp-1">{item.name}</div>
                                             <div className="text-stone-200 tabular-nums text-base font-bold my-1">{Math.floor(amount).toLocaleString()}</div>
                                             <div className={`text-[10px] tabular-nums font-bold px-1.5 py-0.5 rounded ${
-                                                rate > 0 ? 'bg-stone-900 text-emerald-400' : rate < 0 ? 'bg-red-950 text-red-400' : 'text-stone-500'
+                                                rate > 0 ? 'bg-stone-900 text-emerald-400' : rate < 0 ? 'bg-red-950 text-red-400' : 'text-stone-400'
                                             }`}>
                                                 {formatRate(rate)}
                                             </div>
@@ -842,7 +843,7 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                             <div className="bg-stone-900 p-4 rounded border border-red-800 flex flex-col md:flex-row md:items-center justify-between gap-4">
                                 <div className="flex items-center gap-3">
                                     <div className="w-12 h-12 rounded bg-red-950 border border-red-800 flex items-center justify-center text-2xl">
-                                        🛡️
+                                        <ShieldAlert size={20} aria-hidden />
                                     </div>
                                     <div>
                                         <div className="flex items-center gap-2">
@@ -888,16 +889,16 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                                     <Activity size={14} className="text-red-400" /> Bônus Globais do Sítio:
                                 </span>
                                 <div className="flex gap-4 flex-wrap">
-                                    <span className={scpPassiveBuffs.attackSpeedBonus > 0 ? 'text-emerald-400' : 'text-stone-500'}>
+                                    <span className={scpPassiveBuffs.attackSpeedBonus > 0 ? 'text-emerald-400' : 'text-stone-400'}>
                                         +{(scpPassiveBuffs.attackSpeedBonus * 100).toFixed(0)}% Velocidade (SCP-999)
                                     </span>
-                                    <span className={scpPassiveBuffs.defenseBonus > 0 ? 'text-stone-200' : 'text-stone-500'}>
+                                    <span className={scpPassiveBuffs.defenseBonus > 0 ? 'text-stone-200' : 'text-stone-400'}>
                                         +{(scpPassiveBuffs.defenseBonus * 100).toFixed(0)}% Defesa (SCP-173)
                                     </span>
-                                    <span className={scpPassiveBuffs.lifestealBonus > 0 ? 'text-stone-200' : 'text-stone-500'}>
+                                    <span className={scpPassiveBuffs.lifestealBonus > 0 ? 'text-stone-200' : 'text-stone-400'}>
                                         +{(scpPassiveBuffs.lifestealBonus * 100).toFixed(0)}% Roubo de Vida (SCP-049)
                                     </span>
-                                    <span className={scpPassiveBuffs.siegeDamageBonus > 0 ? 'text-red-400' : 'text-stone-500'}>
+                                    <span className={scpPassiveBuffs.siegeDamageBonus > 0 ? 'text-red-400' : 'text-stone-400'}>
                                         +{(scpPassiveBuffs.siegeDamageBonus * 100).toFixed(0)}% Cerco (SCP-682)
                                     </span>
                                 </div>
@@ -979,7 +980,7 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                                     <h4 className="text-xs font-bold text-stone-400 tabular-nums flex items-center gap-1.5">
                                         <Radio size={14} className="text-red-400" /> Câmaras de Contenção de Anomalias:
                                     </h4>
-                                    <span className="text-[10px] tabular-nums text-stone-500">
+                                    <span className="text-[10px] tabular-nums text-stone-400">
                                         Mantenha a rede elétrica estável para evitar perdas de contenção.
                                     </span>
                                 </div>
@@ -1109,7 +1110,7 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                                 <div className="flex items-center justify-between border-b border-stone-700 pb-3">
                                     <div className="flex items-center gap-3">
                                         <div className="w-10 h-10 rounded bg-stone-900 border border-stone-700 flex items-center justify-center text-xl">
-                                            ⚙️
+                                            <Settings size={20} aria-hidden />
                                         </div>
                                         <div>
                                             <h4 className="text-sm font-bold text-stone-200 tabular-nums">
@@ -1200,7 +1201,7 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                                                     {scp914Message}
                                                 </div>
                                             ) : (
-                                                <div className="text-xs text-stone-500">
+                                                <div className="text-xs text-stone-400">
                                                     Aguardando acionamento da engrenagem central...
                                                 </div>
                                             )}
@@ -1208,7 +1209,7 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
 
                                         {/* Histórico recente */}
                                         <div className="pt-2 border-t border-stone-700">
-                                            <div className="text-[10px] text-stone-500 mb-1">Últimos Registros:</div>
+                                            <div className="text-[10px] text-stone-400 mb-1">Últimos Registros:</div>
                                             <div className="space-y-1 max-h-20 overflow-y-auto">
                                                 {(scpFoundation.transmuterHistory || []).slice(0, 3).map((hist, idx) => (
                                                     <div key={idx} className="text-[10px] text-stone-400 flex justify-between">
@@ -1217,7 +1218,7 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                                                     </div>
                                                 ))}
                                                 {(scpFoundation.transmuterHistory || []).length === 0 && (
-                                                    <div className="text-[10px] text-stone-500">Nenhuma transmutação no registro.</div>
+                                                    <div className="text-[10px] text-stone-400">Nenhuma transmutação no registro.</div>
                                                 )}
                                             </div>
                                         </div>

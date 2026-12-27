@@ -1,5 +1,5 @@
 import React from 'react';
-import { Skull, Users, Clock, Award, Swords } from 'lucide-react';
+import { Skull, Users, Clock, Award, Swords, X } from 'lucide-react';
 import type { WorldBoss } from '../../engine/types';
 import { formatNumber } from '../../utils';
 
@@ -25,16 +25,16 @@ export const WorldBossModal: React.FC<WorldBossModalProps> = ({
         const cSecs = cdLeft % 60;
 
         return (
-            <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50">
-                <div className="bg-gray-900 p-6 rounded-lg border-2 border-gray-600 text-center max-w-md w-full">
-                    <h2 className="text-2xl font-bold text-gray-400 mb-4">Chefe Mundial</h2>
-                    <p className="text-gray-500 mb-4">O chefe fugiu ou foi derrotado. Um novo titã surgirá em breve...</p>
+            <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 tabular-nums">
+                <div className="bg-stone-900 p-6 rounded border-2 border-stone-600 text-center max-w-md w-full">
+                    <h2 className="text-2xl font-bold text-stone-400 mb-4">Chefe Mundial</h2>
+                    <p className="text-stone-400 mb-4">O chefe fugiu ou foi derrotado. Um novo titã surgirá em breve...</p>
                     {cooldownUntil ? (
-                        <div className="text-3xl font-mono text-red-500 font-bold mb-4 animate-pulse">
+                        <div className="text-3xl tabular-nums text-red-400 font-bold mb-4">
                             {cMins.toString().padStart(2, '0')}:{cSecs.toString().padStart(2, '0')}
                         </div>
                     ) : null}
-                    <button onClick={onClose} className="mt-6 px-4 py-2 bg-gray-700 rounded hover:bg-gray-600 w-full">Fechar</button>
+                    <button onClick={onClose} className="mt-6 px-4 py-2 bg-stone-700 rounded hover:bg-stone-600 w-full">Fechar</button>
                 </div>
             </div>
         );
@@ -46,15 +46,15 @@ export const WorldBossModal: React.FC<WorldBossModalProps> = ({
     const minutes = Math.floor((timeLeft % 3600) / 60);
 
     return (
-        <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 backdrop-blur-sm">
-            <div className="bg-gray-900 w-full max-w-2xl rounded-xl border-2 border-red-900 shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+        <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 tabular-nums">
+            <div className="bg-stone-900 w-full max-w-2xl rounded border-2 border-red-800 overflow-hidden flex flex-col max-h-[90vh]">
 
                 {/* Cabeçalho */}
                 <div className="bg-red-950 p-4 border-b border-red-800 flex justify-between items-center">
-                    <h2 className="text-xl font-bold text-red-200 flex items-center gap-2">
-                        <Skull className="text-red-500" /> Reide Global: {worldBoss.name}
+                    <h2 className="text-xl font-bold text-stone-100 flex items-center gap-2">
+                        <Skull className="text-red-400" /> Reide Global: {worldBoss.name}
                     </h2>
-                    <button onClick={onClose} className="text-red-300 hover:text-white">✕</button>
+                    <button onClick={onClose} className="text-red-400 hover:text-stone-100" aria-label="Fechar"><X size={16} aria-hidden /></button>
                 </div>
 
                 {/* Conteúdo Principal */}
@@ -62,23 +62,23 @@ export const WorldBossModal: React.FC<WorldBossModalProps> = ({
 
                     {/* Visual do Chefe */}
                     <div className="relative group">
-                        <div className="text-9xl animate-pulse drop-shadow-[0_0_15px_rgba(220,38,38,0.5)]">
+                        <div className="text-9xl">
                             {worldBoss.emoji}
                         </div>
-                        <div className="absolute -bottom-4 left-1/2 -translate-x-1/2 bg-black/60 px-3 py-1 rounded text-red-300 text-sm font-mono border border-red-900 whitespace-nowrap">
+                        <div className="absolute -bottom-4 left-1/2 -translate-x-1/2 bg-stone-950 px-3 py-1 rounded text-red-400 text-sm tabular-nums border border-red-800 whitespace-nowrap">
                             Titã Nível {worldBoss.tier}
                         </div>
                     </div>
 
                     {/* Barra de HP Global */}
                     <div className="w-full max-w-lg space-y-1">
-                        <div className="flex justify-between text-xs text-red-200 uppercase font-bold tracking-wider">
+                        <div className="flex justify-between text-xs text-red-200 font-bold">
                             <span>HP Global</span>
                             <span>{formatNumber(worldBoss.globalHp)} / {formatNumber(worldBoss.maxGlobalHp)}</span>
                         </div>
-                        <div className="h-4 bg-gray-950 rounded-full border border-red-900 overflow-hidden relative">
+                        <div className="h-4 bg-stone-950 rounded border border-red-800 overflow-hidden relative">
                             <div
-                                className="h-full bg-gradient-to-r from-red-900 via-red-600 to-red-500 transition-all duration-300"
+                                className="h-full bg-red-600 transition-all duration-300"
                                 style={{ width: `${hpPercent}%` }}
                             />
                         </div>
@@ -86,32 +86,32 @@ export const WorldBossModal: React.FC<WorldBossModalProps> = ({
 
                     {/* Grade de Estatísticas */}
                     <div className="grid grid-cols-2 gap-4 w-full max-w-lg">
-                        <div className="bg-gray-800 p-3 rounded border border-gray-700 flex items-center gap-3">
-                            <Users className="text-blue-400" size={20} />
+                        <div className="bg-stone-800 p-3 rounded border border-stone-700 flex items-center gap-3">
+                            <Users className="text-stone-200" size={20} />
                             <div>
-                                <div className="text-xs text-gray-500">Participantes</div>
-                                <div className="text-gray-200 font-mono">{formatNumber(worldBoss.participants)}</div>
+                                <div className="text-xs text-stone-400">Participantes</div>
+                                <div className="text-stone-200 tabular-nums">{formatNumber(worldBoss.participants)}</div>
                             </div>
                         </div>
-                        <div className="bg-gray-800 p-3 rounded border border-gray-700 flex items-center gap-3">
-                            <Clock className="text-amber-400" size={20} />
+                        <div className="bg-stone-800 p-3 rounded border border-stone-700 flex items-center gap-3">
+                            <Clock className="text-stone-200" size={20} />
                             <div>
-                                <div className="text-xs text-gray-500">Tempo Restante</div>
-                                <div className="text-gray-200 font-mono">{hours}h {minutes}m</div>
+                                <div className="text-xs text-stone-400">Tempo Restante</div>
+                                <div className="text-stone-200 tabular-nums">{hours}h {minutes}m</div>
                             </div>
                         </div>
                     </div>
 
                     {/* Contribuição Pessoal */}
-                    <div className="w-full max-w-lg bg-gray-800/50 p-4 rounded-lg border border-gray-700 flex flex-col gap-2">
-                        <div className="flex justify-between items-center border-b border-gray-700 pb-2">
-                            <span className="text-gray-300 font-bold flex items-center gap-2">
-                                <Award className="text-yellow-500" size={16} /> Sua Contribuição
+                    <div className="w-full max-w-lg bg-stone-800 p-4 rounded border border-stone-700 flex flex-col gap-2">
+                        <div className="flex justify-between items-center border-b border-stone-700 pb-2">
+                            <span className="text-stone-300 font-bold flex items-center gap-2">
+                                <Award className="text-yellow-400" size={16} /> Sua Contribuição
                             </span>
-                            <span className="text-yellow-400 font-mono text-lg">{formatNumber(personalDamage)} Dano</span>
+                            <span className="text-yellow-400 tabular-nums text-lg">{formatNumber(personalDamage)} Dano</span>
                         </div>
 
-                        <div className="text-xs text-gray-500 text-center italic mt-1">
+                        <div className="text-xs text-stone-400 text-center mt-1">
                             As recompensas são baseadas no seu dano total causado.
                         </div>
                     </div>
@@ -121,7 +121,7 @@ export const WorldBossModal: React.FC<WorldBossModalProps> = ({
                         {canClaim ? (
                             <button
                                 onClick={claimAction}
-                                className="w-full py-4 bg-gradient-to-r from-yellow-700 to-yellow-500 text-white font-bold rounded-lg border-2 border-yellow-300 shadow-[0_0_15px_rgba(234,179,8,0.3)] hover:scale-[1.02] active:scale-[0.98] transition-all flex justify-center items-center gap-2 text-xl animate-pulse"
+                                className="w-full py-4 bg-amber-600 text-stone-950 font-bold rounded border-2 border-amber-500 transition-colors flex justify-center items-center gap-2 text-xl"
                             >
                                 <Award size={24} /> RESGATAR RECOMPENSAS
                             </button>
@@ -129,7 +129,7 @@ export const WorldBossModal: React.FC<WorldBossModalProps> = ({
                             <button
                                 onClick={attackAction}
                                 disabled={worldBoss.isDead}
-                                className="w-full py-4 bg-gradient-to-r from-red-900 to-red-700 text-white font-bold rounded-lg border-2 border-red-500 shadow-[0_0_15px_rgba(220,38,38,0.3)] hover:scale-[1.02] active:scale-[0.98] transition-all flex justify-center items-center gap-2 text-xl disabled:opacity-50 disabled:grayscale group"
+                                className="w-full py-4 bg-stone-900 text-stone-100 font-bold rounded border-2 border-red-500 transition-colors flex justify-center items-center gap-2 text-xl disabled:opacity-50 disabled:grayscale group"
                             >
                                 <Swords className="group-hover:rotate-12 transition-transform" size={24} />
                                 {worldBoss.isDead ? 'CHEFE DERROTADO' : 'ATACAR CHEFE'}

@@ -27,6 +27,7 @@ import {
     Shirt,
     Milk,
     MessageCircle,
+    Lock,
 } from 'lucide-react';
 
 const ACTIVE = 'bg-amber-600 border-amber-500 text-stone-950';
@@ -78,6 +79,8 @@ export interface GlobalDockProps {
     onToggleAria?: (open: boolean) => void;
     /** Mapa opcional de ações pendentes por chave (ex: { galaxy: 2, garden: true, aria: 1 }). */
     pendingBadges?: PendingBadgesMap;
+    /** Mapa opcional de destinos bloqueados: modalKey -> motivo do bloqueio. */
+    lockedDestinations?: Record<string, string>;
 }
 
 export interface BadgeSummary {
@@ -496,6 +499,7 @@ export const GlobalDock: React.FC<GlobalDockProps> = ({
     isAriaOpen = false,
     onToggleAria,
     pendingBadges,
+    lockedDestinations = {},
 }) => {
     const [collapsed, setCollapsed] = useState(false);
     const [focusedAxis, setFocusedAxis] = useState<DockAxisId | 'all'>('all');
@@ -599,29 +603,37 @@ export const GlobalDock: React.FC<GlobalDockProps> = ({
                                     const itemBadge = getItemBadge(item, pendingBadges);
                                     const isActive = activeModal === item.modalKey;
                                     const isScpBreach = item.id === 'scp' && scpActiveBreach;
+                                    const lockReason = lockedDestinations[item.modalKey];
+                                    const isLocked = Boolean(lockReason);
 
                                     return (
                                         <button
                                             key={item.id}
                                             data-testid={item.testId}
-                                            onClick={() => onOpenModal(item.modalKey)}
+                                            disabled={isLocked}
+                                            aria-disabled={isLocked || undefined}
+                                            onClick={() => {
+                                                if (!isLocked) onOpenModal(item.modalKey);
+                                            }}
                                             className={`relative self-stretch px-1.5 py-1 rounded border flex flex-col items-center gap-0.5 transition-colors min-w-[48px] ${
-                                                isScpBreach
+                                                isLocked
+                                                    ? 'bg-stone-950 border-stone-800 text-stone-500 opacity-55 cursor-not-allowed'
+                                                    : isScpBreach
                                                     ? `${CRITICAL} animate-pulse`
                                                     : isActive
                                                     ? item.activeClassName
                                                     : IDLE
                                             }`}
-                                            title={item.title}
+                                            title={isLocked ? `Bloqueado: ${lockReason}` : item.title}
                                         >
-                                            {item.icon}
+                                            {isLocked ? <Lock size={14} aria-hidden /> : item.icon}
                                             <span className="text-[10px] font-semibold leading-tight whitespace-nowrap">{item.label}</span>
-                                            {item.subtitle && (
+                                            {!isLocked && item.subtitle && (
                                                 <span className={`text-[10px] leading-tight tabular-nums whitespace-nowrap ${isActive ? 'text-stone-950' : item.subtitleClassName ?? 'text-stone-400'}`}>
                                                     {item.subtitle}
                                                 </span>
                                             )}
-                                            <BadgeIndicator badge={itemBadge} testId={`dock-badge-${item.id}`} />
+                                            {!isLocked && <BadgeIndicator badge={itemBadge} testId={`dock-badge-${item.id}`} />}
                                         </button>
                                     );
                                 })}

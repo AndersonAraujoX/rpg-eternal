@@ -11,24 +11,24 @@ interface StarChartModalProps {
 }
 
 const BONUS_LABELS: Record<ConstellationNode['bonusType'], string> = {
-    bossDamage: '⚔️ Dano de Chefe',
-    goldDrop: '💰 Ganho de Ouro',
-    soulDrop: '👻 Ganho de Almas',
-    autoReviveSpeed: '💫 Velocidade de Ressurreição',
+    bossDamage: 'Dano de Chefe',
+    goldDrop: 'Ganho de Ouro',
+    soulDrop: 'Ganho de Almas',
+    autoReviveSpeed: 'Velocidade de Ressurreição',
 };
 
 const BONUS_COLORS: Record<ConstellationNode['bonusType'], string> = {
     bossDamage: 'text-red-400',
     goldDrop: 'text-yellow-400',
     soulDrop: 'text-purple-400',
-    autoReviveSpeed: 'text-cyan-400',
+    autoReviveSpeed: 'text-sky-400',
 };
 
 const STAR_COLORS: Record<ConstellationNode['bonusType'], string> = {
-    bossDamage: 'bg-red-500 shadow-[0_0_14px_rgba(239,68,68,0.8)]',
-    goldDrop: 'bg-yellow-400 shadow-[0_0_14px_rgba(250,204,21,0.8)]',
-    soulDrop: 'bg-purple-500 shadow-[0_0_14px_rgba(168,85,247,0.8)]',
-    autoReviveSpeed: 'bg-cyan-400 shadow-[0_0_14px_rgba(34,211,238,0.8)]',
+    bossDamage: 'bg-red-500',
+    goldDrop: 'bg-yellow-400',
+    soulDrop: 'bg-purple-600',
+    autoReviveSpeed: 'bg-sky-600',
 };
 
 export const StarChartModal: React.FC<StarChartModalProps> = ({ isOpen, onClose, divinity, constellations, actions }) => {
@@ -48,23 +48,23 @@ export const StarChartModal: React.FC<StarChartModalProps> = ({ isOpen, onClose,
     const hoveredNode = safeConstellations.find(c => c.id === hoveredId);
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 backdrop-blur-sm">
-            <div className="relative bg-slate-900 border-2 border-cyan-500/50 w-full max-w-2xl max-h-[85vh] rounded-xl shadow-2xl shadow-cyan-500/20 overflow-hidden flex flex-col">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 tabular-nums">
+            <div className="relative bg-stone-900 border-2 border-stone-700 w-full max-w-2xl max-h-[85vh] rounded overflow-hidden flex flex-col">
                 {/* Header */}
-                <div className="flex justify-between items-center px-6 py-4 border-b border-slate-700 bg-slate-900/80">
+                <div className="flex justify-between items-center px-6 py-4 border-b border-stone-700 bg-stone-900">
                     <div className="flex items-center gap-3">
-                        <Star className="text-cyan-400" size={22} />
-                        <h2 className="text-xl font-bold text-white tracking-wide">REINO CELESTIAL</h2>
+                        <Star className="text-stone-200" size={22} />
+                        <h2 className="text-xl font-bold text-stone-100">REINO CELESTIAL</h2>
                     </div>
                     <div className="flex items-center gap-6">
-                        <div className="flex items-center gap-2 bg-slate-800 px-3 py-1.5 rounded-full border border-cyan-500/30">
-                            <Zap size={14} className="text-cyan-400" />
-                            <span className="text-white font-bold">{divinity}</span>
-                            <span className="text-slate-400 text-sm">Divindade</span>
+                        <div className="flex items-center gap-2 bg-stone-800 px-3 py-1.5 rounded border border-stone-700">
+                            <Zap size={14} className="text-stone-200" />
+                            <span className="text-stone-100 font-bold">{divinity}</span>
+                            <span className="text-stone-400 text-sm">Divindade</span>
                         </div>
-                        <button
+                        <button aria-label="Fechar"
                             onClick={onClose}
-                            className="text-slate-400 hover:text-white transition-colors p-1"
+                            className="text-stone-400 hover:text-stone-100 transition-colors p-1"
                         >
                             <X size={20} />
                         </button>
@@ -74,7 +74,7 @@ export const StarChartModal: React.FC<StarChartModalProps> = ({ isOpen, onClose,
                 {/* Star Map */}
                 <div className="relative flex-1 overflow-hidden" style={{ minHeight: '360px' }}>
                     {/* Animated starfield background */}
-                    <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_#0f172a_0%,_#000_100%)]" />
+                    <div className="absolute inset-0 bg-stone-950" />
                     <div className="absolute inset-0 opacity-30"
                         style={{
                             backgroundImage: `radial-gradient(1px 1px at 20% 30%, white, transparent),
@@ -121,37 +121,32 @@ export const StarChartModal: React.FC<StarChartModalProps> = ({ isOpen, onClose,
                                 onMouseLeave={() => setHoveredId(null)}
                                 onClick={() => !isMaxed && actions.buyConstellation(c.id)}
                             >
-                                {/* Glow ring when unlocked */}
-                                {isUnlocked && (
-                                    <div className={`absolute inset-0 rounded-full animate-ping opacity-30 ${STAR_COLORS[c.bonusType]}`}
-                                        style={{ transform: 'scale(2)' }} />
-                                )}
 
                                 {/* Star icon */}
                                 <div className={`
-                                    w-8 h-8 rounded-full flex items-center justify-center transition-all duration-300
+                                    w-8 h-8 rounded-full flex items-center justify-center transition-colors duration-300
                                     ${isMaxed
-                                        ? 'bg-yellow-400 shadow-[0_0_20px_rgba(250,204,21,1)] scale-110'
+                                        ? 'bg-yellow-400 scale-110'
                                         : isUnlocked
                                             ? `${STAR_COLORS[c.bonusType]} scale-100`
-                                            : 'bg-slate-700 border border-slate-500'
+                                            : 'bg-stone-700 border border-stone-500'
                                     }
-                                    group-hover:scale-125
+                                   
                                 `}>
                                     {isMaxed ? (
-                                        <Star size={16} className="text-yellow-900 fill-yellow-900" />
+                                        <Star size={16} className="text-stone-950 fill-stone-950" />
                                     ) : canAfford && !isMaxed ? (
-                                        <Star size={14} className="text-white" />
+                                        <Star size={14} className="text-stone-100" />
                                     ) : (
-                                        <Lock size={12} className="text-slate-400" />
+                                        <Lock size={12} className="text-stone-400" />
                                     )}
                                 </div>
 
                                 {/* Name + level badge */}
                                 <div className="mt-1.5 text-center">
-                                    <div className="text-[10px] text-white font-bold whitespace-nowrap bg-black/60 px-1.5 py-0.5 rounded text-center">{c.name}</div>
+                                    <div className="text-[10px] text-stone-100 font-bold whitespace-nowrap bg-stone-950 px-1.5 py-0.5 rounded text-center">{c.name}</div>
                                     {isUnlocked && (
-                                        <div className="text-[9px] text-center text-cyan-300 font-mono">{c.level}/{c.maxLevel}</div>
+                                        <div className="text-[10px] text-center text-stone-200 tabular-nums">{c.level}/{c.maxLevel}</div>
                                     )}
                                 </div>
                             </div>
@@ -160,33 +155,33 @@ export const StarChartModal: React.FC<StarChartModalProps> = ({ isOpen, onClose,
                 </div>
 
                 {/* Hover detail panel */}
-                <div className="border-t border-slate-700 px-6 py-4 min-h-[100px] flex items-center justify-between bg-slate-900/90">
+                <div className="border-t border-stone-700 px-6 py-4 min-h-[100px] flex items-center justify-between bg-stone-900">
                     {hoveredNode ? (
                         <>
                             <div>
-                                <h3 className="text-white font-bold text-lg flex items-center gap-2">
-                                    <Star size={16} className="text-cyan-400" />
+                                <h3 className="text-stone-100 font-bold text-lg flex items-center gap-2">
+                                    <Star size={16} className="text-stone-200" />
                                     {hoveredNode.name}
                                 </h3>
-                                <p className={`text-sm font-bold ${hoveredNode.bonusType ? (BONUS_COLORS[hoveredNode.bonusType] || 'text-white') : 'text-white'}`}>
+                                <p className={`text-sm font-bold ${hoveredNode.bonusType ? (BONUS_COLORS[hoveredNode.bonusType] || 'text-stone-100') : 'text-stone-100'}`}>
                                     {hoveredNode.bonusType ? (BONUS_LABELS[hoveredNode.bonusType] || 'Bônus Celestial') : 'Bônus Celestial'}
                                 </p>
-                                <p className="text-slate-400 text-sm mt-1">
+                                <p className="text-stone-400 text-sm mt-1">
                                     Nível {hoveredNode.level}/{hoveredNode.maxLevel} — Bônus Atual: +{Math.round((hoveredNode.level || 0) * (hoveredNode.valuePerLevel || 0) * 100)}%
                                 </p>
                             </div>
                             <div className="flex flex-col items-end gap-2">
                                 {hoveredNode.level < hoveredNode.maxLevel ? (
                                     <>
-                                        <div className={`text-sm font-bold ${divinity >= hoveredNode.cost ? 'text-green-400' : 'text-red-400'}`}>
-                                            Custo: {hoveredNode.cost} ⚡ Divindade
+                                        <div className={`text-sm font-bold ${divinity >= hoveredNode.cost ? 'text-emerald-400' : 'text-red-400'}`}>
+                                            Custo: {hoveredNode.cost} Divindade
                                         </div>
                                         <button
                                             onClick={() => actions.buyConstellation(hoveredNode.id)}
                                             disabled={divinity < hoveredNode.cost}
-                                            className={`px-4 py-2 rounded-lg font-bold text-sm transition-all ${divinity >= hoveredNode.cost
-                                                ? 'bg-gradient-to-r from-cyan-600 to-blue-600 hover:scale-105 text-white shadow-lg shadow-cyan-500/30'
-                                                : 'bg-slate-700 text-slate-500 cursor-not-allowed'
+                                            className={`px-4 py-2 rounded font-bold text-sm transition-colors ${divinity >= hoveredNode.cost
+                                                ? 'bg-stone-900 text-stone-100'
+                                                : 'bg-stone-800 text-stone-500 cursor-not-allowed'
                                                 }`}
                                         >
                                             Desbloquear
@@ -200,14 +195,14 @@ export const StarChartModal: React.FC<StarChartModalProps> = ({ isOpen, onClose,
                             </div>
                         </>
                     ) : (
-                        <div className="w-full text-center text-slate-500 text-sm italic">
+                        <div className="w-full text-center text-stone-400 text-sm">
                             Passe o mouse sobre uma estrela para ver os detalhes
                         </div>
                     )}
                 </div>
 
                 {/* Legend */}
-                <div className="border-t border-slate-800 px-6 py-3 bg-slate-950 flex flex-wrap gap-4 justify-center">
+                <div className="border-t border-stone-700 px-6 py-3 bg-stone-950 flex flex-wrap gap-4 justify-center">
                     {(Object.entries(BONUS_LABELS) as [ConstellationNode['bonusType'], string][]).map(([type, label]) => (
                         <div key={type} className="flex items-center gap-1.5 text-xs">
                             <div className={`w-2.5 h-2.5 rounded-full ${STAR_COLORS[type]}`} />

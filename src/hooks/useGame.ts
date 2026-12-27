@@ -1,7 +1,6 @@
 import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 
 import type { Hero, Boss, LogEntry, Item, Quest, ArenaOpponent, Achievement, GameStats, Resources, Building, DailyQuest, CombatEvent, Potion, MarketItem, GardenPlot, Expedition, GameActions, Stats, Pet, Rift, RiftBlessing, DungeonInteraction, ClassMastery, HeroClass, ElementType, WorldBossRewards } from '../engine/types';
-import { POTIONS } from '../engine/types';
 import { getStarlightUpgradeCost, STARLIGHT_UPGRADES } from '../engine/starlight';
 import { checkDailyReset, generateDailyQuests, LOGIN_REWARDS } from '../engine/dailies';
 import { formatNumber } from '../utils';
@@ -18,8 +17,8 @@ import { generateLoot } from '../engine/loot';
 import { shouldSummonTavern } from '../engine/automation';
 import { simulateTavernSummon } from '../engine/tavern';
 import { processMining } from '../engine/mining';
-import { processFishingAdvanced, rollFishSpecies } from '../engine/fishing';
-import { brewPotion, transmuteResources, ELIXIRS } from '../engine/alchemy';
+import { rollFishSpecies } from '../engine/fishing';
+import { transmuteResources, ELIXIRS } from '../engine/alchemy';
 import { startExpedition, claimExpeditionRewards } from '../engine/expeditions';
 import { mysticReforge } from '../engine/starForge';
 import { processGlobalAutomation } from '../engine/automation';
@@ -67,10 +66,9 @@ import {
 } from '../engine/guildWarMoba';
 import type { IndustryState } from './useIndustry';
 import { INITIAL_TOWN, INITIAL_MARKET_TREND, ANCIENT_RELICS } from '../engine/initialData';
-import { generateRandomTrend, getBuildingUpgradeCost, getTrendEconomyEffects, MARKET_TRENDS } from '../engine/marketDynamics';
+import { generateRandomTrend, getTrendEconomyEffects, MARKET_TRENDS } from '../engine/marketDynamics';
 import { resolveCursedCombatProfile } from '../engine/cursedRelics';
 import { calculateSplicedStats } from '../engine/geneHacking';
-import { SEDATIVE_ITEM_ID } from '../engine/containmentBreach';
 import { getTowerFloorMutator, type TowerMutator } from '../engine/mutators';
 import { getEquippedCursedRelics, useFusionLoops } from './useFusionLoops';
 import { useHybridAvatar } from './useHybridAvatar';
@@ -78,7 +76,8 @@ import { useExpeditionModes } from './useExpeditionModes';
 import { useLogistics } from './useLogistics';
 import { useAriaMissions } from './useAriaMissions';
 import { useLiminalMarket } from './useLiminalMarket';
-import { runAutoGarden, selectNextAutoDish, shouldAutoSellSurplus } from '../engine/layerAutomation';
+import { useTownEconomy } from './useTownEconomy';
+import { runAutoGarden, selectNextAutoDish } from '../engine/layerAutomation';
 import type { MarketTrend, TownState, AncientRelic } from '../engine/types';
 import { generateMarketStock } from '../engine/market';
 import { CHAMBER_RELICS } from '../engine/relics';
@@ -991,6 +990,63 @@ export const useGame = (
         combatRef.current = { heroes: activeHeroesWithBonusStats, itemAttack: itemStats.attack, fusionInputs };
     }, [activeHeroesWithBonusStats, itemStats, fusionInputs]);
 
+    // ── Domínio de Profissões & Economia da Vila (upgrades, pesca, alquimia, venda de minérios) ──
+    const townEconomy = useTownEconomy({
+        gold,
+        buildings,
+        resources,
+        marketTrend,
+        equippedRelics,
+        achievements,
+        activeEventType: activeEvent?.type ?? null,
+        autoSellSurplusEnabled: Boolean(logistics.layerAutomation?.autoSellSurplus),
+        getOreMarketModifiers: () => {
+            const globalMods = calculateGlobalModifiers({
+                heroes: stateRef.current.heroes,
+                activeSynergies: stateRef.current.activeSynergies as any,
+                buildings: stateRef.current.buildings,
+                items: stateRef.current.items,
+                highestRiftFloor: stateRef.current.gameStats.highestRiftFloor || 0,
+                diceLuckUntil: stateRef.current.diceLuckUntil,
+                cosmicDust: stateRef.current.cosmicDust,
+                industryInventory: finalIndustryInventory,
+                starlightUpgrades: stateRef.current.starlightUpgrades,
+                dungeonFirstTickBuff: stateRef.current.dungeonFirstTickBuff,
+                backroomsFloor: stateRef.current.backroomsFloor,
+                isBackroomsUnlocked: stateRef.current.backroomsFloor > 1 || stateRef.current.backroomsUnlockedTechs.includes('meg_outpost'),
+                patronDeity: stateRef.current.patronDeity,
+                starForgeDailyUses: stateRef.current.starForgeDailyUses,
+                // ── 5ª Camada ────────────────────────────────────────
+                voidMatter,
+                voidOvergrowthActive: stateRef.current.voidOvergrowthActive,
+                runes: stateRef.current.runes,
+                deityFavor: stateRef.current.deityFavor,
+                isWorldBossAlive: !!(worldBossState.worldBoss && !worldBossState.worldBoss.isDead),
+                // ── 6ª Camada ────────────────────────────────────────
+                mechanizedCardsFused,
+                isWorldBossModalActive,
+                ...combatRef.current.fusionInputs
+            });
+            return {
+                metalOrePriceBonus: globalMods.market?.metalOrePriceBonus ?? 1.0,
+                warEconomyPriceMultiplier: globalMods.market?.warEconomyPriceMultiplier ?? 1.0,
+                surplusSellMultiplier: globalMods.market.surplusSellMultiplier
+            };
+        },
+        addFishSpecies,
+        addIndustryItem,
+        trackProgress: (objectiveId, amount) => trackProgress(objectiveId as Parameters<typeof trackProgress>[0], amount),
+        setGold,
+        setBuildings,
+        setResources,
+        setActivePotions,
+        setGameStats,
+        setItems,
+        addLog
+    });
+    const townEconomyRef = useRef(townEconomy);
+    townEconomyRef.current = townEconomy;
+
     // Side Effects
     useEffect(() => {
         const timer = setInterval(() => {
@@ -1165,23 +1221,7 @@ export const useGame = (
                         autoCtx.fusion.cook(nextRecipe.id);
                     }
                 }
-                if (shouldAutoSellSurplus(autoCtx.marketTrend?.type, autoCfg.autoSellSurplus)) {
-                    const SURPLUS_BUFFER = 100;
-                    const mult = autoCtx.marketTrend?.multiplier || 1;
-                    const copperExcess = Math.max(0, (autoCtx.resources?.copper || 0) - SURPLUS_BUFFER);
-                    const ironExcess = Math.max(0, (autoCtx.resources?.iron || 0) - SURPLUS_BUFFER);
-                    if (copperExcess > 0 || ironExcess > 0) {
-                        const goldEarned = Math.floor((copperExcess * 10 + ironExcess * 20) * mult);
-                        if (goldEarned > 0) {
-                            autoCtx.setResources(r => ({
-                                ...r,
-                                copper: Math.max(0, (r.copper || 0) - copperExcess),
-                                iron: Math.max(0, (r.iron || 0) - ironExcess)
-                            }));
-                            autoCtx.setGold(g => g + goldEarned);
-                        }
-                    }
-                }
+                townEconomyRef.current.autoSellSurplusOres();
             }
 
             // ── Sinergia 4 (Monopólio Industrial) ──
@@ -2186,14 +2226,7 @@ export const useGame = (
                     addLog(res.logs[0], 'error');
                 }
             },
-            upgradeBuilding: (id: string) => {
-                const b = stateRef.current.buildings.find(x => x.id === id);
-                if (!b) return;
-                const { buildingCostMult } = getTrendEconomyEffects(stateRef.current.marketTrend.type);
-                const cost = getBuildingUpgradeCost(b.cost, buildingCostMult);
-                if (stateRef.current.gold < cost) return;
-                setGold(g => g - cost); setBuildings(p => p.map(x => x.id === id ? { ...x, level: x.level + 1, cost: Math.floor(x.cost * x.costScaling) } : x));
-            },
+            upgradeBuilding: townEconomy.upgradeBuilding,
             upgradeSpaceship: (part: keyof import('../engine/types').Spaceship['parts']) => galaxyState.upgradeSpaceship(part),
             claimLoginReward: () => {
                 const r = LOGIN_REWARDS.find(x => x.day === (stateRef.current.gameStats.loginStreak || 1)) || LOGIN_REWARDS[0];
@@ -2322,66 +2355,8 @@ export const useGame = (
                     }
                 }));
             },
-            manualFish: () => {
-                const hasGoldenFish = stateRef.current.equippedRelics.includes('relic_golden_fish');
-                const bonus = (stateRef.current.achievements.find(a => a.id === 'fi1')?.isUnlocked ? 0.1 : 0);
-                const res = processFishingAdvanced(1, bonus);
-                if (res.fish > 0) {
-                    setResources(r => ({ ...r, fish: r.fish + res.fish }));
-                    const species = rollFishSpecies();
-                    if (species) addFishSpecies(species);
-                }
-
-                let isLegendary = res.legendary;
-                if (!isLegendary && hasGoldenFish && res.fish > 0) {
-                    if (Math.random() < 0.01 + (bonus / 10)) {
-                        isLegendary = true;
-                    }
-                }
-
-                if (isLegendary) {
-                    setGameStats(s => ({ ...s, legendaryFishCount: (s.legendaryFishCount || 0) + 1 }));
-                    addLog("🎣 Você pescou um PEIXE LENDÁRIO!", "achievement");
-                }
-
-                // Seasonal fish check
-                const isFestivalActive = stateRef.current.activeEvent?.type === 'festival';
-                if (isFestivalActive && Math.random() < 0.15) {
-                    const seasonalFishItem: Item = {
-                        id: 'seasonal_fish',
-                        name: 'Peixe Sazonal',
-                        type: 'material',
-                        rarity: 'rare',
-                        value: 0,
-                        emoji: '🌸'
-                    };
-                    setItems(prev => [...prev.slice(-199), seasonalFishItem]);
-                    addLog(`🎣 Você pescou um Peixe Sazonal! Converte-o no Cais por 500 Almas.`, 'loot');
-                }
-            },
-            brewPotion: (id: string) => {
-                const pot = POTIONS.find(p => p.id === id); 
-                const hasScroll = stateRef.current.equippedRelics.includes('relic_alchemy_scroll');
-                const costMultiplier = hasScroll ? 0.8 : 1.0;
-
-                if (pot && brewPotion(pot, stateRef.current.resources, costMultiplier).success) {
-                    setResources(r => {
-                        const n = { ...r };
-                        (pot.cost as any[]).forEach(c => {
-                            const actualCost = Math.floor(c.amount * costMultiplier);
-                            (n as any)[c.type] -= actualCost;
-                        });
-                        return n;
-                    });
-                    trackProgress('alchemical_synthesis', 1);
-                    if (pot.effect === 'sedative') {
-                        addIndustryItem(SEDATIVE_ITEM_ID, 1);
-                        addLog('💉 Sedativo Alquímico destilado e enviado ao estoque de contenção.', 'success');
-                        return;
-                    }
-                    setActivePotions(p => [...p, { id: pot.id, name: pot.name, effect: pot.effect, value: pot.value, endTime: Date.now() + pot.duration * 1000 }]);
-                }
-            },
+            manualFish: townEconomy.manualFish,
+            brewPotion: townEconomy.brewPotion,
             startExpedition: (e: Expedition, heroIds?: string[]) => {
                 const team = heroIds || e.heroIds || [];
                 const petForExp = (stateRef.current.pets || []).find(p => p.assignment === 'expedition');
@@ -2866,48 +2841,7 @@ export const useGame = (
                     });
                 });
             },
-            sellOre: (oreType: 'copper' | 'iron', amount: number) => {
-                const currentAmount = stateRef.current.resources[oreType] || 0;
-                const toSell = Math.min(currentAmount, amount);
-                if (toSell <= 0) return;
-                const basePrice = oreType === 'copper' ? 10 : 20;
-                const globalMods = calculateGlobalModifiers({
-                    heroes: stateRef.current.heroes,
-                    activeSynergies: stateRef.current.activeSynergies as any,
-                    buildings: stateRef.current.buildings,
-                    items: stateRef.current.items,
-                    highestRiftFloor: stateRef.current.gameStats.highestRiftFloor || 0,
-                    diceLuckUntil: stateRef.current.diceLuckUntil,
-                    cosmicDust: stateRef.current.cosmicDust,
-                    industryInventory: finalIndustryInventory,
-                    starlightUpgrades: stateRef.current.starlightUpgrades,
-                    dungeonFirstTickBuff: stateRef.current.dungeonFirstTickBuff,
-                    backroomsFloor: stateRef.current.backroomsFloor,
-                    isBackroomsUnlocked: stateRef.current.backroomsFloor > 1 || stateRef.current.backroomsUnlockedTechs.includes('meg_outpost'),
-                    patronDeity: stateRef.current.patronDeity,
-                    starForgeDailyUses: stateRef.current.starForgeDailyUses,
-                    // ── 5ª Camada ────────────────────────────────────────
-                    voidMatter,
-                    voidOvergrowthActive: stateRef.current.voidOvergrowthActive,
-                    runes: stateRef.current.runes,
-                    deityFavor: stateRef.current.deityFavor,
-                    isWorldBossAlive: !!(worldBossState.worldBoss && !worldBossState.worldBoss.isDead),
-                    // ── 6ª Camada ────────────────────────────────────────
-                    mechanizedCardsFused,
-                    isWorldBossModalActive,
-                    ...combatRef.current.fusionInputs
-                });
-                // L5-4: Economia de Guerra — minérios ficam 3× mais caros durante o World Boss
-                const oreBonus = globalMods.market?.metalOrePriceBonus || 1.0;
-                const warBonus = globalMods.market?.warEconomyPriceMultiplier || 1.0;
-                const bonus = oreBonus * warBonus * globalMods.market.surplusSellMultiplier;
-                const sellPrice = Math.floor(basePrice * bonus);
-                const totalGold = toSell * sellPrice;
-                setResources(r => ({ ...r, [oreType]: (r[oreType] || 0) - toSell }));
-                trackProgress('cosmic_trade', toSell);
-                setGold(g => g + totalGold);
-                addLog(`💰 Vendeu ${toSell} Minério de ${oreType === 'copper' ? 'Cobre' : 'Ferro'} por ${totalGold} Ouro!`, 'loot');
-            },
+            sellOre: townEconomy.sellOre,
             fuseMechanizedCards: () => {
                 if (mechanizedCardsFused) {
                     addLog("Cartas mecanizadas já foram fundidas!", "info");

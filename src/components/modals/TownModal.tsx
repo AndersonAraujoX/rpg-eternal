@@ -181,13 +181,11 @@ export const TownModal: React.FC<TownModalProps> = ({
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 transition-colors duration-500 tabular-nums">
             <div className="bg-stone-900 border-2 border-stone-700 w-full max-w-6xl p-6 md:p-8 rounded relative max-h-[92vh] flex flex-col overflow-hidden">
                 {/* Decorative Corner */}
-                <div className="absolute top-0 right-0 w-32 h-32 bg-stone-900 -z-10" />
-                <div className="absolute bottom-0 left-0 w-32 h-32 bg-stone-900 -z-10" />
 
                 {/* Close Button */}
                 <button
                     onClick={onClose}
-                    className="absolute top-6 right-6 text-stone-500 hover:text-stone-100 transition-colors duration-300 z-20"
+                    className="absolute top-6 right-6 text-stone-400 hover:text-stone-100 transition-colors duration-300 z-20"
                 >
                     <svg xmlns="http://www.w3.org/2050/svg" className="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -364,7 +362,7 @@ export const TownModal: React.FC<TownModalProps> = ({
                                             <span className="flex items-center gap-1 text-stone-200">
                                                 Pavimentação: <strong className="text-stone-100">{townMetrics.roadTier.replace('_', ' ')}</strong>
                                             </span>
-                                            <span className="flex items-center gap-1 text-stone-500">
+                                            <span className="flex items-center gap-1 text-stone-400">
                                                 Chafariz Central Ativo
                                             </span>
                                         </div>
@@ -390,11 +388,11 @@ export const TownModal: React.FC<TownModalProps> = ({
 
                                                     <div className="bg-stone-950 p-3 rounded border border-stone-700 space-y-2 text-left text-xs">
                                                         <div className="flex justify-between">
-                                                            <span className="text-stone-500">Efeito Atual:</span>
+                                                            <span className="text-stone-400">Efeito Atual:</span>
                                                             <span className="text-emerald-400 font-bold">{(clickedBuilding.effectValue * clickedBuilding.level).toLocaleString()} ({clickedBuilding.bonus})</span>
                                                         </div>
                                                         <div className="flex justify-between">
-                                                            <span className="text-stone-500">Localização:</span>
+                                                            <span className="text-stone-400">Localização:</span>
                                                             <span className="text-stone-300 tabular-nums">X: {clickedBuilding.x}, Y: {clickedBuilding.y}</span>
                                                         </div>
                                                     </div>
@@ -448,7 +446,7 @@ export const TownModal: React.FC<TownModalProps> = ({
 
                                                     <button
                                                         onClick={() => setClickedBuildingId(null)}
-                                                        className="w-full py-2.5 rounded font-bold text-xs flex items-center justify-center text-stone-550 hover:text-stone-400 transition-colors"
+                                                        className="w-full py-2.5 rounded font-bold text-xs flex items-center justify-center text-stone-400 hover:text-stone-400 transition-colors"
                                                     >
                                                         Voltar
                                                     </button>
@@ -497,11 +495,11 @@ export const TownModal: React.FC<TownModalProps> = ({
 
                                                     <div className="grid grid-cols-2 gap-2 text-xs tabular-nums">
                                                         <div className="p-2">
-                                                            <div className="text-[10px] text-stone-500">População</div>
+                                                            <div className="text-[10px] text-stone-400">População</div>
                                                             <div className="text-stone-100 font-bold">{formatNumber(townMetrics.population)} hab.</div>
                                                         </div>
                                                         <div className="p-2">
-                                                            <div className="text-[10px] text-stone-500">Impostos</div>
+                                                            <div className="text-[10px] text-stone-400">Impostos</div>
                                                             <div className="text-yellow-400 font-bold">+{formatNumber(townMetrics.taxRatePerHour)}/h</div>
                                                         </div>
                                                     </div>
@@ -519,7 +517,7 @@ export const TownModal: React.FC<TownModalProps> = ({
                                                                     className={`p-1.5 rounded text-[10px] flex items-center justify-between border ${
                                                                         syn.active 
                                                                             ? 'bg-stone-900 border-stone-700 text-emerald-400' 
-                                                                            : 'bg-stone-950 border-stone-700 text-stone-500'
+                                                                            : 'bg-stone-950 border-stone-700 text-stone-400'
                                                                     }`}
                                                                     title={syn.description}
                                                                 >
@@ -540,7 +538,7 @@ export const TownModal: React.FC<TownModalProps> = ({
                                                         <span className="text-[10px] text-stone-300 tabular-nums">({unplacedBuildings.length})</span>
                                                     </h4>
                                                     {unplacedBuildings.length === 0 ? (
-                                                        <div className="text-xs text-stone-500 py-4 text-center bg-stone-950 rounded border border-stone-700">
+                                                        <div className="text-xs text-stone-400 py-4 text-center bg-stone-950 rounded border border-stone-700">
                                                             Todos os prédios foram posicionados!
                                                         </div>
                                                     ) : (
@@ -551,7 +549,7 @@ export const TownModal: React.FC<TownModalProps> = ({
                                                                         <span className="text-xl">{b.emoji}</span>
                                                                         <div>
                                                                             <div className="font-bold text-xs text-stone-200 group-hover:text-stone-200 transition-colors">{b.name}</div>
-                                                                            <span className="text-[10px] text-stone-500 font-semibold">Lvl {b.level}</span>
+                                                                            <span className="text-[10px] text-stone-400 font-semibold">Lvl {b.level}</span>
                                                                         </div>
                                                                     </div>
                                                                     <button
@@ -622,7 +620,7 @@ export const TownModal: React.FC<TownModalProps> = ({
                                         <div className="mt-auto">
                                             <div className="bg-stone-950 rounded p-4 mb-5 border border-stone-700 space-y-2">
                                                 <div className="flex justify-between items-center text-sm">
-                                                    <span className="text-stone-500">Efeito atual</span>
+                                                    <span className="text-stone-400">Efeito atual</span>
                                                     <span className="text-emerald-400 font-bold bg-stone-900 px-2 py-0.5 rounded">
                                                         {building.level > 0 ? (building.effectValue * building.level).toLocaleString() : '---'}
                                                     </span>
@@ -633,7 +631,7 @@ export const TownModal: React.FC<TownModalProps> = ({
                                                         style={{ width: `${(building.level / building.maxLevel) * 100}%` }}
                                                     />
                                                 </div>
-                                                <div className="text-[10px] text-stone-500 mt-1 flex justify-between">
+                                                <div className="text-[10px] text-stone-400 mt-1 flex justify-between">
                                                     <span>{building.bonus}</span>
                                                     {!isBuildingUnlocked && featureDef && (
                                                         <span className="text-red-400 flex items-center gap-1 font-bold">
@@ -700,7 +698,7 @@ export const TownModal: React.FC<TownModalProps> = ({
                                                 disabled={isMax || !canAfford || !isBuildingUnlocked}
                                                 className={`w-full py-4 rounded font-bold text-sm flex items-center justify-center gap-3 transition-colors duration-300
                                                 ${isMax
-                                                        ? 'bg-stone-800 text-stone-500 cursor-default border border-stone-700'
+                                                        ? 'bg-stone-800 text-stone-400 cursor-default border border-stone-700'
                                                         : !isBuildingUnlocked
                                                             ? 'bg-red-950 text-red-400 border border-red-800 cursor-not-allowed'
                                                             : canAfford
@@ -734,32 +732,32 @@ export const TownModal: React.FC<TownModalProps> = ({
                         {/* Summary of Active Bonuses */}
                         <div className="bg-stone-950 border border-stone-700 rounded p-4 mb-6 flex justify-around items-center gap-4 text-center">
                             <div>
-                                <span className="block text-[10px] text-stone-500 font-bold">Ataque Global</span>
+                                <span className="block text-[10px] text-stone-400 font-bold">Ataque Global</span>
                                 <span className="tabular-nums text-lg font-bold text-red-400">+{activeBonuses.attack}%</span>
                             </div>
                             <div className="h-8 w-px bg-stone-800" />
                             <div>
-                                <span className="block text-[10px] text-stone-500 font-bold">Defesa Global</span>
+                                <span className="block text-[10px] text-stone-400 font-bold">Defesa Global</span>
                                 <span className="tabular-nums text-lg font-bold text-yellow-400">+{activeBonuses.defense}%</span>
                             </div>
                             <div className="h-8 w-px bg-stone-800" />
                             <div>
-                                <span className="block text-[10px] text-stone-500 font-bold">Velocidade Global</span>
+                                <span className="block text-[10px] text-stone-400 font-bold">Velocidade Global</span>
                                 <span className="tabular-nums text-lg font-bold text-stone-200">+{activeBonuses.speed}%</span>
                             </div>
                             <div className="h-8 w-px bg-stone-800" />
                             <div>
-                                <span className="block text-[10px] text-stone-500 font-bold">Vampirismo Global</span>
+                                <span className="block text-[10px] text-stone-400 font-bold">Vampirismo Global</span>
                                 <span className="tabular-nums text-lg font-bold text-stone-200">+{activeBonuses.lifesteal}%</span>
                             </div>
                             <div className="h-8 w-px bg-stone-800" />
                             <div>
-                                <span className="block text-[10px] text-stone-500 font-bold">HP Máximo Global</span>
+                                <span className="block text-[10px] text-stone-400 font-bold">HP Máximo Global</span>
                                 <span className="tabular-nums text-lg font-bold text-emerald-400">+{activeBonuses.maxHp}%</span>
                             </div>
                             <div className="h-8 w-px bg-stone-800" />
                             <div>
-                                <span className="block text-[10px] text-stone-500 font-bold">Ouro Ganho</span>
+                                <span className="block text-[10px] text-stone-400 font-bold">Ouro Ganho</span>
                                 <span className="tabular-nums text-lg font-bold text-yellow-400">+{activeBonuses.gold}%</span>
                             </div>
                         </div>
@@ -777,10 +775,10 @@ export const TownModal: React.FC<TownModalProps> = ({
                                         className={`relative group flex flex-col items-center justify-center p-6 border rounded transition-all duration-300 min-h-[280px] h-full
                                             ${hero 
                                                 ? 'border-stone-700 bg-stone-900 hover:border-amber-600' 
-                                                : 'border-2 border-dashed border-stone-700 bg-stone-950 text-stone-500 hover:border-stone-700'
+                                                : 'border-2 border-dashed border-stone-700 bg-stone-950 text-stone-400 hover:border-stone-700'
                                             }`}
                                     >
-                                        <div className="absolute top-4 left-4 text-xs tabular-nums font-bold text-stone-500">
+                                        <div className="absolute top-4 left-4 text-xs tabular-nums font-bold text-stone-400">
                                             MONUMENTO {slotIndex + 1}
                                         </div>
 
@@ -818,11 +816,11 @@ export const TownModal: React.FC<TownModalProps> = ({
                                                 onClick={() => setActiveSlotToSelect(slotIndex)}
                                                 className="flex flex-col items-center justify-center cursor-pointer w-full h-full text-center hover:text-stone-300 transition-colors"
                                             >
-                                                <div className="text-5xl mb-4 text-stone-500 group-hover:text-stone-300 transition-colors duration-300 select-none">
+                                                <div className="text-5xl mb-4 text-stone-400 group-hover:text-stone-300 transition-colors duration-300 select-none">
                                                     <Landmark size={32} aria-hidden />
                                                 </div>
                                                 <span className="text-sm font-bold block">Altar Vazio</span>
-                                                <span className="text-[10px] text-stone-500 mt-1 max-w-[150px] mx-auto block">Clique para consagrar um Herói Desperto</span>
+                                                <span className="text-[10px] text-stone-400 mt-1 max-w-[150px] mx-auto block">Clique para consagrar um Herói Desperto</span>
                                             </div>
                                         )}
                                     </div>
@@ -840,7 +838,7 @@ export const TownModal: React.FC<TownModalProps> = ({
                                     </div>
                                     <button
                                         onClick={() => setActiveSlotToSelect(null)}
-                                        className="text-stone-500 hover:text-stone-100 transition-colors font-bold text-sm bg-stone-900 px-4 py-2 rounded border border-stone-700"
+                                        className="text-stone-400 hover:text-stone-100 transition-colors font-bold text-sm bg-stone-900 px-4 py-2 rounded border border-stone-700"
                                     >
                                         Cancelar
                                     </button>
@@ -854,7 +852,7 @@ export const TownModal: React.FC<TownModalProps> = ({
                                             return (
                                                 <div className="h-full flex flex-col items-center justify-center text-center p-8 border-2 border-dashed border-stone-700 rounded bg-stone-950">
                                                     <h4 className="text-stone-400 font-bold mb-2">Nenhum Herói Desperto Disponível</h4>
-                                                    <p className="text-stone-500 text-xs max-w-md">
+                                                    <p className="text-stone-400 text-xs max-w-md">
                                                         Apenas heróis com status de **Despertado** (Awakened) que não estejam em outros slots podem ser consagrados. Desperte heróis que atingiram o Nível 100 no menu de detalhes do herói.
                                                     </p>
                                                 </div>
@@ -878,7 +876,7 @@ export const TownModal: React.FC<TownModalProps> = ({
                                                                     <div className="font-bold text-stone-100 group-hover:text-stone-200 transition-colors">
                                                                         {availableHero.name}
                                                                     </div>
-                                                                    <div className="text-[10px] text-stone-550 font-semibold">
+                                                                    <div className="text-[10px] text-stone-400 font-semibold">
                                                                         {availableHero.class} (Lvl {availableHero.level})
                                                                     </div>
                                                                 </div>
@@ -886,7 +884,7 @@ export const TownModal: React.FC<TownModalProps> = ({
 
                                                             <div className="flex items-center gap-4">
                                                                 <div className="text-right">
-                                                                    <span className="text-[10px] text-stone-500 block font-semibold">Bônus</span>
+                                                                    <span className="text-[10px] text-stone-400 block font-semibold">Bônus</span>
                                                                     <span className={`text-xs font-bold ${bonus.color}`}>{bonus.val} {bonus.type}</span>
                                                                 </div>
                                                                 <button
@@ -941,7 +939,7 @@ export const TownModal: React.FC<TownModalProps> = ({
                                                 </span>
                                             </div>
                                             <h4 className="text-xl font-bold text-stone-200 text-center mt-2">Aurelius</h4>
-                                            <p className="text-stone-500 text-center text-[10px] font-bold mb-3">Pai do Sol Cósmico</p>
+                                            <p className="text-stone-400 text-center text-[10px] font-bold mb-3">Pai do Sol Cósmico</p>
 
                                             <div className="space-y-2.5 text-xs text-stone-300">
                                                 <div className="bg-stone-950 p-3 rounded border border-stone-700 text-left">
@@ -983,7 +981,7 @@ export const TownModal: React.FC<TownModalProps> = ({
                                                 </span>
                                             </div>
                                             <h4 className="text-xl font-bold text-stone-200 text-center mt-2">Tenebris</h4>
-                                            <p className="text-stone-500 text-center text-[10px] font-bold mb-3">Tecelão do Vazio</p>
+                                            <p className="text-stone-400 text-center text-[10px] font-bold mb-3">Tecelão do Vazio</p>
 
                                             <div className="space-y-2.5 text-xs text-stone-300">
                                                 <div className="bg-stone-950 p-3 rounded border border-stone-700 text-left">
@@ -1025,7 +1023,7 @@ export const TownModal: React.FC<TownModalProps> = ({
                                                 </span>
                                             </div>
                                             <h4 className="text-xl font-bold text-emerald-400 text-center mt-2">Gaya</h4>
-                                            <p className="text-stone-500 text-center text-[10px] font-bold mb-3">Matriarca da Terra</p>
+                                            <p className="text-stone-400 text-center text-[10px] font-bold mb-3">Matriarca da Terra</p>
 
                                             <div className="space-y-2.5 text-xs text-stone-300">
                                                 <div className="bg-stone-950 p-3 rounded border border-stone-700 text-left">
@@ -1083,7 +1081,7 @@ export const TownModal: React.FC<TownModalProps> = ({
                                                     </div>
                                                     <p className="text-stone-400 text-xs tabular-nums font-bold mt-0.5">{deityTitle}</p>
                                                     <div className="flex items-center gap-2 mt-2">
-                                                        <span className="text-[10px] text-stone-500 tabular-nums">Bônus por Nível:</span>
+                                                        <span className="text-[10px] text-stone-400 tabular-nums">Bônus por Nível:</span>
                                                         <span className="text-[10px] font-bold tabular-nums text-emerald-400 bg-stone-900 border border-stone-700 px-2 py-0.5 rounded">
                                                             +{(15 + (deityLevel - 1) * 5)}% Efeitos Ativos
                                                         </span>
@@ -1105,7 +1103,7 @@ export const TownModal: React.FC<TownModalProps> = ({
                                                             style={{ width: `${favorPercent}%` }}
                                                         />
                                                     </div>
-                                                    <div className="text-[10px] tabular-nums text-stone-500 mt-1 text-right">{favorPercent.toFixed(1)}% para Nível {deityLevel + 1}</div>
+                                                    <div className="text-[10px] tabular-nums text-stone-400 mt-1 text-right">{favorPercent.toFixed(1)}% para Nível {deityLevel + 1}</div>
                                                 </div>
 
                                                 {/* Energy Ultimate Gauge */}
@@ -1122,7 +1120,7 @@ export const TownModal: React.FC<TownModalProps> = ({
                                                             style={{ width: `${deityEnergy}%` }}
                                                         />
                                                     </div>
-                                                    <div className={`text-[10px] tabular-nums font-bold mt-1 text-right ${deityEnergy >= 100 ? 'text-stone-200' : 'text-stone-500'}`}>
+                                                    <div className={`text-[10px] tabular-nums font-bold mt-1 text-right ${deityEnergy >= 100 ? 'text-stone-200' : 'text-stone-400'}`}>
                                                         {deityEnergy >= 100 ? 'Pronta' : 'Carregando'}
                                                     </div>
                                                 </div>
@@ -1281,7 +1279,7 @@ export const TownModal: React.FC<TownModalProps> = ({
                                                                         );
                                                                     } else {
                                                                         return (
-                                                                            <div className="text-[10px] text-stone-500 tabular-nums p-1.5 text-center">
+                                                                            <div className="text-[10px] text-stone-400 tabular-nums p-1.5 text-center">
                                                                                 Sem itens de alto Tier no estoque
                                                                             </div>
                                                                         );
@@ -1321,7 +1319,7 @@ export const TownModal: React.FC<TownModalProps> = ({
                                                                     <w.icon size={16} className="text-stone-400 flex-shrink-0" aria-hidden />
                                                                     <div>
                                                                         <div className="font-bold text-stone-200 text-[11px] leading-none">{w.name}</div>
-                                                                        <div className="text-[10px] text-stone-500 tabular-nums mt-0.5">{w.desc}</div>
+                                                                        <div className="text-[10px] text-stone-400 tabular-nums mt-0.5">{w.desc}</div>
                                                                     </div>
                                                                 </div>
                                                                 <button
@@ -1346,7 +1344,7 @@ export const TownModal: React.FC<TownModalProps> = ({
 
                 {/* Footer Section */}
                 <div className="mt-4 pt-4 border-t border-stone-700 text-center">
-                    <div className="inline-flex items-center gap-2 text-stone-500 text-xs bg-stone-900 px-4 py-2 rounded border border-stone-700">
+                    <div className="inline-flex items-center gap-2 text-stone-400 text-xs bg-stone-900 px-4 py-2 rounded border border-stone-700">
                         <Info size={12} className="text-stone-300" />
                         Cada melhoria é permanente e afeta todos os heróis da guilda.
                     </div>
