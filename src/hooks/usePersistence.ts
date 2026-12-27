@@ -161,6 +161,8 @@ export interface PersistenceProps {
     setGvgWarState: React.Dispatch<React.SetStateAction<GvGWarState | null>>;
     currentTutorialIndex: number;
     setCurrentTutorialIndex: React.Dispatch<React.SetStateAction<number>>;
+    storyTutorialState?: unknown;
+    hydrateStoryTutorial?: (saved: unknown) => void;
     classMastery: Record<string, ClassMastery>;
     setClassMastery: React.Dispatch<React.SetStateAction<Record<string, ClassMastery>>>;
     town: TownState;
@@ -295,6 +297,8 @@ export const usePersistence = (props: PersistenceProps) => {
         setGvgWarState,
         currentTutorialIndex,
         setCurrentTutorialIndex,
+        storyTutorialState,
+        hydrateStoryTutorial,
         teamMorale,
         setTeamMorale,
         heroBonds,
@@ -552,6 +556,7 @@ export const usePersistence = (props: PersistenceProps) => {
                 if (typeof state.backroomsFloor === 'number') setBackroomsFloor(state.backroomsFloor);
                 if (typeof state.backroomsFloorProgress === 'number') setBackroomsFloorProgress(state.backroomsFloorProgress);
                 if (typeof state.currentTutorialIndex === 'number') setCurrentTutorialIndex(state.currentTutorialIndex);
+                if (hydrateStoryTutorial && state.storyTutorialState !== undefined) hydrateStoryTutorial(state.storyTutorialState);
 
                 if (state.achievements) {
                     // Merge saved achievements with current data to ensure new achievements appear
@@ -742,6 +747,7 @@ export const usePersistence = (props: PersistenceProps) => {
                 fakePlayers: p.fakePlayers,
                 gvgWarState: p.gvgWarState,
                 currentTutorialIndex: p.currentTutorialIndex,
+                storyTutorialState: p.storyTutorialState,
                 classMastery: p.classMastery,
                 town: p.town,
                 townVisited: p.townVisited,

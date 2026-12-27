@@ -2,7 +2,14 @@ import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 
 import type { Hero, Boss, LogEntry, Item, Quest, ArenaOpponent, Achievement, GameStats, Resources, Building, DailyQuest, CombatEvent, Potion, MarketItem, GardenPlot, Expedition, GameActions, Stats, Pet, Rift, RiftBlessing, DungeonInteraction, ClassMastery, HeroClass, ElementType, WorldBossRewards } from '../engine/types';
 import { getStarlightUpgradeCost, STARLIGHT_UPGRADES } from '../engine/starlight';
-import { checkDailyReset, generateDailyQuests, LOGIN_REWARDS } from '../engine/dailies';
+import {
+    checkDailyReset,
+    generateDailyQuests,
+    getLoginStreak,
+    resolveLoginReward,
+    advanceDailyQuests,
+    claimDailyQuestReward
+} from '../engine/dailies';
 import { formatNumber } from '../utils';
 import { soundManager } from '../engine/sound';
 import { usePersistence } from './usePersistence';
@@ -92,6 +99,7 @@ import { generateMarketStock } from '../engine/market';
 import { CHAMBER_RELICS } from '../engine/relics';
 import { WEATHER_DATA } from '../engine/weather';
 import { TUTORIAL_STEPS } from '../data/npcTutorial';
+import { useStoryTutorial } from './useStoryTutorial';
 import { computeBossStats, type BossScalingMode } from '../engine/bossScaling';
 
 import { INITIAL_GARDEN } from '../engine/garden';
@@ -197,9 +205,10 @@ export const useGame = (
     const [keys, setKeys] = useState<number>(0);
     const [resources, setResources] = useState<Resources>({ copper: 0, iron: 0, mithril: 0, fish: 0, herbs: 0, starFragments: 0 });
     const [buildings, setBuildings] = useState<Building[]>(INITIAL_BUILDINGS);
-    const [dailyQuests, setDailyQuests] = useState<DailyQuest[]>([]);
+    const [dailyQuests, setDailyQuests] = useState<DailyQuest[]>(() => generateDailyQuests());
     const [dailyLoginClaimed, setDailyLoginClaimed] = useState<boolean>(false);
     const [lastDailyReset, setLastDailyReset] = useState<number>(Date.now());
+    const prevDailyStatsRef = useRef<{ totalKills: number; oreMined: number; itemsForged: number; totalGoldEarned: number } | null>(null);
     const [activeExpeditions, setActiveExpeditions] = useState<Expedition[]>([]);
     const [activePotions, setActivePotions] = useState<{ id: string, name: string, effect: Potion['effect'], value: number, endTime: number }[]>([]);
     const [gardenPlots, setGardenPlots] = useState<GardenPlot[]>(INITIAL_GARDEN);
@@ -589,6 +598,42 @@ export const useGame = (
     });
     const progressionRef = useRef(progression);
     progressionRef.current = progression;
+
+    const storyTutorial = useStoryTutorial({
+        gameState: {
+            gold,
+            souls,
+            heroes,
+            boss,
+            highestFloor: world.tower.maxFloor || 1,
+            tower: world.tower,
+            buildings,
+            gameStats,
+            fusionState: fusion.state,
+            backroomsUnlockedTechs: backrooms.backroomsUnlockedTechs,
+            backroomsFloor: backrooms.backroomsFloor,
+        },
+        setGold,
+        setSouls,
+        setBackroomsResources: backrooms.setBackroomsResources,
+        addLog,
+    });
+    const storyTutorialRef = useRef(storyTutorial);
+    storyTutorialRef.current = storyTutorial;
+
+    useEffect(() => {
+        storyTutorialRef.current.checkAndAdvanceStory();
+    }, [
+        gold,
+        boss.level,
+        heroes,
+        buildings,
+        world.tower.maxFloor,
+        gameStats.itemsForged,
+        fusion.state.dishBuffs.length,
+        backrooms.backroomsUnlockedTechs,
+        backrooms.backroomsFloor,
+    ]);
 
     const rebirth = useRebirth({
         boss,
@@ -2281,11 +2326,38 @@ export const useGame = (
             upgradeBuilding: townEconomy.upgradeBuilding,
             upgradeSpaceship: (part: keyof import('../engine/types').Spaceship['parts']) => galaxyState.upgradeSpaceship(part),
             claimLoginReward: () => {
-                const r = LOGIN_REWARDS.find(x => x.day === (stateRef.current.gameStats.loginStreak || 1)) || LOGIN_REWARDS[0];
-                if (r.type === 'gold') setGold(g => g + r.amount); setDailyLoginClaimed(true);
+                if (stateRef.current.dailyLoginClaimed) return;
+                const currentStreak = stateRef.current.gameStats.loginStreak || 1;
+                const r = resolveLoginReward(currentStreak);
+                if (r.type === 'gold') setGold(g => g + r.amount);
+                else if (r.type === 'souls') setSouls(s => s + r.amount);
+                else if (r.type === 'starlight') setStarlight(st => st + r.amount);
+                setDailyLoginClaimed(true);
+                setGameStats(s => ({ ...s, lastLogin: Date.now(), loginStreak: currentStreak }));
+                addLog(`Recompensa Diária (Dia ${r.day}): +${r.label}`, 'success');
             },
-            claimDailyQuest: (id: string) => setQuests(p => p.map(q => q.id === id && q.progress >= q.target ? { ...q, isClaimed: true } : q)),
-            checkDailies: () => { if (checkDailyReset(stateRef.current.lastDailyReset)) { setLastDailyReset(Date.now()); setDailyQuests(generateDailyQuests()); setDailyLoginClaimed(false); } },
+            claimDailyQuest: (id: string) => {
+                const { updatedQuests, reward } = claimDailyQuestReward(stateRef.current.dailyQuests, id);
+                if (!reward) return;
+                setDailyQuests(updatedQuests);
+                if (reward.type === 'gold') setGold(g => g + reward.amount);
+                else if (reward.type === 'souls') setSouls(s => s + reward.amount);
+                else if (reward.type === 'starlight') setStarlight(st => st + reward.amount);
+                addLog(`Missão Diária concluída! Recompensa: +${reward.amount} ${reward.type.toUpperCase()}`, 'success');
+            },
+            checkDailies: () => {
+                const now = Date.now();
+                if (checkDailyReset(stateRef.current.lastDailyReset, now)) {
+                    const lastLogin = stateRef.current.gameStats.lastLogin || stateRef.current.lastDailyReset;
+                    const nextStreak = getLoginStreak(lastLogin, stateRef.current.gameStats.loginStreak || 1, now);
+                    setLastDailyReset(now);
+                    setDailyQuests(generateDailyQuests(now));
+                    setDailyLoginClaimed(false);
+                    setGameStats(s => ({ ...s, loginStreak: nextStreak }));
+                } else if (!stateRef.current.dailyQuests || stateRef.current.dailyQuests.length === 0) {
+                    setDailyQuests(generateDailyQuests(now));
+                }
+            },
             enterVoid: () => {
                 if (!stateRef.current.voidActive) {
                     setVoidActive(true);
@@ -4068,6 +4140,8 @@ export const useGame = (
         setGvgWarState,
         currentTutorialIndex,
         setCurrentTutorialIndex,
+        storyTutorialState: storyTutorial.state,
+        hydrateStoryTutorial: storyTutorial.hydrate,
         arenaOpponents, setArenaOpponents, setRaidActive, setOfflineGains,
         classMastery, setClassMastery,
         town, setTown,
@@ -4210,6 +4284,29 @@ export const useGame = (
         fusionInputs, world.weather, monsterKills, cards, town?.relics, glory, arenaRank,
         liminalMarket.state.guildDefenseBonus, galaxyState.territories, teamMorale
     ]);
+
+    // Sync daily quest progress from cumulative gameStats deltas
+    useEffect(() => {
+        const current = {
+            totalKills: gameStats.totalKills || 0,
+            oreMined: gameStats.oreMined || 0,
+            itemsForged: gameStats.itemsForged || 0,
+            totalGoldEarned: gameStats.totalGoldEarned || 0,
+        };
+        const prev = prevDailyStatsRef.current;
+        prevDailyStatsRef.current = current;
+        if (!prev) return;
+
+        const deltas = {
+            kill: Math.max(0, current.totalKills - prev.totalKills),
+            mine: Math.max(0, current.oreMined - prev.oreMined),
+            craft: Math.max(0, current.itemsForged - prev.itemsForged),
+            gold_earn: Math.max(0, current.totalGoldEarned - prev.totalGoldEarned),
+        };
+        if (deltas.kill === 0 && deltas.mine === 0 && deltas.craft === 0 && deltas.gold_earn === 0) return;
+
+        setDailyQuests(qs => advanceDailyQuests(qs, deltas));
+    }, [gameStats.totalKills, gameStats.oreMined, gameStats.itemsForged, gameStats.totalGoldEarned]);
 
     const result = useMemo(() => {
         const setUIState = { setVictory, setMarketTimer, setRaidTimer, setVoidActive, setVoidTimer, setIsStarlightModalOpen, setPartyPower, setCombatEvents, setGameSpeed, setTheme, setIsSoundOn, setShowCampfire, setResources, setGold, setSouls, setHeroes, setItems, setDungeonMastery, setGardenPlots, setDivinity, setStarlight, setStarlightUpgrades, setAchievements, setBuildings, setOuterSpaceUnlocked, setRunes, setPatronDeity, setDeityLevel, setDeityFavor, setDeityEnergy, setElementalResonance, setElementalEssences, setOwnedRelics, setEquippedRelics, setBossRushWave, setBossRushMaxWave, setVoidMatter, setPets: petsState.setPets, setActiveExpeditions, setTerritories: galaxyState.setTerritories, setMechanizedCardsFused };
@@ -4383,6 +4480,7 @@ export const useGame = (
             sealDimensionalRift: (method: 'scrap' | 'heroCombat') => backrooms.sealDimensionalRift(method, partyPower),
             unlockExplorerTalent: backrooms.unlockExplorerTalent,
             currentTutorialIndex,
+            storyTutorial,
 
             // ── Sinergias Transversais Globais (modifiersManager) ──
             cosmicDust,

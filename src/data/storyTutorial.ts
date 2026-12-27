@@ -1,0 +1,446 @@
+import ariaGuideImg from '../assets/npc/aria_guide.png';
+import type { TutorialProgressInfo, TutorialStepReward } from './npcTutorial';
+
+export type StoryAct = 1 | 2 | 3;
+
+export type StoryTargetModal = 'town' | 'backrooms' | 'tavern' | 'forge' | 'tower' | 'shop' | 'inventory';
+
+export interface StoryChapter {
+    id: string;
+    act: StoryAct;
+    actTitle: string;
+    chapterNumber: number;
+    title: string;
+    npcName: string;
+    npcRole: string;
+    npcImage?: string;
+    npcAvatar: string;
+    /** Falas curtas exibidas em sequência no overlay de cena */
+    dialogueLines: string[];
+    /** Resumo consolidado para exibição compacta */
+    dialogue: string;
+    hint: string;
+    objectiveDescription: string;
+    targetModal: StoryTargetModal;
+    actionLabel: string;
+    highlightTarget?: string;
+    /** Se true, a cena abre automaticamente ao entrar neste capítulo pela primeira vez */
+    autoShowCutscene?: boolean;
+    reward: TutorialStepReward;
+    checkCondition: (state: any) => boolean;
+    calculateProgress: (state: any) => TutorialProgressInfo;
+}
+
+export interface StoryTutorialState {
+    currentChapterIndex: number;
+    seenCutsceneIds: string[];
+    completedChapterIds: string[];
+}
+
+export const INITIAL_STORY_TUTORIAL_STATE: StoryTutorialState = {
+    currentChapterIndex: 0,
+    seenCutsceneIds: [],
+    completedChapterIds: []
+};
+
+export const STORY_ACT_TITLES: Record<StoryAct, string> = {
+    1: 'Ato I · O Encontro e a Pedra Fundamental',
+    2: 'Ato II · Os Arquivos da Prefeitura',
+    3: 'Ato III · O Que Dorme Sob as Fundações'
+};
+
+const getBuildings = (state: any): any[] =>
+    Array.isArray(state?.buildings) ? state.buildings : [];
+
+const hasBuildingLevel = (state: any, id: string, minLevel = 1): boolean =>
+    getBuildings(state).some(b => b && b.id === id && (b.level ?? 0) >= minLevel);
+
+const getUnlockedHeroesCount = (state: any): number =>
+    Array.isArray(state?.heroes)
+        ? state.heroes.filter((h: any) => h && h.unlocked).length
+        : 0;
+
+const getBossLevel = (state: any): number => {
+    const lvl = Number(state?.boss?.level ?? state?.bossLevel ?? 1);
+    return Number.isFinite(lvl) && lvl > 0 ? lvl : 1;
+};
+
+const getHighestFloor = (state: any): number => {
+    const floor = Number(state?.highestFloor ?? state?.tower?.maxFloor ?? state?.tower?.floor ?? 1);
+    return Number.isFinite(floor) && floor > 0 ? floor : 1;
+};
+
+const toPct = (current: number, max: number): number => {
+    if (max <= 0) return 100;
+    return Math.max(0, Math.min(100, Math.floor((current / max) * 100)));
+};
+
+export const STORY_CHAPTERS: StoryChapter[] = [
+    // ── ATO I — O ENCONTRO E A PEDRA FUNDAMENTAL (sem mencionar a Torre) ──
+    {
+        id: 'cap_1_encounter',
+        act: 1,
+        actTitle: STORY_ACT_TITLES[1],
+        chapterNumber: 1,
+        title: 'Sob as Cinzas',
+        npcName: 'Aria (Guia dos Aventureiros)',
+        npcRole: 'Guia do Reino & Instrutora',
+        npcImage: ariaGuideImg,
+        npcAvatar: 'A',
+        autoShowCutscene: true,
+        dialogueLines: [
+            'Ei! Você ainda respira... Sou Aria. Encontrei você e esse Guerreiro ferido nos arredores do nosso vilarejo em ruínas.',
+            'Saqueadores ainda rondam o acampamento tentando levar o que restou dos nossos suprimentos.',
+            'Segure a linha e derrote os primeiros invasores até o Chefe Nv. 2 para recuperarmos nossas primeiras moedas!'
+        ],
+        dialogue: 'Sou Aria. Encontrei você e o Guerreiro sobrevivente nos escombros do vilarejo. Derrote os primeiros invasores até o Chefe Nv. 2 para recuperar moedas e garantir nossa sobrevivência.',
+        hint: 'Deixe seu Guerreiro lutar na arena principal ou clique para acelerar a derrota dos primeiros invasores.',
+        objectiveDescription: 'Derrote os primeiros invasores (alcance Chefe Nv. 2 ou acumule 100 Ouro).',
+        targetModal: 'inventory',
+        actionLabel: 'Ver Equipamento',
+        highlightTarget: 'battle-area',
+        reward: { gold: 250 },
+        checkCondition: (state) => {
+            if (!state) return false;
+            return getBossLevel(state) >= 2 || (state.gold ?? 0) >= 100;
+        },
+        calculateProgress: (state) => {
+            if (!state) return { current: 0, max: 100, label: '0 / 100 Ouro', percentage: 0 };
+            if (getBossLevel(state) >= 2) {
+                return { current: 100, max: 100, label: 'Invasores repelidos!', percentage: 100 };
+            }
+            const gold = Math.max(0, Math.min(100, Math.floor(state.gold ?? 0)));
+            return { current: gold, max: 100, label: `${gold} / 100 Ouro`, percentage: toPct(gold, 100) };
+        }
+    },
+    {
+        id: 'cap_2_tavern',
+        act: 1,
+        actTitle: STORY_ACT_TITLES[1],
+        chapterNumber: 2,
+        title: 'A Taverna dos Sobreviventes',
+        npcName: 'Aria (Guia dos Aventureiros)',
+        npcRole: 'Guia do Reino & Instrutora',
+        npcImage: ariaGuideImg,
+        npcAvatar: 'A',
+        dialogueLines: [
+            'Bom trabalho! Mas um único Guerreiro não consegue proteger nem reconstruir um vilarejo sozinho.',
+            'A velha Taverna ainda está de pé logo ali. Recrute mais um aliado para formarmos a primeira equipe!'
+        ],
+        dialogue: 'Um único Guerreiro não reconstrói um reino. Vá até a velha Taverna e recrute um segundo herói para lutar ao nosso lado.',
+        hint: 'Abra a Taverna na aba Build & Equipe e faça um recrutamento para liberar seu segundo herói.',
+        objectiveDescription: 'Recrute um 2º herói na Taverna.',
+        targetModal: 'tavern',
+        actionLabel: 'Ir para a Taverna',
+        highlightTarget: 'tavern-recruit',
+        reward: { gold: 400 },
+        checkCondition: (state) => {
+            if (!state) return false;
+            return getUnlockedHeroesCount(state) >= 2;
+        },
+        calculateProgress: (state) => {
+            const count = Math.min(2, getUnlockedHeroesCount(state));
+            return {
+                current: count,
+                max: 2,
+                label: `${count} / 2 Heróis`,
+                percentage: toPct(count, 2)
+            };
+        }
+    },
+    {
+        id: 'cap_3_town_hall',
+        act: 1,
+        actTitle: STORY_ACT_TITLES[1],
+        chapterNumber: 3,
+        title: 'A Pedra Fundamental',
+        npcName: 'Aria (Guia dos Aventureiros)',
+        npcRole: 'Guia do Reino & Instrutora',
+        npcImage: ariaGuideImg,
+        npcAvatar: 'A',
+        dialogueLines: [
+            'Agora temos braços e moedas. É hora de erguer o coração administrativo da nossa vila: a Prefeitura.',
+            'Com a Prefeitura de pé, os antigos moradores voltarão e poderemos vasculhar os arquivos selados nos escombros.'
+        ],
+        dialogue: 'É hora de reconstruir a Vila começando pela Prefeitura. Abra a Vila e erga a Prefeitura (Town Hall) para reunir os moradores e recuperar os arquivos antigos.',
+        hint: 'Clique em "Ir para a Vila", entre na aba Construção e compre ou evolua a Prefeitura.',
+        objectiveDescription: 'Erga a Prefeitura na Vila (nível 1 ou superior).',
+        targetModal: 'town',
+        actionLabel: 'Reconstruir Vila',
+        highlightTarget: 'town-build-town_hall',
+        reward: { gold: 1000, souls: 5 },
+        checkCondition: (state) => {
+            if (!state) return false;
+            return hasBuildingLevel(state, 'town_hall', 1);
+        },
+        calculateProgress: (state) => {
+            const built = hasBuildingLevel(state, 'town_hall', 1);
+            return {
+                current: built ? 1 : 0,
+                max: 1,
+                label: built ? 'Prefeitura erguida!' : 'Prefeitura pendente',
+                percentage: built ? 100 : 0
+            };
+        }
+    },
+
+    // ── ATO II — OS ARQUIVOS DA PREFEITURA (Aria revela e explica a Torre só aqui!) ──
+    {
+        id: 'cap_4_tower_reveal',
+        act: 2,
+        actTitle: STORY_ACT_TITLES[2],
+        chapterNumber: 4,
+        title: 'O Chamado da Torre',
+        npcName: 'Aria (Guia dos Aventureiros)',
+        npcRole: 'Guia do Reino & Instrutora',
+        npcImage: ariaGuideImg,
+        npcAvatar: 'A',
+        autoShowCutscene: true,
+        dialogueLines: [
+            'Conseguimos! A Prefeitura está de pé — e olha o que encontramos nos arquivos soterrados: mapas antigos do reino.',
+            'Os saqueadores não vieram do nada. Eles descem da Torre da Eternidade, uma fortaleza infinita que guarda tesouros e runas em cada andar.',
+            'Agora que temos um lar para proteger, entre na Torre e avance até o Andar 5 para descobrirmos quem está por trás dos ataques!'
+        ],
+        dialogue: 'Nos arquivos da Prefeitura recém-erguida encontramos a verdade: os ataques vêm da Torre da Eternidade. Cada andar guarda inimigos mais fortes, tesouros e runas para sustentar nossa vila. Alcance o Andar 5 na Torre!',
+        hint: 'Abra a Torre na aba Combate e suba até o Andar 5 com sua equipe.',
+        objectiveDescription: 'Alcance o Andar 5 na Torre da Eternidade.',
+        targetModal: 'tower',
+        actionLabel: 'Entrar na Torre',
+        highlightTarget: 'header-tab-combat',
+        reward: { gold: 2000, souls: 10 },
+        checkCondition: (state) => {
+            if (!state) return false;
+            return getHighestFloor(state) >= 5;
+        },
+        calculateProgress: (state) => {
+            const floor = Math.max(1, Math.min(5, getHighestFloor(state)));
+            return {
+                current: floor,
+                max: 5,
+                label: `Andar ${floor} / 5`,
+                percentage: toPct(floor, 5)
+            };
+        }
+    },
+    {
+        id: 'cap_5_forge_provisions',
+        act: 2,
+        actTitle: STORY_ACT_TITLES[2],
+        chapterNumber: 5,
+        title: 'Aço e Provisões',
+        npcName: 'Aria (Guia dos Aventureiros)',
+        npcRole: 'Guia do Reino & Instrutora',
+        npcImage: ariaGuideImg,
+        npcAvatar: 'A',
+        dialogueLines: [
+            'Os andares mais altos da Torre cobram preparo. A vila agora existe para sustentar quem luta por ela.',
+            'Faça sua primeira melhoria na Forja, cozinhe um prato na Cozinha da Taverna ou erga mais uma construção na Vila!'
+        ],
+        dialogue: 'A vila agora sustenta os heróis: fortaleça seu equipamento na Forja, cozinhe um prato na Taverna ou erga outra construção na Vila para multiplicar seu poder.',
+        hint: 'Abra a Forja, a Cozinha da Taverna ou a Vila e realize seu primeiro aprimoramento.',
+        objectiveDescription: 'Forje 1 item, cozinhe 1 prato na Taverna ou erga outro prédio na Vila.',
+        targetModal: 'forge',
+        actionLabel: 'Abrir Forja',
+        highlightTarget: 'forge-upgrade',
+        reward: { gold: 3500 },
+        checkCondition: (state) => {
+            if (!state) return false;
+            const forged = (state.gameStats?.itemsForged ?? state.itemsForged ?? 0) >= 1;
+            const cooked = (state.fusionState?.dishBuffs?.length ?? 0) >= 1;
+            const otherBuilding = getBuildings(state).some(
+                b => b && b.id !== 'town_hall' && (b.level ?? 0) >= 1
+            );
+            return forged || cooked || otherBuilding;
+        },
+        calculateProgress: (state) => {
+            const done = Boolean(
+                state &&
+                ((state.gameStats?.itemsForged ?? state.itemsForged ?? 0) >= 1 ||
+                    (state.fusionState?.dishBuffs?.length ?? 0) >= 1 ||
+                    getBuildings(state).some(b => b && b.id !== 'town_hall' && (b.level ?? 0) >= 1))
+            );
+            return {
+                current: done ? 1 : 0,
+                max: 1,
+                label: done ? 'Preparo concluído!' : '0 / 1 Aprimoramento',
+                percentage: done ? 100 : 0
+            };
+        }
+    },
+
+    // ── ATO III — O QUE DORME SOB AS FUNDAÇÕES (Transição Orgânica para Backrooms) ──
+    {
+        id: 'cap_6_liminal_door',
+        act: 3,
+        actTitle: STORY_ACT_TITLES[3],
+        chapterNumber: 6,
+        title: 'A Porta que Não Existe nos Mapas',
+        npcName: 'Aria (Guia dos Aventureiros)',
+        npcRole: 'Guia do Reino & Instrutora',
+        npcImage: ariaGuideImg,
+        npcAvatar: 'A',
+        autoShowCutscene: true,
+        dialogueLines: [
+            'Temos um problema sério... Ao escavar para expandir os alicerces da Prefeitura, os construtores romperam uma parede selada com runas.',
+            'Atrás dela não há rocha — há corredores amarelos intermináveis, um zumbido constante e diários assinados como "M.E.G.".',
+            'Se não selarmos e estudarmos essa passagem, o que dorme lá embaixo vai engolir a vila. Reúna 40.000 de Ouro e erga o Posto Avançado M.E.G.!'
+        ],
+        dialogue: 'As escavações sob a Prefeitura romperam uma parede selada que leva a corredores amarelos intermináveis. Acumule 40.000 de Ouro ou erga o Posto Avançado M.E.G. na Vila para conter a passagem!',
+        hint: 'Suba andares da Torre para acumular ouro e compre o Posto Avançado M.E.G. na Vila.',
+        objectiveDescription: 'Acumule 40.000 de Ouro ou construa o Posto Avançado M.E.G. na Vila.',
+        targetModal: 'town',
+        actionLabel: 'Ir para a Vila',
+        highlightTarget: 'town-build-backrooms_manager',
+        reward: { gold: 5000, backroomsScrap: 20 },
+        checkCondition: (state) => {
+            if (!state) return false;
+            return (state.gold ?? 0) >= 40000 || hasBuildingLevel(state, 'backrooms_manager', 1);
+        },
+        calculateProgress: (state) => {
+            if (!state) return { current: 0, max: 40000, label: '0 / 40.000 Ouro', percentage: 0 };
+            if (hasBuildingLevel(state, 'backrooms_manager', 1)) {
+                return { current: 40000, max: 40000, label: 'Posto Avançado M.E.G. Ativo!', percentage: 100 };
+            }
+            const gold = Math.max(0, Math.min(40000, Math.floor(state.gold ?? 0)));
+            return {
+                current: gold,
+                max: 40000,
+                label: `${gold.toLocaleString()} / 40.000 Ouro`,
+                percentage: toPct(gold, 40000)
+            };
+        }
+    },
+    {
+        id: 'cap_7_almond_antidote',
+        act: 3,
+        actTitle: STORY_ACT_TITLES[3],
+        chapterNumber: 7,
+        title: 'O Antídoto do Zumbido',
+        npcName: 'Dra. Evelyn & Aria',
+        npcRole: 'Pesquisadora Chefe M.E.G.',
+        npcImage: ariaGuideImg,
+        npcAvatar: 'E',
+        dialogueLines: [
+            'Os primeiros batedores voltaram desorientados — aquele lugar drena a mente, não apenas o corpo.',
+            'Juntei a alquimia tradicional da vila com amostras dos corredores. Pesquise "Destilação Alquímica" no Terminal M.E.G. para produzirmos Água de Amêndoa!'
+        ],
+        dialogue: 'Os corredores drenam a sanidade dos exploradores. Vá ao Terminal M.E.G. e pesquise "Destilação Alquímica" para purificar Água de Amêndoa.',
+        hint: 'Abra o Terminal M.E.G., acesse Pesquisas Tecnológicas e libere Destilação Alquímica.',
+        objectiveDescription: 'Pesquise "Destilação Alquímica" no Terminal M.E.G.',
+        targetModal: 'backrooms',
+        actionLabel: 'Abrir Terminal M.E.G.',
+        highlightTarget: 'backrooms-tech',
+        reward: { backroomsScrap: 40, almondWater: 5 },
+        checkCondition: (state) => {
+            if (!state) return false;
+            return Array.isArray(state.backroomsUnlockedTechs) &&
+                state.backroomsUnlockedTechs.includes('alchemical_distill');
+        },
+        calculateProgress: (state) => {
+            const hasTech = Boolean(
+                Array.isArray(state?.backroomsUnlockedTechs) &&
+                state.backroomsUnlockedTechs.includes('alchemical_distill')
+            );
+            return {
+                current: hasTech ? 1 : 0,
+                max: 1,
+                label: hasTech ? 'Destilação Alquímica Desbloqueada!' : 'Pendente de Pesquisa',
+                percentage: hasTech ? 100 : 0
+            };
+        }
+    },
+    {
+        id: 'cap_8_deep_mapping',
+        act: 3,
+        actTitle: STORY_ACT_TITLES[3],
+        chapterNumber: 8,
+        title: 'Mapeando o Impossível',
+        npcName: 'Aria & Agente Robert',
+        npcRole: 'Coordenação de Campo',
+        npcImage: ariaGuideImg,
+        npcAvatar: 'R',
+        dialogueLines: [
+            'Com a Água de Amêndoa estabilizada, nossa mente aguenta a travessia.',
+            'Contrate batedores, equipe-os e alcance o Andar 5 nas Backrooms. As ligas dali vão inaugurar a Era Industrial da nossa vila!'
+        ],
+        dialogue: 'Com a sanidade protegida, avance até o Andar 5 nas Backrooms para coletar materiais que inaugurarão a Era Industrial e abrirão os Contratos da Aria.',
+        hint: 'Contrate exploradores no Terminal M.E.G., equipe-os e avance até o Andar 5.',
+        objectiveDescription: 'Alcance o Andar 5 nas Backrooms com seus exploradores.',
+        targetModal: 'backrooms',
+        actionLabel: 'Explorar Backrooms',
+        highlightTarget: 'backrooms-explore',
+        reward: { gold: 15000, backroomsScrap: 50, anomalyParts: 2 },
+        checkCondition: (state) => {
+            if (!state) return false;
+            return (state.backroomsFloor ?? 0) >= 5;
+        },
+        calculateProgress: (state) => {
+            const floor = Math.max(1, Math.min(5, Math.floor(state?.backroomsFloor ?? 1)));
+            return {
+                current: floor,
+                max: 5,
+                label: `Andar ${floor} / 5`,
+                percentage: toPct(floor, 5)
+            };
+        }
+    }
+];
+
+/**
+ * Avança retroativamente todos os capítulos já cumpridos (saves antigos ou saltos de progresso).
+ */
+export const resolveStoryProgress = (
+    currentIndex: number,
+    state: any,
+    chapters: ReadonlyArray<StoryChapter> = STORY_CHAPTERS
+): { nextIndex: number; newlyCompleted: StoryChapter[] } => {
+    const safeStart = Number.isFinite(currentIndex)
+        ? Math.max(0, Math.min(chapters.length, Math.floor(currentIndex)))
+        : 0;
+    let cursor = safeStart;
+    const newlyCompleted: StoryChapter[] = [];
+
+    while (cursor < chapters.length) {
+        const chapter = chapters[cursor];
+        let done = false;
+        try {
+            done = Boolean(chapter.checkCondition(state));
+        } catch {
+            done = false;
+        }
+        if (!done) break;
+        newlyCompleted.push(chapter);
+        cursor += 1;
+    }
+
+    return { nextIndex: cursor, newlyCompleted };
+};
+
+/**
+ * Hidratação defensiva para saves antigos ou parcialmente corrompidos.
+ */
+export const hydrateStoryTutorialState = (
+    saved: unknown,
+    totalChapters: number = STORY_CHAPTERS.length
+): StoryTutorialState => {
+    if (!saved || typeof saved !== 'object') {
+        return { ...INITIAL_STORY_TUTORIAL_STATE, seenCutsceneIds: [], completedChapterIds: [] };
+    }
+    const raw = saved as Record<string, unknown>;
+    const rawIdx = typeof raw.currentChapterIndex === 'number' && Number.isFinite(raw.currentChapterIndex)
+        ? Math.floor(raw.currentChapterIndex)
+        : 0;
+    const currentChapterIndex = Math.max(0, Math.min(Math.max(0, totalChapters), rawIdx));
+    const seenCutsceneIds = Array.isArray(raw.seenCutsceneIds)
+        ? Array.from(new Set(raw.seenCutsceneIds.filter((id): id is string => typeof id === 'string')))
+        : [];
+    const completedChapterIds = Array.isArray(raw.completedChapterIds)
+        ? Array.from(new Set(raw.completedChapterIds.filter((id): id is string => typeof id === 'string')))
+        : [];
+
+    return {
+        currentChapterIndex,
+        seenCutsceneIds,
+        completedChapterIds
+    };
+};

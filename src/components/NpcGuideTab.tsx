@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useCallback, useEffect } from 'react';
 import { UiIcon } from './common/UiIcon';
 import { TUTORIAL_STEPS, TUTORIAL_NPC, type TutorialProgressInfo } from '../data/npcTutorial';
+import type { StoryTutorialHook } from '../hooks/useStoryTutorial';
 import { VoicePlayer } from '../engine/voicePlayer';
 import { CheckCircle2, Circle, Lock, Lightbulb, ArrowRight, Sparkles, BookOpen, Compass, Coins, Wrench, Milk, Dna, HelpCircle, Layers, ExternalLink, Shield, Swords, ChevronRight, Volume2, Square } from 'lucide-react';
 import {
@@ -21,6 +22,8 @@ export interface NpcGuideTabProps {
     voicePlayer?: VoicePlayer;
     /** Toggle global de som do jogo (padrão: true) */
     isSoundOn?: boolean;
+    /** Campanha narrativa de reconstrução da Aria (opcional) */
+    storyTutorial?: StoryTutorialHook;
 }
 
 interface GuideArticle {
@@ -64,7 +67,8 @@ export const NpcGuideTab: React.FC<NpcGuideTabProps> = ({
     className = '',
     initialSection = 'tree',
     voicePlayer: injectedVoicePlayer,
-    isSoundOn = true
+    isSoundOn = true,
+    storyTutorial
 }) => {
     const [activeSection, setActiveSection] = useState<'tree' | 'directives' | 'compendium'>(initialSection);
     const [showHint, setShowHint] = useState<boolean>(true);
@@ -578,6 +582,67 @@ export const NpcGuideTab: React.FC<NpcGuideTabProps> = ({
                             </div>
                         </div>
                     ) : null}
+
+                    {/* Crônicas da Reconstrução (campanha narrativa de 3 Atos) */}
+                    {storyTutorial && (
+                        <div
+                            data-testid="story-chronicles-panel"
+                            className="bg-stone-900 border border-amber-600/50 rounded p-3.5 flex flex-col gap-2.5"
+                        >
+                            <div className="flex items-center justify-between gap-2">
+                                <h3 className="text-xs font-bold text-amber-300 flex items-center gap-1.5">
+                                    <BookOpen size={14} className="text-amber-400" /> Crônicas da Reconstrução
+                                </h3>
+                                <span className="text-[10px] font-mono text-stone-400">
+                                    {Math.min(storyTutorial.state.currentChapterIndex, storyTutorial.chapters.length)}/{storyTutorial.chapters.length}
+                                </span>
+                            </div>
+                            <div className="flex flex-col gap-1.5">
+                                {storyTutorial.chapters.map((chapter, idx) => {
+                                    const isDone = storyTutorial.state.completedChapterIds.includes(chapter.id) || idx < storyTutorial.state.currentChapterIndex;
+                                    const isCurrent = idx === storyTutorial.state.currentChapterIndex && !storyTutorial.isStoryComplete;
+                                    const canReplay = isDone || isCurrent;
+                                    return (
+                                        <div
+                                            key={chapter.id}
+                                            className={`flex items-center justify-between gap-2 p-2 rounded border text-xs ${
+                                                isDone
+                                                    ? 'bg-stone-950 border-stone-700 text-emerald-200'
+                                                    : isCurrent
+                                                        ? 'bg-amber-950/20 border-amber-600 text-stone-100 font-bold'
+                                                        : 'bg-stone-950/60 border-stone-800 text-stone-500'
+                                            }`}
+                                        >
+                                            <div className="flex items-center gap-2 min-w-0">
+                                                {isDone ? (
+                                                    <CheckCircle2 size={14} className="text-emerald-400 flex-shrink-0" />
+                                                ) : isCurrent ? (
+                                                    <Circle size={14} className="text-amber-400 flex-shrink-0" />
+                                                ) : (
+                                                    <Lock size={14} className="text-stone-600 flex-shrink-0" />
+                                                )}
+                                                <div className="min-w-0">
+                                                    <div className="text-[10px] text-stone-400">
+                                                        Ato {chapter.act} · Cap. {chapter.chapterNumber}
+                                                    </div>
+                                                    <div className="truncate">{chapter.title}</div>
+                                                </div>
+                                            </div>
+                                            {canReplay && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => storyTutorial.replayChapter(chapter.id)}
+                                                    className="px-2 py-0.5 rounded text-[10px] font-bold bg-stone-800 text-amber-300 border border-stone-700 hover:bg-stone-700 flex-shrink-0"
+                                                >
+                                                    Rever
+                                                </button>
+                                            )}
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        </div>
+                    )}
 
                     {/* Directive Checklist Timeline */}
                     <div className="bg-stone-900 border border-stone-700 rounded p-3.5 flex flex-col gap-2.5">

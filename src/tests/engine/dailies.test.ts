@@ -1,179 +1,145 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { generateDailyQuests, checkDailyReset, getLoginStreak } from '../../engine/dailies';
+import { describe, it, expect } from 'vitest';
+import {
+    ONE_DAY_MS,
+    LOGIN_REWARDS,
+    checkDailyReset,
+    generateDailyQuests,
+    getLoginStreak,
+    resolveLoginReward,
+    advanceDailyQuests,
+    claimDailyQuestReward,
+} from '../../engine/dailies';
+import type { DailyQuest } from '../../engine/types';
 
-describe('dailies', () => {
-    describe('generateDailyQuests', () => {
-        beforeEach(() => {
-            vi.useFakeTimers();
-        });
-
-        afterEach(() => {
-            vi.useRealTimers();
-        });
-
-        it('should return exactly 3 quests', () => {
-            const quests = generateDailyQuests();
-            expect(quests).toHaveLength(3);
-        });
-
-        it('should initialize quests with current: 0 and claimed: false', () => {
-            const quests = generateDailyQuests();
-            quests.forEach(quest => {
-                expect(quest.current).toBe(0);
-                expect(quest.claimed).toBe(false);
-            });
-        });
-
-        it('should generate valid IDs and properties based on predefined templates', () => {
-            const mockDate = new Date('2024-01-01T12:00:00Z');
-            vi.setSystemTime(mockDate);
-
-            const quests = generateDailyQuests();
-
-            const validTypes = ['kill', 'mine', 'craft', 'gold_earn'];
-
-            quests.forEach((quest, index) => {
-                expect(quest.id).toBe(`daily_${mockDate.getTime()}_${index}`);
-                expect(validTypes).toContain(quest.type);
-
-                // Check if target and reward are defined
-                expect(quest.target).toBeGreaterThan(0);
-                expect(quest.reward).toBeDefined();
-                expect(quest.reward.amount).toBeGreaterThan(0);
-                expect(['gold', 'souls', 'starlight']).toContain(quest.reward.type);
-                expect(typeof quest.description).toBe('string');
-            });
-        });
-    });
-
+describe('dailies engine (AAA Pattern)', () => {
     describe('checkDailyReset', () => {
-        beforeEach(() => {
-            vi.useFakeTimers();
+        it('should return false within 24h and true at or after 24h', () => {
+            // Arrange
+            const now = 10 * ONE_DAY_MS;
+
+            // Act & Assert
+            expect(checkDailyReset(now - ONE_DAY_MS + 1, now)).toBe(false);
+            expect(checkDailyReset(now - ONE_DAY_MS, now)).toBe(true);
+            expect(checkDailyReset(now - 2 * ONE_DAY_MS, now)).toBe(true);
         });
 
-        afterEach(() => {
-            vi.useRealTimers();
-        });
-
-        it('should return false if time difference is less than or equal to 24 hours', () => {
-            const mockDate = new Date('2024-01-02T12:00:00Z').getTime();
-            vi.setSystemTime(mockDate);
-
-            // 23 hours ago
-            const lastReset1 = mockDate - (23 * 60 * 60 * 1000);
-            expect(checkDailyReset(lastReset1)).toBe(false);
-
-            // Exactly 24 hours ago
-            const lastReset2 = mockDate - (24 * 60 * 60 * 1000);
-            expect(checkDailyReset(lastReset2)).toBe(false);
-        });
-
-        it('should return true if time difference is greater than 24 hours', () => {
-            const mockDate = new Date('2024-01-02T12:00:00Z').getTime();
-            vi.setSystemTime(mockDate);
-
-            // 24 hours and 1 ms ago
-            const lastReset1 = mockDate - (24 * 60 * 60 * 1000 + 1);
-            expect(checkDailyReset(lastReset1)).toBe(true);
-
-            // 48 hours ago
-            const lastReset2 = mockDate - (48 * 60 * 60 * 1000);
-            expect(checkDailyReset(lastReset2)).toBe(true);
-        });
-
-        it('should return false if lastReset is in the future', () => {
-            const mockDate = new Date('2024-01-02T12:00:00Z').getTime();
-            vi.setSystemTime(mockDate);
-
-            // 1 hour in the future
-            const lastResetFuture = mockDate + (60 * 60 * 1000);
-            expect(checkDailyReset(lastResetFuture)).toBe(false);
-        });
-
-        it('should handle lastReset being 0 (epoch)', () => {
-            const mockDate = new Date('2024-01-02T12:00:00Z').getTime();
-            vi.setSystemTime(mockDate);
-
-            const lastResetEpoch = 0;
-            // Since mockDate is in 2024, the difference will be much greater than 24 hours
-            expect(checkDailyReset(lastResetEpoch)).toBe(true);
+        it('should return true for missing or invalid lastReset', () => {
+            // Arrange & Act & Assert
+            expect(checkDailyReset(0, 1000)).toBe(true);
+            expect(checkDailyReset(Number.NaN, 1000)).toBe(true);
         });
     });
 
     describe('getLoginStreak', () => {
-        beforeEach(() => {
-            vi.useFakeTimers();
+        it('should keep same streak within 24h, increment between 24h-48h, cycle 7->1, and reset after 48h', () => {
+            // Arrange
+            const now = 10 * ONE_DAY_MS;
+
+            // Act & Assert
+            expect(getLoginStreak(now - 1000, 3, now)).toBe(3);
+            expect(getLoginStreak(now - ONE_DAY_MS, 3, now)).toBe(4);
+            expect(getLoginStreak(now - ONE_DAY_MS, 7, now)).toBe(1);
+            expect(getLoginStreak(now - 2 * ONE_DAY_MS, 5, now)).toBe(1);
         });
 
-        afterEach(() => {
-            vi.useRealTimers();
+        it('should return 1 for invalid lastLogin or streak < 1', () => {
+            // Arrange & Act & Assert
+            expect(getLoginStreak(0, 4, 10 * ONE_DAY_MS)).toBe(1);
+            expect(getLoginStreak(9 * ONE_DAY_MS, 0, 10 * ONE_DAY_MS)).toBe(1);
+            expect(getLoginStreak(9 * ONE_DAY_MS, Number.NaN, 10 * ONE_DAY_MS)).toBe(1);
+        });
+    });
+
+    describe('generateDailyQuests', () => {
+        it('should generate 3 unique quest types with Portuguese descriptions and zero progress', () => {
+            // Arrange
+            const fixedNow = 123456;
+            const rng = () => 0;
+
+            // Act
+            const quests = generateDailyQuests(fixedNow, rng);
+
+            // Assert
+            expect(quests).toHaveLength(3);
+            const types = new Set(quests.map(q => q.type));
+            expect(types.size).toBe(3);
+            for (const q of quests) {
+                expect(q.current).toBe(0);
+                expect(q.claimed).toBe(false);
+                expect(q.id).toContain(String(fixedNow));
+            }
+        });
+    });
+
+    describe('resolveLoginReward', () => {
+        it('should return matching reward for days 1..7 and fallback to day 1 out of bounds', () => {
+            // Arrange & Act & Assert
+            for (const reward of LOGIN_REWARDS) {
+                expect(resolveLoginReward(reward.day)).toEqual(reward);
+            }
+            expect(resolveLoginReward(0)).toEqual(LOGIN_REWARDS[0]);
+            expect(resolveLoginReward(99)).toEqual(LOGIN_REWARDS[0]);
+            expect(resolveLoginReward(Number.NaN)).toEqual(LOGIN_REWARDS[0]);
+        });
+    });
+
+    describe('advanceDailyQuests', () => {
+        it('should increment matching quest progress capped at target and ignore claimed quests', () => {
+            // Arrange
+            const quests: DailyQuest[] = [
+                { id: 'q1', description: 'Kill', type: 'kill', current: 40, target: 50, reward: { type: 'gold', amount: 500 }, claimed: false },
+                { id: 'q2', description: 'Mine', type: 'mine', current: 10, target: 50, reward: { type: 'souls', amount: 10 }, claimed: true },
+            ];
+
+            // Act
+            const updated = advanceDailyQuests(quests, { kill: 25, mine: 20 });
+
+            // Assert
+            expect(updated[0].current).toBe(50);
+            expect(updated[1].current).toBe(10);
         });
 
-        it('should return current streak if time difference is less than 24 hours', () => {
-            const mockDate = new Date('2024-01-02T12:00:00Z').getTime();
-            vi.setSystemTime(mockDate);
+        it('should return same array reference when no positive deltas apply', () => {
+            // Arrange
+            const quests: DailyQuest[] = [
+                { id: 'q1', description: 'Kill', type: 'kill', current: 10, target: 50, reward: { type: 'gold', amount: 500 }, claimed: false },
+            ];
 
-            // 12 hours ago
-            const lastLogin = mockDate - (12 * 60 * 60 * 1000);
-            expect(getLoginStreak(lastLogin, 3)).toBe(3);
+            // Act
+            const updated = advanceDailyQuests(quests, { kill: 0, craft: -5 });
+
+            // Assert
+            expect(updated).toBe(quests);
+        });
+    });
+
+    describe('claimDailyQuestReward', () => {
+        it('should mark completed quest as claimed and return its reward', () => {
+            // Arrange
+            const quests: DailyQuest[] = [
+                { id: 'q1', description: 'Kill', type: 'kill', current: 50, target: 50, reward: { type: 'souls', amount: 20 }, claimed: false },
+            ];
+
+            // Act
+            const res = claimDailyQuestReward(quests, 'q1');
+
+            // Assert
+            expect(res.updatedQuests[0].claimed).toBe(true);
+            expect(res.reward).toEqual({ type: 'souls', amount: 20 });
         });
 
-        it('should return current streak if time difference is exactly 0 or negative', () => {
-            const mockDate = new Date('2024-01-02T12:00:00Z').getTime();
-            vi.setSystemTime(mockDate);
+        it('should reject incomplete, already claimed, or missing quests', () => {
+            // Arrange
+            const quests: DailyQuest[] = [
+                { id: 'q1', description: 'Kill', type: 'kill', current: 10, target: 50, reward: { type: 'gold', amount: 500 }, claimed: false },
+                { id: 'q2', description: 'Mine', type: 'mine', current: 50, target: 50, reward: { type: 'souls', amount: 10 }, claimed: true },
+            ];
 
-            // Exactly now
-            expect(getLoginStreak(mockDate, 3)).toBe(3);
-
-            // Future date (negative time diff, like clock change)
-            const futureLogin = mockDate + (12 * 60 * 60 * 1000);
-            expect(getLoginStreak(futureLogin, 3)).toBe(3);
-        });
-
-        it('should increment streak if time difference is exactly 24 hours', () => {
-            const mockDate = new Date('2024-01-03T12:00:00Z').getTime();
-            vi.setSystemTime(mockDate);
-
-            const lastLogin = mockDate - (24 * 60 * 60 * 1000);
-            expect(getLoginStreak(lastLogin, 3)).toBe(4);
-        });
-
-        it('should increment streak up to 7 if time difference is between 24 and 48 hours', () => {
-            const mockDate = new Date('2024-01-03T12:00:00Z').getTime();
-            vi.setSystemTime(mockDate);
-
-            // 25 hours ago
-            const lastLogin = mockDate - (25 * 60 * 60 * 1000);
-
-            expect(getLoginStreak(lastLogin, 3)).toBe(4);
-            expect(getLoginStreak(lastLogin, 6)).toBe(7);
-            expect(getLoginStreak(lastLogin, 7)).toBe(7); // Max cap
-        });
-
-        it('should reset streak to 1 if time difference is exactly 48 hours', () => {
-            const mockDate = new Date('2024-01-04T12:00:00Z').getTime();
-            vi.setSystemTime(mockDate);
-
-            const lastLogin = mockDate - (48 * 60 * 60 * 1000);
-            expect(getLoginStreak(lastLogin, 5)).toBe(1);
-        });
-
-        it('should reset streak to 1 if time difference is 48 hours or more', () => {
-            const mockDate = new Date('2024-01-04T12:00:00Z').getTime();
-            vi.setSystemTime(mockDate);
-
-            // 72 hours ago
-            const lastLogin = mockDate - (72 * 60 * 60 * 1000);
-            expect(getLoginStreak(lastLogin, 5)).toBe(1);
-        });
-
-        it('should return 1 for a first-time login where lastLogin is 0', () => {
-            const mockDate = new Date('2024-01-05T12:00:00Z').getTime();
-            vi.setSystemTime(mockDate);
-
-            // lastLogin 0 means new user or very old epoch time
-            expect(getLoginStreak(0, 0)).toBe(1);
-            expect(getLoginStreak(0, 5)).toBe(1); // even if somehow streak was not 0
+            // Act & Assert
+            expect(claimDailyQuestReward(quests, 'q1').reward).toBeNull();
+            expect(claimDailyQuestReward(quests, 'q2').reward).toBeNull();
+            expect(claimDailyQuestReward(quests, 'missing').reward).toBeNull();
+            expect(claimDailyQuestReward(quests, '').reward).toBeNull();
         });
     });
 });

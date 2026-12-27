@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { X, Calendar, Check, Gift } from 'lucide-react';
 import type { DailyQuest, GameStats } from '../../engine/types';
 import { LOGIN_REWARDS } from '../../engine/dailies';
@@ -23,14 +23,6 @@ export const DailyRewardsModal: React.FC<DailyRewardsModalProps> = ({
 }) => {
     const [activeTab, setActiveTab] = useState<'login' | 'quests'>('login');
     const streak = gameStats.loginStreak || 1;
-
-    // Mudar automaticamente para missões se o login foi reivindicado
-    useEffect(() => {
-        if (dailyLoginClaimed) {
-            const timer = setTimeout(() => setActiveTab('quests'), 0);
-            return () => clearTimeout(timer);
-        }
-    }, [dailyLoginClaimed]);
 
     return (
         <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4 tabular-nums">
@@ -82,34 +74,45 @@ export const DailyRewardsModal: React.FC<DailyRewardsModalProps> = ({
                                     return (
                                         <div
                                             key={reward.day}
-                                            className={`relative p-3 rounded border-2 flex flex-col items-center gap-2 text-center transition-colors ${isToday
-                                                ? 'border-amber-600 bg-stone-900 scale-105'
+                                            onClick={() => {
+                                                if (isToday && !dailyLoginClaimed) claimLoginReward();
+                                            }}
+                                            role={isToday && !dailyLoginClaimed ? 'button' : undefined}
+                                            tabIndex={isToday && !dailyLoginClaimed ? 0 : undefined}
+                                            onKeyDown={(e) => {
+                                                if (isToday && !dailyLoginClaimed && (e.key === 'Enter' || e.key === ' ')) {
+                                                    e.preventDefault();
+                                                    claimLoginReward();
+                                                }
+                                            }}
+                                            className={`relative p-3 rounded border-2 flex flex-col items-center justify-center gap-2 text-center transition-colors ${isToday
+                                                ? `border-amber-600 bg-stone-900 ${!dailyLoginClaimed ? 'cursor-pointer hover:bg-stone-800' : ''}`
                                                 : isUnlocked
                                                     ? 'border-stone-700 bg-stone-900 opacity-75'
                                                     : 'border-stone-700 bg-stone-800 opacity-50'
-                                                } ${reward.day === 7 ? 'col-span-4 aspect-video flex-row justify-center gap-8' : 'aspect-square'}`}
+                                                } ${reward.day === 7 ? 'col-span-4 flex-row justify-center gap-6 py-4' : 'aspect-square'}`}
                                         >
-                                            <div className="text-xs tabular-nums mb-1">Dia {reward.day}</div>
+                                            <div className="text-xs tabular-nums mb-1 text-stone-400">Dia {reward.day}</div>
 
                                             {reward.day === 7 ? (
                                                 <>
-                                                    <Gift className="w-12 h-12 text-stone-200" />
-                                                    <div className="text-xl font-bold text-stone-200">{reward.label}</div>
+                                                    <Gift className="w-10 h-10 text-amber-500" />
+                                                    <div className="text-lg font-bold text-stone-100">{reward.label}</div>
                                                 </>
                                             ) : (
                                                 <>
-                                                    <Gift className={`w-8 h-8 ${isToday ? 'text-stone-200' : isUnlocked ? 'text-emerald-400' : 'text-stone-400'}`} />
-                                                    <div className="text-sm font-bold">{reward.label}</div>
+                                                    <Gift className={`w-7 h-7 ${isToday ? 'text-amber-500' : isUnlocked ? 'text-emerald-400' : 'text-stone-400'}`} />
+                                                    <div className="text-xs font-bold text-stone-100">{reward.label}</div>
                                                 </>
                                             )}
 
                                             {isToday && !dailyLoginClaimed && (
-                                                <div className="absolute inset-0 flex items-center justify-center bg-amber-600 rounded">
-                                                    <span className="text-xs font-bold text-stone-950">RESGATAR</span>
-                                                </div>
+                                                <span className="text-[10px] font-bold bg-amber-600 text-stone-950 px-2 py-0.5 rounded">
+                                                    Disponível
+                                                </span>
                                             )}
                                             {isClaimed && (
-                                                <div className="absolute top-2 right-2 bg-amber-600 text-stone-950 rounded p-0.5">
+                                                <div className="absolute top-2 right-2 bg-emerald-600 text-stone-950 rounded p-0.5">
                                                     <Check className="w-3 h-3" />
                                                 </div>
                                             )}
@@ -119,9 +122,11 @@ export const DailyRewardsModal: React.FC<DailyRewardsModalProps> = ({
                             </div>
 
                             <button
+                                type="button"
+                                data-testid="claim-login-reward-btn"
                                 onClick={claimLoginReward}
                                 disabled={dailyLoginClaimed}
-                                className={`w-full py-3 rounded font-bold text-lg transition-colors ${dailyLoginClaimed
+                                className={`w-full py-3 rounded font-bold text-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${dailyLoginClaimed
                                     ? 'bg-stone-800 text-stone-500 cursor-not-allowed'
                                     : 'bg-amber-600 hover:bg-amber-500 text-stone-950'
                                     }`}
@@ -161,6 +166,8 @@ export const DailyRewardsModal: React.FC<DailyRewardsModalProps> = ({
                                         </div>
 
                                         <button
+                                            type="button"
+                                            data-testid={`claim-daily-quest-btn-${quest.id}`}
                                             onClick={() => claimDailyQuest(quest.id)}
                                             disabled={quest.claimed || quest.current < quest.target}
                                             className={`ml-4 px-4 py-2 rounded font-bold transition-colors ${quest.claimed

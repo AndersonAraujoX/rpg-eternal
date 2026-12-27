@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { TUTORIAL_STEPS, TUTORIAL_NPC, type TutorialProgressInfo } from '../data/npcTutorial';
+import type { StoryTutorialHook } from '../hooks/useStoryTutorial';
 import { VoicePlayer } from '../engine/voicePlayer';
 import { 
     Sparkles, 
@@ -25,6 +26,7 @@ export interface NpcTutorialGuideProps {
     isCompactDefault?: boolean;
     onOpenAriaSidebar?: () => void;
     voicePlayer?: VoicePlayer;
+    storyTutorial?: StoryTutorialHook;
 }
 
 export const NpcTutorialGuide: React.FC<NpcTutorialGuideProps> = ({
@@ -34,7 +36,8 @@ export const NpcTutorialGuide: React.FC<NpcTutorialGuideProps> = ({
     className = '',
     isCompactDefault = false,
     onOpenAriaSidebar,
-    voicePlayer: injectedVoicePlayer
+    voicePlayer: injectedVoicePlayer,
+    storyTutorial
 }) => {
     const [isMinimized, setIsMinimized] = useState<boolean>(isCompactDefault);
     const [showHint, setShowHint] = useState<boolean>(false);
@@ -47,9 +50,31 @@ export const NpcTutorialGuide: React.FC<NpcTutorialGuideProps> = ({
         [injectedVoicePlayer]
     );
 
-    const isCompleted = currentTutorialIndex >= TUTORIAL_STEPS.length;
-    const currentStep = !isCompleted ? TUTORIAL_STEPS[currentTutorialIndex] : null;
+    const useStory = Boolean(storyTutorial);
+    const activeStoryChapter = storyTutorial?.currentChapter ?? null;
+    const isCompleted = useStory
+        ? Boolean(storyTutorial?.isStoryComplete)
+        : currentTutorialIndex >= TUTORIAL_STEPS.length;
+    const currentStep = useStory
+        ? (activeStoryChapter ? {
+            id: activeStoryChapter.id,
+            npcName: activeStoryChapter.npcName,
+            npcAvatar: activeStoryChapter.npcAvatar,
+            npcImage: activeStoryChapter.npcImage,
+            npcRole: activeStoryChapter.npcRole,
+            dialogue: activeStoryChapter.dialogue,
+            hint: activeStoryChapter.hint,
+            objectiveDescription: activeStoryChapter.objectiveDescription,
+            targetModal: activeStoryChapter.targetModal,
+            actionLabel: activeStoryChapter.actionLabel,
+            reward: activeStoryChapter.reward,
+            calculateProgress: activeStoryChapter.calculateProgress
+        } : null)
+        : (!isCompleted ? TUTORIAL_STEPS[currentTutorialIndex] : null);
     const activeDialogueText = isCompleted ? TUTORIAL_NPC.completedBanner : (currentStep?.dialogue ?? '');
+    const stepBadgeLabel = useStory && activeStoryChapter
+        ? `Ato ${activeStoryChapter.act} · Cap. ${activeStoryChapter.chapterNumber}/${storyTutorial!.chapters.length}`
+        : `Passo ${currentTutorialIndex + 1}/${TUTORIAL_STEPS.length}`;
 
     useEffect(() => {
         player.stop();
@@ -247,7 +272,7 @@ export const NpcTutorialGuide: React.FC<NpcTutorialGuideProps> = ({
                                 {currentStep.npcName}
                             </h4>
                             <span className="text-[10px] bg-stone-900 text-stone-200 px-1.5 py-0.5 rounded tabular-nums font-bold border border-stone-700">
-                                Passo {currentTutorialIndex + 1}/{TUTORIAL_STEPS.length}
+                                {stepBadgeLabel}
                             </span>
                         </div>
                         <span className="text-[10px] text-stone-400 flex items-center gap-1">
@@ -273,6 +298,17 @@ export const NpcTutorialGuide: React.FC<NpcTutorialGuideProps> = ({
                         >
                             {isPlayingAudio ? <Square size={11} /> : <Volume2 size={12} />}
                             <span>{isPlayingAudio ? 'Parar' : 'Ouvir'}</span>
+                        </button>
+                    )}
+                    {useStory && activeStoryChapter && (
+                        <button
+                            type="button"
+                            data-testid="replay-story-button"
+                            onClick={() => storyTutorial!.replayChapter(activeStoryChapter.id)}
+                            className="px-2 py-1 rounded text-[10px] font-bold bg-stone-800 text-amber-300 border border-amber-600/50 hover:bg-stone-700"
+                            title="Rever cena deste capítulo"
+                        >
+                            Rever Cena
                         </button>
                     )}
                     {currentStep.hint && (

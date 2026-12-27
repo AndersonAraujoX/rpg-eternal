@@ -11,6 +11,7 @@ import { PetList } from './components/PetList';
 import { TownEventWidget } from './components/TownEventWidget';
 import { NpcTutorialGuide } from './components/NpcTutorialGuide';
 import { NpcGuideTab } from './components/NpcGuideTab';
+import { StoryCutsceneOverlay } from './components/StoryCutsceneOverlay';
 import { AriaSidebar } from './components/AriaSidebar';
 import { TUTORIAL_STEPS } from './data/npcTutorial';
 import { ModalHost } from './components/ModalHost';
@@ -43,7 +44,8 @@ function App() {
     activeEvent, townVisited, teamMorale, heroBonds, bossTimer,
     backroomsUnlockedTechs, backroomsFloor, backroomsResources, backroomsExplorers,
     currentTutorialIndex, town, mobaWarState, globalModifiers,
-    gardenPlots, spaceship, fusion, marketTrend, powerBreakdown, logistics, ariaMissions, liminalMarket
+    gardenPlots, spaceship, fusion, marketTrend, powerBreakdown, logistics, ariaMissions, liminalMarket,
+    storyTutorial
   } = game;
 
   const [scale, setScale] = useState(1);
@@ -559,6 +561,7 @@ function App() {
               <NpcGuideTab
                 currentTutorialIndex={currentTutorialIndex}
                 isSoundOn={isSoundOn}
+                storyTutorial={storyTutorial}
                 gameState={{
                   gold,
                   souls,
@@ -607,27 +610,47 @@ function App() {
       </div>
 
       {/* BARRA GUIA DA ARIA (COMPLETAMENTE NA PARTE DIREITA NESSA REGIÃO) */}
-      {bottomTab !== 'guide' && !isAriaSidebarOpen && currentTutorialIndex < TUTORIAL_STEPS.length && (
+      {bottomTab !== 'guide' && !isAriaSidebarOpen && (!storyTutorial?.isStoryComplete || currentTutorialIndex < TUTORIAL_STEPS.length) && (
         <div 
           data-testid="right-side-aria-guide-container"
           className="fixed right-3 sm:right-6 top-1/2 -translate-y-1/2 z-40 w-[350px] sm:w-[380px] max-w-[calc(100vw-1.5rem)] select-none transition-all duration-300 pointer-events-auto"
         >
           <NpcTutorialGuide
             currentTutorialIndex={currentTutorialIndex}
+            storyTutorial={storyTutorial}
             gameState={{
               gold,
               souls,
               buildings,
               heroes,
               boss,
+              highestFloor: tower.maxFloor || 1,
+              tower,
+              gameStats: game.gameStats,
+              fusionState: fusion?.state,
               backroomsUnlockedTechs,
               backroomsFloor
             }}
-            onOpenModal={handleOpenDockModal}
+            onOpenModal={(targetModal) => {
+              if (targetModal === 'town') { actions.visitTown(); setShowTown(true); }
+              else handleOpenDockModal(targetModal);
+            }}
             onOpenAriaSidebar={() => setIsAriaSidebarOpen(true)}
           />
         </div>
       )}
+
+      {/* CENA DA CAMPANHA DE RECONSTRUÇÃO DA ARIA */}
+      <StoryCutsceneOverlay
+        chapter={storyTutorial?.activeCutscene ?? null}
+        totalChapters={storyTutorial?.chapters.length ?? 8}
+        isSoundOn={isSoundOn}
+        onClose={() => storyTutorial?.dismissCutscene()}
+        onAction={(targetModal) => {
+          if (targetModal === 'town') { actions.visitTown(); setShowTown(true); }
+          else handleOpenDockModal(targetModal);
+        }}
+      />
 
       {/* MODALS RENDER */}
       <AriaSidebar
@@ -638,7 +661,7 @@ function App() {
         gameState={fullGameState}
         ariaMissions={ariaMissions}
         onOpenModal={handleOpenDockModal}
-        hideTrigger={bottomTab !== 'guide' && currentTutorialIndex < TUTORIAL_STEPS.length}
+        hideTrigger={bottomTab !== 'guide' && (!storyTutorial?.isStoryComplete || currentTutorialIndex < TUTORIAL_STEPS.length)}
       />
       <ModalHost
         game={game}

@@ -508,8 +508,8 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
           onClose={() => setShowDailyRewards(false)}
           dailyQuests={dailyQuests || []}
           gameStats={gameStats}
-          claimLoginReward={claimLoginReward}
-          claimDailyQuest={claimDailyQuest}
+          claimLoginReward={claimLoginReward || actions.claimLoginReward}
+          claimDailyQuest={claimDailyQuest || actions.claimDailyQuest}
           dailyLoginClaimed={dailyLoginClaimed}
         />
       )}
