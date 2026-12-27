@@ -1,44 +1,58 @@
 import { describe, it, expect } from 'vitest';
 import {
+    computeScaledEnemyHp,
     computeNormalWorldBossStats,
     computeTowerBossStats,
     computeBossStats,
     NORMAL_WORLD_BASE_HP,
-    NORMAL_WORLD_HP_STEP,
+    TOWER_BASE_HP,
+    ENEMY_HP_GROWTH_RATE,
 } from '../../engine/bossScaling';
 
 describe('bossScaling (AAA Pattern)', () => {
     describe('Happy Path', () => {
-        it('should scale normal world boss HP linearly with constant step and zero attack/defense', () => {
+        it('should keep HP flat for levels 1-9 and grow 5% compounded every 10 levels', () => {
+            // Arrange & Act & Assert
+            expect(computeScaledEnemyHp(1)).toBe(200);
+            expect(computeScaledEnemyHp(9)).toBe(200);
+            expect(computeScaledEnemyHp(10)).toBe(210);
+            expect(computeScaledEnemyHp(19)).toBe(210);
+            expect(computeScaledEnemyHp(20)).toBe(220);
+            expect(computeScaledEnemyHp(30)).toBe(231);
+            expect(computeScaledEnemyHp(100)).toBe(
+                Math.floor(NORMAL_WORLD_BASE_HP * Math.pow(1 + ENEMY_HP_GROWTH_RATE, 10))
+            );
+        });
+
+        it('should scale normal world boss HP by 5% every 10 levels with zero attack/defense', () => {
             // Arrange & Act
             const l1 = computeNormalWorldBossStats(1);
-            const l2 = computeNormalWorldBossStats(2);
             const l10 = computeNormalWorldBossStats(10);
+            const l20 = computeNormalWorldBossStats(20);
             const l50 = computeNormalWorldBossStats(50);
 
             // Assert
             expect(l1.maxHp).toBe(NORMAL_WORLD_BASE_HP);
-            expect(l2.maxHp - l1.maxHp).toBe(NORMAL_WORLD_HP_STEP);
-            expect(l10.maxHp).toBe(NORMAL_WORLD_BASE_HP + 9 * NORMAL_WORLD_HP_STEP);
-            expect(l50.maxHp).toBe(NORMAL_WORLD_BASE_HP + 49 * NORMAL_WORLD_HP_STEP);
+            expect(l10.maxHp).toBe(210);
+            expect(l20.maxHp).toBe(220);
+            expect(l50.maxHp).toBe(Math.floor(NORMAL_WORLD_BASE_HP * Math.pow(1.05, 5)));
             expect(l10.hp).toBe(l10.maxHp);
-            for (const s of [l1, l2, l10, l50]) {
+            for (const s of [l1, l10, l20, l50]) {
                 expect(s.attack).toBe(0);
                 expect(s.defense).toBe(0);
             }
         });
 
-        it('should keep tower boss HP exponential with zero attack/defense', () => {
+        it('should scale tower boss HP by 5% every 10 floors with zero attack/defense', () => {
             // Arrange & Act
             const f1 = computeTowerBossStats(1);
             const f10 = computeTowerBossStats(10);
             const f20 = computeTowerBossStats(20);
 
             // Assert
-            expect(f1.maxHp).toBe(200);
-            expect(f10.maxHp).toBe(Math.floor(200 * Math.pow(1.2, 9)));
-            expect(f20.maxHp).toBe(Math.floor(200 * Math.pow(1.2, 19)));
-            expect(f20.maxHp).toBeGreaterThan(computeNormalWorldBossStats(20).maxHp);
+            expect(f1.maxHp).toBe(TOWER_BASE_HP);
+            expect(f10.maxHp).toBe(210);
+            expect(f20.maxHp).toBe(220);
             for (const s of [f1, f10, f20]) {
                 expect(s.attack).toBe(0);
                 expect(s.defense).toBe(0);
@@ -74,14 +88,23 @@ describe('bossScaling (AAA Pattern)', () => {
             }
         });
 
-        it('should floor fractional levels and cap tower floor at 1000', () => {
+        it('should floor fractional levels across tier boundaries and cap tower floor at 1000', () => {
             // Arrange & Act
-            const frac = computeNormalWorldBossStats(3.9);
+            const justBefore = computeScaledEnemyHp(19.9);
+            const justAfter = computeScaledEnemyHp(20.1);
             const capped = computeTowerBossStats(5000);
 
             // Assert
-            expect(frac).toEqual(computeNormalWorldBossStats(3));
+            expect(justBefore).toBe(210);
+            expect(justAfter).toBe(220);
             expect(capped).toEqual(computeTowerBossStats(1000));
+        });
+
+        it('should fallback to default base HP when baseHp is zero, negative, or NaN', () => {
+            // Arrange & Act & Assert
+            expect(computeScaledEnemyHp(10, 0)).toBe(210);
+            expect(computeScaledEnemyHp(10, -50)).toBe(210);
+            expect(computeScaledEnemyHp(10, Number.NaN)).toBe(210);
         });
     });
 });

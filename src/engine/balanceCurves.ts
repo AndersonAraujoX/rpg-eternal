@@ -20,6 +20,7 @@ import { resolveCursedCombatProfile } from './cursedRelics';
 import { COOKING_RECIPES, applyDishBuff } from './tavernCooking';
 import { CURSED_RELICS_CATALOG } from './cursedRelics';
 import { CATALOG_GENES, createInitialGenome, spliceGeneIntoPet } from './geneHacking';
+import { computeScaledEnemyHp, TOWER_BASE_HP } from './bossScaling';
 import type { HybridAvatar } from './hybridAvatar';
 import type { Pet } from './types';
 
@@ -120,12 +121,12 @@ export const DEFAULT_CURVE_LIMITS: ProgressionCurveLimits = {
  */
 export function computeBossAtFloor(floor: number): BossSnapshot {
     const safeFloor = Math.max(1, clampFinite(floor, 1, 1000, 1));
-    const maxHp = Math.floor(200 * Math.pow(1.2, safeFloor - 1));
+    const maxHp = computeScaledEnemyHp(safeFloor, TOWER_BASE_HP);
     const speed = 8 + Math.floor(safeFloor / 10);
 
     return {
         floor: safeFloor,
-        hp: clampFinite(maxHp, 1, Number.MAX_VALUE, 200),
+        hp: clampFinite(maxHp, 1, Number.MAX_VALUE, TOWER_BASE_HP),
         attack: 0,
         defense: 0,
         speed: clampFinite(speed, 1, 10_000, 8),
