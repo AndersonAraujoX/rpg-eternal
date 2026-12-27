@@ -2,10 +2,12 @@ import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react'
 import { UiIcon } from './common/UiIcon';
 import { X, Target, Lightbulb, ArrowRight, Compass, ChevronRight, ExternalLink, Layers, AlertTriangle, BookOpen, Castle, Home, DoorOpen, Users, Hammer, Volume2, Square } from 'lucide-react';
 import ariaGuideImg from '../assets/npc/aria_guide.png';
+import { inferAriaEmotion } from '../data/ariaPortraits';
 import { generateAriaAdvice, type NextStepSummary, type TacticalAction } from '../engine/ariaAdvisor';
 import { evaluateJourneyProgress, detectActiveBottlenecks } from '../engine/smartTutorial';
 import { TUTORIAL_NPC, TUTORIAL_STEPS } from '../data/npcTutorial';
 import { VoicePlayer } from '../engine/voicePlayer';
+import { AriaPortrait } from './common/AriaPortrait';
 import type { AriaMissions } from '../hooks/useAriaMissions';
 
 export interface AriaSidebarProps {
@@ -167,6 +169,7 @@ export const AriaSidebar: React.FC<AriaSidebarProps> = ({
     const [imgError, setImgError] = useState(false);
     const [activeTab, setActiveTab] = useState<'guide' | 'contracts'>('guide');
     const [isPlayingAudio, setIsPlayingAudio] = useState(false);
+    const [mouthOpen, setMouthOpen] = useState(false);
     const [typedText, setTypedText] = useState<string | null>(null);
     const showContracts = Boolean(ariaMissions) && activeTab === 'contracts';
     const claimableContracts = ariaMissions?.state.contracts.filter(c => c.completed).length ?? 0;
@@ -180,6 +183,7 @@ export const AriaSidebar: React.FC<AriaSidebarProps> = ({
     const stopVoice = useCallback(() => {
         player.stop();
         setIsPlayingAudio(false);
+        setMouthOpen(false);
         setTypedText(null);
     }, [player]);
 
@@ -203,6 +207,9 @@ export const AriaSidebar: React.FC<AriaSidebarProps> = ({
     const activeVoiceText = isTutorialCompleted
         ? TUTORIAL_NPC.completedBanner
         : (advice.ariaSpeech || TUTORIAL_STEPS[currentTutorialIndex]?.dialogue || '');
+    const activeEmotion = bottlenecks.length > 0
+        ? 'serious'
+        : inferAriaEmotion(activeVoiceText);
 
     // Interrompe áudio ao fechar gaveta, trocar de aba, mudar passo ou silenciar som
     useEffect(() => {
@@ -228,20 +235,27 @@ export const AriaSidebar: React.FC<AriaSidebarProps> = ({
             return;
         }
         setIsPlayingAudio(true);
+        setMouthOpen(false);
         setTypedText('');
         const started = player.play(activeVoiceText, {
+            emotion: activeEmotion,
+            retroChip: true,
             onChar: (visible) => setTypedText(visible),
+            onBlip: ({ mouthOpen: open }) => setMouthOpen(open),
             onEnd: () => {
                 setIsPlayingAudio(false);
+                setMouthOpen(false);
                 setTypedText(null);
             },
             onError: () => {
                 setIsPlayingAudio(false);
+                setMouthOpen(false);
                 setTypedText(null);
             }
         });
         if (!started) {
             setIsPlayingAudio(false);
+            setMouthOpen(false);
             setTypedText(null);
         }
     };
@@ -349,13 +363,14 @@ export const AriaSidebar: React.FC<AriaSidebarProps> = ({
                 {/* HEADER DA ABA LATERAL */}
                 <div className="p-4 border-b border-stone-700 bg-stone-900 flex items-center justify-between flex-shrink-0">
                     <div className="flex items-center gap-3">
-                        <div className="w-11 h-11 rounded-full overflow-hidden border-2 border-amber-600 flex-shrink-0">
-                            {!imgError ? (
-                                <img src={ariaGuideImg} alt="Aria Instrutora" className="w-full h-full object-cover" />
-                            ) : (
-                                <div className="w-full h-full bg-amber-600 flex items-center justify-center text-stone-950"><BookOpen size={20} aria-hidden /></div>
-                            )}
-                        </div>
+                        <AriaPortrait
+                            size="md"
+                            shape="circle"
+                            emotion={activeEmotion}
+                            isSpeaking={isPlayingAudio}
+                            mouthOpen={mouthOpen}
+                            alt="Aria Instrutora"
+                        />
                         <div>
                             <div className="flex items-center gap-2">
                                 <h2 className="text-sm font-bold text-stone-200">

@@ -1,7 +1,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { TUTORIAL_STEPS, TUTORIAL_NPC, type TutorialProgressInfo } from '../data/npcTutorial';
 import type { StoryTutorialHook } from '../hooks/useStoryTutorial';
+import { inferAriaEmotion } from '../data/ariaPortraits';
 import { VoicePlayer } from '../engine/voicePlayer';
+import { AriaPortrait } from './common/AriaPortrait';
 import { 
     Sparkles, 
     Lightbulb, 
@@ -43,6 +45,7 @@ export const NpcTutorialGuide: React.FC<NpcTutorialGuideProps> = ({
     const [showHint, setShowHint] = useState<boolean>(false);
     const [imgError, setImgError] = useState<boolean>(false);
     const [isPlayingAudio, setIsPlayingAudio] = useState<boolean>(false);
+    const [mouthOpen, setMouthOpen] = useState<boolean>(false);
     const [typedText, setTypedText] = useState<string | null>(null);
 
     const player = useMemo(
@@ -72,6 +75,11 @@ export const NpcTutorialGuide: React.FC<NpcTutorialGuideProps> = ({
         } : null)
         : (!isCompleted ? TUTORIAL_STEPS[currentTutorialIndex] : null);
     const activeDialogueText = isCompleted ? TUTORIAL_NPC.completedBanner : (currentStep?.dialogue ?? '');
+    const activeEmotion = isCompleted
+        ? 'happy'
+        : (useStory && activeStoryChapter?.emotion)
+            ? activeStoryChapter.emotion
+            : inferAriaEmotion(activeDialogueText);
     const stepBadgeLabel = useStory && activeStoryChapter
         ? `Ato ${activeStoryChapter.act} · Cap. ${activeStoryChapter.chapterNumber}/${storyTutorial!.chapters.length}`
         : `Passo ${currentTutorialIndex + 1}/${TUTORIAL_STEPS.length}`;
@@ -79,6 +87,7 @@ export const NpcTutorialGuide: React.FC<NpcTutorialGuideProps> = ({
     useEffect(() => {
         player.stop();
         setIsPlayingAudio(false);
+        setMouthOpen(false);
         setTypedText(null);
         return () => {
             player.stop();
@@ -90,24 +99,32 @@ export const NpcTutorialGuide: React.FC<NpcTutorialGuideProps> = ({
         if (isPlayingAudio) {
             player.stop();
             setIsPlayingAudio(false);
+            setMouthOpen(false);
             setTypedText(null);
             return;
         }
         setIsPlayingAudio(true);
+        setMouthOpen(false);
         setTypedText('');
         const started = player.play(activeDialogueText, {
+            emotion: activeEmotion,
+            retroChip: true,
             onChar: (visible) => setTypedText(visible),
+            onBlip: ({ mouthOpen: open }) => setMouthOpen(open),
             onEnd: () => {
                 setIsPlayingAudio(false);
+                setMouthOpen(false);
                 setTypedText(null);
             },
             onError: () => {
                 setIsPlayingAudio(false);
+                setMouthOpen(false);
                 setTypedText(null);
             }
         });
         if (!started) {
             setIsPlayingAudio(false);
+            setMouthOpen(false);
             setTypedText(null);
         }
     };
@@ -125,18 +142,16 @@ export const NpcTutorialGuide: React.FC<NpcTutorialGuideProps> = ({
             >
                 <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
-                        <div className="w-12 h-12 rounded-full overflow-hidden bg-stone-900 border-2 border-emerald-400 flex items-center justify-center text-xl flex-shrink-0">
-                            {TUTORIAL_NPC.image && !imgError ? (
-                                <img 
-                                    src={TUTORIAL_NPC.image} 
-                                    alt={TUTORIAL_NPC.name} 
-                                    className="w-full h-full object-cover object-top" 
-                                    onError={() => setImgError(true)}
-                                />
-                            ) : (
-                                <span>{TUTORIAL_NPC.avatar}</span>
-                            )}
-                        </div>
+                        <AriaPortrait
+                            size="md"
+                            shape="circle"
+                            emotion="happy"
+                            isSpeaking={isPlayingAudio}
+                            mouthOpen={mouthOpen}
+                            customImage={TUTORIAL_NPC.image}
+                            alt={TUTORIAL_NPC.name}
+                            fallbackAvatar={TUTORIAL_NPC.avatar}
+                        />
                         <div>
                             <div className="flex items-center gap-2">
                                 <h4 className="text-xs font-bold text-emerald-400 flex items-center gap-1.5">
@@ -252,18 +267,16 @@ export const NpcTutorialGuide: React.FC<NpcTutorialGuideProps> = ({
             <div className="flex items-center justify-between pb-2 border-b border-stone-700">
                 <div className="flex items-center gap-3">
                     <div className="relative flex-shrink-0">
-                        <div className="w-12 h-12 rounded-full overflow-hidden bg-stone-900 border-2 border-amber-600 flex items-center justify-center text-xl">
-                            {npcImage && !imgError ? (
-                                <img 
-                                    src={npcImage} 
-                                    alt={currentStep.npcName} 
-                                    className="w-full h-full object-cover object-top transition-transform duration-300" 
-                                    onError={() => setImgError(true)}
-                                />
-                            ) : (
-                                <span>{avatar}</span>
-                            )}
-                        </div>
+                        <AriaPortrait
+                            size="md"
+                            shape="circle"
+                            emotion={activeEmotion}
+                            isSpeaking={isPlayingAudio}
+                            mouthOpen={mouthOpen}
+                            customImage={npcImage}
+                            alt={currentStep.npcName}
+                            fallbackAvatar={avatar}
+                        />
                         <span className="absolute bottom-0 right-0 w-3 h-3 bg-emerald-500 border-2 border-stone-700 rounded-full" title="Online" />
                     </div>
                     <div>

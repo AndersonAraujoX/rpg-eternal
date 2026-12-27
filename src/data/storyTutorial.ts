@@ -1,4 +1,5 @@
 import ariaGuideImg from '../assets/npc/aria_guide.png';
+import type { AriaEmotion } from './ariaPortraits';
 import type { TutorialProgressInfo, TutorialStepReward } from './npcTutorial';
 
 export type StoryAct = 1 | 2 | 3;
@@ -15,6 +16,8 @@ export interface StoryChapter {
     npcRole: string;
     npcImage?: string;
     npcAvatar: string;
+    /** Expressão emocional da Aria para o retrato e modulação da voz */
+    emotion?: AriaEmotion;
     /** Falas curtas exibidas em sequência no overlay de cena */
     dialogueLines: string[];
     /** Resumo consolidado para exibição compacta */
@@ -87,6 +90,7 @@ export const STORY_CHAPTERS: StoryChapter[] = [
         npcRole: 'Guia do Reino & Instrutora',
         npcImage: ariaGuideImg,
         npcAvatar: 'A',
+        emotion: 'serious',
         autoShowCutscene: true,
         dialogueLines: [
             'Ei! Você ainda respira... Sou Aria. Encontrei você e esse Guerreiro ferido nos arredores do nosso vilarejo em ruínas.',
@@ -123,6 +127,7 @@ export const STORY_CHAPTERS: StoryChapter[] = [
         npcRole: 'Guia do Reino & Instrutora',
         npcImage: ariaGuideImg,
         npcAvatar: 'A',
+        emotion: 'neutral',
         dialogueLines: [
             'Bom trabalho! Mas um único Guerreiro não consegue proteger nem reconstruir um vilarejo sozinho.',
             'A velha Taverna ainda está de pé logo ali. Recrute mais um aliado para formarmos a primeira equipe!'
@@ -158,6 +163,7 @@ export const STORY_CHAPTERS: StoryChapter[] = [
         npcRole: 'Guia do Reino & Instrutora',
         npcImage: ariaGuideImg,
         npcAvatar: 'A',
+        emotion: 'happy',
         dialogueLines: [
             'Agora temos braços e moedas. É hora de erguer o coração administrativo da nossa vila: a Prefeitura.',
             'Com a Prefeitura de pé, os antigos moradores voltarão e poderemos vasculhar os arquivos selados nos escombros.'
@@ -195,6 +201,7 @@ export const STORY_CHAPTERS: StoryChapter[] = [
         npcRole: 'Guia do Reino & Instrutora',
         npcImage: ariaGuideImg,
         npcAvatar: 'A',
+        emotion: 'surprised',
         autoShowCutscene: true,
         dialogueLines: [
             'Conseguimos! A Prefeitura está de pé — e olha o que encontramos nos arquivos soterrados: mapas antigos do reino.',
@@ -232,6 +239,7 @@ export const STORY_CHAPTERS: StoryChapter[] = [
         npcRole: 'Guia do Reino & Instrutora',
         npcImage: ariaGuideImg,
         npcAvatar: 'A',
+        emotion: 'neutral',
         dialogueLines: [
             'Os andares mais altos da Torre cobram preparo. A vila agora existe para sustentar quem luta por ela.',
             'Faça sua primeira melhoria na Forja, cozinhe um prato na Cozinha da Taverna ou erga mais uma construção na Vila!'
@@ -279,6 +287,7 @@ export const STORY_CHAPTERS: StoryChapter[] = [
         npcRole: 'Guia do Reino & Instrutora',
         npcImage: ariaGuideImg,
         npcAvatar: 'A',
+        emotion: 'serious',
         autoShowCutscene: true,
         dialogueLines: [
             'Temos um problema sério... Ao escavar para expandir os alicerces da Prefeitura, os construtores romperam uma parede selada com runas.',
@@ -320,6 +329,7 @@ export const STORY_CHAPTERS: StoryChapter[] = [
         npcRole: 'Pesquisadora Chefe M.E.G.',
         npcImage: ariaGuideImg,
         npcAvatar: 'E',
+        emotion: 'serious',
         dialogueLines: [
             'Os primeiros batedores voltaram desorientados — aquele lugar drena a mente, não apenas o corpo.',
             'Juntei a alquimia tradicional da vila com amostras dos corredores. Pesquise "Destilação Alquímica" no Terminal M.E.G. para produzirmos Água de Amêndoa!'
@@ -359,6 +369,7 @@ export const STORY_CHAPTERS: StoryChapter[] = [
         npcRole: 'Coordenação de Campo',
         npcImage: ariaGuideImg,
         npcAvatar: 'R',
+        emotion: 'happy',
         dialogueLines: [
             'Com a Água de Amêndoa estabilizada, nossa mente aguenta a travessia.',
             'Contrate batedores, equipe-os e alcance o Andar 5 nas Backrooms. As ligas dali vão inaugurar a Era Industrial da nossa vila!'

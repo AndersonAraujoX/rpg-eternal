@@ -122,4 +122,31 @@ describe('StoryCutsceneOverlay component (AAA)', () => {
         // Assert
         expect(onClose).toHaveBeenCalledTimes(1);
     });
+
+    it('deve renderizar aria-portrait com a emoção do capítulo e ativar estado de fala ao ouvir', () => {
+        // Arrange
+        const chapter = STORY_CHAPTERS[0]; // emotion: 'serious'
+        const { player } = createMockVoicePlayer();
+
+        render(
+            <StoryCutsceneOverlay
+                chapter={chapter}
+                onClose={vi.fn()}
+                voicePlayer={player}
+                isSoundOn={true}
+            />
+        );
+
+        // Assert inicial
+        const portrait = screen.getByTestId('aria-portrait');
+        expect(portrait.getAttribute('data-emotion')).toBe(chapter.emotion ?? 'serious');
+        expect(portrait.getAttribute('data-speaking')).toBe('false');
+
+        // Act: ativa voz
+        fireEvent.click(screen.getByTestId('cutscene-voice-toggle'));
+
+        // Assert falando
+        expect(portrait.getAttribute('data-speaking')).toBe('true');
+        expect(screen.getByTestId('aria-retro-eq')).toBeTruthy();
+    });
 });

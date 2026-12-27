@@ -1,8 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight, FastForward, Square, Volume2, X, ArrowRight } from 'lucide-react';
-import ariaGuideImg from '../assets/npc/aria_guide.png';
 import type { StoryChapter, StoryTargetModal } from '../data/storyTutorial';
+import { inferAriaEmotion } from '../data/ariaPortraits';
 import { VoicePlayer } from '../engine/voicePlayer';
+import { AriaPortrait } from './common/AriaPortrait';
 
 export interface StoryCutsceneOverlayProps {
     chapter: StoryChapter | null;
@@ -24,7 +25,7 @@ export const StoryCutsceneOverlay: React.FC<StoryCutsceneOverlayProps> = ({
     const [lineIndex, setLineIndex] = useState(0);
     const [visibleText, setVisibleText] = useState('');
     const [isSpeaking, setIsSpeaking] = useState(false);
-    const [imgError, setImgError] = useState(false);
+    const [mouthOpen, setMouthOpen] = useState(false);
 
     const player = useMemo(
         () => injectedVoicePlayer ?? new VoicePlayer(),
@@ -38,15 +39,16 @@ export const StoryCutsceneOverlay: React.FC<StoryCutsceneOverlayProps> = ({
             : [];
     const currentLine = lines[lineIndex] ?? '';
     const isLastLine = lineIndex >= lines.length - 1;
+    const activeEmotion = chapter?.emotion ?? inferAriaEmotion(currentLine);
 
     const stopVoice = useCallback(() => {
         player.stop();
         setIsSpeaking(false);
+        setMouthOpen(false);
     }, [player]);
 
     useEffect(() => {
         setLineIndex(0);
-        setImgError(false);
         stopVoice();
     }, [chapter?.id, stopVoice]);
 
@@ -72,20 +74,27 @@ export const StoryCutsceneOverlay: React.FC<StoryCutsceneOverlayProps> = ({
             return;
         }
         setIsSpeaking(true);
+        setMouthOpen(false);
         setVisibleText('');
         const started = await player.play(currentLine, {
+            emotion: activeEmotion,
+            retroChip: true,
             onChar: (visible) => setVisibleText(visible),
+            onBlip: ({ mouthOpen: open }) => setMouthOpen(open),
             onEnd: () => {
                 setIsSpeaking(false);
+                setMouthOpen(false);
                 setVisibleText(currentLine);
             },
             onError: () => {
                 setIsSpeaking(false);
+                setMouthOpen(false);
                 setVisibleText(currentLine);
             }
         });
         if (!started) {
             setIsSpeaking(false);
+            setMouthOpen(false);
             setVisibleText(currentLine);
         }
     };
@@ -168,18 +177,16 @@ export const StoryCutsceneOverlay: React.FC<StoryCutsceneOverlayProps> = ({
 
                 {/* Body */}
                 <div className="p-4 flex flex-col sm:flex-row gap-4 items-start">
-                    <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full overflow-hidden border-2 border-amber-500 bg-stone-950 flex-shrink-0 flex items-center justify-center">
-                        {!imgError ? (
-                            <img
-                                src={chapter.npcImage || ariaGuideImg}
-                                alt={chapter.npcName}
-                                className="w-full h-full object-cover object-top"
-                                onError={() => setImgError(true)}
-                            />
-                        ) : (
-                            <span className="text-2xl font-bold text-amber-300">{chapter.npcAvatar}</span>
-                        )}
-                    </div>
+                    <AriaPortrait
+                        size="xl"
+                        shape="frame"
+                        emotion={activeEmotion}
+                        isSpeaking={isSpeaking}
+                        mouthOpen={mouthOpen}
+                        customImage={chapter.npcImage}
+                        alt={chapter.npcName}
+                        fallbackAvatar={chapter.npcAvatar}
+                    />
 
                     <div className="flex-1 min-w-0 space-y-2">
                         <div>
@@ -192,6 +199,12 @@ export const StoryCutsceneOverlay: React.FC<StoryCutsceneOverlayProps> = ({
                             className="text-xs sm:text-sm leading-relaxed text-stone-100 bg-stone-950/70 border border-stone-700 rounded p-3 min-h-[72px]"
                         >
                             "{visibleText}"
+                            <span
+                                aria-hidden="true"
+                                className="aria-retro-cursor inline-block ml-1.5 text-amber-400 font-mono"
+                            >
+                                {isSpeaking ? '▌' : '▼'}
+                            </span>
                         </p>
 
                         {isLastLine && (

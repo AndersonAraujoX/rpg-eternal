@@ -196,4 +196,61 @@ describe('VoicePlayer (Retro RPG Synth - AAA Pattern)', () => {
             expect(player.getCurrentText()).toBeNull();
         });
     });
+
+    describe('Lip-sync, Emotion Pitch & Retro Chiptune', () => {
+        it('should emit onBlip toggling mouthOpen and closing on punctuation and end', () => {
+            // Arrange
+            const { ctx } = createMockAudioContext();
+            const player = new VoicePlayer(() => ctx);
+            const blips: Array<{ char: string; freq: number; mouthOpen: boolean }> = [];
+
+            // Act
+            player.play('Oi,!', { onBlip: (info) => blips.push(info) });
+            vi.runAllTimers();
+
+            // Assert
+            expect(blips.some(b => b.char === 'O' && b.mouthOpen === true && b.freq > 0)).toBe(true);
+            expect(blips.some(b => b.char === 'i' && b.mouthOpen === false)).toBe(true);
+            expect(blips.some(b => b.char === ',' && b.mouthOpen === false && b.freq === 0)).toBe(true);
+            expect(blips[blips.length - 1].mouthOpen).toBe(false);
+        });
+
+        it('should modulate blip frequency based on emotion (happy > neutral > serious)', () => {
+            // Arrange
+            const captureFirstFreq = (emotion: 'happy' | 'neutral' | 'serious') => {
+                const { ctx } = createMockAudioContext();
+                const player = new VoicePlayer(() => ctx);
+                const blips: Array<{ freq: number }> = [];
+                player.play('A', { emotion, onBlip: (info) => { if (info.freq > 0) blips.push(info); } });
+                vi.runAllTimers();
+                return blips[0].freq;
+            };
+
+            // Act
+            const happyFreq = captureFirstFreq('happy');
+            const neutralFreq = captureFirstFreq('neutral');
+            const seriousFreq = captureFirstFreq('serious');
+
+            // Assert
+            expect(happyFreq).toBeGreaterThan(neutralFreq);
+            expect(neutralFreq).toBeGreaterThan(seriousFreq);
+        });
+
+        it('should add a secondary square oscillator when retroChip=true while keeping triangle as primary', () => {
+            // Arrange
+            const { ctx, oscillators } = createMockAudioContext();
+            const player = new VoicePlayer(() => ctx);
+
+            // Act
+            player.play('A', { retroChip: true });
+            vi.runAllTimers();
+
+            // Assert
+            expect(oscillators).toHaveLength(2);
+            expect(oscillators[0].type).toBe('triangle');
+            expect(oscillators[1].type).toBe('square');
+            expect(oscillators[1].start).toHaveBeenCalledTimes(1);
+            expect(oscillators[1].stop).toHaveBeenCalledTimes(1);
+        });
+    });
 });

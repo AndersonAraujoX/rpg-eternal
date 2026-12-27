@@ -2,7 +2,9 @@ import React, { useState, useMemo, useCallback, useEffect } from 'react';
 import { UiIcon } from './common/UiIcon';
 import { TUTORIAL_STEPS, TUTORIAL_NPC, type TutorialProgressInfo } from '../data/npcTutorial';
 import type { StoryTutorialHook } from '../hooks/useStoryTutorial';
+import { inferAriaEmotion } from '../data/ariaPortraits';
 import { VoicePlayer } from '../engine/voicePlayer';
+import { AriaPortrait } from './common/AriaPortrait';
 import { CheckCircle2, Circle, Lock, Lightbulb, ArrowRight, Sparkles, BookOpen, Compass, Coins, Wrench, Milk, Dna, HelpCircle, Layers, ExternalLink, Shield, Swords, ChevronRight, Volume2, Square } from 'lucide-react';
 import {
     PROGRESSION_NODES,
@@ -72,10 +74,10 @@ export const NpcGuideTab: React.FC<NpcGuideTabProps> = ({
 }) => {
     const [activeSection, setActiveSection] = useState<'tree' | 'directives' | 'compendium'>(initialSection);
     const [showHint, setShowHint] = useState<boolean>(true);
-    const [imgError, setImgError] = useState<boolean>(false);
     const [selectedTopic, setSelectedTopic] = useState<string>('combat');
     const [selectedNodeId, setSelectedNodeId] = useState<string>('tower');
     const [isPlayingAudio, setIsPlayingAudio] = useState<boolean>(false);
+    const [mouthOpen, setMouthOpen] = useState<boolean>(false);
     const [typedText, setTypedText] = useState<string | null>(null);
 
     const player = useMemo(
@@ -86,6 +88,7 @@ export const NpcGuideTab: React.FC<NpcGuideTabProps> = ({
     const stopVoice = useCallback(() => {
         player.stop();
         setIsPlayingAudio(false);
+        setMouthOpen(false);
         setTypedText(null);
     }, [player]);
 
@@ -115,6 +118,9 @@ export const NpcGuideTab: React.FC<NpcGuideTabProps> = ({
     const activeVoiceText = isCompleted
         ? TUTORIAL_NPC.completedBanner
         : (currentStep?.dialogue ?? TUTORIAL_NPC.greeting);
+    const activeEmotion = isCompleted
+        ? 'happy'
+        : inferAriaEmotion(activeVoiceText);
 
     useEffect(() => {
         if (!isSoundOn) {
@@ -139,20 +145,27 @@ export const NpcGuideTab: React.FC<NpcGuideTabProps> = ({
             return;
         }
         setIsPlayingAudio(true);
+        setMouthOpen(false);
         setTypedText('');
         const started = player.play(activeVoiceText, {
+            emotion: activeEmotion,
+            retroChip: true,
             onChar: (visible) => setTypedText(visible),
+            onBlip: ({ mouthOpen: open }) => setMouthOpen(open),
             onEnd: () => {
                 setIsPlayingAudio(false);
+                setMouthOpen(false);
                 setTypedText(null);
             },
             onError: () => {
                 setIsPlayingAudio(false);
+                setMouthOpen(false);
                 setTypedText(null);
             }
         });
         if (!started) {
             setIsPlayingAudio(false);
+            setMouthOpen(false);
             setTypedText(null);
         }
     };
@@ -184,18 +197,16 @@ export const NpcGuideTab: React.FC<NpcGuideTabProps> = ({
                 <div className="flex flex-col sm:flex-row items-center gap-4 relative z-10">
                     {/* Portrait Frame */}
                     <div className="relative flex-shrink-0">
-                        <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full overflow-hidden bg-stone-900 border-2 border-amber-600 flex items-center justify-center text-4xl">
-                            {TUTORIAL_NPC.image && !imgError ? (
-                                <img 
-                                    src={TUTORIAL_NPC.image} 
-                                    alt={TUTORIAL_NPC.name} 
-                                    className="w-full h-full object-cover object-top transition-transform duration-300" 
-                                    onError={() => setImgError(true)}
-                                />
-                            ) : (
-                                <span>{TUTORIAL_NPC.avatar}</span>
-                            )}
-                        </div>
+                        <AriaPortrait
+                            size="lg"
+                            shape="circle"
+                            emotion={activeEmotion}
+                            isSpeaking={isPlayingAudio}
+                            mouthOpen={mouthOpen}
+                            customImage={TUTORIAL_NPC.image}
+                            alt={TUTORIAL_NPC.name}
+                            fallbackAvatar={TUTORIAL_NPC.avatar}
+                        />
                         <span className="absolute bottom-1 right-1 w-4 h-4 bg-emerald-500 border-2 border-stone-700 rounded-full" title="Online no Acampamento" />
                     </div>
 

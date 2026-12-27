@@ -1,3 +1,5 @@
+import type { AriaEmotion } from '../data/ariaPortraits';
+
 export interface SynthAudioParam {
     setValueAtTime: (value: number, startTime: number) => void;
     linearRampToValueAtTime: (value: number, endTime: number) => void;
@@ -35,18 +37,34 @@ export interface SynthAudioContext {
 
 export type AudioContextFactory = () => SynthAudioContext;
 
+export interface VoiceBlipInfo {
+    char: string;
+    freq: number;
+    mouthOpen: boolean;
+}
+
 export interface VoiceCallbacks {
     onChar?: (visibleText: string, index: number) => void;
+    onBlip?: (info: VoiceBlipInfo) => void;
     onEnd?: () => void;
     onError?: (err: unknown) => void;
+    emotion?: AriaEmotion;
+    retroChip?: boolean;
 }
 
 const ELF_PENTATONIC_HZ = [523.25, 587.33, 659.25, 783.99, 880.0];
+const EMOTION_PITCH_MULTIPLIER: Record<AriaEmotion, number> = {
+    neutral: 1.0,
+    happy: 1.08,
+    serious: 0.86,
+    surprised: 1.15
+};
 const BASE_CHAR_DELAY_MS = 28;
 const COMMA_PAUSE_MS = 130;
 const SENTENCE_PAUSE_MS = 210;
 const FILTER_CUTOFF_HZ = 1800;
 const PEAK_GAIN = 0.07;
+const RETRO_CHIP_GAIN = 0.022;
 
 const defaultAudioContextFactory: AudioContextFactory = (): SynthAudioContext => {
     const AudioCtx =
@@ -62,6 +80,9 @@ const defaultAudioContextFactory: AudioContextFactory = (): SynthAudioContext =>
 
 const isSpeakableChar = (char: string): boolean => /[\p{L}\p{N}]/u.test(char);
 
+const isPausePunctuation = (char: string): boolean =>
+    char === '.' || char === '!' || char === '?' || char === ',' || char === ':' || char === ';';
+
 const getCharDelayMs = (char: string): number => {
     if (char === '.' || char === '!' || char === '?') return SENTENCE_PAUSE_MS;
     if (char === ',' || char === ':' || char === ';') return COMMA_PAUSE_MS;
@@ -75,6 +96,7 @@ export class VoicePlayer {
     private currentText: string | null = null;
     private playing = false;
     private speakableCount = 0;
+    private activeCallbacks: VoiceCallbacks | null = null;
 
     constructor(contextFactory: AudioContextFactory = defaultAudioContextFactory) {
         this.contextFactory = contextFactory;
@@ -105,6 +127,10 @@ export class VoicePlayer {
         this.currentText = text;
         this.playing = true;
         this.speakableCount = 0;
+        this.activeCallbacks = callbacks ?? null;
+
+        const emotion: AriaEmotion = callbacks?.emotion ?? 'neutral';
+        const retroChip = Boolean(callbacks?.retroChip);
 
         let index = 0;
         const step = () => {
@@ -116,15 +142,22 @@ export class VoicePlayer {
             const char = text[index - 1];
             if (isSpeakableChar(char)) {
                 this.speakableCount += 1;
-                if (this.speakableCount % 2 === 1) {
-                    this.playElfBlip(ctx, char);
+                const mouthOpen = this.speakableCount % 2 === 1;
+                let freq = 0;
+                if (mouthOpen) {
+                    freq = this.playElfBlip(ctx, char, emotion, retroChip);
                 }
+                callbacks?.onBlip?.({ char, freq, mouthOpen });
+            } else if (isPausePunctuation(char)) {
+                callbacks?.onBlip?.({ char, freq: 0, mouthOpen: false });
             }
 
             callbacks?.onChar?.(text.slice(0, index), index);
 
             if (index >= text.length) {
+                const doneCb = this.activeCallbacks;
                 this.resetState();
+                doneCb?.onBlip?.({ char: '', freq: 0, mouthOpen: false });
                 callbacks?.onEnd?.();
                 return;
             }
@@ -141,7 +174,12 @@ export class VoicePlayer {
             clearTimeout(this.timerId);
             this.timerId = null;
         }
+        const prevCb = this.activeCallbacks;
+        const wasPlaying = this.playing;
         this.resetState();
+        if (wasPlaying) {
+            prevCb?.onBlip?.({ char: '', freq: 0, mouthOpen: false });
+        }
     }
 
     isPlaying(): boolean {
@@ -152,12 +190,18 @@ export class VoicePlayer {
         return this.currentText;
     }
 
-    private playElfBlip(ctx: SynthAudioContext, char: string): void {
+    private playElfBlip(
+        ctx: SynthAudioContext,
+        char: string,
+        emotion: AriaEmotion = 'neutral',
+        retroChip = false
+    ): number {
         try {
             const now = ctx.currentTime;
             const code = char.charCodeAt(0);
             const baseFreq = ELF_PENTATONIC_HZ[code % ELF_PENTATONIC_HZ.length];
-            const freq = baseFreq * (0.97 + (code % 7) * 0.01);
+            const pitchMult = EMOTION_PITCH_MULTIPLIER[emotion] ?? 1.0;
+            const freq = baseFreq * (0.97 + (code % 7) * 0.01) * pitchMult;
 
             const osc = ctx.createOscillator();
             const filter = ctx.createBiquadFilter();
@@ -180,8 +224,29 @@ export class VoicePlayer {
 
             osc.start(now);
             osc.stop(now + 0.065);
+
+            if (retroChip) {
+                const chipOsc = ctx.createOscillator();
+                const chipGain = ctx.createGain();
+
+                chipOsc.type = 'square';
+                chipOsc.frequency.setValueAtTime(freq * 2, now);
+
+                chipGain.gain.setValueAtTime(0.0001, now);
+                chipGain.gain.linearRampToValueAtTime(RETRO_CHIP_GAIN, now + 0.005);
+                chipGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.04);
+
+                chipOsc.connect(chipGain);
+                chipGain.connect(ctx.destination);
+
+                chipOsc.start(now);
+                chipOsc.stop(now + 0.042);
+            }
+
+            return freq;
         } catch {
             // Safe guard if a browser rejects an individual oscillator node
+            return 0;
         }
     }
 
@@ -190,6 +255,7 @@ export class VoicePlayer {
         this.currentText = null;
         this.playing = false;
         this.speakableCount = 0;
+        this.activeCallbacks = null;
     }
 }
 
