@@ -1,4 +1,5 @@
 import type { Building } from './types';
+import { canBuildIndustry, isGalaxyOpen, milestoneProgress, GALAXY_BOSS_GATE, INDUSTRY_FLOOR_GATE } from './accessRules';
 
 export interface GameStateForUnlocks {
     bossLevel: number;
@@ -160,7 +161,7 @@ export const FEATURES_LIST: FeatureDefinition[] = [
         name: 'Espaço Pet',
         description: 'Choque ovos, alimente e cruze companheiros leais.',
         icon: '🧬',
-        unlockRequirementText: 'Realizar 1 Ascensão do Vazio (Andar 100 da Torre)',
+        unlockRequirementText: 'Realizar 1 Ascensão (Divina ou do Vazio)',
         tab: 'skills',
         checkUnlocked: (state) => state.voidAscensions >= 1,
         getProgress: (state) => {
@@ -186,13 +187,12 @@ export const FEATURES_LIST: FeatureDefinition[] = [
         name: 'Espaço Sideral (Galáxia)',
         description: 'Viaje no hiperespaço por setores, naves e forja estelar.',
         icon: '🪐',
-        unlockRequirementText: 'Atingir Nível de Chefe 100 ou Pesquisa M.E.G.',
+        unlockRequirementText: 'Dobra Espacial (M.E.G.), ou Indústria ativa + Chefe Nv. 100',
         tab: 'combat',
-        checkUnlocked: (state) => state.bossLevel >= 100 || state.outerSpaceUnlocked,
+        checkUnlocked: isGalaxyOpen,
         getProgress: (state) => {
             if (state.outerSpaceUnlocked) return { current: 1, max: 1, percentage: 100 };
-            const current = Math.min(100, state.bossLevel);
-            return { current, max: 100, percentage: Math.floor((current / 100) * 100) };
+            return milestoneProgress(state.bossLevel, GALAXY_BOSS_GATE, isGalaxyOpen(state));
         }
     },
     {
@@ -240,12 +240,12 @@ export const FEATURES_LIST: FeatureDefinition[] = [
         name: 'Árvore de Prestígio (Almas)',
         description: 'Desbloqueie poderes transcendentais permanentes.',
         icon: '⚡',
-        unlockRequirementText: 'Realizar 2 Ascensões do Vazio (Andar 100 da Torre)',
+        unlockRequirementText: 'Realizar 1 Ascensão (Divina ou do Vazio)',
         tab: 'main',
-        checkUnlocked: (state) => state.voidAscensions >= 2,
+        checkUnlocked: (state) => state.voidAscensions >= 1,
         getProgress: (state) => {
-            const current = Math.min(2, state.voidAscensions);
-            return { current, max: 2, percentage: Math.floor((current / 2) * 100) };
+            const current = Math.min(1, state.voidAscensions);
+            return { current, max: 1, percentage: current * 100 };
         }
     },
     {
@@ -279,7 +279,7 @@ export const FEATURES_LIST: FeatureDefinition[] = [
         name: 'Forja do Vazio (Infusão)',
         description: 'Infundir equipamentos com Matéria do Vazio para obter atributos corrompidos.',
         icon: '🌌',
-        unlockRequirementText: 'Realizar 3 Ascensões do Vazio (Andar 100 da Torre)',
+        unlockRequirementText: 'Realizar 3 Ascensões (Divinas ou do Vazio)',
         tab: 'skills',
         checkUnlocked: (state) => state.voidAscensions >= 3,
         getProgress: (state) => {
@@ -330,6 +330,16 @@ export const FEATURES_LIST: FeatureDefinition[] = [
             const current = Math.min(30, state.bossLevel);
             return { current, max: 30, percentage: Math.floor((current / 30) * 100) };
         }
+    },
+    {
+        id: 'industry',
+        name: 'Complexo Industrial',
+        description: 'Automação pesada. Depende da ciência recuperada pelo M.E.G.',
+        icon: '🏭',
+        unlockRequirementText: 'Posto M.E.G. ativo + Tecnologia M.E.G. ou Andar 50',
+        tab: 'main',
+        checkUnlocked: canBuildIndustry,
+        getProgress: (state) => milestoneProgress(state.highestFloor, INDUSTRY_FLOOR_GATE, canBuildIndustry(state))
     }
 ];
 

@@ -37,7 +37,7 @@ describe('Backrooms Unlocks and Features integration', () => {
         }
     });
 
-    it('should unlock Outer Space if outerSpaceUnlocked is true or bossLevel is >= 100', () => {
+    it('só mostra o Espaço Sideral aberto quando ele abre de verdade; Chefe 100 sozinho não basta', () => {
         const spaceFeature = FEATURES_LIST.find(f => f.id === 'outer_space');
         expect(spaceFeature).toBeDefined();
 
@@ -58,7 +58,7 @@ describe('Backrooms Unlocks and Features integration', () => {
                 ...stateLocked,
                 bossLevel: 100
             };
-            expect(spaceFeature.checkUnlocked(stateUnlockedByBoss)).toBe(true);
+            expect(spaceFeature.checkUnlocked(stateUnlockedByBoss)).toBe(false);
 
             // Case 3: Backrooms research unlocked
             const stateUnlockedByBackrooms: GameStateForUnlocks = {

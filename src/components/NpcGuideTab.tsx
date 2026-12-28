@@ -5,7 +5,7 @@ import type { StoryTutorialHook } from '../hooks/useStoryTutorial';
 import { inferAriaEmotion } from '../data/ariaPortraits';
 import { VoicePlayer } from '../engine/voicePlayer';
 import { AriaPortrait } from './common/AriaPortrait';
-import { CheckCircle2, Circle, Lock, Lightbulb, ArrowRight, Sparkles, BookOpen, Compass, Coins, Wrench, Milk, Dna, HelpCircle, Layers, ExternalLink, Shield, Swords, ChevronRight, Volume2, Square } from 'lucide-react';
+import { CheckCircle2, Circle, Lock, Lightbulb, ArrowRight, Sparkles, BookOpen, Compass, Coins, Ghost, Wrench, Milk, Dna, HelpCircle, Layers, ExternalLink, Shield, Swords, ChevronRight, Volume2, Square } from 'lucide-react';
 import {
     PROGRESSION_NODES,
     evaluateProgressionTree,
@@ -569,6 +569,12 @@ export const NpcGuideTab: React.FC<NpcGuideTabProps> = ({
                                         <span className="bg-stone-900 text-stone-200 border border-stone-700 text-xs tabular-nums font-bold px-2.5 py-1 rounded flex items-center gap-1.5">
                                             <Coins size={12} className="text-yellow-400" />
                                             {currentStep.reward.gold.toLocaleString()} Ouro
+                                        </span>
+                                    )}
+                                    {currentStep.reward.souls && (
+                                        <span className="bg-stone-900 text-stone-200 border border-stone-700 text-xs tabular-nums font-bold px-2.5 py-1 rounded flex items-center gap-1.5">
+                                            <Ghost size={12} className="text-stone-200" />
+                                            {currentStep.reward.souls.toLocaleString()} Almas
                                         </span>
                                     )}
                                     {currentStep.reward.backroomsScrap && (

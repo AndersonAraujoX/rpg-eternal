@@ -236,3 +236,17 @@ export const SHIP_BLUEPRINTS: ShipBlueprint[] = [
 ];
 
 export const MAX_FLEET_SIZE = 5;
+
+export const DREADNOUGHT_TECH_ID = 'hyperdense_alloy_hull';
+
+/** Propulsão de Antimatéria: 25% menos tempo de missão, com a mesma carga no fim. */
+export const getPropulsionMult = (techs: readonly string[]): number => techs.includes('antimatter_prop') ? 1 / 0.75 : 1;
+
+/** Mineração de Asteroides: +40% de minério na coleta. */
+export const getOreMult = (techs: readonly string[]): number => techs.includes('asteroid_mining') ? 1.4 : 1;
+
+/** Portal do Vazio Estelar: o que cada expedição traz além do minério; setores ricos rendem mais. */
+export const getVoidPortalLoot = (techs: readonly string[], richness: number): { cosmicDust: number; voidMatter: number } =>
+    techs.includes('stellar_void_portal')
+        ? { cosmicDust: Math.round(10 * richness), voidMatter: Math.max(1, Math.floor(richness)) }
+        : { cosmicDust: 0, voidMatter: 0 };

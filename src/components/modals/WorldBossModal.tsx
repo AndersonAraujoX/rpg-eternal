@@ -1,6 +1,7 @@
 import React from 'react';
-import { Skull, Users, Clock, Award, Swords, X } from 'lucide-react';
+import { Skull, Users, Clock, Award, Shield, Swords, X } from 'lucide-react';
 import type { WorldBoss } from '../../engine/types';
+import { SIEGE_SHIELD_DAMAGE_BONUS, SIEGE_SHIELD_DURATION_MS } from '../../engine/worldBoss';
 import { formatNumber } from '../../utils';
 
 interface WorldBossModalProps {
@@ -10,12 +11,14 @@ interface WorldBossModalProps {
     personalDamage: number;
     canClaim: boolean;
     cooldownUntil?: number | null;
+    siegeShieldStock?: number;
+    siegeShieldUntil?: number;
     attackAction: () => void;
     claimAction: () => void;
 }
 
 export const WorldBossModal: React.FC<WorldBossModalProps> = ({
-    isOpen, onClose, worldBoss, personalDamage, canClaim, cooldownUntil, attackAction, claimAction
+    isOpen, onClose, worldBoss, personalDamage, canClaim, cooldownUntil, siegeShieldStock = 0, siegeShieldUntil = 0, attackAction, claimAction
 }) => {
     if (!isOpen) return null;
 
@@ -42,6 +45,13 @@ export const WorldBossModal: React.FC<WorldBossModalProps> = ({
 
     const hpPercent = (worldBoss.globalHp / worldBoss.maxGlobalHp) * 100;
     const timeLeft = Math.max(0, Math.floor((worldBoss.endTime - Date.now()) / 1000));
+    const shieldLeft = Math.max(0, Math.ceil((siegeShieldUntil - Date.now()) / 1000));
+    const shieldBonus = `+${Math.round(SIEGE_SHIELD_DAMAGE_BONUS * 100)}% de dano`;
+    const shieldText = shieldLeft > 0
+        ? `${shieldBonus} por mais ${shieldLeft}s`
+        : siegeShieldStock > 0
+            ? `Atacar gasta 1 e dá ${shieldBonus} por ${SIEGE_SHIELD_DURATION_MS / 1000}s`
+            : `Fabrique na Indústria para ganhar ${shieldBonus}`;
     const hours = Math.floor(timeLeft / 3600);
     const minutes = Math.floor((timeLeft % 3600) / 60);
 
@@ -114,6 +124,13 @@ export const WorldBossModal: React.FC<WorldBossModalProps> = ({
                         <div className="text-xs text-stone-400 text-center mt-1">
                             As recompensas são baseadas no seu dano total causado.
                         </div>
+                    </div>
+
+                    {/* Escudos de Cerco */}
+                    <div data-testid="siege-shield-status" className={`w-full max-w-lg bg-stone-950 px-3 py-2 rounded border flex items-center gap-2 text-xs ${shieldLeft > 0 ? 'border-amber-600' : 'border-stone-700'}`}>
+                        <Shield size={14} className="text-stone-300 flex-shrink-0" aria-hidden />
+                        <span className="text-stone-100 font-bold whitespace-nowrap">Escudos de Cerco: {siegeShieldStock}</span>
+                        <span className="text-stone-300">{shieldText}</span>
                     </div>
 
                     {/* Área de Ação */}

@@ -3,6 +3,11 @@ import type { WorldBoss } from './types';
 const BOSS_NAMES = ['Titan of the Deep', 'Celestial Destroyer', 'Void Sovereign', 'Infernal Colossus', 'Storm Bringer'];
 const BOSS_EMOJIS = ['🦑', '🪐', '🌑', '🔥', '⚡'];
 
+/** Escudos de Cerco: atacar o chefe gasta 1 e aumenta todo o dano da reide por um tempo */
+export const SIEGE_SHIELD_ITEM = 'Field_Shield_Generators';
+export const SIEGE_SHIELD_DAMAGE_BONUS = 0.15;
+export const SIEGE_SHIELD_DURATION_MS = 60_000;
+
 export const generateWorldBoss = (tier: number): WorldBoss => {
     const baseHp = 1000000 * Math.pow(5, tier); // 1M, 5M, 25M...
     const name = BOSS_NAMES[Math.floor(Math.random() * BOSS_NAMES.length)];

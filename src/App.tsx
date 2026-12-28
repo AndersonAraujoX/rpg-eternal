@@ -33,7 +33,7 @@ function App() {
     industry.metrics.powerGenerated - industry.metrics.powerConsumed
   );
   const {
-    heroes, boss, logs, gameSpeed, isSoundOn, souls, gold, divinity, pets,
+    heroes, boss, recordBossLevel, logs, gameSpeed, isSoundOn, souls, gold, divinity, pets,
     keys, dungeonActive, dungeonTimer, resources, items,
     ultimateCharge, raidActive, tower, towerBoss, guild, voidMatter, voidActive, voidTimer,
     autoFeedPets, actions, partyDps, partyPower, combatEvents, theme,
@@ -181,11 +181,12 @@ function App() {
   }, []);
 
   const modalAccessState: ModalAccessState = {
-    bossLevel: boss.level,
+    bossLevel: recordBossLevel,
     highestFloor: tower.maxFloor || 1,
     voidAscensions,
     buildings: buildings || [],
     outerSpaceUnlocked: Boolean(outerSpaceUnlocked),
+    backroomsUnlockedTechs,
     riftsUnlocked: Boolean(backroomsUnlockedTechs?.includes('rift_tech')),
     industryUnlocked: Boolean(industry.scpFoundation?.unlocked) || (buildings || []).some(b => b.id === 'industry' && b.level > 0)
   };
@@ -237,7 +238,7 @@ function App() {
     buildings,
     heroes,
     boss,
-    bossLevel: boss.level,
+    bossLevel: recordBossLevel,
     highestFloor: tower.maxFloor || 1,
     tower,
     backroomsUnlockedTechs,
@@ -249,7 +250,7 @@ function App() {
     mobaWarActive: mobaWarState?.battleActive,
     playerTerritoriesCount: (territories || []).filter(t => t.owner === 'player').length,
     territories: territories || [],
-    industryUnlocked: !!buildings.find(b => b.id === 'industry' && b.level > 0),
+    industryUnlocked: modalAccessState.industryUnlocked,
     industryMetrics: industry.metrics,
     industryInventory: industry.inventory,
     scpFoundation: industry.scpFoundation,
@@ -474,6 +475,7 @@ function App() {
           setShowMarket={setShowMarket}
           setShowIndustry={setShowIndustry}
           industryUnlocked={modalAccessState.industryUnlocked}
+          recordBossLevel={recordBossLevel}
           pendingBadges={pendingBadges}
         />
 
@@ -568,16 +570,18 @@ function App() {
                   buildings,
                   heroes,
                   boss,
-                  bossLevel: boss.level,
+                  bossLevel: recordBossLevel,
                   highestFloor: tower.maxFloor || 1,
                   tower,
                   backroomsUnlockedTechs,
                   backroomsFloor,
+                  guild,
+                  territories,
                   outerSpaceUnlocked,
                   hasGuild: !!buildings.find(b => b.id === 'guild_hall' && b.level > 0),
                   mobaWarActive: mobaWarState?.battleActive,
                   playerTerritoriesCount: (territories || []).filter(t => t.owner === 'player').length,
-                  industryUnlocked: !!buildings.find(b => b.id === 'industry' && b.level > 0)
+                  industryUnlocked: modalAccessState.industryUnlocked
                 }}
                 onOpenModal={(targetModal) => {
                   if (targetModal === 'town') { actions.visitTown(); setShowTown(true); }
@@ -629,7 +633,9 @@ function App() {
               gameStats: game.gameStats,
               fusionState: fusion?.state,
               backroomsUnlockedTechs,
-              backroomsFloor
+              backroomsFloor,
+              guild,
+              territories
             }}
             onOpenModal={(targetModal) => {
               if (targetModal === 'town') { actions.visitTown(); setShowTown(true); }

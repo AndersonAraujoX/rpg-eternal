@@ -1,18 +1,25 @@
 import React, { useState, useEffect } from 'react';
 import { X, Wrench, UserPlus, Compass, Zap, Award, Activity, Radio, AlertTriangle, Skull, CheckCircle2, Sparkles, Tv, Layers, Globe, Lock, Droplets, Bug, FlaskConical, Gem } from 'lucide-react';
 import type { 
-    BackroomsExplorer, BackroomsOutpost, BackroomsResources, ContainedEntity, SectorModules, NoclipEvent 
+    BackroomsClass, BackroomsExplorer, BackroomsOutpost, BackroomsResources, ContainedEntity, SectorModules, NoclipEvent 
 } from '../../engine/backrooms';
 import { 
-    BACKROOMS_LEVELS, BACKROOMS_ENTITIES, NOCLIP_LEVELS, EXPLORER_TALENTS, 
+    BACKROOMS_LEVELS, BACKROOMS_ENTITIES, BACKROOMS_RESEARCHES, NOCLIP_LEVELS, EXPLORER_TALENTS, 
     getTransitionBoss, isSectorStabilized 
 } from '../../engine/backrooms';
+import { MEG_ROLE_LABELS, getFeatureFloor, getMegEra, getProfession, isComputerEra, isMegFeatureUnlocked } from '../../engine/megEras';
+import { NO_GUILD, getMegGate, suggestMegNextStep, type MegGuildStatus } from '../../engine/megAdvisor';
+import { MegEraPanel } from '../backrooms/MegEraPanel';
+import { describeContainment, planContainment } from '../../engine/megContainment';
+import { MegHeroSlots } from '../backrooms/MegHeroSlots';
+import type { MegHeroSource } from '../../engine/megHeroes';
 import { NpcInstructorWidget } from '../NpcInstructorWidget';
 import { BackroomsTechTree } from '../backrooms/BackroomsTechTree';
+import { DeepDivePanel } from '../frontier/FrontierPanels';
+import type { MegFrontier } from '../../hooks/useMegFrontier';
 import { BackroomsMilestones } from '../backrooms/BackroomsMilestones';
 import {
     BackroomsQuickGuide,
-    AGENT_CLASS_LABELS,
     GEAR_META,
     getGearUpgradeCost,
 } from './BackroomsQuickGuide';
@@ -22,6 +29,7 @@ interface BackroomsManagerModalProps {
     isOpen: boolean;
     onClose: () => void;
     explorers: BackroomsExplorer[];
+    heroes?: MegHeroSource[];
     outpost: BackroomsOutpost;
     resources: BackroomsResources;
     logs: string[];
@@ -34,8 +42,12 @@ interface BackroomsManagerModalProps {
     activeNoclipEvent?: NoclipEvent | null;
     dimensionalInstability?: number;
     heroPower?: number;
+    guildStatus?: MegGuildStatus;
+    onNavigate?: (target: 'guild' | 'guild_war') => void;
     actions: {
-        recruitExplorer: () => void;
+        recruitExplorer: (role?: BackroomsClass) => void;
+        enlistMegHero?: (hero: MegHeroSource) => void;
+        dismissMegHero?: (heroId: string) => void;
         sendExplorer: (explorerId: string, levelId: string) => void;
         recallExplorer: (explorerId: string) => void;
         restExplorer: (explorerId: string) => void;
@@ -51,16 +63,17 @@ interface BackroomsManagerModalProps {
     };
     currentTutorialIndex?: number;
     liminalMarket?: LiminalMarketHook;
+    megFrontier?: MegFrontier;
 }
 
 export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
-    isOpen, onClose, explorers, outpost, resources, logs, unlockedTechs = [],
+    isOpen, onClose, explorers: roster, heroes = [], outpost, resources, logs, unlockedTechs = [],
     floor, floorProgress, bossHp, containedEntities = [], sectorModules = {},
-    activeNoclipEvent = null, dimensionalInstability = 0, heroPower = 50,
-    actions, currentTutorialIndex, liminalMarket
+    activeNoclipEvent = null, dimensionalInstability = 0, heroPower = 50, guildStatus = NO_GUILD, onNavigate,
+    actions, currentTutorialIndex, liminalMarket, megFrontier
 }) => {
     const [selectedLevelForExp, setSelectedLevelForExp] = useState<Record<string, string>>({});
-    const [activeTab, setActiveTab] = useState<'exploradores' | 'entidades' | 'conquista' | 'noclip' | 'instabilidade' | 'techTree' | 'marcos' | 'contrabando'>('exploradores');
+    const [activeTab, setActiveTab] = useState<'exploradores' | 'entidades' | 'conquista' | 'noclip' | 'instabilidade' | 'techTree' | 'marcos' | 'contrabando' | 'deepDive'>('exploradores');
     const [bidAmounts, setBidAmounts] = useState<Record<string, string>>({});
     const [marketFeedback, setMarketFeedback] = useState<string | null>(null);
     const [enableCrt, setEnableCrt] = useState<boolean>(true);
@@ -80,7 +93,23 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
 
     if (!isOpen) return null;
 
+    // Heróis no banco guardam o progresso, mas não fazem parte da equipe
+    const explorers = roster.filter(e => !e.benched).sort((a, b) => Number(!!b.heroId) - Number(!!a.heroId));
     const transitionBoss = getTransitionBoss(floor);
+    const era = getMegEra(floor);
+    const hasComputers = isComputerEra(floor);
+    const suggestion = suggestMegNextStep({
+        floor, floorProgress, bossHp, explorers, resources, unlockedTechs, containedEntities, dimensionalInstability, guild: guildStatus
+    });
+    const suggestionTarget = suggestion.target;
+    const followSuggestion = () => {
+        if (suggestionTarget === 'guild' || suggestionTarget === 'guild_war') onNavigate?.(suggestionTarget);
+        else if (suggestionTarget) setActiveTab(suggestionTarget);
+    };
+    // O que já foi construído ou descoberto continua acessível em saves antigos
+    const fortificationsOpen = isMegFeatureUnlocked('fortifications', floor) || Object.keys(sectorModules).length > 0;
+    const noclipOpen = isMegFeatureUnlocked('noclip', floor) || activeNoclipEvent !== null;
+    const sortedEntities = [...BACKROOMS_ENTITIES].sort((a, b) => a.minFloor - b.minFloor);
 
     return (
         <div 
@@ -96,7 +125,7 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
                 className="bg-stone-950 border-2 sm:border-2 border-stone-700 rounded relative text-stone-300 flex flex-col tabular-nums w-full max-w-6xl h-[92vh] max-h-[92vh] my-auto overflow-hidden"
             >
                 {/* CRT Scanline Effect */}
-                {enableCrt && (
+                {hasComputers && enableCrt && (
                     <div className="absolute inset-0 pointer-events-none bg-[linear-gradient(rgba(18,16,16,0)_50%,rgba(0,0,0,0.22)_50%),linear-gradient(90deg,rgba(255,0,0,0.04),rgba(0,255,0,0.02),rgba(0,0,255,0.04))] bg-[size:100%_4px,6px_100%] opacity-40 z-50" />
                 )}
 
@@ -109,7 +138,7 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
                         <div>
                             <div className="flex items-center gap-2">
                                 <h2 className="text-xs sm:text-sm font-bold text-stone-200">
-                                    Terminal M.E.G. V2.0 - Matriz de Operações
+                                    {era.headquarters}
                                 </h2>
                                 <span className="text-[10px] bg-red-950 text-red-400 border border-red-800 px-1.5 py-0.2 rounded font-bold">
                                     Classificado
@@ -151,7 +180,7 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
                         </div>
 
                         {/* CRT Effect Toggle Button */}
-                        <button 
+                        {hasComputers && <button 
                             onClick={() => setEnableCrt(prev => !prev)}
                             className={`p-1 sm:px-2 sm:py-1 rounded border text-[10px] flex items-center gap-1 transition-colors ${
                                 enableCrt ? 'bg-stone-900 text-stone-200 border-amber-600' : 'bg-stone-950 text-stone-400 border-stone-700'
@@ -160,13 +189,13 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
                         >
                             <Tv size={13} />
                             <span className="hidden md:inline">CRT</span>
-                        </button>
+                        </button>}
 
                         {/* Exit Button */}
                         <button 
                             onClick={onClose} 
                             className="bg-stone-900 hover:bg-stone-800 text-stone-100 px-3 sm:px-4 py-1 sm:py-1.5 rounded border border-stone-700 hover:border-stone-500 cursor-pointer flex items-center gap-1.5 text-xs font-bold transition-colors shrink-0"
-                            title="Fechar Terminal (ESC)"
+                            title="Fechar (ESC)"
                         >
                             <X size={16} className="stroke-[3] text-stone-100" />
                             <span>FECHAR</span>
@@ -196,27 +225,31 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
                                     : 'bg-transparent text-stone-300 border-stone-700 hover:border-stone-500'
                             }`}
                         >
-                            <Skull size={12} /> [02] BESTIÁRIO ({containedEntities.length}/6)
+                            <Skull size={12} /> [02] BESTIÁRIO ({containedEntities.length}/{BACKROOMS_ENTITIES.length})
                         </button>
                         <button
                             onClick={() => setActiveTab('conquista')}
-                            className={`px-2.5 py-1 rounded-t border-t-2 border-x-2 transition-colors flex items-center gap-1 ${
+                            disabled={!fortificationsOpen}
+                            title={fortificationsOpen ? undefined : `Disponível no andar ${getFeatureFloor('fortifications')}`}
+                            className={`px-2.5 py-1 rounded-t border-t-2 border-x-2 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center gap-1 ${
                                 activeTab === 'conquista'
                                     ? 'bg-amber-600 text-stone-950 border-amber-500 font-bold'
                                     : 'bg-transparent text-stone-300 border-stone-700 hover:border-stone-500'
                             }`}
                         >
-                            <Layers size={12} /> [03] FORTIFICAÇÕES
+                            {fortificationsOpen ? <Layers size={12} /> : <Lock size={12} />} [03] FORTIFICAÇÕES{fortificationsOpen ? '' : ` (ANDAR ${getFeatureFloor('fortifications')})`}
                         </button>
                         <button
                             onClick={() => setActiveTab('noclip')}
-                            className={`px-2.5 py-1 rounded-t border-t-2 border-x-2 transition-colors flex items-center gap-1 ${
+                            disabled={!noclipOpen}
+                            title={noclipOpen ? undefined : `Disponível no andar ${getFeatureFloor('noclip')}`}
+                            className={`px-2.5 py-1 rounded-t border-t-2 border-x-2 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center gap-1 ${
                                 activeTab === 'noclip'
                                     ? 'bg-amber-600 text-stone-950 border-amber-500 font-bold'
                                     : 'bg-transparent text-stone-300 border-stone-700 hover:border-stone-500'
                             }`}
                         >
-                            <Globe size={12} /> [04] SALAS SECRETAS {activeNoclipEvent ? '(1)' : ''}
+                            {noclipOpen ? <Globe size={12} /> : <Lock size={12} />} [04] SALAS SECRETAS{noclipOpen ? (activeNoclipEvent ? ' (1)' : '') : ` (ANDAR ${getFeatureFloor('noclip')})`}
                         </button>
                         <button
                             onClick={() => setActiveTab('instabilidade')}
@@ -258,6 +291,18 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
                                 }`}
                             >
                                 Contrabando
+                            </button>
+                        )}
+                        {megFrontier && (
+                            <button
+                                onClick={() => setActiveTab('deepDive')}
+                                className={`px-2.5 py-1 rounded-t border-t-2 border-x-2 transition-colors flex items-center gap-1 ${
+                                    activeTab === 'deepDive'
+                                        ? 'bg-amber-600 text-stone-950 border-amber-500 font-bold'
+                                        : 'bg-transparent text-stone-200 border-stone-700 hover:border-stone-500'
+                                }`}
+                            >
+                                Deep-Dive
                             </button>
                         )}
                     </div>
@@ -359,12 +404,13 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
                         <div className="bg-red-950 border-b-2 border-red-800 p-3 flex flex-col gap-2 z-10 tabular-nums text-[10px] md:text-xs text-red-400">
                             <div className="flex justify-between items-center font-bold">
                                 <span className="flex items-center gap-1.5 text-red-400 font-bold">
-                                    <Skull size={14} /> CONFLITO ATIVO: Chefe de Transição (Andar {floor})
+                                    <Skull size={14} /> CHEFE DA ENTRADA (Andar {floor})
                                 </span>
                                 <span className="px-2 py-0.5 border border-red-800 bg-red-950 text-[10px] rounded font-bold">
                                     Bloqueio de Setor
                                 </span>
                             </div>
+                            <p className="text-red-200">Armas e magias dos heróis não o ferem. Só a equipe da M.E.G. sabe enfrentá-lo.</p>
                             <div className="flex flex-col sm:flex-row sm:items-center gap-3">
                                 <div className="font-bold text-red-200 flex items-center gap-1.5">
                                     <span>{transitionBoss.emoji}</span>
@@ -386,8 +432,26 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
                         </div>
                     )}
 
+                    {/* Sugestão do próximo passo, visível em todas as abas */}
+                    <div data-testid="meg-suggestion" className="mx-3 md:mx-4 mt-3 bg-stone-900 border border-stone-700 rounded px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <p className="flex items-start gap-2 text-stone-200 min-w-0">
+                            <Compass size={16} className="text-amber-500 flex-shrink-0" aria-hidden />
+                            <span><strong className="text-stone-100">Próximo passo:</strong> {suggestion.text}</span>
+                        </p>
+                        {suggestionTarget && suggestionTarget !== activeTab && (
+                            <button
+                                onClick={followSuggestion}
+                                className="px-3 py-1 rounded bg-amber-600 hover:bg-amber-500 text-stone-950 font-bold focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-300"
+                            >
+                                {suggestionTarget === 'guild' ? 'Abrir Guilda' : suggestionTarget === 'guild_war' ? 'Abrir Guerra de Clãs' : 'Ir para lá'}
+                            </button>
+                        )}
+                    </div>
+
                     {/* Contextual Didactic Guide */}
                     <BackroomsQuickGuide activeTab={activeTab} currentFloor={floor} />
+
+                    {activeTab === 'exploradores' && <MegEraPanel floor={floor} gate={getMegGate(floor, guildStatus)} />}
 
                     {/* NPC Tutorial Widget */}
                     {currentTutorialIndex !== undefined && (
@@ -406,22 +470,35 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
                                             <h3 className="text-xs font-bold text-stone-200 flex items-center gap-1">
                                                 <UserPlus size={13} /> Recrutamento
                                             </h3>
-                                            <span className="text-[10px] text-stone-300">MEG Squad</span>
+                                            <span className="text-[10px] text-stone-300 tabular-nums">{era.recruitCost} sucata cada</span>
                                         </div>
                                         <p className="text-[10px] text-stone-300 leading-tight">
-                                            Contrate agentes (Scout, Scientist, Soldier). Eles ganham XP e talentos exclusivos em campo.
+                                            Gente comum da {era.name} disposta a entrar. Escolha a função de cada pessoa.
                                         </p>
-                                        <button
-                                            onClick={actions.recruitExplorer}
-                                            disabled={resources.scrap < 15}
-                                            className={`mt-auto px-3 py-2 rounded text-xs font-bold border transition-colors flex items-center justify-center gap-1.5 ${
-                                                resources.scrap >= 15 
-                                                ? 'bg-amber-600 border-amber-500 text-stone-950 hover:bg-amber-500 cursor-pointer' 
-                                                : 'bg-stone-950 text-stone-300 border-stone-700 cursor-not-allowed'
-                                            }`}
-                                        >
-                                            <UserPlus size={14} /> Recrutar Agente (15)
-                                        </button>
+                                        <div className="flex flex-col gap-1.5">
+                                            {(Object.keys(MEG_ROLE_LABELS) as BackroomsClass[]).map(role => {
+                                                const canRecruit = resources.scrap >= era.recruitCost;
+                                                return (
+                                                    <button
+                                                        key={role}
+                                                        onClick={() => actions.recruitExplorer(role)}
+                                                        disabled={!canRecruit}
+                                                        aria-label={`Recrutar ${MEG_ROLE_LABELS[role].label}`}
+                                                        className={`px-2.5 py-1.5 rounded border transition-colors flex items-center gap-2 text-left ${
+                                                            canRecruit
+                                                                ? 'bg-stone-950 border-amber-600 text-stone-100 hover:bg-stone-800 cursor-pointer'
+                                                                : 'bg-stone-950 text-stone-500 border-stone-700 cursor-not-allowed'
+                                                        }`}
+                                                    >
+                                                        <span className="text-lg" aria-hidden>{era.professions[role].emoji}</span>
+                                                        <span className="flex flex-col leading-tight min-w-0">
+                                                            <span className="text-xs font-bold">{MEG_ROLE_LABELS[role].label}</span>
+                                                            <span className="text-[10px] text-stone-400">{era.professions[role].title}. {MEG_ROLE_LABELS[role].hint}</span>
+                                                        </span>
+                                                    </button>
+                                                );
+                                            })}
+                                        </div>
                                     </div>
 
                                     {/* Infrastructure */}
@@ -463,6 +540,14 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
                                     </div>
                                 </div>
 
+                                <MegHeroSlots
+                                    explorers={explorers}
+                                    heroes={heroes}
+                                    unlockedTechs={unlockedTechs}
+                                    onEnlist={actions.enlistMegHero}
+                                    onDismiss={actions.dismissMegHero}
+                                />
+
                                 {/* Explorers List */}
                                 <div className="flex flex-col gap-3">
                                     <div className="flex justify-between items-center border-b border-stone-700 pb-1">
@@ -500,9 +585,7 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
                                                                 <span className="text-lg">{exp.emoji}</span>
                                                                 <span className="text-stone-200 font-bold">{exp.name}</span>
                                                                 <span className="text-[10px] bg-stone-900 text-stone-200 px-1.5 py-0.5 rounded font-bold border border-stone-700">
-                                                                    {AGENT_CLASS_LABELS[exp.classType]
-                                                                        ? `${AGENT_CLASS_LABELS[exp.classType].label} • ${AGENT_CLASS_LABELS[exp.classType].roleHint}`
-                                                                        : exp.classType}
+                                                                    {[exp.heroId ? 'Herói' : getProfession(exp)?.title, MEG_ROLE_LABELS[exp.classType].label].filter(Boolean).join(' • ')}
                                                                 </span>
                                                                 <span className="text-[10px] bg-stone-900 text-stone-200 px-1.5 py-0.5 rounded font-bold border border-stone-700">
                                                                     Nv. {expLevel}
@@ -559,21 +642,23 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
                                                                     {GEAR_META.map(gear => {
                                                                         const lvl = exp.equipment[gear.key];
                                                                         const cost = getGearUpgradeCost(lvl);
-                                                                        const canUpgrade = cost !== null && resources.scrap >= cost;
+                                                                        const gearName = era.gear[gear.key];
+                                                                        const eraLocked = cost !== null && lvl >= era.gearCap;
+                                                                        const canUpgrade = cost !== null && !eraLocked && resources.scrap >= cost;
                                                                         return (
                                                                             <button
                                                                                 key={gear.key}
                                                                                 type="button"
                                                                                 onClick={() => actions.craftGear(exp.id, gear.key)}
                                                                                 disabled={!canUpgrade}
-                                                                                title={cost !== null ? `${gear.label} (${gear.effect}) — Melhorar por ${cost} sucata` : `${gear.label} (${gear.effect}) — Nível máximo`}
+                                                                                title={`${gearName} (${gear.effect}): ${cost === null ? 'nível máximo' : eraLocked ? 'exige uma era mais moderna' : `melhorar por ${cost} sucata`}`}
                                                                                 className="px-2 py-1 rounded border border-stone-700 bg-stone-900 hover:bg-stone-800 disabled:opacity-55 disabled:cursor-not-allowed text-left flex flex-col leading-tight transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
                                                                             >
                                                                                 <span className="font-semibold text-stone-200">
-                                                                                    {gear.label} {lvl}/3
+                                                                                    {gearName} {lvl}/3
                                                                                 </span>
-                                                                                <span className="text-[9px] text-stone-400">
-                                                                                    {gear.effect} • {cost !== null ? `${cost} sucata` : 'MÁX'}
+                                                                                <span className="text-[10px] text-stone-400">
+                                                                                    {gear.effect} • {cost === null ? 'MÁX' : eraLocked ? 'próxima era' : `${cost} sucata`}
                                                                                 </span>
                                                                             </button>
                                                                         );
@@ -592,7 +677,7 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
                                                         {!isLost && isTalentExpanded && (
                                                             <div className="bg-stone-950 p-2.5 rounded border border-stone-700 flex flex-col gap-2 text-[10px]">
                                                                 <div className="text-[10px] font-bold text-stone-200 border-b border-stone-700 pb-1 flex justify-between">
-                                                                    <span>Árvore de Especialização • {exp.classType.toUpperCase()}</span>
+                                                                    <span>Árvore de Especialização • {MEG_ROLE_LABELS[exp.classType].label}</span>
                                                                     <span className="text-stone-300">Nível do Agente: {expLevel}</span>
                                                                 </div>
                                                                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -652,7 +737,7 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
                                                                             className="bg-stone-950 border border-stone-700 text-stone-200 rounded p-1 text-[10px] focus:outline-none"
                                                                         >
                                                                             {BACKROOMS_LEVELS.map(l => (
-                                                                                <option key={l.id} value={l.id}>{l.name} ({l.dangerLevel})</option>
+                                                                                <option key={l.id} value={l.id} disabled={floor < l.minFloor}>{l.name}{floor < l.minFloor ? ' (não alcançado)' : ''}</option>
                                                                             ))}
                                                                         </select>
                                                                         <button
@@ -714,11 +799,13 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
                                 <div className="border-2 border-amber-600 bg-stone-950 rounded p-3 flex flex-col gap-2 h-64 md:h-[42vh]">
                                     <div className="flex justify-between items-center text-[10px] font-bold text-stone-200 border-b border-stone-700 pb-1">
                                         <span className="flex items-center gap-1.5">
-                                            <Radio size={12} className="text-stone-300" /> LIVE RADAR FEED
+                                            <Radio size={12} className="text-stone-300" /> {hasComputers ? 'LIVE RADAR FEED' : 'Diário da expedição'}
                                         </span>
-                                        <span className="flex items-center gap-1 text-emerald-400">
-                                            <span className="w-1.5 h-1.5 bg-emerald-500 rounded-full" /> ONLINE
-                                        </span>
+                                        {hasComputers && (
+                                            <span className="flex items-center gap-1 text-emerald-400">
+                                                <span className="w-1.5 h-1.5 bg-emerald-500 rounded-full" /> ONLINE
+                                            </span>
+                                        )}
                                     </div>
                                     
                                     <div className="flex-1 overflow-y-auto flex flex-col-reverse gap-1 text-[10px] tabular-nums leading-tight pr-1 custom-scroll">
@@ -773,7 +860,7 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
                                         <Skull size={16} /> Câmaras de Contenção & Bestiário M.E.G.
                                     </h3>
                                     <p className="text-[11px] text-stone-300">
-                                        Isole e contenha anomalias liminares icônicas. Entidades contidas geram sinergias ativas na Indústria, na Vila e na Galáxia.
+                                        A equipe da M.E.G. enfrenta as criaturas; heróis não participam. O grupo volta ferido e descansa, e cada criatura contida libera o estudo de novas tecnologias.
                                     </p>
                                 </div>
                                 <div className="text-xs bg-stone-900 px-3 py-1 rounded border border-stone-700 text-stone-200 font-bold">
@@ -782,13 +869,16 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
                             </div>
 
                             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-                                {BACKROOMS_ENTITIES.map(entity => {
+                                {sortedEntities.map(entity => {
+                                    const isReached = floor >= entity.minFloor;
                                     const isContained = containedEntities.some(e => (e.entityId || e.id) === entity.id);
                                     const cost = entity.captureCost;
-                                    const canAfford = 
+                                    const canAfford = isReached &&
                                         resources.almondWater >= cost.almondWater &&
                                         resources.anomalyParts >= cost.anomalyParts &&
                                         (!cost.liminalFluid || (resources.liminalFluid || 0) >= cost.liminalFluid);
+                                    const plan = planContainment(entity, explorers);
+                                    const studies = BACKROOMS_RESEARCHES.filter(t => t.creatureId === entity.id);
 
                                     return (
                                         <div 
@@ -805,7 +895,7 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
                                                         <span className="text-2xl">{entity.emoji}</span>
                                                         <div>
                                                             <h4 className="font-bold text-xs text-stone-200">{entity.name}</h4>
-                                                            <span className="text-[10px] text-stone-400 tabular-nums">ID: {entity.id}</span>
+                                                            <span className="text-[10px] text-stone-400 tabular-nums">Andar {entity.minFloor}</span>
                                                         </div>
                                                     </div>
                                                     <span className={`text-[10px] px-1.5 py-0.5 rounded font-bold border ${
@@ -829,6 +919,10 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
                                                         {entity.synergyEffect || entity.synergyBonusText}
                                                     </span>
                                                 </div>
+
+                                                <p className="text-[10px] text-stone-300 leading-snug">
+                                                    <span className="font-bold text-stone-200">Libera o estudo de:</span> {studies.map(t => t.name).join(', ')}
+                                                </p>
                                             </div>
 
                                             <div className="border-t border-stone-700 pt-2 flex flex-col gap-2">
@@ -841,6 +935,18 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
                                                     </div>
                                                 </div>
 
+                                                {!isContained && (
+                                                    <div className="flex items-start justify-between gap-2 text-[10px] text-stone-400">
+                                                        <span>Equipe:</span>
+                                                        <span className="text-right text-stone-200">{describeContainment(entity)}</span>
+                                                    </div>
+                                                )}
+                                                {!isContained && isReached && (
+                                                    <p className={`text-[10px] ${plan.ready ? 'text-stone-300' : 'text-red-400'}`}>
+                                                        {plan.ready ? `Vai: ${plan.team.map(e => e.name).join(', ')}` : `Falta em condições: ${plan.missing.join(', ')}`}
+                                                    </p>
+                                                )}
+
                                                 {isContained ? (
                                                     <div className="bg-stone-900 border border-emerald-500 text-emerald-400 py-1.5 rounded text-center text-xs font-bold flex items-center justify-center gap-1.5">
                                                         <CheckCircle2 size={14} className="text-emerald-400" /> CÂMARA ATIVA & OPERACIONAL
@@ -848,14 +954,14 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
                                                 ) : (
                                                     <button
                                                         onClick={() => actions.captureEntity && actions.captureEntity(entity.id)}
-                                                        disabled={!canAfford}
+                                                        disabled={!canAfford || !plan.ready}
                                                         className={`w-full py-1.5 rounded text-xs font-bold border transition-colors flex items-center justify-center gap-1.5 ${
-                                                            canAfford 
+                                                            canAfford && plan.ready 
                                                                 ? 'bg-amber-600 hover:bg-amber-500 text-stone-950 border-amber-500 cursor-pointer' 
                                                                 : 'bg-stone-950 text-stone-500 border-stone-700 cursor-not-allowed'
                                                         }`}
                                                     >
-                                                        <Lock size={12} /> Conter Entidade
+                                                        <Lock size={12} /> {isReached ? 'Conter Entidade' : `Aparece no andar ${entity.minFloor}`}
                                                     </button>
                                                 )}
                                             </div>
@@ -1109,6 +1215,8 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
                                 floor={floor}
                                 resources={resources}
                                 unlockedTechs={unlockedTechs}
+                                containedEntities={containedEntities}
+                                onShowCreatures={() => setActiveTab('entidades')}
                                 onResearchTech={(techId) => actions.researchTech && actions.researchTech(techId)}
                             />
                         </div>
@@ -1122,6 +1230,10 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
                                 isUnlocked={true}
                             />
                         </div>
+                    )}
+
+                    {activeTab === 'deepDive' && megFrontier && (
+                        <div className="p-3 md:p-4"><DeepDivePanel frontier={megFrontier} /></div>
                     )}
 
                     {/* TAB 8: Mercado Negro & Contrabando */}
@@ -1312,7 +1424,7 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
                 <div className="bg-stone-950 px-4 py-2 border-t-2 border-stone-700 flex flex-wrap justify-between items-center gap-2 text-[10px] text-stone-300 tabular-nums shrink-0 z-30">
                     <div className="flex items-center gap-3">
                         <span className="flex items-center gap-1 text-emerald-400 font-bold">
-                            <Activity size={12} /> SISTEMA OPERACIONAL M.E.G. V2.0 ONLINE
+                            <Activity size={12} /> {hasComputers ? 'SISTEMA OPERACIONAL M.E.G. ONLINE' : era.name}
                         </span>
                         <span className="text-stone-400 hidden sm:inline">•</span>
                         <span className="text-stone-300 hidden sm:inline">

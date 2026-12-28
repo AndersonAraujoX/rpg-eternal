@@ -24,7 +24,7 @@ import {
 } from '../engine/marketStockExchange';
 import {
     MAX_FLEET_SIZE, SECTORS, SHIP_BLUEPRINTS, SPACE_ORES, assembleShip, claimMissionCargo,
-    dispatchFleetMission, simulateFleetMissionTick, type MiningMission, type SpaceMiningShip
+    DREADNOUGHT_TECH_ID, dispatchFleetMission, getOreMult, getPropulsionMult, getVoidPortalLoot, simulateFleetMissionTick, type MiningMission, type SpaceMiningShip
 } from '../engine/spaceFleet';
 import { INDUSTRY_ITEMS, getSurplusPrice } from '../engine/industry';
 import { DOCTRINES, getDoctrineEffects, type DoctrineId } from '../data/prestige.constants';
@@ -124,6 +124,9 @@ export interface FusionLoopsContext {
     setSpaceship: React.Dispatch<React.SetStateAction<Spaceship>>;
     setBackroomsResources: React.Dispatch<React.SetStateAction<BackroomsResources>>;
     setIndustryState?: React.Dispatch<React.SetStateAction<IndustryState>>;
+    setCosmicDust?: React.Dispatch<React.SetStateAction<number>>;
+    /** Pesquisas da M.E.G.; sem a lista, nenhuma nave é travada */
+    megTechs?: string[];
     addLog: (message: string, type?: LogEntry['type']) => void;
 }
 
@@ -362,6 +365,9 @@ export function useFusionLoops(ctx: FusionLoopsContext) {
         const c = ctxRef.current;
         const bp = SHIP_BLUEPRINTS.find(b => b.id === blueprintId);
         if (!bp) return;
+        if (c.megTechs && bp.id === 'dreadnought' && !c.megTechs.includes(DREADNOUGHT_TECH_ID)) {
+            throw new Error('O Couraçado depende da pesquisa Casco de Liga Hiper-Densa na M.E.G.');
+        }
         if (s.ships.length >= MAX_FLEET_SIZE) throw new Error(`A frota comporta no máximo ${MAX_FLEET_SIZE} naves.`);
         if (c.gold < bp.goldCost) throw new Error(`Requer ${bp.goldCost.toLocaleString()} Ouro.`);
         if ((c.industryInventory['steel_plate'] || 0) < bp.steelCost) throw new Error(`Requer ${bp.steelCost} Placas de Aço da Indústria.`);
@@ -380,7 +386,7 @@ export function useFusionLoops(ctx: FusionLoopsContext) {
         if (!ship || !sector) return;
         const { fleetSpeed } = getDoctrineEffects(s.doctrine || null);
         const { mission, fuelConsumed } = dispatchFleetMission(
-            { ...ship, speedMultiplier: ship.speedMultiplier * fleetSpeed }, sector, Date.now(), c.spaceship.fuel
+            { ...ship, speedMultiplier: ship.speedMultiplier * fleetSpeed * getPropulsionMult(c.megTechs ?? []) }, sector, Date.now(), c.spaceship.fuel
         );
         c.setSpaceship(sp => ({ ...sp, fuel: Math.max(0, sp.fuel - fuelConsumed) }));
         patch({
@@ -394,13 +400,20 @@ export function useFusionLoops(ctx: FusionLoopsContext) {
         const mission = s.missions.find(m => m.id === missionId);
         const ship = s.ships.find(sh => sh.id === mission?.shipId);
         if (!mission || !ship) return;
+        const c = ctxRef.current;
+        const techs = c.megTechs ?? [];
         const { freedShip, oreGained } = claimMissionCargo(mission, ship);
+        const amount = Math.round(oreGained.amount * getOreMult(techs));
+        const portal = getVoidPortalLoot(techs, SECTORS.find(se => se.id === mission.sectorId)?.richnessMultiplier ?? 1);
         patch({
             ships: s.ships.map(sh => sh.id === ship.id ? freedShip : sh),
             missions: s.missions.filter(m => m.id !== missionId),
-            spaceOres: { ...s.spaceOres, [oreGained.oreType]: (s.spaceOres[oreGained.oreType] || 0) + oreGained.amount }
+            spaceOres: { ...s.spaceOres, [oreGained.oreType]: (s.spaceOres[oreGained.oreType] || 0) + amount }
         });
-        ctxRef.current.addLog(`📦 +${oreGained.amount} ${SPACE_ORES[oreGained.oreType]?.name}. Venda no Mercado.`, 'loot');
+        if (portal.cosmicDust > 0) c.setCosmicDust?.(v => v + portal.cosmicDust);
+        if (portal.voidMatter > 0) c.setVoidMatter(v => v + portal.voidMatter);
+        c.addLog(`📦 +${amount} ${SPACE_ORES[oreGained.oreType]?.name}. Venda no Mercado.`
+            + (portal.voidMatter > 0 ? ` O Portal trouxe +${portal.cosmicDust} Poeira Cósmica e +${portal.voidMatter} Matéria do Vazio.` : ''), 'loot');
     }), [attempt, patch]);
 
     const sellSpaceOre = useCallback((oreType: string) => {
@@ -464,7 +477,7 @@ export function useFusionLoops(ctx: FusionLoopsContext) {
                 const sector = SECTORS.find(se => se.id === m.sectorId);
                 if (!ship || !sector) return m;
                 // Pelo relógio real, para que a missão avance com o jogo fechado
-                const drill = { ...ship, miningRatePerSecond: ship.miningRatePerSecond * doctrine.fleetSpeed };
+                const drill = { ...ship, miningRatePerSecond: ship.miningRatePerSecond * doctrine.fleetSpeed * getPropulsionMult(c.megTechs ?? []) };
                 return simulateFleetMissionTick(m, drill, sector, (now - m.startedAt) / 1000 - m.elapsedSeconds);
             });
         }

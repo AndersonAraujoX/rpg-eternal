@@ -7,6 +7,7 @@
  * principal de ticks, na Forja, no modal offline e na automação Starlight.
  */
 
+import { SIEGE_SHIELD_DAMAGE_BONUS, SIEGE_SHIELD_ITEM } from './worldBoss';
 import type { Hero, Building, Item, Pet, MarketTrendType, IndustryLayer6Modifiers } from './types';
 import type { Synergy } from './synergies';
 import { calculateCookingModifiers, type ActiveDishBuff } from './tavernCooking';
@@ -769,8 +770,8 @@ export function calculateGlobalModifiers(state: ModifiersState): GlobalModifiers
     }
 
     // ── Sinergia L6-3: Logística de Escudos de Cerco (Indústria ⇄ WorldBossModal) ───
-    const fieldShieldGeneratorsCount = industryInventory['Field_Shield_Generators'] || 0;
-    const fieldShieldMitigation = (isWorldBossModalActive && fieldShieldGeneratorsCount >= 1) ? 0.15 : 0.0;
+    const fieldShieldGeneratorsCount = industryInventory[SIEGE_SHIELD_ITEM] || 0;
+    const worldBossDamageBonus = (isWorldBossModalActive && fieldShieldGeneratorsCount >= 1) ? SIEGE_SHIELD_DAMAGE_BONUS : 0.0;
     if (isWorldBossModalActive && fieldShieldGeneratorsCount >= 1) {
         activeIds.push('escudos_de_cerco_ativo');
     }
@@ -903,7 +904,7 @@ export function calculateGlobalModifiers(state: ModifiersState): GlobalModifiers
             expeditionTimeReduction,
             doubleIronDrop,
             cardBattleHpBonus,
-            fieldShieldMitigation,
+            worldBossDamageBonus,
             hasHydraulicInjectors
         },
         activeSynergyIds: activeIds,
@@ -1025,6 +1026,8 @@ export interface PowerFactorInput {
     /** Chance de crítico base, SEM o bônus do avatar (ele entra por `avatar`) */
     critChance: number;
     legacyMult: number;
+    /** Prédios, Renascimento, guilda, territórios e poções; ausente = neutro */
+    permanentMult?: number;
     artifactMult: number;
     monumentMult: number;
     voidGearMult: number;
@@ -1072,6 +1075,7 @@ export function buildPowerFactors(i: PowerFactorInput): PowerFactor[] {
         { id: 'avatar', label: 'Avatar Híbrido', icon: '🌟', mult: safeMult((1 + clampFinite(avatar.attackBonus, 0, AVATAR_BONUS_CAP.attack, 0)) * crit(c4, i.critChance + clampFinite(avatar.critChanceBonus, 0, AVATAR_BONUS_CAP.critChance, 0)) / crit(c4)) },
         { id: 'pet_aura', label: 'Aura de Pets', icon: '🧬', mult: safeMult(1 + clampFinite(i.fusion.petAuraDamage, 0, MODIFIER_CAPS.petAuraDamage, 0)) },
         { id: 'legacy', label: 'Almas, Talentos e Conquistas', icon: '👻', mult: safeMult(i.legacyMult) },
+        { id: 'permanent', label: 'Vila, Renascimento e Guilda', icon: '🏰', mult: safeMult(i.permanentMult ?? 1) },
         { id: 'artifacts', label: 'Artefatos', icon: '🏺', mult: safeMult(i.artifactMult) },
         { id: 'monuments', label: 'Monumentos e Padroeiro', icon: '🗿', mult: safeMult(i.monumentMult) },
         { id: 'divinity', label: 'Divindade', icon: '✨', mult: safeMult(1 + clampFinite(i.divinity, 0, 1000, 0) * 0.1) },

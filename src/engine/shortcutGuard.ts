@@ -1,5 +1,6 @@
 import type { Building } from './types';
 import { getUnlocksState } from './features';
+import { hasBuilding as stateHasBuilding, isBackroomsOpen, isGalaxyOpen, isGuildOpen, isIndustryOpen } from './accessRules';
 
 export interface ModalAccessState {
     bossLevel: number;
@@ -9,6 +10,7 @@ export interface ModalAccessState {
     outerSpaceUnlocked: boolean;
     riftsUnlocked?: boolean;
     industryUnlocked?: boolean;
+    backroomsUnlockedTechs?: string[];
 }
 
 export interface AccessCheckResult {
@@ -48,11 +50,6 @@ const ALWAYS_UNLOCKED = new Set<string>([
     'dev_tools',
 ]);
 
-const hasBuilding = (buildings: Building[] | undefined, id: string): boolean => {
-    if (!Array.isArray(buildings)) return false;
-    return buildings.some(b => b && b.id === id && (b.level ?? 0) > 0);
-};
-
 export const isDestinationUnlocked = (
     destination: string,
     state: ModalAccessState
@@ -81,7 +78,7 @@ export const isDestinationUnlocked = (
         case 'town':
             return unlocks.town
                 ? { unlocked: true }
-                : { unlocked: false, reason: 'Requer Chefe Nível 10.' };
+                : { unlocked: false, reason: 'Requer Andar 10 na Torre ou Chefe Nível 10.' };
         case 'dungeon':
             return unlocks.dungeon
                 ? { unlocked: true }
@@ -104,31 +101,31 @@ export const isDestinationUnlocked = (
                 : { unlocked: false, reason: 'Requer Andar 65 na Torre.' };
         case 'guild':
         case 'guild_war':
-            return hasBuilding(buildings, 'guild_hall')
+            return isGuildOpen(state)
                 ? { unlocked: true }
                 : { unlocked: false, reason: 'Requer Sede da Guilda na Vila.' };
         case 'backrooms':
-            return hasBuilding(buildings, 'backrooms_manager')
+            return isBackroomsOpen(state)
                 ? { unlocked: true }
                 : { unlocked: false, reason: 'Requer Posto Avançado M.E.G. na Vila.' };
         case 'pet_space':
-            return hasBuilding(buildings, 'breeding_center')
+            return stateHasBuilding(state, 'breeding_center')
                 ? { unlocked: true }
                 : { unlocked: false, reason: 'Requer Centro de Criação na Vila.' };
         case 'runes':
-            return hasBuilding(buildings, 'rune_sanctuary')
+            return stateHasBuilding(state, 'rune_sanctuary')
                 ? { unlocked: true }
                 : { unlocked: false, reason: 'Requer Santuário de Runas na Vila.' };
         case 'industry':
         case 'industry_scp':
-            return hasBuilding(buildings, 'industry') || Boolean(state.industryUnlocked)
+            return isIndustryOpen(state)
                 ? { unlocked: true }
                 : { unlocked: false, reason: 'Requer Indústria na Vila.' };
         case 'galaxy':
         case 'star_forge':
-            return state.outerSpaceUnlocked
+            return isGalaxyOpen(state)
                 ? { unlocked: true }
-                : { unlocked: false, reason: 'Requer Espaço Externo.' };
+                : { unlocked: false, reason: 'Requer a Dobra Espacial (M.E.G.), ou Indústria ativa + Chefe Nv. 100.' };
         case 'rifts':
             return unlocks.rifts
                 ? { unlocked: true }
@@ -160,7 +157,7 @@ export const isDestinationUnlocked = (
         case 'prestige':
             return (state.voidAscensions ?? 0) > 0
                 ? { unlocked: true }
-                : { unlocked: false, reason: 'Requer 1 Ascensão Divina.' };
+                : { unlocked: false, reason: 'Requer 1 Ascensão (Divina ou do Vazio).' };
         default:
             return { unlocked: false, reason: 'Destino desconhecido.' };
     }

@@ -55,6 +55,7 @@ export interface TownEconomyContext {
     addFishSpecies?: (species: FishSpecies) => void;
     addIndustryItem?: (itemId: string, delta: number) => void;
     trackProgress?: (objectiveId: string, amount: number) => void;
+    healHeroes?: (amount: number) => void;
     setGold: Dispatch<SetStateAction<number>>;
     setBuildings: Dispatch<SetStateAction<Building[]>>;
     setResources: Dispatch<SetStateAction<Resources>>;
@@ -103,7 +104,7 @@ export function useTownEconomy(ctx: TownEconomyContext, options: TownEconomyOpti
         if (!id || !Array.isArray(c.buildings)) return false;
 
         const building = c.buildings.find(x => x.id === id);
-        if (!building) return false;
+        if (!building || (building.maxLevel && building.level >= building.maxLevel)) return false;
 
         const { buildingCostMult } = getTrendEconomyEffects(c.marketTrend?.type ?? 'neutral');
         const cost = getBuildingUpgradeCost(building.cost, buildingCostMult);
@@ -148,6 +149,7 @@ export function useTownEconomy(ctx: TownEconomyContext, options: TownEconomyOpti
         const res = fishFn(1, bonus);
         if (res.fish > 0) {
             c.setResources(r => ({ ...r, fish: (r.fish || 0) + res.fish }));
+            c.setGameStats(s => ({ ...s, fishCaught: (s.fishCaught || 0) + res.fish }));
             const species = rollSpeciesFn(rng);
             if (species) {
                 c.addFishSpecies?.(species);
@@ -213,6 +215,13 @@ export function useTownEconomy(ctx: TownEconomyContext, options: TownEconomyOpti
         if (potion.effect === 'sedative') {
             c.addIndustryItem?.(SEDATIVE_ITEM_ID, 1);
             c.addLog('💉 Sedativo Alquímico destilado e enviado ao estoque de contenção.', 'success');
+            return true;
+        }
+
+        // Poção instantânea cura na hora; nunca entra na lista de efeitos com duração
+        if (potion.effect === 'heal' && c.healHeroes) {
+            c.healHeroes(potion.value);
+            c.addLog(`${potion.name}: +${potion.value} HP para a equipe.`, 'success');
             return true;
         }
 

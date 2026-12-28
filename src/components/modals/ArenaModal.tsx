@@ -1,8 +1,10 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Swords, Trophy, Coins, Star, Users, X } from 'lucide-react';
 import type { Hero, ArenaOpponent } from '../../engine/types';
 import type { SocialBridgesResult } from '../../engine/socialBridges';
 import { formatNumber } from '../../utils';
+import { ColosseumPanel } from '../frontier/FrontierPanels';
+import type { MegFrontier } from '../../hooks/useMegFrontier';
 
 interface ArenaModalProps {
     isOpen: boolean;
@@ -15,10 +17,13 @@ interface ArenaModalProps {
     adrenalineShotsAvailable?: number;
     onUseAdrenalineShot?: () => void;
     socialBridges?: Partial<SocialBridgesResult>;
+    megFrontier?: MegFrontier;
 }
 
-export const ArenaModal: React.FC<ArenaModalProps> = ({ isOpen, onClose, rank, glory, heroes, opponents, onFight, adrenalineShotsAvailable = 0, onUseAdrenalineShot, socialBridges }) => {
+export const ArenaModal: React.FC<ArenaModalProps> = ({ isOpen, onClose, rank, glory, heroes, opponents, onFight, adrenalineShotsAvailable = 0, onUseAdrenalineShot, socialBridges, megFrontier }) => {
+    const [tab, setTab] = useState<'arena' | 'colosseum'>('arena');
     if (!isOpen) return null;
+    const showColosseum = Boolean(megFrontier) && tab === 'colosseum';
 
     const forgeDiscount = socialBridges?.arenaGloryForgeDiscount ?? 0;
 
@@ -42,7 +47,7 @@ export const ArenaModal: React.FC<ArenaModalProps> = ({ isOpen, onClose, rank, g
 
     return (
         <div className="absolute inset-0 z-50 flex items-center justify-center bg-stone-950">
-            <div className="bg-stone-900 border-2 border-stone-700 w-full max-w-2xl p-6 rounded relative">
+            <div className="bg-stone-900 border-2 border-stone-700 w-full max-w-2xl max-h-[92vh] overflow-y-auto p-6 rounded relative">
                 <button aria-label="Fechar" onClick={onClose} className="absolute top-2 right-2 text-stone-400 hover:text-stone-100"><X size={16} aria-hidden /></button>
 
                 {/* Header */}
@@ -59,6 +64,19 @@ export const ArenaModal: React.FC<ArenaModalProps> = ({ isOpen, onClose, rank, g
                     </div>
                 </div>
 
+                {megFrontier && (
+                    <div className="flex gap-2 mb-4">
+                        {([['arena', 'Arena'], ['colosseum', 'Coliseu das Lendas']] as const).map(([id, label]) => (
+                            <button key={id} aria-pressed={tab === id} onClick={() => setTab(id)}
+                                className={`px-3 py-1.5 rounded text-xs font-bold border ${tab === id ? 'bg-amber-600 border-amber-500 text-stone-950' : 'bg-stone-800 border-stone-700 text-stone-300 hover:text-stone-100'}`}>
+                                {label}
+                            </button>
+                        ))}
+                    </div>
+                )}
+                {showColosseum && megFrontier && <ColosseumPanel frontier={megFrontier} />}
+
+                <div className={showColosseum ? 'hidden' : undefined}>
                 {/* Caixa de Recompensas */}
                 <div className="bg-stone-900 border border-stone-700 rounded p-3 mb-4 flex items-start gap-3">
                     <Trophy className="text-yellow-400 mt-0.5 shrink-0" size={18} />
@@ -140,6 +158,7 @@ export const ArenaModal: React.FC<ArenaModalProps> = ({ isOpen, onClose, rank, g
                             </div>
                         );
                     })}
+                </div>
                 </div>
             </div>
         </div>

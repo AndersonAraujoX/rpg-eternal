@@ -197,6 +197,12 @@ describe('Pet Assignment to Industry & Expeditions System', () => {
             heroIds: []
         };
 
+        // Juntar 100 de ouro conclui o capítulo 1 da história (+250, uma vez só); resgata antes para não entrar na conta
+        act(() => {
+            result.current.setGold(100);
+        });
+        expect(result.current.gold).toBe(350);
+
         // Unlock hero1 and make sure they are in none assignment to send them
         act(() => {
             result.current.setGold(0);

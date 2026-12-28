@@ -2,7 +2,10 @@ import React, { useState } from 'react';
 import { X, Globe, Star, Rocket, Zap, Package } from 'lucide-react';
 import type { GalaxySector, Spaceship } from '../../engine/types';
 import type { FusionLoops } from '../../hooks/useFusionLoops';
-import { MAX_FLEET_SIZE, SECTORS, SHIP_BLUEPRINTS, SPACE_ORES } from '../../engine/spaceFleet';
+import { DREADNOUGHT_TECH_ID, MAX_FLEET_SIZE, SECTORS, SHIP_BLUEPRINTS, SPACE_ORES } from '../../engine/spaceFleet';
+import { isSectorVisible } from '../../engine/galaxy';
+import { ArmadaPanel } from '../frontier/FrontierPanels';
+import type { MegFrontier } from '../../hooks/useMegFrontier';
 
 interface GalaxyModalProps {
     isOpen: boolean;
@@ -19,14 +22,17 @@ interface GalaxyModalProps {
     onPreparePlanetaryRun: (sector: GalaxySector) => void;
     fusionLoops?: FusionLoops;
     industryInventory?: Record<string, number>;
+    /** Pesquisas da M.E.G.; sem a lista, nada fica oculto nem travado */
+    megTechs?: string[];
+    megFrontier?: MegFrontier;
 }
 
 export const GalaxyModal: React.FC<GalaxyModalProps> = ({
     isOpen, onClose, galaxy, onConquer, partyPower, starlightUpgrades, spaceship, onUpgradeShip,
-    towerFloor, voidAscensions, onAscend, onPreparePlanetaryRun, fusionLoops, industryInventory
+    towerFloor, voidAscensions, onAscend, onPreparePlanetaryRun, fusionLoops, industryInventory, megTechs, megFrontier
 }) => {
     const [selectedSector, setSelectedSector] = useState<GalaxySector | null>(null);
-    const [view, setView] = useState<'map' | 'hangar' | 'fleet' | 'void'>('map');
+    const [view, setView] = useState<'map' | 'hangar' | 'fleet' | 'armada' | 'void'>('map');
     const [shipTargetSectors, setShipTargetSectors] = useState<Record<string, string>>({});
 
     const steelPlates = Math.floor(industryInventory?.steel_plate || 0);
@@ -44,8 +50,11 @@ export const GalaxyModal: React.FC<GalaxyModalProps> = ({
     if (!isOpen || !galaxy) return null;
 
     // Map coordinates to percentage (Assume range -100 to 100)
-    const mapX = (x: number) => 50 + (x / 2);
-    const mapY = (y: number) => 50 + (y / 2);
+    // Setores profundos passam de ±100: ficam na borda em vez de sumir do mapa
+    const toMap = (v: number) => Math.min(97, Math.max(3, 50 + v / 2));
+    const mapX = toMap;
+    const mapY = toMap;
+    const visibleSectors = megTechs ? galaxy.filter(s => isSectorVisible(s, megTechs)) : galaxy;
 
     const getDistance = (s: GalaxySector) => Math.sqrt(s.x * s.x + s.y * s.y);
     const maxRange = spaceship.parts.engine * 25;
@@ -105,6 +114,14 @@ export const GalaxyModal: React.FC<GalaxyModalProps> = ({
                                 Frota de Mineração
                             </button>
                         )}
+                        {megFrontier && (
+                            <button
+                                onClick={() => setView('armada')}
+                                className={`flex items-center gap-2 px-4 py-2 rounded ${view === 'armada' ? 'bg-amber-600 text-stone-950' : 'bg-stone-800 text-stone-300 hover:bg-stone-700'}`}
+                            >
+                                Armada
+                            </button>
+                        )}
                         <button
                             onClick={() => setView('void')}
                             className={`flex items-center gap-2 px-4 py-2 rounded ${view === 'void' ? 'bg-amber-600 text-stone-950' : 'bg-stone-800 text-stone-400 hover:text-stone-100'}`}
@@ -144,7 +161,7 @@ export const GalaxyModal: React.FC<GalaxyModalProps> = ({
 
                             {/* Sectors */}
                             <div className="absolute inset-0">
-                                {galaxy.map(sector => {
+                                {visibleSectors.map(sector => {
                                     const dist = getDistance(sector);
                                     const inRange = dist <= maxRange;
                                     const sectorHazard = getHazardValue(sector.hazardLevel);
@@ -291,7 +308,8 @@ export const GalaxyModal: React.FC<GalaxyModalProps> = ({
                                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                                     {SHIP_BLUEPRINTS.map(bp => {
                                         const hasSteel = steelPlates >= bp.steelCost;
-                                        const canBuild = !fleetFull && hasSteel;
+                                        const locked = bp.id === 'dreadnought' && megTechs !== undefined && !megTechs.includes(DREADNOUGHT_TECH_ID);
+                                        const canBuild = !fleetFull && hasSteel && !locked;
                                         return (
                                             <div key={bp.id} className="bg-stone-800 border border-stone-700 rounded p-4 flex flex-col justify-between gap-3">
                                                 <div>
@@ -313,7 +331,7 @@ export const GalaxyModal: React.FC<GalaxyModalProps> = ({
                                                     disabled={!canBuild}
                                                     className="w-full py-2 rounded bg-amber-600 hover:bg-amber-500 disabled:bg-stone-700 disabled:text-stone-950 text-stone-950 text-xs font-bold transition-colors"
                                                 >
-                                                    {fleetFull ? 'Frota Cheia' : `Construir ${bp.name}`}
+                                                    {locked ? 'Pesquise o Casco Hiper-Denso' : fleetFull ? 'Frota Cheia' : `Construir ${bp.name}`}
                                                 </button>
                                             </div>
                                         );
@@ -432,6 +450,8 @@ export const GalaxyModal: React.FC<GalaxyModalProps> = ({
                                 )}
                             </section>
                         </div>
+                    ) : view === 'armada' && megFrontier ? (
+                        <div className="p-6 h-full bg-stone-900 overflow-y-auto"><ArmadaPanel frontier={megFrontier} /></div>
                     ) : view === 'void' ? (
                         <div className="p-12 flex flex-col items-center justify-center h-full bg-stone-950 text-center">
                             <h3 className="text-4xl font-bold text-stone-100 mb-4">Ascensão do Vazio</h3>

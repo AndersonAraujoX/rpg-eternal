@@ -244,7 +244,7 @@ describe('useTownEconomy', () => {
             const nextResources = applyUpdater<Resources>(setResources, ctx.resources);
             expect(nextResources.fish).toBe(11);
             expect(addFishSpecies).toHaveBeenCalledWith('firefish');
-            expect(setGameStats).not.toHaveBeenCalled();
+            expect(applyUpdater<GameStats>(setGameStats, { fishCaught: 4 } as GameStats).fishCaught).toBe(5);
         });
 
         it('não deve registrar espécie quando rollFishSpecies retornar null', () => {
@@ -288,7 +288,7 @@ describe('useTownEconomy', () => {
 
             // Assert
             expect(fishFn).toHaveBeenCalledWith(1, 0.1);
-            const nextStats = applyUpdater<GameStats>(setGameStats, { legendaryFishCount: 2 } as GameStats);
+            const nextStats = applyUpdater<GameStats>(setGameStats, { legendaryFishCount: 2 } as GameStats, 1);
             expect(nextStats.legendaryFishCount).toBe(3);
             expect(addLog).toHaveBeenCalledWith('🎣 Você pescou um PEIXE LENDÁRIO!', 'achievement');
         });

@@ -5,10 +5,10 @@ export const CLASS_TALENTS: Record<string, ClassTalent[]> = {
         {
             id: 'war_counter',
             name: 'Contra-Ataque',
-            description: '10% de chance de retaliação imediata.',
+            description: 'Devolve cada golpe: +10% de Ataque.',
             unlocked: false,
             pointsCost: 1,
-            bonus: {},
+            bonus: { attack: 0.1 },
             specialEffect: 'counter_attack'
         },
         {
@@ -24,10 +24,10 @@ export const CLASS_TALENTS: Record<string, ClassTalent[]> = {
         {
             id: 'mag_echo',
             name: 'Eco de Mana',
-            description: '15% de chance de ignorar custo de MP.',
+            description: 'Feitiços ecoam: +15% de Magia.',
             unlocked: false,
             pointsCost: 1,
-            bonus: {},
+            bonus: { magic: 0.15 },
             specialEffect: 'mana_echo'
         },
         {

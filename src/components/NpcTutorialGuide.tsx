@@ -13,6 +13,7 @@ import {
     CheckCircle2, 
     Compass,
     Coins,
+    Ghost,
     Wrench,
     Milk,
     Dna,
@@ -422,6 +423,12 @@ export const NpcTutorialGuide: React.FC<NpcTutorialGuideProps> = ({
                         <span className="bg-stone-900 text-stone-200 border border-stone-700 text-[10px] tabular-nums font-bold px-2 py-0.5 rounded flex items-center gap-1">
                             <Coins size={11} className="text-yellow-400" />
                             {currentStep.reward.gold.toLocaleString()} Ouro
+                        </span>
+                    )}
+                    {currentStep.reward.souls && (
+                        <span className="bg-stone-900 text-stone-200 border border-stone-700 text-[10px] tabular-nums font-bold px-2 py-0.5 rounded flex items-center gap-1">
+                            <Ghost size={11} className="text-stone-200" />
+                            {currentStep.reward.souls.toLocaleString()} Almas
                         </span>
                     )}
                     {currentStep.reward.backroomsScrap && (

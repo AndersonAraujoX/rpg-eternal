@@ -11,6 +11,7 @@ import { formatNumber } from '../utils';
 import type { Boss, Resources, Tower, Guild, Building } from '../engine/types';
 import type { WeatherType, DayNightPhase } from '../engine/weather'; // Phase 48
 import { WEATHER_DATA, getDayNightPhase, getDayNightSecondsLeft, DAY_NIGHT_DATA } from '../engine/weather'; // Phase 48
+import { canOpenGalaxy } from '../engine/accessRules';
 import { isDestinationUnlocked, type ModalAccessState } from '../engine/shortcutGuard';
 
 // Orçamento visual: uma superfície neutra para navegação e âmbar só para a ação disponível agora.
@@ -184,6 +185,8 @@ interface HeaderProps {
     activeEvent?: import('../engine/townEvents').TownEvent | null; // Phase 92
     setShowDevTools?: (v: boolean) => void;
     outerSpaceUnlocked?: boolean;
+    /** Maior chefe já alcançado: renascer não fecha o que foi aberto */
+    recordBossLevel?: number;
     setShowPrestigeTree?: (v: boolean) => void;
     townVisited?: boolean;
     voidAscensions?: number;
@@ -241,18 +244,19 @@ export const Header: React.FC<HeaderProps> = ({
     setShowMarket,
     setShowIndustry,
     industryUnlocked,
+    recordBossLevel,
 }) => {
     const [activeTab, setActiveTab] = React.useState<HeaderTabId>('combat');
 
     const accessState: ModalAccessState = React.useMemo(() => ({
-        bossLevel: boss?.level ?? 0,
+        bossLevel: Math.max(boss?.level ?? 0, recordBossLevel ?? 0),
         highestFloor: tower?.maxFloor ?? 1,
         voidAscensions: voidAscensions ?? 0,
         buildings: buildings || [],
         outerSpaceUnlocked: Boolean(outerSpaceUnlocked),
         riftsUnlocked: Boolean(riftsUnlocked),
         industryUnlocked: Boolean(industryUnlocked),
-    }), [boss?.level, tower?.maxFloor, voidAscensions, buildings, outerSpaceUnlocked, riftsUnlocked, industryUnlocked]);
+    }), [boss?.level, recordBossLevel, tower?.maxFloor, voidAscensions, buildings, outerSpaceUnlocked, riftsUnlocked, industryUnlocked]);
 
     const tabs: HeaderTabConfig[] = React.useMemo(() => {
         const combatItems: NavActionItem[] = [
@@ -636,7 +640,7 @@ export const Header: React.FC<HeaderProps> = ({
                 badgeKeys: ['prestige', 'void'],
             });
         }
-        if (!outerSpaceUnlocked && (boss?.level ?? 0) >= 50) {
+        if (!outerSpaceUnlocked && canOpenGalaxy(accessState).unlocked) {
             cosmicItems.push({
                 id: 'unlock_outer_space',
                 label: 'Liberar Espaço',
@@ -685,7 +689,7 @@ export const Header: React.FC<HeaderProps> = ({
             },
         ];
     }, [
-        tower?.floor, tower?.maxFloor, boss?.level, outerSpaceUnlocked, activeEvent, actions,
+        tower?.floor, tower?.maxFloor, accessState, outerSpaceUnlocked, activeEvent, actions,
         setShowTower, setShowArena, setShowBossRush, setShowWorldBoss, setShowGuildWar,
         setShowInventory, setShowTavern, setShowForge, setShowRunes, setShowAlchemy,
         setShowPetSpace, setShowElementalResonance, setShowRelicChamber, setShowCampfire,

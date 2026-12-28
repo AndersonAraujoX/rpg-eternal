@@ -243,6 +243,8 @@ export interface GameStats {
     highestDps: number;
     playTime: number;
     ascensions: number;
+    /** Maior nível de chefe já enfrentado; sobrevive ao Renascimento */
+    highestBossLevel?: number;
     tavernPurchases: number;
     itemsForged: number;
     oreMined: number;
@@ -776,6 +778,7 @@ export interface GameActions {
     triggerAscension: () => void;
     ascendToVoid: () => void;
     enterVoid: () => void;
+    recordOreMined: (amount: number) => void;
     buyDarkGift: (cost: number, giftId: string) => void;
 
     // Minigames/Features
@@ -957,8 +960,8 @@ export interface IndustryLayer6Modifiers {
     doubleIronDrop: boolean;
     /** Bônus de HP no baralho ativo / heróis de combate (ex: 0.10 = +10% HP) */
     cardBattleHpBonus: number;
-    /** Mitigação extra de dano para as classes Warrior e Paladin (ex: 0.15 = +15% de mitigação) */
-    fieldShieldMitigation: number;
+    /** Bônus de dano contra o World Boss que os Escudos de Cerco em estoque oferecem (ex: 0.15 = +15%) */
+    worldBossDamageBonus: number;
     /** Indica se há Injetores de Matéria Hidráulica disponíveis na Indústria */
     hasHydraulicInjectors: boolean;
 }

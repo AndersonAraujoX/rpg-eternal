@@ -168,8 +168,8 @@ describe('hardGates engine', () => {
         // Arrange
         const s1: HardGateState = { highestFloor: 1, bossLevel: 1 };
         const s2: HardGateState = { highestFloor: 10, bossLevel: 10 };
-        const s3: HardGateState = { highestFloor: 10, bossLevel: 30 };
-        const s4: HardGateState = { highestFloor: 50, bossLevel: 30 };
+        const s3: HardGateState = { highestFloor: 10, bossLevel: 30, buildings: [makeBuilding('backrooms_manager', 1)] };
+        const s4: HardGateState = { highestFloor: 50, bossLevel: 30, buildings: [makeBuilding('backrooms_manager', 1), makeBuilding('industry', 1)] };
 
         // Act
         const g1 = getNextGateRequirement(s1);
@@ -221,7 +221,9 @@ describe('hardGates engine', () => {
         };
         const hugeFiniteState: HardGateState = {
             highestFloor: 9999999,
-            bossLevel: 9999999
+            bossLevel: 9999999,
+            buildings: [makeBuilding('backrooms_manager', 1), makeBuilding('industry', 1)],
+            outerSpaceUnlocked: true
         };
 
         // Act

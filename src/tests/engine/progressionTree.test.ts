@@ -99,7 +99,7 @@ describe('ProgressionTree Engine (Esquema de Progressão)', () => {
             expect(evaluated.status).toBe('locked');
         });
 
-        it('deve desbloquear Guildas quando Vila estiver ativa e tiver Salão ou Andar 80', () => {
+        it('deve abrir Guildas só com a Sede construída; o Andar 80 libera a obra', () => {
             // Arrange
             const guildNode = getProgressionNodeById('guilds')!;
             const stateUnlockedByFloor: ProgressionGameState = {
@@ -113,7 +113,7 @@ describe('ProgressionTree Engine (Esquema de Progressão)', () => {
             };
 
             // Act & Assert
-            expect(evaluateProgressionNode(guildNode, stateUnlockedByFloor).isUnlocked).toBe(true);
+            expect(evaluateProgressionNode(guildNode, stateUnlockedByFloor).status).toBe('in_progress');
             expect(evaluateProgressionNode(guildNode, stateUnlockedByBuilding).isUnlocked).toBe(true);
         });
 
@@ -169,7 +169,7 @@ describe('ProgressionTree Engine (Esquema de Progressão)', () => {
             expect(evaluated.status).toBe('locked');
         });
 
-        it('deve desbloquear Backroom quando Vila estiver ativa e Chefe Nv. 30 ou Posto M.E.G.', () => {
+        it('deve abrir Backroom só com o Posto M.E.G.; o Chefe Nv. 30 libera a obra', () => {
             // Arrange
             const backroomNode = getProgressionNodeById('backroom')!;
             const stateByBoss: ProgressionGameState = {
@@ -183,7 +183,7 @@ describe('ProgressionTree Engine (Esquema de Progressão)', () => {
             };
 
             // Act & Assert
-            expect(evaluateProgressionNode(backroomNode, stateByBoss).isUnlocked).toBe(true);
+            expect(evaluateProgressionNode(backroomNode, stateByBoss).status).toBe('in_progress');
             expect(evaluateProgressionNode(backroomNode, stateByBuilding).isUnlocked).toBe(true);
         });
 
@@ -196,6 +196,7 @@ describe('ProgressionTree Engine (Esquema de Progressão)', () => {
             const stateBackroomUnlocked: ProgressionGameState = {
                 highestFloor: 25,
                 bossLevel: 30,
+                buildings: [{ id: 'backrooms_manager', level: 1 } as any],
                 backroomsFloor: 4,
                 backroomsUnlockedTechs: ['alchemical_distill', 'energy_pack']
             };
@@ -214,7 +215,7 @@ describe('ProgressionTree Engine (Esquema de Progressão)', () => {
             expect(evalTech.progress.current).toBe(2);
         });
 
-        it('deve desbloquear Indústria apenas após Tecnologia M.E.G. e requisito industrial', () => {
+        it('deve abrir a Indústria quando ela existe na Vila', () => {
             // Arrange
             const industryNode = getProgressionNodeById('industry')!;
             const stateWithoutBackroomTech: ProgressionGameState = {
@@ -224,6 +225,7 @@ describe('ProgressionTree Engine (Esquema de Progressão)', () => {
             const stateWithBackroomTechAndIndustry: ProgressionGameState = {
                 highestFloor: 50,
                 bossLevel: 30,
+                buildings: [{ id: 'industry', level: 1 } as any],
                 backroomsUnlockedTechs: ['tech_automation_1']
             };
 

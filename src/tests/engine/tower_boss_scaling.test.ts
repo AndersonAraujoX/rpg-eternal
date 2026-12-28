@@ -7,7 +7,7 @@ describe('Tower of Eternity Boss HP Scaling', () => {
         localStorage.clear();
     });
 
-    it('should scale tower boss HP exponentially based on tower floor level upon entering', () => {
+    it('should scale tower boss HP with the tower curve based on tower floor level upon entering', () => {
         // Set tower floor to 50 in local storage
         const savedState = {
             tower: { floor: 50, active: false, maxFloor: 50 }
@@ -30,8 +30,8 @@ describe('Tower of Eternity Boss HP Scaling', () => {
         // Tower Boss level must be synchronized to floor 50
         expect(result.current.towerBoss.level).toBe(50);
 
-        // Verify HP matches exponential scaling formula: Math.floor(200 * Math.pow(1.2, level - 1))
-        const expectedHp = Math.floor(200 * Math.pow(1.2, 49));
+        // x1,8 por andar
+        const expectedHp = Math.floor(200 * Math.pow(1.8, 49));
         expect(result.current.towerBoss.stats.maxHp).toBe(expectedHp);
         expect(result.current.towerBoss.stats.hp).toBe(expectedHp);
     });

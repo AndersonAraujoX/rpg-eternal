@@ -409,8 +409,7 @@ describe('Gatilhos de features.ts', () => {
 
     it.each([
         { ...base }, { ...base, bossLevel: 10 }, { ...base, highestFloor: 10 },
-        { ...base, highestFloor: 10, buildings: withBuildings('backrooms_manager') },
-        { ...base, bossLevel: 30 }
+        { ...base, highestFloor: 10, buildings: withBuildings('backrooms_manager') }
     ])('Vila e Backrooms seguem a árvore de progressão', state => {
         // Act
         const tree = evaluateProgressionTree(state);
@@ -418,6 +417,13 @@ describe('Gatilhos de features.ts', () => {
         // Assert
         expect(isOpen('town', state)).toBe(tree.town.isUnlocked);
         expect(isOpen('backrooms_manager', state)).toBe(tree.backroom.isUnlocked);
+    });
+
+    it('Chefe 30 libera a obra do Posto, mas a árvore só abre com ele erguido', () => {
+        const state = { ...base, bossLevel: 30 };
+        const { backroom } = evaluateProgressionTree(state);
+        expect(isOpen('backrooms_manager', state)).toBe(true);
+        expect(backroom).toMatchObject({ isUnlocked: false, status: 'in_progress' });
     });
 });
 

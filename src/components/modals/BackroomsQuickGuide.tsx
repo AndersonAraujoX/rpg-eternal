@@ -13,7 +13,7 @@ export const TAB_DESCRIPTIONS: Record<string, BackroomsTabDescription> = {
     },
     entidades: {
         title: 'Bestiário',
-        summary: 'Capture entidades com peças e água para liberar bônus passivos globais.',
+        summary: 'A equipe contém as criaturas que aparecem. Cada uma dá um bônus e libera o estudo de tecnologias.',
     },
     conquista: {
         title: 'Fortificações',
@@ -29,7 +29,7 @@ export const TAB_DESCRIPTIONS: Record<string, BackroomsTabDescription> = {
     },
     techTree: {
         title: 'Tech Tree',
-        summary: 'Desbloqueie pesquisas M.E.G. como Destilação Alquímica e novas funções.',
+        summary: 'Cada tecnologia nasce do estudo de uma criatura que a equipe já conteve.',
     },
     marcos: {
         title: 'Marcos',
@@ -39,22 +39,19 @@ export const TAB_DESCRIPTIONS: Record<string, BackroomsTabDescription> = {
         title: 'Contrabando',
         summary: 'Despache comboios de risco em troca de ouro e Marcas do Caos.',
     },
-};
-
-export const AGENT_CLASS_LABELS: Record<string, { label: string; roleHint: string }> = {
-    scout: { label: 'Batedor', roleHint: '+Coleta' },
-    scientist: { label: 'Cientista', roleHint: '+Anomalias' },
-    soldier: { label: 'Soldado', roleHint: '+Combate' },
+    deepDive: {
+        title: 'Deep-Dive',
+        summary: 'Desça cinco salas com seus heróis em troca de sucata, peças e relíquias.',
+    },
 };
 
 export const GEAR_META: Array<{
     key: 'flashlight' | 'suit' | 'tracker';
-    label: string;
     effect: string;
 }> = [
-    { key: 'flashlight', label: 'Lanterna', effect: '+Coleta e dano' },
-    { key: 'suit', label: 'Traje', effect: '+Defesa' },
-    { key: 'tracker', label: 'Rastreador', effect: '-Sanidade' },
+    { key: 'flashlight', effect: '+Coleta e dano' },
+    { key: 'suit', effect: '+Defesa' },
+    { key: 'tracker', effect: '-Sanidade' },
 ];
 
 export const getGearUpgradeCost = (level: number): number | null => {
@@ -68,7 +65,7 @@ const QUICK_STEPS = [
     {
         step: '1',
         title: 'Explorar',
-        text: 'Escolha um setor em cada agente e clique em Explorar para coletar recursos e avançar de andar.',
+        text: 'Recrute gente comum, escolha um setor em cada agente e clique em Explorar para coletar recursos e avançar de andar.',
     },
     {
         step: '2',
@@ -78,7 +75,7 @@ const QUICK_STEPS = [
     {
         step: '3',
         title: 'Equipar e Evoluir',
-        text: 'Clique em Lanterna, Traje ou Rastreador para melhorar com sucata e evolua Refinaria/Dormitórios.',
+        text: 'Melhore a luz, a roupa e o guia de cada agente com sucata. Cada era libera equipamento melhor.',
     },
     {
         step: '4',

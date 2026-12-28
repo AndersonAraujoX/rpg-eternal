@@ -27,6 +27,8 @@ export interface MachineInfo {
     speedMultiplier?: number;
     pollutionPerSecond?: number;
     moduleSlots?: number;
+    /** Queima lenha própria: produz sem usar a rede elétrica */
+    burner?: boolean;
 }
 
 export interface Recipe {
@@ -59,7 +61,6 @@ export interface TechNode {
     pointsRequired: number; // total science cycles needed
     prerequisites: string[]; // tech IDs
     unlockedRecipes: string[]; // recipe IDs
-    unlockedMachines?: string[]; // machine IDs
     bonusDescription?: string;
 }
 
@@ -157,7 +158,7 @@ export const INDUSTRY_ITEMS: IndustryItem[] = [
     { id: 'adrenaline_shot', name: 'Injeção de Adrenalina', description: 'Consumível de Arena: concede imunidade ao primeiro debuff.', emoji: '💉', category: 'advanced' },
     { id: 'Mapping_Drones', name: 'Drones de Mapeamento', description: 'Aceleram expedições em 20% e duplicam drop de minérios.', emoji: '🛸', category: 'advanced' },
     { id: 'Holographic_Alloys', name: 'Ligas Holográficas', description: 'Fundem cartas mecanizadas (+10% HP permanente).', emoji: '💿', category: 'advanced' },
-    { id: 'Field_Shield_Generators', name: 'Escudos de Cerco', description: 'Mitigam dano no World Boss em +15%.', emoji: '🛡️', category: 'advanced' },
+    { id: 'Field_Shield_Generators', name: 'Escudos de Cerco', description: 'Atacar o World Boss gasta 1 e dá +15% de dano contra ele por 60s.', emoji: '🛡️', category: 'advanced' },
     { id: 'Hydraulic_Matter_Injectors', name: 'Injetores de Matéria', description: 'Evitam afixos negativos na Forja do Vazio.', emoji: '💉', category: 'advanced' }
 ];
 
@@ -168,7 +169,7 @@ export const MACHINES: MachineInfo[] = [
     { id: 'oil_pumpjack', name: 'Bomba de Petróleo', description: 'Bombeia Petróleo Bruto continuamente dos poços (50 MW).', type: 'extractor', emoji: '🛢️', cost: { 'gold': 4000 }, speedMultiplier: 1.5 },
 
     // ── Fornalhas ───────────────────────────────────────────────────────────
-    { id: 'stone_furnace', name: 'Fornalha de Pedra', description: 'Funde minérios em barras sólidas com 20 MW.', type: 'smelter', emoji: '🔥', cost: { 'gold': 1000 }, speedMultiplier: 1.0 },
+    { id: 'stone_furnace', name: 'Fornalha de Pedra', description: 'Funde minérios em barras sólidas a lenha, sem gastar energia elétrica.', type: 'smelter', emoji: '🔥', cost: { 'gold': 1000 }, speedMultiplier: 1.0, burner: true },
     { id: 'steel_furnace', name: 'Fornalha de Aço', description: 'Funde com o dobro da velocidade com 40 MW.', type: 'smelter', emoji: '🏭', cost: { 'gold': 4000 }, speedMultiplier: 2.0 },
     { id: 'electric_furnace', name: 'Fornalha Elétrica', description: 'Fornalha de indução elétrica de ponta com slots de módulos (90 MW).', type: 'smelter', emoji: '⚡', cost: { 'gold': 10000 }, speedMultiplier: 3.0, moduleSlots: 2 },
 
@@ -188,6 +189,7 @@ export const MACHINES: MachineInfo[] = [
     { id: 'rocket_silo', name: 'Silo de Foguete', description: 'Estrutura orbital titânica para construir e lançar foguetes (500 MW).', type: 'silo', emoji: '🚀', cost: { 'gold': 100000 }, speedMultiplier: 1.0, moduleSlots: 4 },
 
     // ── Geradores de Energia ────────────────────────────────────────────────
+    { id: 'water_wheel', name: 'Roda d\'Água', description: 'A correnteza gera +60 MW contínuos, sem combustível.', type: 'generator', emoji: '🎡', cost: { 'gold': 3000 } },
     { id: 'steam_engine', name: 'Motor a Vapor', description: 'Queima 0.1 carvão/s para gerar +500 MW.', type: 'generator', emoji: '🚂', cost: { 'gold': 5000 } },
     { id: 'solar_panel', name: 'Painel Solar', description: 'Geração 100% limpa e contínua de +200 MW sem consumo de combustível.', type: 'generator', emoji: '☀️', cost: { 'gold': 12000 } },
     { id: 'nuclear_reactor', name: 'Reator Nuclear', description: 'Fissão atômica massiva gerando +5.000 MW com 1 Célula de Urânio a cada 100s.', type: 'generator', emoji: '☢️', cost: { 'gold': 60000 } },
@@ -253,6 +255,7 @@ export const RECIPES: Recipe[] = [
     { id: 'craft_fuel_cell', name: 'Montar: Célula de Urânio', inputs: { 'uranium_235': 1, 'uranium_238': 9, 'iron_ingot': 5 }, outputs: { 'uranium_fuel_cell': 5 }, time: 10, machineType: 'assembler', powerDraw: 200 },
 
     // ── Geradores de Energia ────────────────────────────────────────────────
+    { id: 'gen_water', name: 'Força da Água', inputs: {}, outputs: {}, time: 1, machineType: 'generator', powerDraw: -60 }, // Produz 60 MW contínuos
     { id: 'gen_steam', name: 'Gerar Energia a Vapor', inputs: { 'coal': 1 }, outputs: {}, time: 10, machineType: 'generator', powerDraw: -500 }, // Produz 500 MW
     { id: 'gen_solar', name: 'Geração Solar Fotovoltaica', inputs: {}, outputs: {}, time: 1, machineType: 'generator', powerDraw: -200 }, // Produz 200 MW contínuos
     { id: 'gen_nuclear', name: 'Geração de Fissão Nuclear', inputs: { 'uranium_fuel_cell': 1 }, outputs: {}, time: 100, machineType: 'generator', powerDraw: -5000 }, // Produz 5.000 MW
@@ -300,14 +303,14 @@ export const FACTORIO_TECHS: TechNode[] = [
     {
         id: 'tech_automation_1',
         name: 'Automação I',
-        description: 'Desbloqueia Máquinas de Montagem e produção em série com Ciência de Automação.',
+        description: 'Ensina a produção em série de fios e circuitos com Ciência de Automação.',
         emoji: '⚙️',
         tier: 1,
         cost: { 'science_red': 10 },
         pointsRequired: 10,
         prerequisites: [],
-        unlockedRecipes: ['craft_wire', 'craft_gear', 'craft_circuit', 'craft_science_red'],
-        unlockedMachines: ['assembler_1', 'research_lab'],
+        // Engrenagem e Ciência Vermelha são livres: sem elas esta primeira pesquisa seria impossível
+        unlockedRecipes: ['craft_wire', 'craft_circuit'],
         bonusDescription: '+10% de velocidade na fabricação básica'
     },
     {
@@ -332,8 +335,7 @@ export const FACTORIO_TECHS: TechNode[] = [
         pointsRequired: 40,
         prerequisites: ['tech_automation_1'],
         unlockedRecipes: ['smelt_steel'],
-        unlockedMachines: ['steel_furnace'],
-        bonusDescription: 'Desbloqueia Fornalhas de Aço (2x velocidade)'
+        bonusDescription: 'Desbloqueia a fundição de Placas de Aço'
     },
     {
         id: 'tech_automation_2',
@@ -345,8 +347,7 @@ export const FACTORIO_TECHS: TechNode[] = [
         pointsRequired: 50,
         prerequisites: ['tech_logistics_1', 'tech_steel_processing'],
         unlockedRecipes: ['craft_engine', 'craft_fast_inserter'],
-        unlockedMachines: ['assembler_2', 'electric_miner'],
-        bonusDescription: 'Desbloqueia Montadora 2 e Mineradora Elétrica'
+        bonusDescription: 'Desbloqueia Motores e Inseridores Rápidos'
     },
     {
         id: 'tech_military_science',
@@ -370,7 +371,6 @@ export const FACTORIO_TECHS: TechNode[] = [
         pointsRequired: 100,
         prerequisites: ['tech_automation_2'],
         unlockedRecipes: ['pump_oil', 'refine_basic_oil', 'craft_plastic', 'craft_sulfur', 'craft_sulfuric_acid'],
-        unlockedMachines: ['oil_pumpjack', 'oil_refinery', 'chemical_plant'],
         bonusDescription: 'Desbloqueia a era petroquímica'
     },
     {
@@ -407,8 +407,7 @@ export const FACTORIO_TECHS: TechNode[] = [
         pointsRequired: 100,
         prerequisites: ['tech_advanced_electronics'],
         unlockedRecipes: ['gen_solar'],
-        unlockedMachines: ['solar_panel'],
-        bonusDescription: 'Desbloqueia Painéis Solares (+200 MW contínuos)'
+        bonusDescription: 'Domínio da geração solar; o painel vem da M.E.G.'
     },
     {
         id: 'tech_modules',
@@ -444,8 +443,7 @@ export const FACTORIO_TECHS: TechNode[] = [
         pointsRequired: 300,
         prerequisites: ['tech_processing_units'],
         unlockedRecipes: ['craft_science_purple'],
-        unlockedMachines: ['electric_furnace', 'assembler_3'],
-        bonusDescription: 'Desbloqueia Ciência Roxa, Fornalha Elétrica e Montadora 3'
+        bonusDescription: 'Desbloqueia Ciência Roxa'
     },
     {
         id: 'tech_nuclear_power',
@@ -457,8 +455,7 @@ export const FACTORIO_TECHS: TechNode[] = [
         pointsRequired: 400,
         prerequisites: ['tech_production_science'],
         unlockedRecipes: ['mine_uranium', 'process_uranium', 'craft_fuel_cell', 'gen_nuclear'],
-        unlockedMachines: ['centrifuge', 'nuclear_reactor'],
-        bonusDescription: 'Desbloqueia Reator Nuclear (+5.000 MW)'
+        bonusDescription: 'Desbloqueia mineração de urânio e Células de Urânio'
     },
     {
         id: 'tech_utility_science',
@@ -482,8 +479,7 @@ export const FACTORIO_TECHS: TechNode[] = [
         pointsRequired: 1000,
         prerequisites: ['tech_nuclear_power', 'tech_utility_science'],
         unlockedRecipes: ['craft_satellite'],
-        unlockedMachines: ['rocket_silo'],
-        bonusDescription: 'Desbloqueia o Silo de Foguete e Ciência Espacial Branca'
+        bonusDescription: 'Desbloqueia o Satélite Espacial'
     },
     {
         id: 'tech_space_productivity',
@@ -508,6 +504,10 @@ export interface IndustrySimulationResult {
     researchPointsGained: number;
     labsActiveCount: number;
 }
+
+/** Consumo real da linha: máquinas a lenha não puxam nada da rede. */
+export const getPowerDraw = (recipe: Recipe, machine?: MachineInfo): number =>
+    machine?.burner && recipe.powerDraw > 0 ? 0 : recipe.powerDraw;
 
 export function simulateIndustryTick(
     nodes: MachineNode[], 
@@ -542,7 +542,7 @@ export function simulateIndustryTick(
             }
         } else {
             // Apply efficiency module reduction if present
-            let effectivePowerDraw = recipe.powerDraw;
+            let effectivePowerDraw = getPowerDraw(recipe, machine);
             if (node.modules?.includes('efficiency_module_1')) {
                 effectivePowerDraw *= 0.70; // -30% power
             }
@@ -589,7 +589,7 @@ export function simulateIndustryTick(
         const cyclesPerSecond = (1 / recipe.time) * node.count * speedMult;
         let expectedCycles = cyclesPerSecond * deltaSeconds;
 
-        if (recipe.powerDraw > 0) {
+        if (getPowerDraw(recipe, machine) > 0) {
             expectedCycles *= powerEfficiency;
         }
 

@@ -6,6 +6,8 @@ import {
     AVATAR_MIN_HERO_LEVEL, AVATAR_SOULS_COST, AVATAR_VOID_MATTER_COST,
     type AvatarCandidate, type AvatarSelection, type HybridAvatarSystem
 } from '../../hooks/useHybridAvatar';
+import { ChimeraPanel } from '../frontier/FrontierPanels';
+import type { MegFrontier } from '../../hooks/useMegFrontier';
 import { AVATAR_BONUS_CAP, type AvatarModifiers } from '../../engine/modifiersManager';
 
 interface BreedingModalProps {
@@ -16,12 +18,13 @@ interface BreedingModalProps {
     gold: number;
     /** Altar Híbrido; sem a prop, a aba não aparece */
     hybridAvatar?: HybridAvatarSystem;
+    megFrontier?: MegFrontier;
 }
 
-export function BreedingModal({ isOpen, onClose, pets, breedPets, gold, hybridAvatar }: BreedingModalProps) {
+export function BreedingModal({ isOpen, onClose, pets, breedPets, gold, hybridAvatar, megFrontier }: BreedingModalProps) {
     const [selected1, setParent1] = useState<Pet | null>(null);
     const [selected2, setParent2] = useState<Pet | null>(null);
-    const [activeTab, setActiveTab] = useState<'breeding' | 'altar'>('breeding');
+    const [activeTab, setActiveTab] = useState<'breeding' | 'altar' | 'chimera'>('breeding');
     const [isHatching, setIsHatching] = useState(false);
     const [hatchedPet, setHatchedPet] = useState<Pet | null>(null);
 
@@ -32,6 +35,12 @@ export function BreedingModal({ isOpen, onClose, pets, breedPets, gold, hybridAv
     const parent1 = stillOwned(selected1);
     const parent2 = stillOwned(selected2);
     const showAltar = hybridAvatar !== undefined && activeTab === 'altar';
+    const showChimera = megFrontier !== undefined && activeTab === 'chimera';
+    const tabs: Array<[typeof activeTab, string]> = [
+        ['breeding', 'Fusão de Pets'],
+        ...(hybridAvatar ? [['altar', 'Altar Híbrido'] as [typeof activeTab, string]] : []),
+        ...(megFrontier ? [['chimera', 'Laboratório Quimérico'] as [typeof activeTab, string]] : [])
+    ];
 
     const breedingCost = 5000;
     const canBreed = parent1 && parent2 && parent1.id !== parent2.id && gold >= breedingCost && !isHatching;
@@ -75,9 +84,9 @@ export function BreedingModal({ isOpen, onClose, pets, breedPets, gold, hybridAv
                         Chimera Fusion Lab
                     </h2>
                     <p className="text-stone-400 text-sm mt-1">Fuse two pets to create a powerful Chimera. <span className="text-red-400 font-bold">WARNING: Parents will be consumed!</span></p>
-                    {hybridAvatar && (
+                    {tabs.length > 1 && (
                         <div className="flex gap-2 mt-4">
-                            {([['breeding', 'Fusão de Pets'], ['altar', 'Altar Híbrido']] as const).map(([id, label]) => (
+                            {tabs.map(([id, label]) => (
                                 <button
                                     key={id}
                                     type="button"
@@ -96,8 +105,9 @@ export function BreedingModal({ isOpen, onClose, pets, breedPets, gold, hybridAv
                 </div>
 
                 {showAltar && <HybridAltarSection system={hybridAvatar} />}
+                {showChimera && <div className="overflow-y-auto"><ChimeraPanel frontier={megFrontier} pets={pets} /></div>}
 
-                <div className={showAltar ? 'hidden' : 'grid grid-cols-1 md:grid-cols-3 gap-8 flex-1 overflow-hidden'}>
+                <div className={showAltar || showChimera ? 'hidden' : 'grid grid-cols-1 md:grid-cols-3 gap-8 flex-1 overflow-hidden'}>
                     {/* Parent Selection */}
                     <div className="col-span-1 flex flex-col min-h-0 bg-stone-950 rounded p-4 border border-stone-700">
                         <h3 className="font-bold text-stone-300 mb-3 flex items-center gap-2"><Sparkles size={16} /> Select Specimens</h3>

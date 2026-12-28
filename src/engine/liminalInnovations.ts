@@ -1,4 +1,5 @@
 import type { Pet } from './types';
+import { calculateBreedingResult } from './breeding';
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // 1. PILAR 1: O MERCADO NEGRO & CONTRABANDO (tech_black_market)
@@ -262,7 +263,8 @@ export function startDeepDiveRun(
     squadHeroIds: string[],
     heroes: Array<{ id: string; name?: string; stats?: { attack?: number; defense?: number } }>,
     floor: number = 25,
-    isTechUnlocked: boolean = true
+    isTechUnlocked: boolean = true,
+    squadSize: number = 3
 ): {
     success: boolean;
     runState: DeepDiveRunState | null;
@@ -276,16 +278,16 @@ export function startDeepDiveRun(
         };
     }
 
-    if (!squadHeroIds || squadHeroIds.length !== 3) {
+    if (!squadHeroIds || squadHeroIds.length !== squadSize) {
         return {
             success: false,
             runState: null,
-            message: '❌ Uma Operação Deep-Dive requer exatamente 3 heróis no esquadrão tático.'
+            message: `❌ Uma Operação Deep-Dive requer exatamente ${squadSize} heróis no esquadrão tático.`
         };
     }
 
     const validHeroes = heroes.filter(h => squadHeroIds.includes(h.id));
-    if (validHeroes.length < 3) {
+    if (validHeroes.length < squadSize) {
         return {
             success: false,
             runState: null,
@@ -293,7 +295,8 @@ export function startDeepDiveRun(
         };
     }
 
-    const baseEnemyPower = Math.floor(floor * 40);
+    // Um esquadrão menor enfrenta inimigos proporcionalmente menores
+    const baseEnemyPower = Math.floor(floor * 40 * squadSize / 3);
 
     const nodes: DeepDiveNode[] = [
         {
@@ -368,6 +371,25 @@ export function startDeepDiveRun(
     };
 }
 
+/** Poder do esquadrão: ferimentos e medo tiram até metade da força. */
+export const getDeepDivePower = (
+    run: DeepDiveRunState, heroes: Array<{ id: string; stats?: { attack?: number; defense?: number } }>
+): number => {
+    const base = heroes
+        .filter(h => run.squadHeroIds.includes(h.id))
+        .reduce((sum, h) => sum + ((h.stats?.attack || 50) + (h.stats?.defense || 40)), 0);
+    return Math.floor(base * (0.5 + 0.25 * run.squadHpPercent / 100 + 0.25 * run.squadSanity / 100));
+};
+
+export const getDeepDiveWinChance = (
+    run: DeepDiveRunState, heroes: Array<{ id: string; stats?: { attack?: number; defense?: number } }>
+): number => {
+    const enemy = run.nodes[run.currentNodeIndex]?.enemyPower ?? 0;
+    if (enemy <= 0) return 1;
+    const power = getDeepDivePower(run, heroes);
+    return power >= enemy ? 0.9 : Math.max(0.2, power / enemy);
+};
+
 export function resolveDeepDiveAction(
     runState: DeepDiveRunState,
     action: 'advance' | 'drink_almond_water' | 'flee',
@@ -389,7 +411,7 @@ export function resolveDeepDiveAction(
 
     const updatedRun: DeepDiveRunState = {
         ...runState,
-        nodes: [...runState.nodes],
+        nodes: runState.nodes.map(n => ({ ...n })),
         accumulatedLoot: { ...runState.accumulatedLoot, relics: [...runState.accumulatedLoot.relics] }
     };
     const updatedInventory = { ...inventory };
@@ -431,15 +453,13 @@ export function resolveDeepDiveAction(
     }
 
     // Calcular poder do esquadrão
-    const squadPower = heroes
-        .filter(h => updatedRun.squadHeroIds.includes(h.id))
-        .reduce((sum, h) => sum + ((h.stats?.attack || 50) + (h.stats?.defense || 40)), 0);
+    const squadPower = getDeepDivePower(updatedRun, heroes);
 
     let message = '';
 
     if (currentNode.type === 'combat' || currentNode.type === 'boss') {
         const isBoss = currentNode.type === 'boss';
-        const winChance = squadPower >= currentNode.enemyPower ? 0.90 : Math.max(0.2, squadPower / currentNode.enemyPower);
+        const winChance = getDeepDiveWinChance(updatedRun, heroes);
 
         if (rng() <= winChance) {
             // Vitória
@@ -513,6 +533,26 @@ export interface ChimericPetResult {
         defenseBonus: number;
     };
     automationBonusText: string;
+}
+
+/** Transforma o resultado da infusão em um pet de verdade: a quimera comum mais o bônus do insumo. */
+export function createChimericPet(parent1: Pet, parent2: Pet, result: ChimericPetResult): Pet {
+    const base = calculateBreedingResult(parent1, parent2);
+    const { attackBonus, speedBonus, defenseBonus } = result.bonusStats;
+    const boost = (value: number, percent: number) => Math.floor((value || 0) * (1 + percent / 100));
+    return {
+        ...base,
+        name: result.name,
+        emoji: result.emoji,
+        ability: result.species,
+        bonus: `+${attackBonus}% Ataque, +${defenseBonus}% Defesa, +${speedBonus}% Velocidade`,
+        stats: {
+            ...base.stats,
+            attack: boost(base.stats.attack, attackBonus),
+            defense: boost(base.stats.defense, defenseBonus),
+            speed: boost(base.stats.speed, speedBonus)
+        }
+    };
 }
 
 export function infusePetBreeding(
@@ -619,6 +659,18 @@ export interface ColosseumBattleReport {
     log: string[];
 }
 
+/** Força de cada linha: a frente aguenta mais, a retaguarda cura e fere à distância. */
+export const COLOSSEUM_LINE_MULT = { vanguard: 1.3, mid: 1.1, rear: 1.2 } as const;
+export const COLOSSEUM_LINE_LIMIT = 2;
+
+export const getColosseumPower = (
+    formation: ColosseumFormation, heroes: Array<{ id: string; stats?: { attack?: number; defense?: number } }>
+): number => (Object.keys(COLOSSEUM_LINE_MULT) as Array<keyof ColosseumFormation>).reduce((total, line) =>
+    total + formation[line].reduce((sum, id) => {
+        const h = heroes.find(hero => hero.id === id);
+        return sum + (h?.stats?.attack || 60) + (h?.stats?.defense || 50);
+    }, 0) * COLOSSEUM_LINE_MULT[line], 0);
+
 export function validateColosseumFormation(
     formation: ColosseumFormation,
     availableHeroes: Array<{ id: string }>
@@ -660,23 +712,8 @@ export function simulateColosseumBattle(
         };
     }
 
-    const calculateLinePower = (heroIds: string[]) => {
-        return heroIds.reduce((sum, id) => {
-            const h = heroes.find(hero => hero.id === id);
-            return sum + ((h?.stats?.attack || 60) + (h?.stats?.defense || 50));
-        }, 0);
-    };
-
-    // Vanguarda dá bônus defensivo, Meio dá DPS, Retaguarda dá dano crítico/cura
-    const playerVanguard = calculateLinePower(playerFormation.vanguard) * 1.3;
-    const playerMid = calculateLinePower(playerFormation.mid) * 1.1;
-    const playerRear = calculateLinePower(playerFormation.rear) * 1.2;
-    const totalPlayerPower = playerVanguard + playerMid + playerRear;
-
-    const oppVanguard = calculateLinePower(opponentFormation.vanguard) * 1.3;
-    const oppMid = calculateLinePower(opponentFormation.mid) * 1.1;
-    const oppRear = calculateLinePower(opponentFormation.rear) * 1.2;
-    const totalOpponentPower = oppVanguard + oppMid + oppRear || 250;
+    const totalPlayerPower = getColosseumPower(playerFormation, heroes);
+    const totalOpponentPower = getColosseumPower(opponentFormation, heroes) || 250;
 
     const log: string[] = [];
     log.push(`⚔️ Choque de Vanguarda: Linha de frente colide com ímpeto!`);

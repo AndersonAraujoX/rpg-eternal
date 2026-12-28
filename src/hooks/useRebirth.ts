@@ -1,3 +1,4 @@
+import { resetHero } from '../engine/heroProgression';
 import { useCallback, useEffect, useRef, type Dispatch, type SetStateAction } from 'react';
 import type { Achievement, Boss, Building, Hero, Item, LogEntry } from '../engine/types';
 import { INITIAL_BOSS, INITIAL_HEROES } from '../engine/initialData';
@@ -36,6 +37,7 @@ export interface RebirthCalculationInput {
     bossLevel: number;
     prestigeNodes?: Record<string, number> | null;
     backroomsUnlockedTechs?: string[] | null;
+    soulMult?: number;
 }
 
 export interface BuildPostRebirthInput {
@@ -61,6 +63,10 @@ export interface BuildPostRebirthInput {
     heroTemplates?: Hero[];
     buildingTemplates?: Building[];
     initialBoss?: Boss;
+    /** Bônus permanente de almas (constelação Fênix) */
+    soulMult?: number;
+    /** Nível inicial garantido (Coroa dos Reis) */
+    minHeroLevel?: number;
 }
 
 export interface PostRebirthState extends RebirthPreservedState {
@@ -92,6 +98,9 @@ export interface RebirthContext {
     starlightUpgrades?: Record<string, number> | null;
     achievements?: Achievement[] | null;
     voidAscensions?: number | null;
+    soulMult?: number;
+    minHeroLevel?: number;
+    onAscended?: () => void;
     setSouls: Dispatch<SetStateAction<number>>;
     setGold: Dispatch<SetStateAction<number>>;
     setBoss: Dispatch<SetStateAction<Boss>>;
@@ -151,7 +160,7 @@ export const calculateRebirthSouls = (input: RebirthCalculationInput): number =>
     const cleanFusionMult = techs.includes(CLEAN_FUSION_TECH_ID) ? CLEAN_FUSION_SOULS_MULT : 1.0;
 
     const baseSouls = Math.floor(safeLevel / SOULS_PER_BOSS_LEVEL_STEP);
-    return Math.floor(baseSouls * (1 + soulsNodeLevel * SOULS_NODE_BONUS_PER_LEVEL) * cleanFusionMult);
+    return Math.floor(baseSouls * (1 + soulsNodeLevel * SOULS_NODE_BONUS_PER_LEVEL) * cleanFusionMult * (input.soulMult ?? 1));
 };
 
 /**
@@ -210,9 +219,10 @@ export const buildPostRebirthState = (input: BuildPostRebirthInput): PostRebirth
     const soulsGained = calculateRebirthSouls({
         bossLevel,
         prestigeNodes: input.prestigeNodes,
-        backroomsUnlockedTechs: input.backroomsUnlockedTechs
+        backroomsUnlockedTechs: input.backroomsUnlockedTechs,
+        soulMult: input.soulMult
     });
-    const baseHeroLevel = resolveBaseHeroLevel(input.prestigeNodes);
+    const baseHeroLevel = Math.max(input.minHeroLevel ?? 1, resolveBaseHeroLevel(input.prestigeNodes));
 
     const preservedBuildingsSet = new Set(
         Array.isArray(input.preservedBuildingIds)
@@ -228,15 +238,7 @@ export const buildPostRebirthState = (input: BuildPostRebirthInput): PostRebirth
         if (preservedHeroId && hero.id === preservedHeroId) {
             return { ...hero, stats: hero.stats ? { ...hero.stats } : hero.stats };
         }
-        const template = heroTemplates.find(t => t.id === hero.id) ?? hero;
-        return {
-            ...template,
-            stats: template.stats ? { ...template.stats } : template.stats,
-            level: baseHeroLevel,
-            xp: 0,
-            unlocked: hero.unlocked,
-            assignment: hero.assignment
-        };
+        return resetHero(hero, heroTemplates.find(t => t.id === hero.id), baseHeroLevel);
     });
 
     const currentBuildings = Array.isArray(input.buildings) ? input.buildings : [];
@@ -312,7 +314,8 @@ export function useRebirth(ctx: RebirthContext, options: RebirthOptions = {}) {
         return calculateRebirthSouls({
             bossLevel: c.boss?.level ?? 0,
             prestigeNodes: c.prestigeNodes,
-            backroomsUnlockedTechs: c.backroomsUnlockedTechs
+            backroomsUnlockedTechs: c.backroomsUnlockedTechs,
+            soulMult: c.soulMult
         });
     }, []);
 
@@ -359,6 +362,8 @@ export function useRebirth(ctx: RebirthContext, options: RebirthOptions = {}) {
                 starlightUpgrades: prevSnapshot.starlightUpgrades,
                 achievements: prevSnapshot.achievements,
                 voidAscensions: prevSnapshot.voidAscensions,
+                soulMult: c.soulMult,
+                minHeroLevel: c.minHeroLevel,
                 heroTemplates: opts.heroTemplates,
                 buildingTemplates: opts.buildingTemplates,
                 initialBoss: opts.initialBoss
@@ -394,6 +399,7 @@ export function useRebirth(ctx: RebirthContext, options: RebirthOptions = {}) {
             c.setAchievements?.(nextState.achievements);
             c.setVoidAscensions?.(nextState.voidAscensions);
 
+            c.onAscended?.();
             c.setPortalConfig(null);
 
             ctxRef.current = {

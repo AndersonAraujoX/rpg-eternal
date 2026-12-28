@@ -35,7 +35,7 @@ export const TowerModal: React.FC<TowerModalProps> = ({ isOpen, onClose, tower, 
                     <p className="text-stone-300 text-sm mb-2">Regras da Torre:</p>
                     <ul className="text-left text-xs text-stone-200 list-disc pl-5 space-y-1">
                         <li>Os inimigos não respawnam.</li>
-                        <li>Cada andar tem mais vida que o anterior. O começo é o trecho que mais cresce.</li>
+                        <li>Cada andar tem 1,8 vez a vida do anterior.</li>
                         <li>O dano fica guardado enquanto você luta, sem limite de tempo.</li>
                         <li>Recuar mantém o andar, mas o inimigo volta com a vida cheia.</li>
                         <li>Recompensas: Conhecimento Ancestral (Em breve).</li>

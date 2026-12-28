@@ -205,6 +205,7 @@ export function useProgression(
                 currentCtx.setBackroomsResources
             ) {
                 currentCtx.setBackroomsResources(prev => ({
+                    ...prev,
                     scrap: prev.scrap + (reward.backroomsScrap ?? 0),
                     almondWater: prev.almondWater + (reward.almondWater ?? 0),
                     anomalyParts: prev.anomalyParts + (reward.anomalyParts ?? 0)

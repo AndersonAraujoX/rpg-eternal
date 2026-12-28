@@ -1,4 +1,8 @@
 import type { Building } from './types';
+import {
+    BACKROOMS_BOSS_GATE, BACKROOMS_FLOORS, GALAXY_BOSS_GATE, GUILD_FLOOR_GATE, INDUSTRY_FLOOR_GATE,
+    canBuildIndustry, isBackroomsOpen, isGalaxyOpen, isGuildOpen, isIndustryOpen, isTownOpen, milestoneProgress
+} from './accessRules';
 
 export type ProgressionBranch = 'main' | 'left' | 'right';
 
@@ -129,21 +133,11 @@ export const PROGRESSION_NODES: ProgressionNode[] = [
         icon: '🛡️',
         branch: 'left',
         parentId: 'town',
-        unlockRequirementText: 'Vila Ativa + Andar 80 da Torre ou Salão de Guilda',
+        unlockRequirementText: 'Andar 80 da Torre + construir a Sede da Guilda na Vila',
         navigationTarget: 'guild',
-        ariaAdvice: 'Alcançando o Andar 80 da Torre ou construindo o Salão na Vila, você funda sua guilda para disputar territórios e guerras!',
-        checkUnlocked: (state) => {
-            const townUnlocked = (state.highestFloor ?? 1) >= 10 || (state.bossLevel ?? 0) >= 10;
-            if (!townUnlocked) return false;
-            const hasHall = (state.buildings ?? []).some(b => b.id === 'guild_hall' && b.level > 0);
-            const floor = state.highestFloor ?? 1;
-            return hasHall || floor >= 80 || (state.hasGuild === true);
-        },
-        getProgress: (state) => {
-            const floor = Math.max(0, state.highestFloor ?? 1);
-            const current = Math.min(80, floor);
-            return { current, max: 80, percentage: Math.floor((current / 80) * 100) };
-        }
+        ariaAdvice: 'Alcance o Andar 80 da Torre e construa a Sede na Vila: assim você funda sua guilda para disputar territórios e guerras!',
+        checkUnlocked: (state) => isTownOpen(state) && isGuildOpen(state),
+        getProgress: (state) => milestoneProgress(state.highestFloor ?? 1, GUILD_FLOOR_GATE, isGuildOpen(state))
     },
     {
         id: 'gvg',
@@ -206,34 +200,24 @@ export const PROGRESSION_NODES: ProgressionNode[] = [
         icon: '🏢',
         branch: 'right',
         parentId: 'town',
-        unlockRequirementText: 'Vila Ativa + Posto M.E.G. (Chefe Nv. 30)',
+        unlockRequirementText: 'Chefe Nv. 30 + construir o Posto M.E.G. na Vila',
         navigationTarget: 'backrooms',
         ariaAdvice: 'Cuidado onde pisa! Estabeleça o Posto M.E.G. na Vila (Chefe Nv. 30) para explorar salas liminares e recuperar artefatos dimensionais.',
-        checkUnlocked: (state) => {
-            const townUnlocked = (state.highestFloor ?? 1) >= 10 || (state.bossLevel ?? 0) >= 10;
-            if (!townUnlocked) return false;
-            const hasOutpost = (state.buildings ?? []).some(b => b.id === 'backrooms_manager' && b.level > 0);
-            const boss = state.bossLevel ?? 0;
-            return hasOutpost || boss >= 30;
-        },
-        getProgress: (state) => {
-            const boss = Math.max(0, state.bossLevel ?? 0);
-            const current = Math.min(30, boss);
-            return { current, max: 30, percentage: Math.floor((current / 30) * 100) };
-        }
+        checkUnlocked: (state) => isTownOpen(state) && isBackroomsOpen(state),
+        getProgress: (state) => milestoneProgress(state.bossLevel ?? 0, BACKROOMS_BOSS_GATE, isBackroomsOpen(state))
     },
     {
         id: 'backrooms_conquest',
         featureId: 'backrooms_floors',
         name: 'Conquista de Andares Liminares',
         shortName: 'Conquista do Andar',
-        description: 'Desbrave e domine níveis perigosos (Nível 0 ao Nível 8) das Backrooms.',
+        description: 'Desbrave e domine níveis perigosos ao longo de 100 andares e 7 eras das Backrooms.',
         icon: '🚪',
         branch: 'right',
         parentId: 'backroom',
         unlockRequirementText: 'Backroom Desbloqueada + Expedição de Andares',
         navigationTarget: 'backrooms',
-        ariaAdvice: 'Desbrave os andares liminares perigosos (Níveis 0 a 8). Use Água de Amêndoa para manter a sanidade dos seus exploradores!',
+        ariaAdvice: 'São 100 andares liminares em 7 eras. Use Água de Amêndoa para manter a sanidade dos seus exploradores!',
         checkUnlocked: (state) => {
             const backroomUnlocked = PROGRESSION_NODES.find(n => n.id === 'backroom')?.checkUnlocked(state) ?? false;
             return backroomUnlocked;
@@ -241,11 +225,11 @@ export const PROGRESSION_NODES: ProgressionNode[] = [
         getProgress: (state) => {
             const backroomUnlocked = PROGRESSION_NODES.find(n => n.id === 'backroom')?.checkUnlocked(state) ?? false;
             const floor = state.backroomsFloor ?? 1;
-            const current = Math.min(8, Math.max(1, floor));
+            const current = Math.min(BACKROOMS_FLOORS, Math.max(1, floor));
             return {
                 current: backroomUnlocked ? current : 0,
-                max: 8,
-                percentage: backroomUnlocked ? Math.floor((current / 8) * 100) : 0
+                max: BACKROOMS_FLOORS,
+                percentage: backroomUnlocked ? Math.floor((current / BACKROOMS_FLOORS) * 100) : 0
             };
         }
     },
@@ -285,29 +269,13 @@ export const PROGRESSION_NODES: ProgressionNode[] = [
         icon: '🏭',
         branch: 'right',
         parentId: 'backrooms_tech',
-        unlockRequirementText: 'Tecnologia M.E.G. + Construção Industrial na Vila',
+        unlockRequirementText: 'Tecnologia M.E.G. ou Andar 50 + construir a Indústria na Vila',
         navigationTarget: 'industry',
         ariaAdvice: 'Automação industrial e fundição pesada! A Indústria manufatura as ligas essenciais para a construção da nave estelar.',
-        checkUnlocked: (state) => {
-            const techUnlocked = PROGRESSION_NODES.find(n => n.id === 'backrooms_tech')?.checkUnlocked(state) ?? false;
-            if (!techUnlocked) return false;
-            const hasTech = (state.backroomsUnlockedTechs ?? []).some(t =>
-                t === 'dimensional_science_pack' || t === 'tech_automation_1' || t === 'alchemical_distill'
-            );
-            const hasIndustryBuilding = (state.buildings ?? []).some(b => b.id === 'industry' && b.level > 0);
-            const floor = state.highestFloor ?? 1;
-            return hasIndustryBuilding || hasTech || floor >= 50 || state.industryUnlocked === true;
-        },
-        getProgress: (state) => {
-            const techUnlocked = PROGRESSION_NODES.find(n => n.id === 'backrooms_tech')?.checkUnlocked(state) ?? false;
-            const floor = Math.max(0, state.highestFloor ?? 1);
-            const current = Math.min(50, floor);
-            return {
-                current: techUnlocked ? current : 0,
-                max: 50,
-                percentage: techUnlocked ? Math.floor((current / 50) * 100) : 0
-            };
-        }
+        checkUnlocked: (state) => isTownOpen(state) && isIndustryOpen(state),
+        getProgress: (state) => isIndustryOpen(state) || isBackroomsOpen(state)
+            ? milestoneProgress(canBuildIndustry(state) ? INDUSTRY_FLOOR_GATE : state.highestFloor ?? 1, INDUSTRY_FLOOR_GATE, isIndustryOpen(state))
+            : { current: 0, max: INDUSTRY_FLOOR_GATE, percentage: 0 }
     },
     {
         id: 'galaxy',
@@ -318,22 +286,13 @@ export const PROGRESSION_NODES: ProgressionNode[] = [
         icon: '🪐',
         branch: 'right',
         parentId: 'industry',
-        unlockRequirementText: 'Indústria Ativa + Pesquisa de Dobra Espacial (Space Tech)',
+        unlockRequirementText: 'Dobra Espacial (M.E.G.), ou Indústria ativa + Chefe Nv. 100',
         navigationTarget: 'galaxy',
         ariaAdvice: 'O ápice da tecnologia! Com a Dobra Espacial e a Indústria pesada, viaje pelo cosmos, conquiste setores e forje naves capitânia!',
-        checkUnlocked: (state) => {
-            const industryUnlocked = PROGRESSION_NODES.find(n => n.id === 'industry')?.checkUnlocked(state) ?? false;
-            if (!industryUnlocked) return false;
-            const hasWarp = (state.backroomsUnlockedTechs ?? []).some(t => t === 'space_warp' || t === 'space_tech');
-            const boss = state.bossLevel ?? 0;
-            return state.outerSpaceUnlocked === true || hasWarp || boss >= 100;
-        },
-        getProgress: (state) => {
-            if (state.outerSpaceUnlocked) return { current: 1, max: 1, percentage: 100 };
-            const boss = Math.max(0, state.bossLevel ?? 0);
-            const current = Math.min(100, boss);
-            return { current, max: 100, percentage: Math.floor((current / 100) * 100) };
-        }
+        checkUnlocked: (state) => isGalaxyOpen(state),
+        getProgress: (state) => isGalaxyOpen(state)
+            ? { current: 1, max: 1, percentage: 100 }
+            : milestoneProgress(state.bossLevel ?? 0, GALAXY_BOSS_GATE, false)
     }
 ];
 

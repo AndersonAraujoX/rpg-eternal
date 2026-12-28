@@ -1,14 +1,23 @@
 import { useState, useCallback } from 'react';
 import type { 
-    BackroomsExplorer, BackroomsOutpost, BackroomsResources, ContainedEntity, SectorModules, NoclipEvent 
+    BackroomsClass, BackroomsExplorer, BackroomsOutpost, BackroomsResources, ContainedEntity, SectorModules, NoclipEvent 
 } from '../engine/backrooms';
 import { 
-    createRandomExplorer, simulateBackroomsTick, BACKROOMS_LEVELS, BACKROOMS_RESEARCHES, getTransitionBoss, 
+    createRandomExplorer, simulateBackroomsTick, BACKROOMS_LEVELS, BACKROOMS_ENTITIES, BACKROOMS_RESEARCHES, getTransitionBoss, 
     INITIAL_BACKROOMS_EXPLORERS, INITIAL_BACKROOMS_OUTPOST, INITIAL_BACKROOMS_RESOURCES,
     captureEntity as engineCaptureEntity, resolveNoclipEvent as engineResolveNoclipEvent,
     upgradeSectorModule as engineUpgradeSectorModule, sealDimensionalRift as engineSealDimensionalRift,
     unlockExplorerTalent as engineUnlockExplorerTalent
 } from '../engine/backrooms';
+import {
+    DRONE_SCRAP_MULT, MEG_ROLE_LABELS, applyMegAutomation, getFeatureFloor, getMegEra, isMegFeatureUnlocked
+} from '../engine/megEras';
+import { applyContainmentToll, getResearchBlock, planContainment } from '../engine/megContainment';
+import {
+    MEG_LEADER, benchMegHero, enlistMegHero as engineEnlistMegHero, getMegHeroSlots, syncMegHeroes as engineSyncMegHeroes,
+    type MegHeroSource
+} from '../engine/megHeroes';
+import { NO_GUILD, describeMegGate, findNewEntrances, getMegGate, getPassageFloors, isMegPassageBlocked, type MegGuildStatus } from '../engine/megAdvisor';
 
 export function useBackrooms() {
     const [backroomsExplorers, setBackroomsExplorers] = useState<BackroomsExplorer[]>(INITIAL_BACKROOMS_EXPLORERS);
@@ -19,6 +28,8 @@ export function useBackrooms() {
     const [backroomsFloor, setBackroomsFloor] = useState<number>(1);
     const [backroomsFloorProgress, setBackroomsFloorProgress] = useState<number>(0);
     const [backroomsBossHp, setBackroomsBossHp] = useState<number | null>(null);
+    /** Territórios que já revelaram uma entrada, na ordem da descoberta */
+    const [foundEntrances, setFoundEntrances] = useState<string[]>([]);
 
     // M.E.G. V2.0 Expansões: Entidades, Módulos de Conquista, Noclip, Instabilidade
     const [containedEntities, setContainedEntities] = useState<ContainedEntity[]>([]);
@@ -27,7 +38,7 @@ export function useBackrooms() {
     const [dimensionalInstability, setDimensionalInstability] = useState<number>(0);
 
     const [backroomsLogs, setBackroomsLogs] = useState<string[]>([
-        `[${new Date().toLocaleTimeString()}] Posto Avançado M.E.G. inicializado. Protocolos V2.0 ativos.`
+        `[${new Date().toLocaleTimeString()}] A gente da vila montou acampamento na entrada das galerias.`
     ]);
 
     const addLog = useCallback((msg: string) => {
@@ -37,21 +48,54 @@ export function useBackrooms() {
         });
     }, []);
 
-    const recruitExplorer = () => {
-        const scrapCost = 15;
+    const registerConquests = useCallback((territories: { id: string; name: string; owner: string }[]) => {
+        const fresh = findNewEntrances(foundEntrances, territories);
+        if (fresh.length === 0) return;
+        setFoundEntrances(prev => [...prev, ...findNewEntrances(prev, fresh).map(t => t.id)]);
+        fresh.forEach((t, i) => {
+            const floors = getPassageFloors(foundEntrances.length + i);
+            if (floors) addLog(`🚪 Entrada encontrada em ${t.name}: leva aos andares ${floors.from} a ${floors.to}.`);
+        });
+    }, [foundEntrances, addLog]);
+
+    const recruitExplorer = (role?: BackroomsClass) => {
+        const era = getMegEra(backroomsFloor);
+        const scrapCost = era.recruitCost;
         if (backroomsResources.scrap >= scrapCost) {
-            const newExp = createRandomExplorer();
+            const newExp = createRandomExplorer(backroomsFloor, role, backroomsExplorers.map(e => e.name));
             setBackroomsResources(prev => ({ ...prev, scrap: prev.scrap - scrapCost }));
             setBackroomsExplorers(prev => [...prev, newExp]);
-            addLog(`👤 Recrutado novo explorador: ${newExp.name} (${newExp.classType})`);
+            addLog(`👤 ${newExp.name}, ${era.professions[newExp.classType].title.toLowerCase()}, entrou como ${MEG_ROLE_LABELS[newExp.classType].label.toLowerCase()}.`);
         } else {
-            addLog(`❌ Recursos insuficientes! Recrutar explorador requer ${scrapCost} sucatas.`);
+            addLog(`❌ Recursos insuficientes! Recrutar requer ${scrapCost} sucatas.`);
         }
     };
+
+    const enlistMegHero = (hero: MegHeroSource) => {
+        const result = engineEnlistMegHero(backroomsExplorers, hero, backroomsUnlockedTechs);
+        if (result.success) setBackroomsExplorers(result.explorers);
+        addLog(`${result.success ? '🛡️' : '❌'} ${result.message}`);
+        return result.success;
+    };
+
+    const dismissMegHero = (heroId: string) => {
+        const hero = backroomsExplorers.find(e => e.heroId === heroId && !e.benched);
+        if (!hero || heroId === MEG_LEADER.id) return;
+        setBackroomsExplorers(prev => prev.map(e => e.heroId === heroId ? benchMegHero(e) : e));
+        addLog(`🎒 ${hero.name} deixou a M.E.G. e abriu uma vaga.`);
+    };
+
+    const syncMegHeroes = useCallback((unlockedHeroIds: string[]) => {
+        setBackroomsExplorers(prev => engineSyncMegHeroes(prev, unlockedHeroIds, backroomsUnlockedTechs));
+    }, [backroomsUnlockedTechs]);
 
     const sendExplorer = (explorerId: string, levelId: string) => {
         const lvl = BACKROOMS_LEVELS.find(l => l.id === levelId);
         if (!lvl) return;
+        if (backroomsFloor < lvl.minFloor) {
+            addLog(`❌ ${lvl.name} ainda não foi alcançado.`);
+            return;
+        }
 
         setBackroomsExplorers(prev => prev.map(exp => {
             if (exp.id === explorerId) {
@@ -73,7 +117,8 @@ export function useBackrooms() {
                 return {
                     ...exp,
                     status: 'idle',
-                    assignedLevel: null
+                    assignedLevel: null,
+                    returnSector: null
                 };
             }
             return exp;
@@ -144,6 +189,11 @@ export function useBackrooms() {
             addLog(`❌ Equipamento no nível máximo.`);
             return;
         }
+        const era = getMegEra(backroomsFloor);
+        if (currentLvl >= era.gearCap) {
+            addLog(`❌ A ${era.name} ainda não sabe fabricar equipamento de nível ${currentLvl + 1}.`);
+            return;
+        }
 
         const scrapCost = (currentLvl + 1) * 15;
         if (backroomsResources.scrap >= scrapCost) {
@@ -151,7 +201,7 @@ export function useBackrooms() {
             setBackroomsExplorers(prev => prev.map(exp => {
                 if (exp.id === explorerId) {
                     const nextGear = { ...exp.equipment, [gearType]: currentLvl + 1 };
-                    addLog(`🛡️ Fabricado/Aprimorado ${gearType.toUpperCase()} para ${exp.name} (Nível ${currentLvl + 1}).`);
+                    addLog(`🛡️ ${era.gear[gearType]} pronto(a) para ${exp.name} (Nível ${currentLvl + 1}).`);
                     return {
                         ...exp,
                         equipment: nextGear
@@ -168,35 +218,42 @@ export function useBackrooms() {
         const tech = BACKROOMS_RESEARCHES.find(t => t.id === techId);
         if (!tech) return;
 
-        if (backroomsUnlockedTechs.includes(techId)) {
-            addLog(`❌ Tecnologia ${tech.name} já foi pesquisada.`);
+        const block = getResearchBlock(tech, {
+            floor: backroomsFloor, resources: backroomsResources, unlockedTechs: backroomsUnlockedTechs, contained: containedEntities
+        });
+        if (block) {
+            addLog(`❌ ${block}`);
             return;
         }
 
-        if (
-            backroomsResources.scrap >= tech.cost.scrap &&
-            backroomsResources.almondWater >= tech.cost.almondWater &&
-            backroomsResources.anomalyParts >= tech.cost.anomalyParts
-        ) {
-            setBackroomsResources(prev => ({
-                scrap: Math.max(0, prev.scrap - tech.cost.scrap),
-                almondWater: Math.max(0, prev.almondWater - tech.cost.almondWater),
-                anomalyParts: Math.max(0, prev.anomalyParts - tech.cost.anomalyParts)
-            }));
-            setBackroomsUnlockedTechs(prev => [...prev, techId]);
-            addLog(`🔬 Tecnologia Pesquisada: ${tech.name}!`);
-        } else {
-            addLog(`❌ Recursos de pesquisa insuficientes para ${tech.name}.`);
-        }
+        setBackroomsResources(prev => ({
+            ...prev,
+            scrap: Math.max(0, prev.scrap - tech.cost.scrap),
+            almondWater: Math.max(0, prev.almondWater - tech.cost.almondWater),
+            anomalyParts: Math.max(0, prev.anomalyParts - tech.cost.anomalyParts)
+        }));
+        setBackroomsUnlockedTechs(prev => [...prev, techId]);
+        addLog(`🔬 Tecnologia Pesquisada: ${tech.name}!`);
+        const slots = getMegHeroSlots([...backroomsUnlockedTechs, techId]);
+        if (slots > getMegHeroSlots(backroomsUnlockedTechs)) addLog(`🛡️ Vaga aberta: a M.E.G. agora aceita ${slots} heróis.`);
     };
 
     // Novas Ações M.E.G. V2.0
     const captureEntity = (entityId: string) => {
-        const result = engineCaptureEntity(entityId, backroomsResources, containedEntities);
-        if (result.success) {
+        const result = engineCaptureEntity(entityId, backroomsResources, containedEntities, backroomsFloor);
+        const entity = BACKROOMS_ENTITIES.find(e => e.id === entityId);
+        if (result.success && entity) {
+            const { ready, team, missing } = planContainment(entity, backroomsExplorers);
+            if (!ready) {
+                addLog(`❌ Falta gente em condições para conter ${entity.name}: ${missing.join(', ')}.`);
+                return false;
+            }
             setBackroomsResources(result.newResources);
             setContainedEntities(result.newCaptured);
-            addLog(`🔮 ${result.message}`);
+            setBackroomsExplorers(prev => applyContainmentToll(entity, team, prev));
+            addLog(`🔮 ${team.map(e => e.name).join(', ')} ${team.length === 1 ? 'conteve' : 'contiveram'} ${entity.name} e ${team.length === 1 ? 'foi' : 'foram'} descansar.`);
+            const studies = BACKROOMS_RESEARCHES.filter(t => t.creatureId === entityId && !backroomsUnlockedTechs.includes(t.id));
+            if (studies.length > 0) addLog(`📖 Novos estudos possíveis: ${studies.map(t => t.name).join(', ')}.`);
             return true;
         } else {
             addLog(`❌ ${result.message}`);
@@ -214,6 +271,10 @@ export function useBackrooms() {
     };
 
     const upgradeSectorModule = (sectorId: string, moduleType: keyof SectorModules) => {
+        if (!isMegFeatureUnlocked('fortifications', backroomsFloor)) {
+            addLog(`❌ Fortificações só a partir do andar ${getFeatureFloor('fortifications')}.`);
+            return false;
+        }
         const result = engineUpgradeSectorModule(sectorId, moduleType, sectorModules, backroomsResources);
         if (result.success) {
             setBackroomsResources(result.newResources);
@@ -253,18 +314,24 @@ export function useBackrooms() {
         }
     };
 
-    const processBackroomsTick = useCallback((deltaSeconds: number, isExploradoresOcultosActive: boolean = false) => {
+    const processBackroomsTick = useCallback((
+        deltaSeconds: number,
+        isExploradoresOcultosActive: boolean = false,
+        guild: MegGuildStatus = NO_GUILD
+    ) => {
         setBackroomsExplorers(prevExplorers => {
-            const isTransitionFloor = [15, 30, 45, 60, 75, 90, 100].includes(backroomsFloor);
+            const isTransitionFloor = getTransitionBoss(backroomsFloor) !== null;
+            // Sem a entrada descoberta em um território, o chefe nem aparece
+            const passageBlocked = isMegPassageBlocked(backroomsFloor, guild);
             
             // If it is a transition floor and progress has reached 100%, and boss is not yet spawned, spawn the boss!
             let activeBossHp = backroomsBossHp;
-            if (isTransitionFloor && backroomsFloorProgress >= 100 && activeBossHp === null) {
+            if (isTransitionFloor && !passageBlocked && backroomsFloorProgress >= 100 && activeBossHp === null) {
                 const boss = getTransitionBoss(backroomsFloor);
                 if (boss) {
                     activeBossHp = boss.maxHp;
                     setBackroomsBossHp(boss.maxHp);
-                    addLog(`💀 CHEFE APARECEU: ${boss.name} bloqueia a passagem no Andar ${backroomsFloor}! Derrote-o para prosseguir.`);
+                    addLog(`💀 CHEFE APARECEU: ${boss.name} guarda a entrada no Andar ${backroomsFloor}! Só a equipe da M.E.G. consegue enfrentá-lo.`);
                 }
             }
 
@@ -284,9 +351,15 @@ export function useBackrooms() {
                     containedEntities,
                     sectorModules,
                     dimensionalInstability,
-                    activeNoclipEvent
+                    activeNoclipEvent,
+                    noclipEnabled: isMegFeatureUnlocked('noclip', backroomsFloor)
                 }
             );
+            const automation = applyMegAutomation(prevExplorers, updatedExplorers, backroomsFloor);
+            automation.logs.forEach(addLog);
+            if (gainedResources.scrap && isMegFeatureUnlocked('supportDrones', backroomsFloor)) {
+                gainedResources.scrap = Math.round(gainedResources.scrap * DRONE_SCRAP_MULT);
+            }
 
             // Noclip trigger
             if (noclipTriggered && !activeNoclipEvent) {
@@ -312,6 +385,10 @@ export function useBackrooms() {
                 if (newBossHp <= 0) {
                     const boss = getTransitionBoss(backroomsFloor);
                     addLog(`🎉 VITÓRIA: ${boss ? boss.name : 'O Chefe'} foi derrotado! Passagem liberada.`);
+                    const nextEra = getMegEra(backroomsFloor + 1);
+                    if (nextEra.id !== getMegEra(backroomsFloor).id) {
+                        addLog(`🏛️ ${nextEra.name} alcançada! Agora disponível: ${nextEra.unlocks.join('; ')}.`);
+                    }
                     
                     // Increment floor, reset progress
                     setBackroomsFloor(f => Math.min(100, f + 1));
@@ -327,11 +404,14 @@ export function useBackrooms() {
                 if (isTransitionFloor) {
                     setBackroomsFloorProgress(prev => {
                         const next = Math.min(100, prev + progressGained);
-                        if (next >= 100 && activeBossHp === null) {
+                        if (passageBlocked) {
+                            const gate = getMegGate(backroomsFloor, guild);
+                            if (prev < 100 && next >= 100 && gate) addLog(`🚩 Fim do caminho conhecido no Andar ${backroomsFloor}. ${describeMegGate(gate)}`);
+                        } else if (next >= 100 && activeBossHp === null) {
                             const boss = getTransitionBoss(backroomsFloor);
                             if (boss) {
                                 setBackroomsBossHp(boss.maxHp);
-                                addLog(`💀 CHEFE APARECEU: ${boss.name} bloqueia a passagem no Andar ${backroomsFloor}! Derrote-o para prosseguir.`);
+                                addLog(`💀 CHEFE APARECEU: ${boss.name} guarda a entrada no Andar ${backroomsFloor}! Só a equipe da M.E.G. consegue enfrentá-lo.`);
                             }
                         }
                         return next;
@@ -346,12 +426,12 @@ export function useBackrooms() {
                             setBackroomsFloor(f => {
                                 let targetFloor = f;
                                 for (let step = 0; step < floorsToGain; step++) {
-                                    if ([15, 30, 45, 60, 75, 90, 100].includes(targetFloor)) {
+                                    if (getTransitionBoss(targetFloor) !== null) {
                                         setBackroomsFloorProgress(100);
                                         return targetFloor;
                                     }
                                     targetFloor = Math.min(100, targetFloor + 1);
-                                    if ([15, 30, 45, 60, 75, 90, 100].includes(targetFloor)) {
+                                    if (getTransitionBoss(targetFloor) !== null) {
                                         setBackroomsFloorProgress(0);
                                         return targetFloor;
                                     }
@@ -388,7 +468,7 @@ export function useBackrooms() {
                 });
             }
 
-            return updatedExplorers;
+            return automation.explorers;
         });
     }, [
         backroomsFloor, backroomsFloorProgress, backroomsBossHp, backroomsOutpost, backroomsResources,
@@ -412,6 +492,9 @@ export function useBackrooms() {
         setBackroomsFloorProgress,
         backroomsBossHp,
         setBackroomsBossHp,
+        foundEntrances,
+        setFoundEntrances,
+        registerConquests,
         // M.E.G. V2.0 States
         containedEntities,
         setContainedEntities,
@@ -423,6 +506,9 @@ export function useBackrooms() {
         setDimensionalInstability,
         // Actions
         recruitExplorer,
+        enlistMegHero,
+        dismissMegHero,
+        syncMegHeroes,
         sendExplorer,
         recallExplorer,
         restExplorer,

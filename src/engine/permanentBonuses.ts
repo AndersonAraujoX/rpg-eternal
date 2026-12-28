@@ -1,0 +1,193 @@
+import { CLASS_TALENTS } from '../data/masteryData';
+import type {
+    Achievement, Artifact, Building, ConstellationNode, GameStats, Guild, Item, MonsterCard, Talent, Territory
+} from './types';
+
+/**
+ * Fonte única do que o jogador compra ou conquista de forma permanente.
+ * Combate, Poder exibido, offline e forja leem daqui: um bônus novo só existe se entrar neste módulo.
+ *
+ * Já contados em `calculateDamageMultiplier` e por isso fora daqui:
+ * almas, talento de ataque, constelação de dano, cartas de ataque e bônus de dano da galáxia.
+ */
+export interface PermanentBonusInput {
+    buildings?: Building[];
+    prestigeNodes?: Record<string, number>;
+    talents?: Talent[];
+    constellations?: ConstellationNode[];
+    cards?: MonsterCard[];
+    achievements?: Achievement[];
+    artifacts?: Artifact[];
+    territories?: Territory[];
+    guild?: Guild | null;
+    activePotions?: Array<{ effect: string; value: number; endTime: number }>;
+    now?: number;
+}
+
+export interface PermanentBonuses {
+    /** Multiplicadores (1 = neutro) */
+    attack: number;
+    hp: number;
+    defense: number;
+    regen: number;
+    gold: number;
+    xp: number;
+    souls: number;
+    starlight: number;
+    clickDamage: number;
+    /** Somas (0 = neutro) */
+    attackSpeed: number;
+    critChance: number;
+    critDamage: number;
+    /** Chance de alma extra por abate */
+    soulDropChance: number;
+    /** Chance de minério extra por coleta */
+    miningBonus: number;
+    forgeSuccess: number;
+    offlineHours: number;
+}
+
+const num = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? Math.max(0, v) : 0);
+const list = <T>(v: T[] | null | undefined): T[] => (Array.isArray(v) ? v.filter(Boolean) : []);
+
+export const BASE_OFFLINE_HOURS = 8;
+
+export function resolvePermanentBonuses(input: PermanentBonusInput): PermanentBonuses {
+    const now = input.now ?? Date.now();
+    const building = (id: string) => {
+        const b = list(input.buildings).find(x => x.id === id);
+        return b ? num(b.level) * num(b.effectValue) : 0;
+    };
+    const node = (id: string) => num(input.prestigeNodes?.[id]);
+    const talent = (stat: Talent['stat']) =>
+        list(input.talents).filter(t => t.stat === stat).reduce((s, t) => s + num(t.level) * num(t.valuePerLevel), 0);
+    const star = (type: ConstellationNode['bonusType']) =>
+        list(input.constellations).filter(c => c.bonusType === type).reduce((s, c) => s + num(c.level) * num(c.valuePerLevel), 0);
+    const card = (stat: MonsterCard['stat']) =>
+        list(input.cards).filter(c => c.stat === stat).reduce((s, c) => s + num(c.count) * num(c.value), 0);
+    const reward = (type: string) =>
+        list(input.achievements).filter(a => a.isUnlocked && a.rewardType === type && a.id !== CLICK_ACHIEVEMENT_ID)
+            .reduce((s, a) => s + num(a.rewardValue), 0);
+    const land = (type: Territory['bonus']['type']) =>
+        list(input.territories).filter(t => t.owner === 'player' && t.bonus?.type === type).reduce((s, t) => s + num(t.bonus.value), 0);
+    const potion = (effect: string) =>
+        list(input.activePotions).filter(p => p.effect === effect && p.endTime > now).reduce((s, p) => s + num(p.value), 0);
+    const has = (artifactId: string) => list(input.artifacts).some(a => a.id === artifactId && a.unlocked);
+
+    const guild = input.guild ?? null;
+    const monument = (id: string) => num(guild?.monuments?.[id]);
+    const guildPerk = (...types: string[]) => (guild?.bonusType && types.includes(guild.bonusType) ? num(guild.bonusValue) : 0);
+    const armyBonus = num(guild?.totalContribution) >= 10000 ? num(guild?.members) * 0.01 : 0;
+    const clickAchievement = list(input.achievements).find(a => a.id === CLICK_ACHIEVEMENT_ID && a.isUnlocked);
+    const phoenix = has('a3');
+
+    return {
+        attack: (1 + node('atk_1') * 0.1) * (1 + monument('altar_war') * 0.02) * (1 + land('damage')) * (1 + potion('attack'))
+            * (1 + building('barracks')) * (1 + reward('damage') + reward('bossDamage')) * (1 + guildPerk('physical', 'magical')) * (1 + armyBonus),
+        hp: (1 + node('hp_1') * 0.1 + node('hp_2') * 0.3) * (1 + monument('fountain_life') * 0.02),
+        defense: (1 + card('defense')) * (phoenix ? 1.2 : 1),
+        regen: (1 + node('hp_2') * 0.3) * (1 + star('autoReviveSpeed')) * (phoenix ? 2 : 1),
+        gold: (1 + node('gold_1') * 0.15 + node('boss_1') * 0.5) * (1 + monument('statue_midas') * 0.05) * (1 + building('town_hall'))
+            * (1 + talent('gold')) * (1 + star('goldDrop')) * (1 + card('gold')) * (1 + reward('gold')) * (1 + land('gold')) * (1 + guildPerk('gold')),
+        xp: (1 + node('xp_1') * 0.25) * (1 + monument('shrine_wisdom') * 0.03) * (1 + building('library'))
+            * (1 + card('xp')) * (1 + land('xp')) * (1 + potion('xp')) * (1 + guildPerk('xp')),
+        souls: 1 + star('soulDrop'),
+        starlight: 1 + building('celestial_observatory'),
+        clickDamage: 1 + num(clickAchievement?.rewardValue),
+        attackSpeed: node('speed_1') * 0.05 + talent('speed') + card('speed'),
+        critChance: talent('crit'),
+        critDamage: node('atk_2') * 0.2 + guildPerk('crit'),
+        soulDropChance: Math.min(1, building('altar')),
+        miningBonus: Math.min(1, reward('mining')),
+        forgeSuccess: reward('crafting'),
+        offlineHours: BASE_OFFLINE_HOURS + building('warehouse')
+    };
+}
+
+export const CLICK_ACHIEVEMENT_ID = 'c1';
+
+const ACHIEVEMENT_STAT: Record<Achievement['condition']['type'], (s: GameStats) => number> = {
+    kills: s => s.totalKills,
+    gold: s => s.totalGoldEarned,
+    clicks: s => s.clicks,
+    bossKills: s => s.bossKills,
+    itemsForged: s => s.itemsForged,
+    oreMined: s => s.oreMined,
+    fishCaught: s => s.fishCaught,
+    ascensions: s => s.ascensions
+};
+
+/** Conquistas ainda fechadas cuja meta já foi cumprida. */
+export function findCompletedAchievements(achievements: Achievement[], stats: GameStats): Achievement[] {
+    return list(achievements).filter(a =>
+        !a.isUnlocked && num(ACHIEVEMENT_STAT[a.condition?.type]?.(stats)) >= a.condition?.value);
+}
+
+// ── Forja ────────────────────────────────────────────────────────────────
+
+export type ForgeMaterial = 'copper' | 'iron' | 'mithril';
+
+export const FORGE_RECIPES: Record<ForgeMaterial, { cost: number; value: number; label: string; rarity: Item['rarity'] }> = {
+    copper: { cost: 100, value: 10, label: 'Cobre', rarity: 'uncommon' },
+    iron: { cost: 50, value: 25, label: 'Ferro', rarity: 'rare' },
+    mithril: { cost: 10, value: 50, label: 'Mithril', rarity: 'epic' }
+};
+
+export const FORGE_BASE_SUCCESS = 0.75;
+
+/** Custo após a melhoria estelar "Forja Estelar" (-10% por nível). */
+export const getForgeCost = (material: ForgeMaterial, starlightUpgrades: Record<string, number> = {}): number =>
+    Math.max(1, Math.ceil(FORGE_RECIPES[material].cost * (1 - Math.min(0.5, num(starlightUpgrades.stellar_forge) * 0.1))));
+
+export function createForgedItem(material: ForgeMaterial, rng: () => number = Math.random): Item {
+    const recipe = FORGE_RECIPES[material];
+    const pieces = [
+        { type: 'weapon', stat: 'attack', name: 'Lâmina' },
+        { type: 'armor', stat: 'defense', name: 'Couraça' },
+        { type: 'accessory', stat: 'magic', name: 'Anel' }
+    ] as const;
+    const piece = pieces[Math.min(pieces.length - 1, Math.floor(rng() * pieces.length))];
+    return {
+        id: `forged_${Date.now()}_${rng().toString(36).slice(2, 8)}`,
+        name: `${piece.name} de ${recipe.label}`,
+        type: piece.type, slot: piece.type, stat: piece.stat,
+        value: recipe.value, rarity: recipe.rarity, sockets: 1, runes: []
+    };
+}
+
+// ── Saque ────────────────────────────────────────────────────────────────
+
+export type AutoSellRarity = 'none' | 'common' | 'rare';
+
+/** O filtro das Configurações só age com a melhoria estelar "Reciclador". */
+export const shouldAutoSell = (item: Item, filter: AutoSellRarity, starlightUpgrades: Record<string, number> = {}): boolean => {
+    if (!num(starlightUpgrades.auto_sell) || filter === 'none') return false;
+    return item.rarity === 'common' || (filter === 'rare' && (item.rarity === 'uncommon' || item.rarity === 'rare'));
+};
+
+export const getSellValue = (item: Item): number => Math.max(1, Math.floor(num(item.value) * 0.3));
+
+/** Com o "Protocolo de Saque", cada vitória sorteia dois itens e guarda o de maior valor. */
+export const pickLoot = (roll: () => Item, starlightUpgrades: Record<string, number> = {}): Item => {
+    const first = roll();
+    if (!num(starlightUpgrades.auto_equip)) return first;
+    const second = roll();
+    return second.value > first.value ? second : first;
+};
+
+// ── Maestria de Classe ───────────────────────────────────────────────────
+
+/** Talentos comprados com pontos de Maestria valem para todos os heróis daquela classe. */
+export function getMasteryBonuses(
+    heroClass: string, mastery: Record<string, { unlockedTalents?: string[] }> | null | undefined
+): { attack: number; magic: number; maxHp: number } {
+    const total = { attack: 0, magic: 0, maxHp: 0 };
+    const owned = mastery?.[heroClass]?.unlockedTalents ?? [];
+    for (const talent of CLASS_TALENTS[heroClass] ?? []) {
+        if (!owned.includes(talent.id)) continue;
+        total.attack += num(talent.bonus.attack);
+        total.magic += num(talent.bonus.magic);
+        total.maxHp += num(talent.bonus.maxHp);
+    }
+    return total;
+}
