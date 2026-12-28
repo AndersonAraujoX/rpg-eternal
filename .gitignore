@@ -115,7 +115,7 @@ out
 .pnp.*
 
 # Build artifacts
-# dist/  <-- We kept dist ignored
+dist/
 # docs/  <-- We want to commit docs, so ensuring it's not here (it wasn't by default usually, but checking)
 
 # Markdown files
