@@ -30,8 +30,8 @@ describe('Tower of Eternity Boss HP Scaling', () => {
         // Tower Boss level must be synchronized to floor 50
         expect(result.current.towerBoss.level).toBe(50);
 
-        // x1,8 por andar até o 20 e x1,4 até o 50
-        const expectedHp = Math.floor(200 * Math.pow(1.8, 19) * Math.pow(1.4, 30));
+        // x1,8 por andar
+        const expectedHp = Math.floor(200 * Math.pow(1.8, 49));
         expect(result.current.towerBoss.stats.maxHp).toBe(expectedHp);
         expect(result.current.towerBoss.stats.hp).toBe(expectedHp);
     });

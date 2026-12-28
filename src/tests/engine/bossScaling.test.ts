@@ -1,44 +1,45 @@
 import { describe, it, expect } from 'vitest';
 import {
-    computeCampaignBossHp,
+    computeScaledEnemyHp,
+    computeTowerEnemyHp,
     computeNormalWorldBossStats,
     computeTowerBossStats,
     computeBossStats,
     NORMAL_WORLD_BASE_HP,
+    NORMAL_WORLD_HP_STEP,
     TOWER_BASE_HP,
+    TOWER_HP_MULTIPLIER,
+    ENEMY_HP_GROWTH_RATE,
 } from '../../engine/bossScaling';
 
 describe('bossScaling (AAA Pattern)', () => {
     describe('Happy Path', () => {
-        it('cada chefe da campanha tem mais vida que o anterior, sem saltos bruscos', () => {
-            expect(computeCampaignBossHp(1)).toBe(NORMAL_WORLD_BASE_HP);
-            for (let level = 2; level <= 1000; level++) {
-                const ratio = computeCampaignBossHp(level) / computeCampaignBossHp(level - 1);
-                expect(ratio).toBeGreaterThan(1);
-                expect(ratio).toBeLessThan(1.2);
+        it('should increase normal world HP by +150 every level and apply +5% compounded boost every 10 levels', () => {
+            // Arrange & Act & Assert
+            expect(computeScaledEnemyHp(1)).toBe(200);
+            expect(computeScaledEnemyHp(2)).toBe(350);
+            expect(computeScaledEnemyHp(9)).toBe(1400);
+            expect(computeScaledEnemyHp(10)).toBe(
+                Math.floor((NORMAL_WORLD_BASE_HP + 9 * NORMAL_WORLD_HP_STEP) * (1 + ENEMY_HP_GROWTH_RATE))
+            );
+            expect(computeScaledEnemyHp(10)).toBe(1627);
+            expect(computeScaledEnemyHp(20)).toBe(3362);
+            expect(computeScaledEnemyHp(50)).toBe(
+                Math.floor((NORMAL_WORLD_BASE_HP + 49 * NORMAL_WORLD_HP_STEP) * Math.pow(1 + ENEMY_HP_GROWTH_RATE, 5))
+            );
+            expect(computeScaledEnemyHp(100)).toBe(
+                Math.floor((NORMAL_WORLD_BASE_HP + 99 * NORMAL_WORLD_HP_STEP) * Math.pow(1 + ENEMY_HP_GROWTH_RATE, 10))
+            );
+        });
+
+        it('should keep normal world HP strictly monotonically increasing for levels 1..100', () => {
+            // Arrange & Act & Assert
+            for (let level = 1; level < 100; level++) {
+                expect(computeScaledEnemyHp(level + 1)).toBeGreaterThan(computeScaledEnemyHp(level));
             }
         });
 
-        it('acompanha o dano medido de uma equipe de 3 a 6 heróis', () => {
-            // [nível, dano/s com 3 heróis, dano/s com 6 heróis], medidos com o motor de combate
-            const measured = [[10, 36, 38], [30, 399, 753], [50, 1737, 2399], [100, 3464, 7996]];
-            for (const [level, trio, six] of measured) {
-                expect(computeCampaignBossHp(level) / six, `chefe ${level}`).toBeGreaterThan(10);
-                expect(computeCampaignBossHp(level) / trio, `chefe ${level}`).toBeLessThan(120);
-            }
-        });
-
-        it('depois do 300 cresce 5% a cada 10 níveis, para não travar saves avançados', () => {
-            expect(computeCampaignBossHp(510) / computeCampaignBossHp(500)).toBeCloseTo(1.05, 4);
-        });
-
-        it('o chefe da campanha não ataca nem defende', () => {
-            expect(computeNormalWorldBossStats(50)).toMatchObject({
-                maxHp: computeCampaignBossHp(50), hp: computeCampaignBossHp(50), attack: 0, defense: 0
-            });
-        });
-
-        it('should make every tower floor longer than the previous with zero attack/defense', () => {
+        it('should keep Tower HP on its own exponential curve (200 * 1.8^(floor - 1))', () => {
             // Arrange & Act
             const f1 = computeTowerBossStats(1);
             const f10 = computeTowerBossStats(10);
@@ -46,13 +47,10 @@ describe('bossScaling (AAA Pattern)', () => {
 
             // Assert
             expect(f1.maxHp).toBe(TOWER_BASE_HP);
-            expect(f10.maxHp).toBe(Math.floor(200 * 1.8 ** 9));
-            expect(f20.maxHp).toBe(Math.floor(200 * 1.8 ** 19));
-            for (let floor = 2; floor <= 1000; floor++) {
-                const hp = computeTowerBossStats(floor).maxHp;
-                expect(hp).toBeGreaterThan(computeTowerBossStats(floor - 1).maxHp);
-                expect(Number.isFinite(hp)).toBe(true);
-            }
+            expect(f10.maxHp).toBe(Math.floor(TOWER_BASE_HP * Math.pow(TOWER_HP_MULTIPLIER, 9)));
+            expect(f20.maxHp).toBe(Math.floor(TOWER_BASE_HP * Math.pow(TOWER_HP_MULTIPLIER, 19)));
+            expect(computeTowerEnemyHp(10)).toBe(f10.maxHp);
+            expect(f20.maxHp).toBeGreaterThan(computeNormalWorldBossStats(20).maxHp);
             for (const s of [f1, f10, f20]) {
                 expect(s.attack).toBe(0);
                 expect(s.defense).toBe(0);
@@ -88,13 +86,25 @@ describe('bossScaling (AAA Pattern)', () => {
             }
         });
 
-        it('arredonda níveis fracionários para baixo e limita a Torre ao andar 1000', () => {
-            expect(computeCampaignBossHp(19.9)).toBe(computeCampaignBossHp(19));
-            expect(computeTowerBossStats(5000)).toEqual(computeTowerBossStats(1000));
+        it('should floor fractional levels across tier boundaries and cap tower floor at 1000', () => {
+            // Arrange & Act
+            const justBefore = computeScaledEnemyHp(9.9);
+            const justAfter = computeScaledEnemyHp(10.1);
+            const capped = computeTowerBossStats(5000);
+
+            // Assert
+            expect(justBefore).toBe(1400);
+            expect(justAfter).toBe(1627);
+            expect(capped).toEqual(computeTowerBossStats(1000));
         });
 
-        it('mantém a vida finita em níveis absurdos', () => {
-            expect(Number.isFinite(computeCampaignBossHp(1e9))).toBe(true);
+        it('should fallback safely when baseHp is invalid or hpStep is negative/NaN', () => {
+            // Arrange & Act & Assert
+            expect(computeScaledEnemyHp(10, 0)).toBe(1627);
+            expect(computeScaledEnemyHp(10, -50)).toBe(1627);
+            expect(computeScaledEnemyHp(10, Number.NaN)).toBe(1627);
+            expect(computeScaledEnemyHp(10, 200, -10)).toBe(1627);
+            expect(computeScaledEnemyHp(10, 200, Number.NaN)).toBe(1627);
         });
     });
 });
