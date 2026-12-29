@@ -1,6 +1,13 @@
 import React, { useState } from 'react';
-import { Settings, Zap, Package, Beaker, Plus, Trash2, Cpu, Rocket, CheckCircle2, Lock, Play, ShieldAlert, AlertTriangle, Activity, Radio, Wrench, X } from 'lucide-react';
+import { Settings, Zap, Package, Beaker, Plus, Trash2, Cpu, Rocket, CheckCircle2, Lock, Play, ShieldAlert, AlertTriangle, Activity, Radio, Wrench, X, Layers, ChevronDown, ChevronUp } from 'lucide-react';
 import { MACHINES, RECIPES, INDUSTRY_ITEMS, FACTORIO_TECHS, getPowerDraw, type MachineNode, type TechNode } from '../../engine/industry';
+import {
+    INDUSTRY_BLUEPRINTS,
+    deployBlueprint,
+    evaluateBlueprint,
+    filterVisibleInventory,
+    filterVisibleTechs
+} from '../../engine/industryBlueprints';
 import type { IndustryState } from '../../hooks/useIndustry';
 import {
     DRONE_CATALOG, LOGISTICS_ROUTES, MAX_DRONES, MAX_STORAGE_LEVEL, ROUTE_STATUS_LABELS,
@@ -188,7 +195,12 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
     partyPower = 1000,
     logistics
 }) => {
-    const [activeTab, setActiveTab] = useState<'machines' | 'inventory' | 'research' | 'power' | 'rocket' | 'scp_site' | 'logistics'>('machines');
+    const [activeTab, setActiveTab] = useState<'factory' | 'research' | 'scp_site' | 'logistics'>('factory');
+    const [researchSubTab, setResearchSubTab] = useState<'tree' | 'rocket'>('tree');
+    const [showPowerDrawer, setShowPowerDrawer] = useState(false);
+    const [showAllInventory, setShowAllInventory] = useState(false);
+    const [showAdvancedMachines, setShowAdvancedMachines] = useState(true);
+    const [showFutureTechs, setShowFutureTechs] = useState(false);
     const [itemFilter, setItemFilter] = useState<'all' | 'raw' | 'intermediate' | 'science' | 'advanced'>('all');
     const [launchMessage, setLaunchMessage] = useState<string | null>(null);
     const [scp914Item, setScp914Item] = useState<string>('iron_ingot');
@@ -261,6 +273,19 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
     const siloLock = rocketPartsBuilt > 0 || rocketsLaunched > 0 ? null : getMachineLock('rocket_silo', backroomsUnlockedTechs);
     const wheelLock = getMachineLock('water_wheel', backroomsUnlockedTechs);
     const hasGenerator = nodes.some(n => MACHINES.find(m => m.id === n.machineId)?.type === 'generator');
+    const visibleInventoryItems = filterVisibleInventory(
+        INDUSTRY_ITEMS,
+        inventory,
+        metrics.flowPerSecond || {},
+        { showAll: showAllInventory, category: itemFilter }
+    );
+    const visibleTechs = filterVisibleTechs(
+        FACTORIO_TECHS,
+        unlockedTechs,
+        activeResearch,
+        showFutureTechs
+    );
+    const hiddenTechCount = FACTORIO_TECHS.length - visibleTechs.length;
 
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 tabular-nums">
@@ -307,6 +332,24 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                                 {(metrics.powerEfficiency * 100).toFixed(1)}%
                             </span>
                         </div>
+                        <button
+                            data-testid="toggle-power-drawer"
+                            onClick={() => {
+                                if (activeTab !== 'factory') {
+                                    setActiveTab('factory');
+                                    setShowPowerDrawer(true);
+                                } else {
+                                    setShowPowerDrawer(prev => !prev);
+                                }
+                            }}
+                            className={`px-3 py-1.5 rounded border text-xs font-bold flex items-center gap-1.5 transition-colors ${
+                                showPowerDrawer && activeTab === 'factory'
+                                    ? 'bg-amber-600 text-stone-950 border-amber-500'
+                                    : 'bg-stone-800 hover:bg-stone-700 border-stone-600 text-stone-200'
+                            }`}
+                        >
+                            <Zap size={14} aria-hidden /> Geradores
+                        </button>
                         <button 
                             onClick={onClose}
                         aria-label="Fechar"
@@ -318,41 +361,23 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                 </div>
 
                 {/* Tabs */}
-                <div className="flex gap-2 mb-3">
+                <div className="flex flex-wrap gap-2 mb-3">
                     <button 
-                        onClick={() => setActiveTab('machines')} 
-                        className={`px-4 py-2 rounded font-bold text-xs flex items-center gap-2 transition-colors ${activeTab === 'machines' ? 'bg-amber-600 text-stone-950' : 'bg-stone-800 text-stone-400 hover:bg-stone-700'}`}
+                        onClick={() => setActiveTab('factory')} 
+                        className={`px-4 py-2 rounded font-bold text-xs flex items-center gap-2 transition-colors ${activeTab === 'factory' ? 'bg-amber-600 text-stone-950' : 'bg-stone-800 text-stone-400 hover:bg-stone-700'}`}
                     >
-                        <Settings size={16} /> Fábricas & Montagem
-                    </button>
-                    <button 
-                        onClick={() => setActiveTab('power')} 
-                        className={`px-4 py-2 rounded font-bold text-xs flex items-center gap-2 transition-colors ${activeTab === 'power' ? 'bg-amber-600 text-stone-950' : 'bg-stone-800 text-stone-400 hover:bg-stone-700'}`}
-                    >
-                        <Zap size={16} /> Energia & Matriz
+                        <Settings size={16} /> Fábrica
                     </button>
                     <button 
                         onClick={() => setActiveTab('research')} 
                         className={`px-4 py-2 rounded font-bold text-xs flex items-center gap-2 transition-colors relative ${activeTab === 'research' ? 'bg-amber-600 text-stone-950' : 'bg-stone-800 text-stone-400 hover:bg-stone-700'}`}
                     >
-                        <Beaker size={16} /> Pesquisa & Tecnologias
+                        <Beaker size={16} /> Pesquisa & Foguete
                         {activeTech && (
                             <span className="w-2 h-2 rounded-full bg-amber-500" />
                         )}
-                    </button>
-                    <button 
-                        onClick={() => setActiveTab('inventory')} 
-                        className={`px-4 py-2 rounded font-bold text-xs flex items-center gap-2 transition-colors ${activeTab === 'inventory' ? 'bg-amber-600 text-stone-950' : 'bg-stone-800 text-stone-400 hover:bg-stone-700'}`}
-                    >
-                        <Package size={16} /> Estoque & Métricas
-                    </button>
-                    <button 
-                        onClick={() => setActiveTab('rocket')} 
-                        className={`px-4 py-2 rounded font-bold text-xs flex items-center gap-2 transition-colors ${activeTab === 'rocket' ? 'bg-amber-600 text-stone-950' : 'bg-stone-800 text-stone-400 hover:bg-stone-700'}`}
-                    >
-                        <Rocket size={16} /> Silo de Foguete
                         {rocketPartsBuilt >= 100 && (
-                            <span className="bg-amber-600 text-black text-[10px] font-bold px-1.5 rounded">PRONTO</span>
+                            <span className="bg-amber-600 text-stone-950 text-[10px] font-bold px-1.5 rounded">PRONTO</span>
                         )}
                     </button>
                     {logistics && (
@@ -396,8 +421,8 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                 {/* Content Area */}
                 <div className="flex-1 overflow-y-auto bg-stone-950 p-4 rounded border border-stone-700 custom-scrollbar">
 
-                    {/* ── TAB 1: FÁBRICAS & MONTAGEM ──────────────────────────────── */}
-                    {activeTab === 'machines' && (
+                    {/* ── TAB 1: FÁBRICA (BLUEPRINTS + ESTOQUE ATIVO + MODO AVANÇADO) ── */}
+                    {activeTab === 'factory' && (
                         <div className="space-y-5">
                             {costReduction > 0 && (
                                 <div className="bg-stone-900 border border-stone-700 text-stone-200 px-4 py-2 rounded flex items-center justify-between text-xs tabular-nums">
@@ -405,461 +430,579 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                                 </div>
                             )}
 
-                            {/* Machines Purchase Bar */}
-                            <div className="space-y-1.5">
-                                <div className="text-xs font-bold text-stone-400 tabular-nums">Comprar Novas Instalações:</div>
-                                <p className="text-[11px] text-stone-400">
-                                    Só a mineração manual dispensa a ciência da M.E.G.; as outras máquinas chegam com as pesquisas do Backrooms.
-                                    {!hasGenerator && ` A Fornalha de Pedra funciona a lenha; montadoras precisam de energia${wheelLock ? `, que começa na Roda d'Água (andar ${wheelLock.floor}).` : `: construa uma Roda d'Água na aba Energia.`}`}
-                                </p>
-                                <div className="flex gap-2 overflow-x-auto pb-2">
-                                    {MACHINES.filter(m => m.type !== 'generator' && m.type !== 'silo').map(machine => {
-                                        const lock = getMachineLock(machine.id, backroomsUnlockedTechs);
-                                        return (
-                                        <button
-                                            key={machine.id}
-                                            onClick={() => buyMachine(machine.cost.gold, () => addNode(machine.id))}
-                                            className="bg-stone-800 border border-stone-700 p-2 rounded min-w-[130px] flex flex-col items-center hover:bg-stone-700 hover:border-amber-600 transition-colors disabled:opacity-40 disabled:cursor-not-allowed group"
-                                            data-testid={`buy-machine-${machine.id}`}
-                                            disabled={Boolean(lock) || gold < machine.cost.gold}
-                                        >
-                                            <div className="text-2xl mb-1 transition-transform">{machine.emoji}</div>
-                                            <div className="text-[11px] font-bold text-stone-200 text-center leading-tight">{machine.name}</div>
-                                            {lock ? (
-                                                <div className="text-[10px] text-stone-300 mt-1 text-center leading-tight max-w-[130px]"><Lock size={10} className="inline mr-1" />{describeLock(lock)}</div>
-                                            ) : (
-                                                <div className="text-[10px] text-yellow-400 tabular-nums mt-1 font-bold">{machine.cost.gold.toLocaleString()}g</div>
-                                            )}
-                                        </button>
-                                        );
-                                    })}
-                                </div>
-                            </div>
+                            {/* Matriz Energética (Drawer inline acionado pelo cabeçalho) */}
+                            {showPowerDrawer && (
+                                <div data-testid="industry-power-drawer" className="bg-stone-900 border border-stone-700 rounded p-4 space-y-4">
+                                    <div className="flex items-center justify-between border-b border-stone-700 pb-2">
+                                        <div className="flex items-center gap-2 text-xs font-bold text-stone-200">
+                                            <Zap size={14} className="text-amber-500" aria-hidden />
+                                            <span>Matriz Energética & Geradores</span>
+                                        </div>
+                                        <span className="text-[11px] text-stone-400 tabular-nums">
+                                            Saldo: {(metrics.powerGenerated - metrics.powerConsumed).toFixed(0)} MW
+                                        </span>
+                                    </div>
 
-                            {/* Active Nodes Grid */}
-                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
-                                {nodes.filter(n => {
-                                    const m = MACHINES.find(mc => mc.id === n.machineId);
-                                    return m && m.type !== 'generator' && m.type !== 'silo';
-                                }).map(node => {
-                                    const machine = MACHINES.find(m => m.id === node.machineId);
-                                    const currentRecipe = RECIPES.find(r => r.id === node.recipeId);
-                                    const compatibleRecipes = RECIPES.filter(r => 
-                                        r.machineType === machine?.type &&
-                                        (isRecipeUnlocked(r.id) || r.id === node.recipeId)
-                                    );
+                                    <div className="flex gap-2 overflow-x-auto pb-1">
+                                        {MACHINES.filter(m => m.type === 'generator').map(machine => {
+                                            const lock = getMachineLock(machine.id, backroomsUnlockedTechs);
+                                            return (
+                                                <button
+                                                    key={machine.id}
+                                                    onClick={() => buyMachine(machine.cost.gold, () => {
+                                                        const genRecipe = RECIPES.find(r => r.machineType === 'generator' && (
+                                                            (machine.id === 'water_wheel' && r.id === 'gen_water') ||
+                                                            (machine.id === 'steam_engine' && r.id === 'gen_steam') ||
+                                                            (machine.id === 'solar_panel' && r.id === 'gen_solar') ||
+                                                            (machine.id === 'nuclear_reactor' && r.id === 'gen_nuclear') ||
+                                                            (machine.id === 'antimatter_reactor' && r.id === 'gen_antimatter')
+                                                        ));
+                                                        addNode(machine.id, genRecipe?.id);
+                                                    })}
+                                                    className="bg-stone-950 border border-stone-700 p-2.5 rounded min-w-[148px] flex flex-col items-center hover:bg-stone-800 hover:border-amber-600 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                                                    data-testid={`buy-machine-${machine.id}`}
+                                                    disabled={Boolean(lock) || gold < machine.cost.gold}
+                                                >
+                                                    <div className="text-xs font-bold text-emerald-400 text-center">{machine.name}</div>
+                                                    {lock ? (
+                                                        <div className="text-[10px] text-stone-300 mt-1 text-center leading-tight max-w-[130px]"><Lock size={10} className="inline mr-1" />{describeLock(lock)}</div>
+                                                    ) : (
+                                                        <div className="text-[10px] text-yellow-400 tabular-nums mt-1 font-bold">{machine.cost.gold.toLocaleString()}g</div>
+                                                    )}
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
 
-                                    if (!machine) return null;
+                                    {nodes.some(n => MACHINES.find(mc => mc.id === n.machineId)?.type === 'generator') && (
+                                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                                            {nodes.filter(n => MACHINES.find(mc => mc.id === n.machineId)?.type === 'generator').map(node => {
+                                                const machine = MACHINES.find(m => m.id === node.machineId);
+                                                const currentRecipe = RECIPES.find(r => r.id === node.recipeId);
+                                                if (!machine) return null;
 
-                                    return (
-                                        <div key={node.id} className="bg-stone-900 border border-stone-700 rounded p-3.5 flex flex-col justify-between">
-                                            <div>
-                                                <div className="flex justify-between items-start mb-2">
-                                                    <div className="flex items-center gap-2">
-                                                        <span className="text-2xl">{machine.emoji}</span>
+                                                return (
+                                                    <div key={node.id} className="bg-stone-950 border border-stone-700 rounded p-3 flex flex-col justify-between">
                                                         <div>
-                                                            <div className="font-bold text-sm text-stone-200">{machine.name}</div>
-                                                            <div className="text-[10px] text-stone-400 tabular-nums">Linhas Ativas: <span className="text-stone-100 font-bold">{node.count}</span></div>
-                                                        </div>
-                                                    </div>
-                                                    <button onClick={() => removeNode(node.id)} className="text-red-400 hover:text-red-400 p-1 transition-colors">
-                                                        <Trash2 size={15} />
-                                                    </button>
-                                                </div>
-
-                                                <div className="p-2">
-                                                    <div className="text-[10px] text-stone-400 mb-1 tabular-nums">Receita de Produção:</div>
-                                                    <select
-                                                        value={node.recipeId}
-                                                        onChange={(e) => updateNode(node.id, { recipeId: e.target.value })}
-                                                        className="w-full bg-stone-950 text-xs text-stone-200 border border-stone-700 rounded p-1 mb-2 tabular-nums focus:border-amber-600 outline-none"
-                                                    >
-                                                        <option value="">-- Parado --</option>
-                                                        {compatibleRecipes.map(r => (
-                                                            <option key={r.id} value={r.id}>{r.name} ({r.time}s)</option>
-                                                        ))}
-                                                    </select>
-
-                                                    {currentRecipe && (
-                                                        <div className="text-[10px] space-y-1 tabular-nums">
-                                                            {getPowerDraw(currentRecipe, machine) > 0 ? (
-                                                                <div className="text-red-400 font-bold">Gasto Elétrico: {currentRecipe.powerDraw * node.count} MW</div>
-                                                            ) : (
-                                                                <div className="text-emerald-400 font-bold">Gasto Elétrico: 0 MW (Autônomo)</div>
-                                                            )}
-                                                            {Object.keys(currentRecipe.inputs).length > 0 && (
-                                                                <div className="text-stone-400 truncate">
-                                                                    In: {Object.entries(currentRecipe.inputs).map(([id, am]) => {
-                                                                        const item = INDUSTRY_ITEMS.find(i => i.id === id);
-                                                                        return `${am * node.count} ${item?.emoji || id}`;
-                                                                    }).join(', ')}
+                                                            <div className="flex justify-between items-start mb-1.5">
+                                                                <div>
+                                                                    <div className="font-bold text-xs text-emerald-400">{machine.name}</div>
+                                                                    <div className="text-[10px] text-stone-400 tabular-nums">Unidades: <span className="text-stone-100 font-bold">{node.count}</span></div>
+                                                                </div>
+                                                                <button onClick={() => removeNode(node.id)} className="text-red-400 hover:text-red-300 p-1" aria-label="Remover gerador">
+                                                                    <Trash2 size={14} />
+                                                                </button>
+                                                            </div>
+                                                            {currentRecipe && (
+                                                                <div className="text-[10px] tabular-nums space-y-0.5 mb-2">
+                                                                    <div className="text-emerald-400 font-bold">Geração: +{Math.abs(currentRecipe.powerDraw) * node.count} MW</div>
+                                                                    {Object.keys(currentRecipe.inputs).length > 0 ? (
+                                                                        <div className="text-stone-400 truncate">
+                                                                            Consumo: {Object.entries(currentRecipe.inputs).map(([id, am]) => {
+                                                                                const rate = ((am / currentRecipe.time) * node.count).toFixed(2);
+                                                                                const item = INDUSTRY_ITEMS.find(i => i.id === id);
+                                                                                return `${rate}/s ${item?.name || id}`;
+                                                                            }).join(', ')}
+                                                                        </div>
+                                                                    ) : (
+                                                                        <div className="text-stone-300">Combustível: Limpo</div>
+                                                                    )}
                                                                 </div>
                                                             )}
-                                                            <div className="text-emerald-400 font-bold truncate">
-                                                                Out: {Object.entries(currentRecipe.outputs).map(([id, am]) => {
-                                                                    const item = INDUSTRY_ITEMS.find(i => i.id === id);
-                                                                    return `${am * node.count} ${item?.emoji || id}`;
-                                                                }).join(', ')}
-                                                            </div>
+                                                        </div>
+                                                        <button
+                                                            onClick={() => buyMachine(machine.cost.gold, () => updateNode(node.id, { count: node.count + 1 }))}
+                                                            disabled={Boolean(getMachineLock(machine.id, backroomsUnlockedTechs)) || gold < machine.cost.gold}
+                                                            className="w-full bg-stone-800 hover:bg-stone-700 border border-stone-600 text-stone-200 text-[11px] py-1.5 rounded flex items-center justify-center gap-1 tabular-nums font-bold transition-colors disabled:opacity-40"
+                                                        >
+                                                            <Plus size={12} /> Adicionar Unidade ({machine.cost.gold.toLocaleString()}g)
+                                                        </button>
+                                                    </div>
+                                                );
+                                            })}
+                                        </div>
+                                    )}
+                                </div>
+                            )}
+
+                            {/* Seção 1: Linhas Prontas (Blueprints 1-Clique) */}
+                            <section data-testid="industry-blueprints-section" className="bg-stone-900 border border-stone-700 rounded p-4 space-y-3">
+                                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-700 pb-2">
+                                    <div className="flex items-center gap-2">
+                                        <Layers size={15} className="text-amber-500" aria-hidden />
+                                        <h3 className="text-xs font-bold text-stone-200">Linhas Prontas (1 Clique)</h3>
+                                    </div>
+                                    <span className="text-[11px] text-stone-400">
+                                        Compra e configura máquinas e receitas automaticamente
+                                    </span>
+                                </div>
+                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                                    {INDUSTRY_BLUEPRINTS.map(bp => {
+                                        const evaluation = evaluateBlueprint(bp, { gold, megUnlockedTechs: backroomsUnlockedTechs });
+                                        const firstLock = evaluation.missingLocks[0];
+                                        return (
+                                            <div key={bp.id} className="bg-stone-950 border border-stone-700 rounded p-3 flex flex-col justify-between gap-2.5">
+                                                <div className="space-y-1.5">
+                                                    <div className="flex items-start justify-between gap-2">
+                                                        <div className="text-xs font-bold text-stone-100 leading-tight">{bp.name}</div>
+                                                        <span className="text-[10px] font-bold text-stone-300 border border-stone-700 bg-stone-900 px-1.5 py-0.5 rounded shrink-0">
+                                                            {bp.rpgTarget}
+                                                        </span>
+                                                    </div>
+                                                    <p className="text-[11px] text-stone-400 leading-snug">{bp.description}</p>
+                                                    <div className="flex items-center justify-between text-[10px] tabular-nums pt-1 border-t border-stone-800">
+                                                        <span className={evaluation.netMW >= 0 ? 'text-emerald-400 font-bold' : 'text-red-400 font-bold'}>
+                                                            {evaluation.netMW >= 0 ? `+${evaluation.netMW}` : evaluation.netMW} MW
+                                                        </span>
+                                                        <span className="text-yellow-400 font-bold">
+                                                            {evaluation.totalCost.toLocaleString()}g
+                                                        </span>
+                                                    </div>
+                                                    {firstLock && (
+                                                        <div className="text-[10px] text-stone-300 flex items-center gap-1">
+                                                            <Lock size={10} className="shrink-0" aria-hidden />
+                                                            <span>{describeLock(firstLock)}</span>
                                                         </div>
                                                     )}
                                                 </div>
-                                            </div>
-
-                                            <div className="mt-3">
                                                 <button
-                                                    onClick={() => buyMachine(machine.cost.gold, () => updateNode(node.id, { count: node.count + 1 }))}
-                                                    disabled={Boolean(getMachineLock(machine.id, backroomsUnlockedTechs)) || gold < machine.cost.gold}
-                                                    className="w-full bg-stone-800 hover:bg-stone-700 border border-stone-600 text-stone-200 text-xs py-1.5 rounded flex items-center justify-center gap-1 tabular-nums font-bold transition-colors disabled:opacity-40"
+                                                    data-testid={`deploy-blueprint-${bp.id}`}
+                                                    onClick={() => deployBlueprint(bp, { buyMachine, addNode }, { gold, megUnlockedTechs: backroomsUnlockedTechs })}
+                                                    disabled={!evaluation.canBuild}
+                                                    className="w-full bg-amber-600 hover:bg-amber-500 text-stone-950 font-bold text-[11px] py-1.5 rounded transition-colors disabled:bg-stone-800 disabled:text-stone-500 disabled:cursor-not-allowed"
                                                 >
-                                                    <Plus size={13} /> Expandir Linha (+1 Linha por {machine.cost.gold.toLocaleString()}g)
+                                                    Montar Linha
                                                 </button>
                                             </div>
+                                        );
+                                    })}
+                                </div>
+                            </section>
+
+                            {/* Seção 2: Estoque Ativo (Progressivo) */}
+                            <section data-testid="industry-active-inventory" className="bg-stone-900 border border-stone-700 rounded p-4 space-y-3">
+                                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-700 pb-2">
+                                    <div className="flex items-center gap-2">
+                                        <Package size={15} className="text-stone-300" aria-hidden />
+                                        <h3 className="text-xs font-bold text-stone-200">
+                                            {showAllInventory ? 'Catálogo Completo de Estoque' : 'Estoque Ativo'}
+                                        </h3>
+                                        <span className="text-[10px] text-stone-400 tabular-nums">
+                                            ({visibleInventoryItems.length} / {INDUSTRY_ITEMS.length} itens)
+                                        </span>
+                                    </div>
+                                    <button
+                                        data-testid="toggle-full-inventory"
+                                        onClick={() => setShowAllInventory(prev => !prev)}
+                                        className="px-2.5 py-1 rounded border border-stone-600 bg-stone-800 hover:bg-stone-700 text-stone-200 text-[11px] font-bold transition-colors"
+                                    >
+                                        {showAllInventory ? 'Apenas Ativos' : 'Catálogo Completo'}
+                                    </button>
+                                </div>
+
+                                {showAllInventory && (
+                                    <div className="flex flex-wrap gap-2">
+                                        {([
+                                            { id: 'all', label: 'Todos os Itens' },
+                                            { id: 'raw', label: 'Minérios & Brutos' },
+                                            { id: 'intermediate', label: 'Intermediários' },
+                                            { id: 'science', label: 'Pacotes de Ciência' },
+                                            { id: 'advanced', label: 'Avançados & Módulos' }
+                                        ] as const).map(f => (
+                                            <button
+                                                key={f.id}
+                                                onClick={() => setItemFilter(f.id)}
+                                                className={`px-3 py-1 rounded text-xs tabular-nums font-bold transition-colors ${
+                                                    itemFilter === f.id ? 'bg-amber-600 text-stone-950' : 'bg-stone-800 text-stone-400 hover:bg-stone-700'
+                                                }`}
+                                            >
+                                                {f.label}
+                                            </button>
+                                        ))}
+                                    </div>
+                                )}
+
+                                <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-2.5">
+                                    {visibleInventoryItems.map(item => {
+                                        const amount = inventory[item.id] || 0;
+                                        const rate = metrics.flowPerSecond[item.id] || 0;
+                                        return (
+                                            <div key={item.id} className="bg-stone-950 p-2.5 rounded border border-stone-700 flex flex-col items-center justify-between">
+                                                <div className="font-bold text-stone-200 text-[11px] text-center line-clamp-1">{item.name}</div>
+                                                <div className="text-stone-100 tabular-nums text-sm font-bold my-0.5">{Math.floor(amount).toLocaleString()}</div>
+                                                <div className={`text-[10px] tabular-nums font-bold px-1.5 py-0.5 rounded ${
+                                                    rate > 0 ? 'text-emerald-400' : rate < 0 ? 'text-red-400' : 'text-stone-400'
+                                                }`}>
+                                                    {formatRate(rate)}
+                                                </div>
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                            </section>
+
+                            {/* Seção 3: Modo Avançado (Máquinas & Linhas Ativas Individuais) */}
+                            <section data-testid="industry-advanced-section" className="bg-stone-900 border border-stone-700 rounded p-4 space-y-4">
+                                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-700 pb-2">
+                                    <div className="flex items-center gap-2">
+                                        <Wrench size={15} className="text-stone-300" aria-hidden />
+                                        <h3 className="text-xs font-bold text-stone-200">Modo Avançado: Máquinas & Linhas Ativas</h3>
+                                        <span className="text-[10px] text-stone-400 tabular-nums">({nodes.length} nós)</span>
+                                    </div>
+                                    <button
+                                        data-testid="toggle-advanced-mode"
+                                        onClick={() => setShowAdvancedMachines(prev => !prev)}
+                                        className="px-2.5 py-1 rounded border border-stone-600 bg-stone-800 hover:bg-stone-700 text-stone-200 text-[11px] font-bold flex items-center gap-1 transition-colors"
+                                    >
+                                        {showAdvancedMachines ? (
+                                            <><ChevronUp size={13} aria-hidden /> Recolher Modo Avançado</>
+                                        ) : (
+                                            <><ChevronDown size={13} aria-hidden /> Expandir Modo Avançado</>
+                                        )}
+                                    </button>
+                                </div>
+
+                                {showAdvancedMachines && (
+                                    <div className="space-y-4">
+                                        {/* Machines Purchase Bar */}
+                                        <div className="space-y-1.5">
+                                            <div className="text-xs font-bold text-stone-400 tabular-nums">Comprar Novas Instalações:</div>
+                                            <p className="text-[11px] text-stone-400">
+                                                Só a mineração manual dispensa a ciência da M.E.G.; as outras máquinas chegam com as pesquisas do Backrooms.
+                                                {!hasGenerator && ` A Fornalha de Pedra funciona a lenha; montadoras precisam de energia${wheelLock ? `, que começa na Roda d'Água (andar ${wheelLock.floor}).` : `: abra Geradores no topo.`}`}
+                                            </p>
+                                            <div className="flex gap-2 overflow-x-auto pb-2">
+                                                {MACHINES.filter(m => m.type !== 'generator' && m.type !== 'silo').map(machine => {
+                                                    const lock = getMachineLock(machine.id, backroomsUnlockedTechs);
+                                                    return (
+                                                    <button
+                                                        key={machine.id}
+                                                        onClick={() => buyMachine(machine.cost.gold, () => addNode(machine.id))}
+                                                        className="bg-stone-950 border border-stone-700 p-2 rounded min-w-[130px] flex flex-col items-center hover:bg-stone-800 hover:border-amber-600 transition-colors disabled:opacity-40 disabled:cursor-not-allowed group"
+                                                        data-testid={`buy-machine-${machine.id}`}
+                                                        disabled={Boolean(lock) || gold < machine.cost.gold}
+                                                    >
+                                                        <div className="text-[11px] font-bold text-stone-200 text-center leading-tight">{machine.name}</div>
+                                                        {lock ? (
+                                                            <div className="text-[10px] text-stone-300 mt-1 text-center leading-tight max-w-[130px]"><Lock size={10} className="inline mr-1" />{describeLock(lock)}</div>
+                                                        ) : (
+                                                            <div className="text-[10px] text-yellow-400 tabular-nums mt-1 font-bold">{machine.cost.gold.toLocaleString()}g</div>
+                                                        )}
+                                                    </button>
+                                                    );
+                                                })}
+                                            </div>
                                         </div>
-                                    );
-                                })}
-                            </div>
+
+                                        {/* Active Nodes Grid */}
+                                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                                            {nodes.filter(n => {
+                                                const m = MACHINES.find(mc => mc.id === n.machineId);
+                                                return m && m.type !== 'generator' && m.type !== 'silo';
+                                            }).map(node => {
+                                                const machine = MACHINES.find(m => m.id === node.machineId);
+                                                const currentRecipe = RECIPES.find(r => r.id === node.recipeId);
+                                                const compatibleRecipes = RECIPES.filter(r => 
+                                                    r.machineType === machine?.type &&
+                                                    (isRecipeUnlocked(r.id) || r.id === node.recipeId)
+                                                );
+
+                                                if (!machine) return null;
+
+                                                return (
+                                                    <div key={node.id} className="bg-stone-950 border border-stone-700 rounded p-3.5 flex flex-col justify-between">
+                                                        <div>
+                                                            <div className="flex justify-between items-start mb-2">
+                                                                <div>
+                                                                    <div className="font-bold text-sm text-stone-200">{machine.name}</div>
+                                                                    <div className="text-[10px] text-stone-400 tabular-nums">Linhas Ativas: <span className="text-stone-100 font-bold">{node.count}</span></div>
+                                                                </div>
+                                                                <button onClick={() => removeNode(node.id)} className="text-red-400 hover:text-red-300 p-1 transition-colors" aria-label="Remover linha">
+                                                                    <Trash2 size={15} />
+                                                                </button>
+                                                            </div>
+
+                                                            <div className="pt-1">
+                                                                <div className="text-[10px] text-stone-400 mb-1 tabular-nums">Receita de Produção:</div>
+                                                                <select
+                                                                    value={node.recipeId}
+                                                                    onChange={(e) => updateNode(node.id, { recipeId: e.target.value })}
+                                                                    className="w-full bg-stone-900 text-xs text-stone-200 border border-stone-700 rounded p-1 mb-2 tabular-nums focus:border-amber-600 outline-none"
+                                                                >
+                                                                    <option value="">-- Parado --</option>
+                                                                    {compatibleRecipes.map(r => (
+                                                                        <option key={r.id} value={r.id}>{r.name} ({r.time}s)</option>
+                                                                    ))}
+                                                                </select>
+
+                                                                {currentRecipe && (
+                                                                    <div className="text-[10px] space-y-1 tabular-nums">
+                                                                        {getPowerDraw(currentRecipe, machine) > 0 ? (
+                                                                            <div className="text-red-400 font-bold">Gasto Elétrico: {currentRecipe.powerDraw * node.count} MW</div>
+                                                                        ) : (
+                                                                            <div className="text-emerald-400 font-bold">Gasto Elétrico: 0 MW (Autônomo)</div>
+                                                                        )}
+                                                                        {Object.keys(currentRecipe.inputs).length > 0 && (
+                                                                            <div className="text-stone-400 truncate">
+                                                                                In: {Object.entries(currentRecipe.inputs).map(([id, am]) => {
+                                                                                    const item = INDUSTRY_ITEMS.find(i => i.id === id);
+                                                                                    return `${am * node.count} ${item?.name || id}`;
+                                                                                }).join(', ')}
+                                                                            </div>
+                                                                        )}
+                                                                        <div className="text-emerald-400 font-bold truncate">
+                                                                            Out: {Object.entries(currentRecipe.outputs).map(([id, am]) => {
+                                                                                const item = INDUSTRY_ITEMS.find(i => i.id === id);
+                                                                                return `${am * node.count} ${item?.name || id}`;
+                                                                            }).join(', ')}
+                                                                        </div>
+                                                                    </div>
+                                                                )}
+                                                            </div>
+                                                        </div>
+
+                                                        <div className="mt-3">
+                                                            <button
+                                                                onClick={() => buyMachine(machine.cost.gold, () => updateNode(node.id, { count: node.count + 1 }))}
+                                                                disabled={Boolean(getMachineLock(machine.id, backroomsUnlockedTechs)) || gold < machine.cost.gold}
+                                                                className="w-full bg-stone-800 hover:bg-stone-700 border border-stone-600 text-stone-200 text-xs py-1.5 rounded flex items-center justify-center gap-1 tabular-nums font-bold transition-colors disabled:opacity-40"
+                                                            >
+                                                                <Plus size={13} /> Expandir Linha (+1 Linha por {machine.cost.gold.toLocaleString()}g)
+                                                            </button>
+                                                        </div>
+                                                    </div>
+                                                );
+                                            })}
+                                        </div>
+                                    </div>
+                                )}
+                            </section>
                         </div>
                     )}
 
                     {/* ── LOGÍSTICA ───────────────────────────────────────────────── */}
                     {activeTab === 'logistics' && logistics && <LogisticsPanel logistics={logistics} megTechs={backroomsUnlockedTechs} />}
 
-                    {/* ── TAB 2: ENERGIA & MATRIZ ─────────────────────────────────── */}
-                    {activeTab === 'power' && (
-                        <div className="space-y-6">
-                            <div className="space-y-1.5">
-                                <div className="text-xs font-bold text-stone-400 tabular-nums">Adicionar Gerador à Matriz:</div>
-                                <div className="flex gap-2 overflow-x-auto pb-2">
-                                    {MACHINES.filter(m => m.type === 'generator').map(machine => {
-                                        const lock = getMachineLock(machine.id, backroomsUnlockedTechs);
-                                        return (
-                                        <button
-                                            key={machine.id}
-                                            onClick={() => buyMachine(machine.cost.gold, () => {
-                                                const genRecipe = RECIPES.find(r => r.machineType === 'generator' && (
-                                                    (machine.id === 'water_wheel' && r.id === 'gen_water') ||
-                                                    (machine.id === 'steam_engine' && r.id === 'gen_steam') ||
-                                                    (machine.id === 'solar_panel' && r.id === 'gen_solar') ||
-                                                    (machine.id === 'nuclear_reactor' && r.id === 'gen_nuclear') ||
-                                                    (machine.id === 'antimatter_reactor' && r.id === 'gen_antimatter')
-                                                ));
-                                                addNode(machine.id, genRecipe?.id);
-                                            })}
-                                            className="bg-stone-800 border border-stone-700 p-2.5 rounded min-w-[150px] flex flex-col items-center hover:bg-stone-700 hover:border-emerald-500 transition-colors disabled:opacity-40"
-                                            data-testid={`buy-machine-${machine.id}`}
-                                            disabled={Boolean(lock) || gold < machine.cost.gold}
-                                        >
-                                            <div className="text-2xl mb-1">{machine.emoji}</div>
-                                            <div className="text-xs font-bold text-emerald-400 text-center">{machine.name}</div>
-                                            {lock ? (
-                                                <div className="text-[10px] text-stone-300 mt-1 text-center leading-tight max-w-[130px]"><Lock size={10} className="inline mr-1" />{describeLock(lock)}</div>
-                                            ) : (
-                                                <div className="text-[10px] text-yellow-400 tabular-nums mt-1 font-bold">{machine.cost.gold.toLocaleString()}g</div>
-                                            )}
-                                        </button>
-                                        );
-                                    })}
-                                </div>
-                            </div>
-
-                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
-                                {nodes.filter(n => {
-                                    const m = MACHINES.find(mc => mc.id === n.machineId);
-                                    return m && m.type === 'generator';
-                                }).map(node => {
-                                    const machine = MACHINES.find(m => m.id === node.machineId);
-                                    const currentRecipe = RECIPES.find(r => r.id === node.recipeId);
-                                    if (!machine) return null;
-
-                                    return (
-                                        <div key={node.id} className="bg-stone-900 border border-stone-700 rounded p-3.5 flex flex-col justify-between">
-                                            <div>
-                                                <div className="flex justify-between items-start mb-2">
-                                                    <div className="flex items-center gap-2">
-                                                        <span className="text-2xl">{machine.emoji}</span>
-                                                        <div>
-                                                            <div className="font-bold text-sm text-emerald-400">{machine.name}</div>
-                                                            <div className="text-[10px] text-stone-400 tabular-nums">Unidades: <span className="text-stone-100 font-bold">{node.count}</span></div>
-                                                        </div>
-                                                    </div>
-                                                    <button onClick={() => removeNode(node.id)} className="text-red-400 hover:text-red-400 p-1">
-                                                        <Trash2 size={15} />
-                                                    </button>
-                                                </div>
-
-                                                {currentRecipe && (
-                                                    <div className="p-2.5 text-[10px] tabular-nums space-y-1 mb-2">
-                                                        <div className="text-emerald-400 font-bold">Geração: +{Math.abs(currentRecipe.powerDraw) * node.count} MW</div>
-                                                        {Object.keys(currentRecipe.inputs).length > 0 ? (
-                                                            <div className="text-stone-400 truncate">
-                                                                Consumo: {Object.entries(currentRecipe.inputs).map(([id, am]) => {
-                                                                    const rate = ((am / currentRecipe.time) * node.count).toFixed(2);
-                                                                    const item = INDUSTRY_ITEMS.find(i => i.id === id);
-                                                                    return `${rate}/s ${item?.emoji || id}`;
-                                                                }).join(', ')}
-                                                            </div>
-                                                        ) : (
-                                                            <div className="text-stone-200">Combustível: 100% Limpo (Sem Consumo)</div>
-                                                        )}
-                                                    </div>
-                                                )}
-                                            </div>
-
-                                            <button
-                                                onClick={() => buyMachine(machine.cost.gold, () => updateNode(node.id, { count: node.count + 1 }))}
-                                                disabled={Boolean(getMachineLock(machine.id, backroomsUnlockedTechs)) || gold < machine.cost.gold}
-                                                className="w-full bg-stone-900 hover:bg-stone-800 border border-stone-700 text-emerald-400 text-xs py-1.5 rounded flex items-center justify-center gap-1 tabular-nums font-bold transition-colors disabled:opacity-40"
-                                            >
-                                                <Plus size={13} /> Adicionar Unidade ({machine.cost.gold.toLocaleString()}g)
-                                            </button>
-                                        </div>
-                                    );
-                                })}
-                            </div>
-                        </div>
-                    )}
-
-                    {/* ── TAB 3: PESQUISA & ÁRVORE TECNOLÓGICA ─────────────────────── */}
+                    {/* ── TAB 2: PESQUISA & FOGUETE ────────────────────────────────── */}
                     {activeTab === 'research' && (
-                        <div className="space-y-6">
-                            {/* Active Research Progress */}
-                            <div className="bg-stone-900 border border-stone-700 rounded p-4">
-                                <div className="flex justify-between items-center mb-2">
-                                    <div className="flex items-center gap-2">
-                                        <Beaker className="text-stone-200 w-5 h-5" />
-                                        <span className="font-bold text-sm text-stone-200 tabular-nums">
-                                            {activeTech ? `PESQUISA ATIVA: ${activeTech.name}` : 'NENHUMA PESQUISA SELECIONADA'}
-                                        </span>
-                                    </div>
-                                    <div className="text-xs tabular-nums text-stone-400">
-                                        {metrics.labsActiveCount > 0 ? (
-                                            <span className="text-emerald-400 font-bold">{metrics.labsActiveCount} Laboratório(s) em Operação</span>
-                                        ) : (
-                                            <span className="text-stone-200 font-bold">Construa Laboratórios para pesquisar!</span>
-                                        )}
-                                    </div>
+                        <div className="space-y-5">
+                            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-700 pb-3">
+                                <div className="flex gap-2">
+                                    <button
+                                        onClick={() => setResearchSubTab('tree')}
+                                        className={`px-3.5 py-1.5 rounded text-xs font-bold flex items-center gap-1.5 transition-colors ${
+                                            researchSubTab === 'tree'
+                                                ? 'bg-amber-600 text-stone-950'
+                                                : 'bg-stone-800 text-stone-300 hover:bg-stone-700'
+                                        }`}
+                                    >
+                                        <Beaker size={14} aria-hidden /> Árvore Tecnológica
+                                    </button>
+                                    <button
+                                        onClick={() => setResearchSubTab('rocket')}
+                                        className={`px-3.5 py-1.5 rounded text-xs font-bold flex items-center gap-1.5 transition-colors ${
+                                            researchSubTab === 'rocket'
+                                                ? 'bg-amber-600 text-stone-950'
+                                                : 'bg-stone-800 text-stone-300 hover:bg-stone-700'
+                                        }`}
+                                    >
+                                        <Rocket size={14} aria-hidden /> Silo de Foguete ({rocketPartsBuilt}/100)
+                                    </button>
                                 </div>
-
-                                {activeTech && (
-                                    <div className="space-y-2">
-                                        <div className="w-full h-3.5 overflow-hidden">
-                                            <div 
-                                                className="bg-sky-500 h-full transition-all duration-300"
-                                                style={{ width: `${activePercent}%` }}
-                                            />
-                                        </div>
-                                        <div className="flex justify-between text-xs tabular-nums text-stone-400">
-                                            <span>{activeProgress.toFixed(1)} / {activeTech.pointsRequired} Pontos ({activePercent.toFixed(1)}%)</span>
-                                            <span>Consumo por ciclo: {Object.entries(activeTech.cost).map(([sci, am]) => {
-                                                const item = INDUSTRY_ITEMS.find(i => i.id === sci);
-                                                return `${am} ${item?.emoji || sci}`;
-                                            }).join(' + ')}</span>
-                                        </div>
-                                    </div>
+                                {researchSubTab === 'tree' && (hiddenTechCount > 0 || showFutureTechs) && (
+                                    <button
+                                        data-testid="toggle-future-techs"
+                                        onClick={() => setShowFutureTechs(prev => !prev)}
+                                        className="px-3 py-1.5 rounded border border-stone-600 bg-stone-800 hover:bg-stone-700 text-stone-200 text-[11px] font-bold transition-colors"
+                                    >
+                                        {showFutureTechs ? 'Ocultar Tiers Futuros' : `Mostrar Tiers Futuros (+${hiddenTechCount})`}
+                                    </button>
                                 )}
                             </div>
 
-                            {/* Tech Tree Grid */}
-                            <div className="space-y-2">
-                                <div className="text-xs font-bold text-stone-400 tabular-nums">Árvore Tecnológica de Factorio:</div>
-                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
-                                    {FACTORIO_TECHS.map(tech => {
-                                        const isUnlocked = unlockedTechs.includes(tech.id);
-                                        const isCurrent = activeResearch === tech.id;
-                                        const hasPrereqs = tech.prerequisites.every(p => unlockedTechs.includes(p));
-                                        const progress = researchProgress[tech.id] || 0;
-                                        const percent = Math.min(100, (progress / tech.pointsRequired) * 100);
-
-                                        return (
-                                            <div 
-                                                key={tech.id} 
-                                                className={`rounded p-3.5 border flex flex-col justify-between transition-colors ${
-                                                    isUnlocked 
-                                                        ? 'bg-stone-900 border-stone-700' 
-                                                        : isCurrent 
-                                                        ? 'bg-stone-900 border-stone-700' 
-                                                        : hasPrereqs 
-                                                        ? 'bg-stone-900 border-stone-700' 
-                                                        : 'bg-stone-950 border-stone-700 opacity-60'
-                                                }`}
-                                            >
-                                                <div>
-                                                    <div className="flex justify-between items-start mb-1.5">
-                                                        <div className="flex items-center gap-2">
-                                                            <span className="text-2xl">{tech.emoji}</span>
-                                                            <div>
-                                                                <div className="font-bold text-sm text-stone-200">{tech.name}</div>
-                                                                <div className="text-[10px] text-stone-400 tabular-nums">Tier {tech.tier}</div>
-                                                            </div>
-                                                        </div>
-                                                        {isUnlocked ? (
-                                                            <span className="text-emerald-400 text-xs flex items-center gap-1 tabular-nums font-bold">
-                                                                <CheckCircle2 size={14} /> Desbloqueado
-                                                            </span>
-                                                        ) : isCurrent ? (
-                                                            <span className="text-stone-200 text-xs flex items-center gap-1 tabular-nums font-bold">
-                                                                <Play size={12} /> Pesquisando
-                                                            </span>
-                                                        ) : !hasPrereqs ? (
-                                                            <span className="text-stone-400 text-xs flex items-center gap-1 tabular-nums">
-                                                                <Lock size={12} /> Bloqueado
-                                                            </span>
-                                                        ) : null}
-                                                    </div>
-
-                                                    <p className="text-xs text-stone-400 mb-2 leading-relaxed">{tech.description}</p>
-                                                    
-                                                    {tech.bonusDescription && (
-                                                        <div className="text-[10px] text-stone-200 tabular-nums font-bold mb-2">
-                                                            {tech.bonusDescription}
-                                                        </div>
-                                                    )}
-
-                                                    <div className="bg-stone-950 p-2 rounded border border-stone-700 text-[10px] tabular-nums text-stone-400 space-y-1 mb-3">
-                                                        <div>Custo: {Object.entries(tech.cost).map(([sci, am]) => {
-                                                            const item = INDUSTRY_ITEMS.find(i => i.id === sci);
-                                                            return `${am} ${item?.name || sci}`;
-                                                        }).join(' + ')}</div>
-                                                        {!isUnlocked && progress > 0 && (
-                                                            <div className="text-stone-200">Progresso: {progress.toFixed(0)}/{tech.pointsRequired} ({percent.toFixed(0)}%)</div>
-                                                        )}
-                                                    </div>
-                                                </div>
-
-                                                {!isUnlocked && hasPrereqs && !isCurrent && (
-                                                    <button
-                                                        onClick={() => startResearch(tech.id)}
-                                                        className="w-full bg-amber-600 hover:bg-amber-500 text-stone-950 font-bold text-xs py-1.5 rounded flex items-center justify-center gap-1 tabular-nums transition-colors"
-                                                    >
-                                                        <Play size={12} /> Iniciar Pesquisa
-                                                    </button>
+                            {researchSubTab === 'tree' && (
+                                <div className="space-y-6">
+                                    {/* Active Research Progress */}
+                                    <div className="bg-stone-900 border border-stone-700 rounded p-4">
+                                        <div className="flex justify-between items-center mb-2">
+                                            <div className="flex items-center gap-2">
+                                                <Beaker className="text-stone-200 w-5 h-5" />
+                                                <span className="font-bold text-sm text-stone-200 tabular-nums">
+                                                    {activeTech ? `PESQUISA ATIVA: ${activeTech.name}` : 'NENHUMA PESQUISA SELECIONADA'}
+                                                </span>
+                                            </div>
+                                            <div className="text-xs tabular-nums text-stone-400">
+                                                {metrics.labsActiveCount > 0 ? (
+                                                    <span className="text-emerald-400 font-bold">{metrics.labsActiveCount} Laboratório(s) em Operação</span>
+                                                ) : (
+                                                    <span className="text-stone-200 font-bold">Construa Laboratórios para pesquisar!</span>
                                                 )}
                                             </div>
-                                        );
-                                    })}
-                                </div>
-                            </div>
-                        </div>
-                    )}
-
-                    {/* ── TAB 4: ESTOQUE & MÉTRICAS (PAINEL P) ────────────────────── */}
-                    {activeTab === 'inventory' && (
-                        <div className="space-y-4">
-                            {/* Filter Bar */}
-                            <div className="flex gap-2">
-                                {([
-                                    { id: 'all', label: 'Todos os Itens' },
-                                    { id: 'raw', label: 'Minérios & Brutos' },
-                                    { id: 'intermediate', label: 'Intermediários' },
-                                    { id: 'science', label: 'Pacotes de Ciência' },
-                                    { id: 'advanced', label: 'Avançados & Módulos' }
-                                ] as const).map(f => (
-                                    <button
-                                        key={f.id}
-                                        onClick={() => setItemFilter(f.id)}
-                                        className={`px-3 py-1 rounded text-xs tabular-nums font-bold transition-colors ${
-                                            itemFilter === f.id ? 'bg-amber-600 text-stone-950' : 'bg-stone-800 text-stone-400 hover:bg-stone-700'
-                                        }`}
-                                    >
-                                        {f.label}
-                                    </button>
-                                ))}
-                            </div>
-
-                            {/* Inventory Grid */}
-                            <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-3">
-                                {INDUSTRY_ITEMS.filter(item => {
-                                    if (itemFilter === 'all') return true;
-                                    if (itemFilter === 'raw') return item.category === 'raw';
-                                    if (itemFilter === 'intermediate') return item.category === 'intermediate';
-                                    if (itemFilter === 'science') return item.category === 'science';
-                                    if (itemFilter === 'advanced') return item.category === 'advanced' || item.category === 'module' || item.category === 'endgame';
-                                    return true;
-                                }).map(item => {
-                                    const amount = inventory[item.id] || 0;
-                                    const rate = metrics.flowPerSecond[item.id] || 0;
-
-                                    return (
-                                        <div key={item.id} className="bg-stone-900 p-3 rounded border border-stone-700 flex flex-col items-center justify-between">
-                                            <div className="text-3xl mb-1">{item.emoji}</div>
-                                            <div className="font-bold text-stone-200 text-xs text-center line-clamp-1">{item.name}</div>
-                                            <div className="text-stone-200 tabular-nums text-base font-bold my-1">{Math.floor(amount).toLocaleString()}</div>
-                                            <div className={`text-[10px] tabular-nums font-bold px-1.5 py-0.5 rounded ${
-                                                rate > 0 ? 'bg-stone-900 text-emerald-400' : rate < 0 ? 'bg-red-950 text-red-400' : 'text-stone-400'
-                                            }`}>
-                                                {formatRate(rate)}
-                                            </div>
                                         </div>
-                                    );
-                                })}
-                            </div>
-                        </div>
-                    )}
 
-                    {/* ── TAB 5: SILO DE FOGUETE ──────────────────────────────────── */}
-                    {activeTab === 'rocket' && (
-                        <div className="max-w-3xl mx-auto space-y-6 py-4">
-                            {launchMessage && (
-                                <div className="bg-stone-900 border border-stone-700 text-stone-200 px-4 py-3 rounded text-center tabular-nums font-bold text-sm">
-                                    {launchMessage}
+                                        {activeTech && (
+                                            <div className="space-y-2">
+                                                <div className="w-full h-3.5 bg-stone-950 border border-stone-700 rounded overflow-hidden">
+                                                    <div 
+                                                        className="bg-amber-600 h-full transition-all duration-300"
+                                                        style={{ width: `${activePercent}%` }}
+                                                    />
+                                                </div>
+                                                <div className="flex justify-between text-xs tabular-nums text-stone-400">
+                                                    <span>{activeProgress.toFixed(1)} / {activeTech.pointsRequired} Pontos ({activePercent.toFixed(1)}%)</span>
+                                                    <span>Consumo por ciclo: {Object.entries(activeTech.cost).map(([sci, am]) => {
+                                                        const item = INDUSTRY_ITEMS.find(i => i.id === sci);
+                                                        return `${am} ${item?.name || sci}`;
+                                                    }).join(' + ')}</span>
+                                                </div>
+                                            </div>
+                                        )}
+                                    </div>
+
+                                    {/* Tech Tree Grid */}
+                                    <div className="space-y-2">
+                                        <div className="text-xs font-bold text-stone-400 tabular-nums">Árvore Tecnológica ({visibleTechs.length}/{FACTORIO_TECHS.length}):</div>
+                                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                                            {visibleTechs.map(tech => {
+                                                const isUnlocked = unlockedTechs.includes(tech.id);
+                                                const isCurrent = activeResearch === tech.id;
+                                                const hasPrereqs = tech.prerequisites.every(p => unlockedTechs.includes(p));
+                                                const progress = researchProgress[tech.id] || 0;
+                                                const percent = Math.min(100, (progress / tech.pointsRequired) * 100);
+
+                                                return (
+                                                    <div 
+                                                        key={tech.id} 
+                                                        className={`rounded p-3.5 border flex flex-col justify-between transition-colors ${
+                                                            isUnlocked 
+                                                                ? 'bg-stone-900 border-stone-700' 
+                                                                : isCurrent 
+                                                                ? 'bg-stone-900 border-amber-600' 
+                                                                : hasPrereqs 
+                                                                ? 'bg-stone-900 border-stone-700' 
+                                                                : 'bg-stone-950 border-stone-700 opacity-60'
+                                                        }`}
+                                                    >
+                                                        <div>
+                                                            <div className="flex justify-between items-start mb-1.5">
+                                                                <div>
+                                                                    <div className="font-bold text-sm text-stone-200">{tech.name}</div>
+                                                                    <div className="text-[10px] text-stone-400 tabular-nums">Tier {tech.tier}</div>
+                                                                </div>
+                                                                {isUnlocked ? (
+                                                                    <span className="text-emerald-400 text-xs flex items-center gap-1 tabular-nums font-bold">
+                                                                        <CheckCircle2 size={14} /> Desbloqueado
+                                                                    </span>
+                                                                ) : isCurrent ? (
+                                                                    <span className="text-amber-500 text-xs flex items-center gap-1 tabular-nums font-bold">
+                                                                        <Play size={12} /> Pesquisando
+                                                                    </span>
+                                                                ) : !hasPrereqs ? (
+                                                                    <span className="text-stone-400 text-xs flex items-center gap-1 tabular-nums">
+                                                                        <Lock size={12} /> Bloqueado
+                                                                    </span>
+                                                                ) : null}
+                                                            </div>
+
+                                                            <p className="text-xs text-stone-400 mb-2 leading-relaxed">{tech.description}</p>
+                                                            
+                                                            {tech.bonusDescription && (
+                                                                <div className="text-[10px] text-stone-200 tabular-nums font-bold mb-2">
+                                                                    {tech.bonusDescription}
+                                                                </div>
+                                                            )}
+
+                                                            <div className="bg-stone-950 p-2 rounded border border-stone-700 text-[10px] tabular-nums text-stone-400 space-y-1 mb-3">
+                                                                <div>Custo: {Object.entries(tech.cost).map(([sci, am]) => {
+                                                                    const item = INDUSTRY_ITEMS.find(i => i.id === sci);
+                                                                    return `${am} ${item?.name || sci}`;
+                                                                }).join(' + ')}</div>
+                                                                {!isUnlocked && progress > 0 && (
+                                                                    <div className="text-stone-200">Progresso: {progress.toFixed(0)}/{tech.pointsRequired} ({percent.toFixed(0)}%)</div>
+                                                                )}
+                                                            </div>
+                                                        </div>
+
+                                                        {!isUnlocked && hasPrereqs && !isCurrent && (
+                                                            <button
+                                                                onClick={() => startResearch(tech.id)}
+                                                                className="w-full bg-amber-600 hover:bg-amber-500 text-stone-950 font-bold text-xs py-1.5 rounded flex items-center justify-center gap-1 tabular-nums transition-colors"
+                                                            >
+                                                                <Play size={12} /> Iniciar Pesquisa
+                                                            </button>
+                                                        )}
+                                                    </div>
+                                                );
+                                            })}
+                                        </div>
+                                    </div>
                                 </div>
                             )}
 
-                            <div className="bg-stone-900 border border-stone-700 rounded p-6 flex flex-col items-center text-center">
-                                <div className="p-4 mb-3">
-                                    <Rocket className="text-stone-200 w-12 h-12" />
-                                </div>
-                                <h3 className="text-2xl font-bold text-stone-200 tabular-nums">SILO DE LANÇAMENTO ORBITAL</h3>
-                                <p className="text-xs text-stone-400 max-w-md mt-1">
-                                    Construa as 100 Peças de Foguete, insira o Satélite de Telecomunicações e envie cargas espaciais para obter Ciência Branca e multiplicadores globais permanentes!
-                                </p>
+                            {researchSubTab === 'rocket' && (
+                                <div className="max-w-3xl mx-auto space-y-6 py-2">
+                                    {launchMessage && (
+                                        <div className="bg-stone-900 border border-stone-700 text-stone-200 px-4 py-3 rounded text-center tabular-nums font-bold text-sm">
+                                            {launchMessage}
+                                        </div>
+                                    )}
 
-                                <div className="w-full mt-6 p-4 space-y-3">
-                                    <div className="flex justify-between text-xs tabular-nums font-bold">
-                                        <span className="text-stone-300">Estrutura do Foguete:</span>
-                                        <span className="text-stone-200">{rocketPartsBuilt} / 100 Peças ({rocketPartsBuilt}%)</span>
+                                    <div className="bg-stone-900 border border-stone-700 rounded p-6 flex flex-col items-center text-center">
+                                        <div className="p-4 mb-3">
+                                            <Rocket className="text-stone-200 w-12 h-12" />
+                                        </div>
+                                        <h3 className="text-2xl font-bold text-stone-200 tabular-nums">SILO DE LANÇAMENTO ORBITAL</h3>
+                                        <p className="text-xs text-stone-400 max-w-md mt-1">
+                                            Construa as 100 Peças de Foguete, insira o Satélite de Telecomunicações e envie cargas espaciais para obter Ciência Branca e multiplicadores globais permanentes!
+                                        </p>
+
+                                        <div className="w-full mt-6 p-4 space-y-3">
+                                            <div className="flex justify-between text-xs tabular-nums font-bold">
+                                                <span className="text-stone-300">Estrutura do Foguete:</span>
+                                                <span className="text-stone-200">{rocketPartsBuilt} / 100 Peças ({rocketPartsBuilt}%)</span>
+                                            </div>
+                                            <div className="w-full bg-stone-950 rounded h-4 border border-stone-700 overflow-hidden">
+                                                <div 
+                                                    className="bg-amber-600 h-full transition-all duration-300"
+                                                    style={{ width: `${rocketPartsBuilt}%` }}
+                                                />
+                                            </div>
+
+                                            <div className="flex justify-between items-center text-xs tabular-nums pt-2 border-t border-stone-700 text-stone-400">
+                                                <span>Satélites em Estoque: <strong className="text-stone-100">{(inventory['satellite'] || 0)}</strong></span>
+                                                <span>Total de Foguetes Lançados: <strong className="text-stone-200">{rocketsLaunched}</strong></span>
+                                            </div>
+                                        </div>
+
+                                        {siloLock && (
+                                            <p className="text-xs text-stone-300 mt-4 flex items-center gap-1.5"><Lock size={12} /> Silo bloqueado. {describeLock(siloLock)}</p>
+                                        )}
+                                        <div className="flex gap-3 w-full mt-5">
+                                            <button
+                                                onClick={buildRocketPart}
+                                                disabled={
+                                                    Boolean(siloLock) ||
+                                                    rocketPartsBuilt >= 100 || 
+                                                    (inventory['low_density_structure'] || 0) < 1 || 
+                                                    (inventory['rocket_fuel'] || 0) < 1 || 
+                                                    (inventory['rocket_control_unit'] || 0) < 1
+                                                }
+                                                className="flex-1 bg-stone-800 hover:bg-stone-700 border border-stone-700 text-stone-200 text-xs py-3 rounded tabular-nums font-bold transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                                            >
+                                                +1 Peça de Foguete (1 Estrutura + 1 Combustível + 1 Controle)
+                                            </button>
+
+                                            <button
+                                                onClick={handleLaunch}
+                                                disabled={rocketPartsBuilt < 100 || (inventory['satellite'] || 0) < 1}
+                                                className="flex-1 bg-amber-600 hover:bg-amber-500 text-stone-950 text-xs py-3 rounded tabular-nums font-bold transition-colors disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                                            >
+                                                <Rocket size={16} /> LANÇAR FOGUETE COM SATÉLITE
+                                            </button>
+                                        </div>
                                     </div>
-                                    <div className="w-full bg-stone-950 rounded h-4 border border-stone-700 overflow-hidden">
-                                        <div 
-                                            className="bg-amber-600 h-full transition-all duration-300"
-                                            style={{ width: `${rocketPartsBuilt}%` }}
-                                        />
-                                    </div>
-
-                                    <div className="flex justify-between items-center text-xs tabular-nums pt-2 border-t border-stone-700 text-stone-400">
-                                        <span>Satélites em Estoque: <strong className="text-stone-100">{(inventory['satellite'] || 0)}</strong></span>
-                                        <span>Total de Foguetes Lançados: <strong className="text-stone-200">{rocketsLaunched}</strong></span>
-                                    </div>
                                 </div>
-
-                                {siloLock && (
-                                    <p className="text-xs text-stone-300 mt-4 flex items-center gap-1.5"><Lock size={12} /> Silo bloqueado. {describeLock(siloLock)}</p>
-                                )}
-                                <div className="flex gap-3 w-full mt-5">
-                                    <button
-                                        onClick={buildRocketPart}
-                                        disabled={
-                                            Boolean(siloLock) ||
-                                            rocketPartsBuilt >= 100 || 
-                                            (inventory['low_density_structure'] || 0) < 1 || 
-                                            (inventory['rocket_fuel'] || 0) < 1 || 
-                                            (inventory['rocket_control_unit'] || 0) < 1
-                                        }
-                                        className="flex-1 bg-stone-800 hover:bg-stone-700 border border-stone-700 text-stone-200 text-xs py-3 rounded tabular-nums font-bold transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-                                    >
-                                        +1 Peça de Foguete (1 Estrutura + 1 Combustível + 1 Controle)
-                                    </button>
-
-                                    <button
-                                        onClick={handleLaunch}
-                                        disabled={rocketPartsBuilt < 100 || (inventory['satellite'] || 0) < 1}
-                                        className="flex-1 bg-amber-600 hover:bg-amber-500 text-stone-950 text-xs py-3 rounded tabular-nums font-bold transition-colors disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-                                    >
-                                        <Rocket size={16} /> LANÇAR FOGUETE COM SATÉLITE
-                                    </button>
-                                </div>
-                            </div>
+                            )}
                         </div>
                     )}
 
