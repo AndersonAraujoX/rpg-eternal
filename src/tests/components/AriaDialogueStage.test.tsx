@@ -134,6 +134,42 @@ describe('AriaDialogueStage & AriaObjectivePill (AAA)', () => {
         expect(onClose).toHaveBeenCalledTimes(1);
     });
 
+    it('dica de sistema não deve capturar Enter e Espaço de um botão do jogo', () => {
+        const onClose = vi.fn();
+        const { player } = createMockVoicePlayer();
+        render(
+            <>
+                <button>Doar</button>
+                <AriaDialogueStage scene={SYSTEM_SCENE} onClose={onClose} voicePlayer={player} autoPlay={false} />
+            </>
+        );
+
+        // fireEvent devolve false quando alguém cancela a tecla
+        expect(fireEvent.keyDown(screen.getByText('Doar'), { key: 'Enter' })).toBe(true);
+        expect(fireEvent.keyDown(screen.getByText('Doar'), { key: ' ' })).toBe(true);
+        expect(onClose).not.toHaveBeenCalled();
+
+        // Sem nada em foco, a tecla continua avançando a dica
+        fireEvent.keyDown(document.body, { key: 'Enter' });
+        expect(onClose).toHaveBeenCalledTimes(1);
+    });
+
+    it('cena da história segura o teclado, mas respeita os próprios botões', () => {
+        const { player } = createMockVoicePlayer();
+        render(
+            <>
+                <button>Doar</button>
+                <AriaDialogueStage scene={STORY_SCENE} onClose={vi.fn()} voicePlayer={player} autoPlay={false} />
+            </>
+        );
+
+        expect(fireEvent.keyDown(screen.getByTestId('aria-stage-skip-btn'), { key: 'Enter' })).toBe(true);
+        expect(screen.getByTestId('aria-stage-line-counter').textContent).toContain('Fala 1 / 2');
+
+        expect(fireEvent.keyDown(screen.getByText('Doar'), { key: 'Enter' })).toBe(false);
+        expect(screen.getByTestId('aria-stage-line-counter').textContent).toContain('Fala 2 / 2');
+    });
+
     it('deve usar fallback visual de typewriter quando isSoundOn=false', () => {
         // Arrange
         const { player, play } = createMockVoicePlayer();

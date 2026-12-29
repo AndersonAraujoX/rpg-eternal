@@ -49,6 +49,7 @@ export const AriaDialogueStage: React.FC<AriaDialogueStageProps> = ({
     const [isTyping, setIsTyping] = useState(false);
     const [mouthOpen, setMouthOpen] = useState(false);
 
+    const stageRef = useRef<HTMLDivElement>(null);
     const fallbackTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
     const player = useMemo(
         () => injectedVoicePlayer ?? new VoicePlayer(),
@@ -207,6 +208,8 @@ export const AriaDialogueStage: React.FC<AriaDialogueStageProps> = ({
                 e.stopPropagation();
                 handleDismiss();
             } else if (e.key === ' ' || e.key === 'Enter') {
+                // Botões do próprio palco respondem sozinhos; a dica não bloqueia a tela, então o que está em foco no jogo também
+                if (target instanceof HTMLElement && target !== document.body && (!isStory || stageRef.current?.contains(target))) return;
                 e.preventDefault();
                 e.stopPropagation();
                 handleAdvance();
@@ -214,7 +217,7 @@ export const AriaDialogueStage: React.FC<AriaDialogueStageProps> = ({
         };
         window.addEventListener('keydown', onKeyDown, true);
         return () => window.removeEventListener('keydown', onKeyDown, true);
-    }, [handleAdvance, handleDismiss, scene]);
+    }, [handleAdvance, handleDismiss, isStory, scene]);
 
     if (!scene) return null;
 
@@ -222,6 +225,7 @@ export const AriaDialogueStage: React.FC<AriaDialogueStageProps> = ({
 
     return (
         <div
+            ref={stageRef}
             data-testid="aria-dialogue-stage"
             data-mode={scene.mode}
             role={isStory ? 'dialog' : 'region'}
@@ -361,7 +365,7 @@ export const AriaDialogueStage: React.FC<AriaDialogueStageProps> = ({
                         >
                             Fala {Math.min(lineIndex + 1, Math.max(1, lines.length))} / {Math.max(1, lines.length)}
                             <span className="hidden sm:inline text-stone-500 ml-2">
-                                {isTyping ? '· Clique para completar' : '· Clique ou Espaço para avançar'}
+                                {isTyping ? '· Clique para completar' : isStory ? '· Clique ou Espaço para avançar' : '· Clique para avançar'}
                             </span>
                         </span>
 

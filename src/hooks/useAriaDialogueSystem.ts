@@ -87,7 +87,8 @@ export function useAriaDialogueSystem(
     const storageRef = useRef<AriaDialogueStorage | null>(
         options.storage !== undefined ? options.storage : getDefaultStorage()
     );
-    const nowFn = options.now ?? (() => Date.now());
+    // Em ref para notifySystemOpen não mudar a cada render: quem o usa em efeito repetiria a dica com a tela aberta
+    const nowRef = useRef(options.now ?? Date.now);
     const cooldownGlobalMs = options.cooldownGlobalMs ?? DEFAULT_GLOBAL_COOLDOWN_MS;
     const cooldownPerSystemMs = options.cooldownPerSystemMs ?? DEFAULT_PER_SYSTEM_COOLDOWN_MS;
 
@@ -112,7 +113,7 @@ export function useAriaDialogueSystem(
             const current = persistedRef.current;
             const visitedSet = new Set(current.visitedSystems);
             const isFirstVisit = !visitedSet.has(systemId);
-            const nowMs = nowFn();
+            const nowMs = nowRef.current();
 
             if (isFirstVisit) {
                 const updated: PersistedAriaDialogueState = {
@@ -148,7 +149,7 @@ export function useAriaDialogueSystem(
                 setActiveSystemScene(ctxScene);
             }
         },
-        [nowFn, cooldownGlobalMs, cooldownPerSystemMs]
+        [cooldownGlobalMs, cooldownPerSystemMs]
     );
 
     const dismissSystemScene = useCallback(() => {

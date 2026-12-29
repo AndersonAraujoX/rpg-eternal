@@ -74,6 +74,17 @@ describe('useAriaDialogueSystem (AAA)', () => {
         expect(result.current.activeSystemScene?.id).toBe('ctx_market_boom');
     });
 
+    it('deve manter notifySystemOpen estável entre renders, para a dica não voltar com a tela aberta', () => {
+        const storage = createMemoryStorage();
+        const { result, rerender } = renderHook(() => useAriaDialogueSystem({ storage }));
+        const first = result.current.notifySystemOpen;
+
+        rerender();
+        act(() => { result.current.notifySystemOpen('town', { buildings: [] }); });
+
+        expect(result.current.notifySystemOpen).toBe(first);
+    });
+
     it('deve silenciar dicas de sistema e limpar cena ativa ao alternar muteSystemTips', () => {
         // Arrange
         const storage = createMemoryStorage();
