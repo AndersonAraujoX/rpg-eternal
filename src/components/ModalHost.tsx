@@ -184,7 +184,7 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
     marketStock, marketTimer, buyMarketItem, setItems, setAchievements, setBuildings,
     dungeonMastery, buyMasteryUpgrade, activeRift, riftTimer, exitRift,
     startRift, selectBlessing, riftState, worldBoss, worldBossDamage, worldBossCanClaim,
-    breedPets, territories, attackTerritory, buildings, upgradeBuilding,
+    breedPets, territories, buildings, upgradeBuilding,
     dailyQuests, dailyLoginClaimed, claimLoginReward, claimDailyQuest,
     winCardBattle, spaceship, upgradeSpaceship, dungeonState, moveDungeon, exitDungeon,
     handleDungeonEvent, descendDungeon, synergies, voidAscensions, activeEvent,
@@ -204,7 +204,8 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
     containedEntities, sectorModules, activeNoclipEvent, dimensionalInstability,
     captureEntity, resolveNoclip, upgradeSectorModule, sealDimensionalRift, unlockExplorerTalent,
     fakePlayers, elementalResonance, elementalEssences, ownedRelics, equippedRelics,
-    gvgWarState, startGvGWar, playerGvGAttack, currentTutorialIndex, town,
+    combatPowerReport,
+     currentTutorialIndex, town,
     mobaWarState, activeHeroes, globalModifiers, sellOre,
     isMiningFrenzy, setIsMiningFrenzy, starForgeDailyUses,
     hasDonatedHighTierIndustry, unpurifiedRelics, unlockedRiftPerks, purifyRelic, convertSeasonalFish,
@@ -461,7 +462,6 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
           <GuildWarModal
             onClose={() => setShowGuildWar(false)}
             territories={territories}
-            onAttack={attackTerritory}
             onUpgrade={actions.upgradeTerritory}
             onAdvanceMap={actions.advanceGuildWarMap}
             partyPower={partyPower}
@@ -474,13 +474,9 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
             gold={gold}
             industryInventory={industry.inventory}
             onBombard={handleBombard}
-            gvgWarState={gvgWarState}
-            onStartGvG={() => startGvGWar(guild?.name || 'Sua Guilda')}
-            onPlayerGvGAttack={playerGvGAttack}
-            patronDeity={patronDeity}
-            activeEvent={activeEvent}
             mobaWarState={mobaWarState}
             onStartMobaWar={(id) => actions.startMobaWar?.(id)}
+            onDefendTerritory={() => actions.startTerritoryDefense?.()}
             onSetMobaStance={(stance) => actions.setMobaStance?.(stance)}
             onUseMobaAbility={(abilityId, options) => actions.useMobaAbility?.(abilityId, options)}
             onMobaManualStrike={(targetId) => actions.strikeMobaTarget?.(targetId)}
@@ -562,7 +558,18 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
       {showMuseum && <MuseumModal onClose={() => setShowMuseum(false)} heroes={heroes} pets={pets} cards={cards} items={items} onDuel={() => { setShowMuseum(false); setShowCardBattle(true); }} relics={town?.relics || []} collectionBonus={collectionBonus} />}
       {showCardBattle && <CardBattleModal isOpen={showCardBattle} onClose={() => setShowCardBattle(false)} cards={cards} onWin={winCardBattle} stats={gameStats} industryInventory={industry.inventory} mechanizedCardsFused={mechanizedCardsFused} fuseMechanizedCards={fuseMechanizedCards} collectionBonus={collectionBonus} />}
 
-      {showLeaderboard && <LeaderboardModal isOpen={showLeaderboard} onClose={() => setShowLeaderboard(false)} entries={fakePlayers} currentPower={partyPower} />}
+      {showLeaderboard && (
+        <LeaderboardModal
+          isOpen={showLeaderboard}
+          onClose={() => setShowLeaderboard(false)}
+          entries={fakePlayers}
+          currentPower={partyPower}
+          combatPowerReport={combatPowerReport}
+          playerTowerFloor={tower?.maxFloor || tower?.floor || 1}
+          playerLevel={Math.max(1, ...(heroes || []).map(h => h.level || 1))}
+          playerGuildName={guild?.name}
+        />
+      )}
       {dungeonActive && (
         <DungeonModal
           dungeon={dungeonState}

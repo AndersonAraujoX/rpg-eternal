@@ -63,16 +63,17 @@ import { toMegGuildStatus } from '../engine/megAdvisor';
 import { getUnlocksState } from '../engine/features';
 import { checkGlobalSynergies } from '../engine/globalSynergies';
 import { buildPowerFactors, calculateGlobalModifiers, calculatePowerBreakdown, calcOfflineRiftFragments, COSMIC_DUST_PER_REACTION_TICK, DICE_LUCK_BUFF_DURATION_MS, type DamageSources, type PowerBreakdown, type PowerFactor } from '../engine/modifiersManager';
+import { calculateCombatPower } from '../engine/powerCalculator';
+import { getLeaguePassiveMultipliers } from '../engine/worldRank';
 
 import { INITIAL_HEROES, INITIAL_BOSS, INITIAL_ACHIEVEMENTS, INITIAL_GAME_STATS, INITIAL_SPACESHIP, INITIAL_CONSTELLATIONS, INITIAL_CLASS_MASTERY, RARE_ARTIFACTS, INITIAL_PETS } from '../engine/initialData';
 import { INITIAL_BUILDINGS } from '../data/buildings';
 import { INITIAL_GALAXY } from '../engine/galaxy';
 import { calculateWinChance } from '../engine/arena';
 import {
-    INITIAL_TERRITORIES, applyTerritoryUpgrade, generateGuildWarMap, simulateSiege, initGvGWar, simulateGvGTick, playerAttackTower,
+    INITIAL_TERRITORIES, applyTerritoryUpgrade, generateGuildWarMap,
     upgradeTerritoryMegModule, calculateTerritoryLiminalYield, corruptTerritoryWithRift, spawnLevelExclamationRift
 } from '../engine/guildWar';
-import type { GvGWarState } from '../engine/guildWar';
 import { isReachable } from '../engine/warFront';
 import {
     initGuildWarMobaBattle,
@@ -120,7 +121,8 @@ import { runAutoGarden, selectNextAutoDish } from '../engine/layerAutomation';
 import type { GuildRole, MarketTrend, TownState, AncientRelic } from '../engine/types';
 import { generateMarketStock, getMarketReward, takeFromStock } from '../engine/market';
 import { CHAMBER_RELICS } from '../engine/relics';
-import { WEATHER_DATA } from '../engine/weather';
+import { WEATHER_DATA, applyWarWeather } from '../engine/weather';
+import { getOutpostDefense } from '../engine/clanAssault';
 import { TUTORIAL_STEPS } from '../data/npcTutorial';
 import { useStoryTutorial } from './useStoryTutorial';
 import { useOffices } from './useOffices';
@@ -174,7 +176,6 @@ export const useGame = (
     const [victory, setVictory] = useState(false);
     const [mechanizedCardsFused, setMechanizedCardsFused] = useState<boolean>(false);
     const [fakePlayers, setFakePlayers] = useState<FakePlayer[]>(() => generateInitialBots(20));
-    const [gvgWarState, setGvgWarState] = useState<GvGWarState | null>(null);
     const [mobaWarState, setMobaWarState] = useState<GuildWarMobaState | null>(null);
     // A batalha muda a cada segundo e também por clique: a ref guarda sempre a versão mais nova, para um não apagar o outro
     const mobaWarRef = useRef<GuildWarMobaState | null>(null);
@@ -642,8 +643,9 @@ export const useGame = (
     const guildDefense = calculateGuildContrabandDefenseBonus(
         liminalMarket.state.guildDefenseBonus,
         galaxyState.territories.filter(t => t.owner === 'player').length
-    ) + (town?.relics?.find(r => r.id === 'relic_banner')?.count || 0) * 0.05 + getRoleBonus(guildState.guild, 'defense');
-    const { clanAssault, setClanAssault, reinforceTerritory } = useClanAssault({
+    ) + (town?.relics?.find(r => r.id === 'relic_banner')?.count || 0) * 0.05 + getRoleBonus(guildState.guild, 'defense') + getOutpostDefense(backrooms.backroomsFloor);
+    const { clanAssault, setClanAssault, reinforceTerritory, getDefenseSetup, finishDefense } = useClanAssault({
+        isDefending: () => mobaWarRef.current?.battleActive === true && mobaWarRef.current.mode === 'defense',
         territories: galaxyState.territories, setTerritories: galaxyState.setTerritories, guildDefense, gold, setGold,
         gainGuildXp: guildState.gainGuildXp, recordVictory: guildState.recordVictory, addLog
     });
@@ -813,13 +815,13 @@ export const useGame = (
         });
     }, []);
 
-    // Conquistas: a meta cumprida abre o bônus sozinha
+    // Títulos: a meta cumprida libera o título e o poder acumulado automaticamente
     useEffect(() => {
         const done = findCompletedAchievements(achievements, gameStats);
         if (done.length === 0) return;
         const ids = new Set(done.map(a => a.id));
         setAchievements(prev => prev.map(a => ids.has(a.id) ? { ...a, isUnlocked: true } : a));
-        done.forEach(a => addLog(`Conquista: ${a.name} (${a.rewardText})`, 'achievement'));
+        done.forEach(a => addLog(`Título Conquistado: ${a.name} (${a.rewardText})`, 'achievement'));
     }, [achievements, gameStats, addLog]);
 
     const festivalMult = (buff: 'damage' | 'gold' | 'xp') =>
@@ -992,30 +994,25 @@ export const useGame = (
 
     const totalAtkMult = permanentAttackMult * (1 + galaxyBuffs.damageMult);
 
-    const calculatedPartyPower = useMemo(() => {
-        if (!heroes) return 0;
-        const baseStats = activeHeroesWithBonusStats.reduce((sum, h) => {
-            let attack = h.stats.attack || 0;
-            let maxHp = h.stats.maxHp || 0;
-            let magic = h.stats.magic || 0;
-            let defense = h.stats.defense || 0;
+    const combatPowerReport = useMemo(() => {
+        if (!heroes) {
+            return calculateCombatPower({ heroes: [] });
+        }
+        return calculateCombatPower({
+            heroes: activeHeroesWithBonusStats,
+            pets: petsState.pets,
+            equippedRelics,
+            permanentAttackMult,
+            galaxyDamageMult: galaxyBuffs.damageMult,
+            monumentMultipliers: getMonumentMultipliers()
+        });
+    }, [heroes, activeHeroesWithBonusStats, petsState.pets, equippedRelics, permanentAttackMult, galaxyBuffs.damageMult, getMonumentMultipliers]);
 
-            if (h.passiveSkillTree?.modifiers) {
-                const mods = h.passiveSkillTree.modifiers;
-                attack = Math.floor(attack * mods.attackMult);
-                maxHp = Math.floor(maxHp * mods.hpMult);
-                magic = Math.floor(magic * mods.magicMult);
-                defense = Math.floor(defense * mods.defenseMult);
-            }
-
-            const hPower = attack + Math.floor(maxHp / 10) + magic + defense;
-            return sum + hPower;
-        }, 0);
-
-        const petsPower = petStats.attack + Math.floor(petStats.hp / 10) + petStats.magic + petStats.defense;
-
-        return Math.floor((baseStats + petsPower) * totalAtkMult * getMonumentMultipliers().attack);
-    }, [activeHeroesWithBonusStats, petStats, totalAtkMult, getMonumentMultipliers]);
+    const calculatedPartyPower = combatPowerReport.totalPower;
+    const worldLeagueBuffs = useMemo(
+        () => getLeaguePassiveMultipliers(calculatedPartyPower),
+        [calculatedPartyPower]
+    );
 
 
     const artifactMultipliers = useMemo(() => {
@@ -1065,7 +1062,6 @@ export const useGame = (
         tower: world.tower,
         towerBoss: world.towerBoss,
         fakePlayers,
-        gvgWarState,
         mobaWarState: null as GuildWarMobaState | null,
         activeHeroes: [] as Hero[],
         currentTutorialIndex,
@@ -1142,7 +1138,6 @@ export const useGame = (
             tower: world.tower,
             towerBoss: world.towerBoss,
             fakePlayers,
-            gvgWarState,
             mobaWarState,
             activeHeroes,
             currentTutorialIndex,
@@ -1207,7 +1202,7 @@ export const useGame = (
             voidOvergrowthActive,
             monsterKills
         };
-    }, [heroes, souls, talents, constellations, artifacts, cards, achievements, petsState.pets, activeSynergies, boss, ultimateCharge, gold, gameSpeed, galaxyBuffs.damageMult, classMastery, artifactMultipliers, patronDeity, deityLevel, deityFavor, deityEnergy, divinity, resources, items, runes, world.tower, world.towerBoss, fakePlayers, gvgWarState, mobaWarState, currentTutorialIndex, backrooms.backroomsUnlockedTechs, backrooms.backroomsFloor, teamMorale, prestigeNodes, activeEvent, town, marketTrend, arenaRank, glory, guildQueue, arenaOpponents, marketStock, quests, dailyQuests, activePotions, activeExpeditions, theme, autoSellRarity, autoFeedPets, offlineGains, voidActive, voidTimer, voidAscensions, raidActive, raidTimer, dailyLoginClaimed, townVisited, partyPower, monuments, buildings, voidMatter, lastDailyReset, starlightUpgrades, starlight, guildState.guild, galaxyState.territories, world.weather, gameStats, dungeonMastery, ownedRelics, equippedRelics, globalSynergies, galaxyState.galaxy, galaxyState.spaceship, cosmicDust, riftFragments, diceLuckUntil, dicePerfectWinUntil, dungeonFirstTickBuff, finalIndustryInventory, starForgeDailyUses, lastStarForgeResetDate, arenaAdrenalineActive, hasDonatedHighTierIndustry, unpurifiedRelics, unlockedRiftPerks, voidOvergrowthActive, monsterKills]);
+    }, [heroes, souls, talents, constellations, artifacts, cards, achievements, petsState.pets, activeSynergies, boss, ultimateCharge, gold, gameSpeed, galaxyBuffs.damageMult, classMastery, artifactMultipliers, patronDeity, deityLevel, deityFavor, deityEnergy, divinity, resources, items, runes, world.tower, world.towerBoss, fakePlayers, mobaWarState, currentTutorialIndex, backrooms.backroomsUnlockedTechs, backrooms.backroomsFloor, teamMorale, prestigeNodes, activeEvent, town, marketTrend, arenaRank, glory, guildQueue, arenaOpponents, marketStock, quests, dailyQuests, activePotions, activeExpeditions, theme, autoSellRarity, autoFeedPets, offlineGains, voidActive, voidTimer, voidAscensions, raidActive, raidTimer, dailyLoginClaimed, townVisited, partyPower, monuments, buildings, voidMatter, lastDailyReset, starlightUpgrades, starlight, guildState.guild, galaxyState.territories, world.weather, gameStats, dungeonMastery, ownedRelics, equippedRelics, globalSynergies, galaxyState.galaxy, galaxyState.spaceship, cosmicDust, riftFragments, diceLuckUntil, dicePerfectWinUntil, dungeonFirstTickBuff, finalIndustryInventory, starForgeDailyUses, lastStarForgeResetDate, arenaAdrenalineActive, hasDonatedHighTierIndustry, unpurifiedRelics, unlockedRiftPerks, voidOvergrowthActive, monsterKills]);
 
     // O loop de combate vive em uma closure antiga: tudo que muda durante a luta é lido daqui
     const combatRef = useRef({ heroes: activeHeroesWithBonusStats, itemStats, fusionInputs });
@@ -1884,44 +1879,6 @@ export const useGame = (
                 addLog("💉 Injeção de Adrenalina preparada para a próxima luta na Arena!", "success");
             },
             attackSector: (id: string) => galaxyState.attackSector(id),
-            attackTerritory: (id: string) => {
-                const map = stateRef.current.territories;
-                const t = map.find((x: any) => x.id === id);
-                if (!t || t.owner === 'player') return;
-
-                const success = simulateSiege(t, stateRef.current.partyPower);
-                if (success) {
-                    const weatherBonus = (stateRef.current.weather && WEATHER_DATA[stateRef.current.weather]) ? WEATHER_DATA[stateRef.current.weather].guildWarBonus : { stat: 'none', value: 0 };
-
-                    let goldReward = t.difficulty * 2;
-                    let xpReward = t.difficulty;
-
-                    if (weatherBonus.stat === 'gold') goldReward *= (1 + weatherBonus.value);
-                    if (weatherBonus.stat === 'xp') xpReward *= (1 + weatherBonus.value);
-
-                    setGold(g => g + Math.floor(goldReward));
-                    guildState.gainGuildXp(Math.floor(xpReward));
-                    guildState.recordVictory(t.owner);
-
-                    galaxyState.setTerritories((prev: any[]) => prev.map((pt: any) => pt.id === id ? { ...pt, owner: 'player' } : pt));
-                    addLog(`Vitória! A Guilda conquistou ${t.name}. +${Math.floor(goldReward)} Ouro, +${Math.floor(xpReward)} Guild XP.`, 'success');
-
-                    // Check GvG relics drops
-                    if (t.name.includes('Fortaleza de Ferro')) {
-                        const relic = ANCIENT_RELICS.find(r => r.id === 'relic_banner');
-                        if (relic) {
-                            ACTIONS.collectRelic(relic);
-                        }
-                    } else if (t.name.includes('Acampamento Titã')) {
-                        const relic = ANCIENT_RELICS.find(r => r.id === 'relic_gear');
-                        if (relic) {
-                            ACTIONS.collectRelic(relic);
-                        }
-                    }
-                } else {
-                    addLog(`Derrota cruel ao tentar invadir ${t.name}... Suas tropas recuaram.`, 'danger');
-                }
-            },
             upgradeTerritory: (id: string) => {
                 const t = stateRef.current.territories.find((t: any) => t.id === id);
                 if (!t || t.owner !== 'player') return;
@@ -1985,6 +1942,24 @@ export const useGame = (
                     stateRef.current.guild
                 ));
                 addLog(`⚔️ Cerco a ${t.name} iniciado! -${formatNumber(cost)} Ouro em suprimentos.`, 'achievement');
+            },
+            startTerritoryDefense: () => {
+                if (mobaWarRef.current?.battleActive) {
+                    addLog('Sua guilda já está em batalha. Sem ela, a guarnição do território defende sozinha.', 'info');
+                    return;
+                }
+                const setup = getDefenseSetup();
+                if (!setup) return;
+                commitMobaWar(initGuildWarMobaBattle(
+                    setup.territory,
+                    stateRef.current.activeHeroes,
+                    stateRef.current.fakePlayers,
+                    stateRef.current.guild?.name || 'Sua Guilda',
+                    stateRef.current.partyPower,
+                    stateRef.current.guild,
+                    setup
+                ));
+                addLog(`🛡️ Sua guilda foi defender ${setup.territory.name} do clã ${setup.clan}!`, 'achievement');
             },
             setMobaStance: (stance: MobaTacticalStance) => {
                 if (mobaWarRef.current) commitMobaWar(setMobaTacticalStance(mobaWarRef.current, stance));
@@ -3129,7 +3104,7 @@ export const useGame = (
             }
         };
         return baseActions as any as GameActions;
-    }, [petsState.setPets, guildState.setGuild, guildState.foundGuild, guildState.renameGuild, guildState.learnTechnique, guildState.recordVictory, guildState.recruitFighters, guildState.setChampionRole, guildState.contributeGuild, guildState.upgradeMonument, galaxyState.setTerritories, galaxyState.setSpaceship, galaxyState.setGalaxy, galaxyState.attackSector, galaxyState.upgradeSpaceship, world.setTower, world.setTowerBoss, world.setWeather, world.setWeatherTimer, world.enterDungeon, world.descendDungeon, world.exitDungeon, world.moveDungeon, world.enterRift, world.exitRift, world.startRift, world.selectBlessing, world.saveFormation, world.loadFormation, world.deleteFormation, world.setDungeonActive, voidGuardian.startChallenge, worldBossState.attackWorldBoss, worldBossState.claimReward, backrooms.researchTech, backrooms.setBackroomsResources, addLog, setIsSoundOn, setGameSpeed, setHeroes, setGold, setSouls, setTalents, setDivinity, setConstellations, setArtifacts, setClassMastery, setStarlightUpgrades, setStarlight, setPrestigeNodes, setTownVisited, setTown, setMarketStock, setArenaOpponents, setArenaRank, setGlory, setGuildQueue, setFakePlayers, setGvgWarState, setCurrentTutorialIndex, setActiveEvent, setDailyLoginClaimed, setDailyQuests, setLastDailyReset, setVoidActive, setVoidTimer, setRaidActive, setRaidTimer, setMonuments, setDungeonMastery, setTheme, setAutoSellRarity, setOfflineGains, ownedRelics, equippedRelics, elementalResonance, elementalEssences, voidMatter, finalIndustryInventory, setIndustryState, setLastStarForgeResetDate, setStarForgeDailyUses, mechanizedCardsFused, isWorldBossModalActive, backrooms.backroomsUnlockedTechs]);
+    }, [petsState.setPets, guildState.setGuild, guildState.foundGuild, guildState.renameGuild, guildState.learnTechnique, guildState.recordVictory, guildState.recruitFighters, guildState.setChampionRole, guildState.contributeGuild, guildState.upgradeMonument, galaxyState.setTerritories, galaxyState.setSpaceship, galaxyState.setGalaxy, galaxyState.attackSector, galaxyState.upgradeSpaceship, world.setTower, world.setTowerBoss, world.setWeather, world.setWeatherTimer, world.enterDungeon, world.descendDungeon, world.exitDungeon, world.moveDungeon, world.enterRift, world.exitRift, world.startRift, world.selectBlessing, world.saveFormation, world.loadFormation, world.deleteFormation, world.setDungeonActive, voidGuardian.startChallenge, worldBossState.attackWorldBoss, worldBossState.claimReward, backrooms.researchTech, backrooms.setBackroomsResources, addLog, setIsSoundOn, setGameSpeed, setHeroes, setGold, setSouls, setTalents, setDivinity, setConstellations, setArtifacts, setClassMastery, setStarlightUpgrades, setStarlight, setPrestigeNodes, setTownVisited, setTown, setMarketStock, setArenaOpponents, setArenaRank, setGlory, setGuildQueue, setFakePlayers, setCurrentTutorialIndex, setActiveEvent, setDailyLoginClaimed, setDailyQuests, setLastDailyReset, setVoidActive, setVoidTimer, setRaidActive, setRaidTimer, setMonuments, setDungeonMastery, setTheme, setAutoSellRarity, setOfflineGains, ownedRelics, equippedRelics, elementalResonance, elementalEssences, voidMatter, finalIndustryInventory, setIndustryState, setLastStarForgeResetDate, setStarForgeDailyUses, mechanizedCardsFused, isWorldBossModalActive, backrooms.backroomsUnlockedTechs]);
     useEffect(() => { officeActionsRef.current = ACTIONS; }, [ACTIONS]);
 
     // CORE LOOP: o relógio é único e nunca reinicia; o corpo do tick é renovado a cada render,
@@ -4140,34 +4115,6 @@ export const useGame = (
                     addLog(log.message, log.type as any);
                 });
             }
-            // GvG War Simulation Tick (every ~5 seconds)
-            if (stateRef.current.gvgWarState?.warActive) {
-                const gvgNow = Date.now();
-                const gvgLast = stateRef.current.gvgWarState.lastTickTime || 0;
-                if (gvgNow - gvgLast >= 5000) {
-                    const isBackroomsUnlocked = backrooms.backroomsUnlockedTechs.includes('meg_outpost') || backrooms.backroomsFloor > 1;
-                    const relicBannerCount = stateRef.current.town?.relics?.find(r => r.id === 'relic_banner')?.count || 0;
-                    let gvgDefenseBonus = relicBannerCount * 0.05;
-                    if (isBackroomsUnlocked) {
-                        if (backrooms.backroomsFloor >= 18) {
-                            gvgDefenseBonus += 0.05;
-                        }
-                        if (backrooms.backroomsFloor >= 45) {
-                            gvgDefenseBonus += 0.15;
-                        }
-                    }
-                    const gvgResult = simulateGvGTick(stateRef.current.gvgWarState, stateRef.current.fakePlayers, stateRef.current.activeEvent, gvgDefenseBonus);
-                    setGvgWarState(gvgResult);
-                    // Send notable GvG logs to global game log
-                    const newGvgLogs = gvgResult.warLogs.filter(l => l.timestamp >= gvgLast);
-                    newGvgLogs.forEach(l => {
-                        if (l.type === 'achievement' || l.type === 'danger') {
-                            addLog(`[GvG] ${l.message}`, l.type as any);
-                        }
-                    });
-                }
-            }
-
             // Guild War MOBA + CTF Simulation Tick (every ~1 second)
             if (mobaWarRef.current?.battleActive) {
                 const mobaNow = Date.now();
@@ -4177,12 +4124,14 @@ export const useGame = (
                     commitMobaWar(mobaResult);
 
                     // Check if battle just concluded
-                    if (!mobaResult.battleActive && mobaResult.winner) {
+                    if (!mobaResult.battleActive && mobaResult.winner && mobaResult.mode === 'defense') {
+                        finishDefense(mobaResult.winner === 'allied', mobaResult.territoryId);
+                    } else if (!mobaResult.battleActive && mobaResult.winner) {
                         if (mobaResult.winner === 'allied') {
                             galaxyState.setTerritories((prev: any[]) => prev.map((pt: any) => pt.id === mobaResult.territoryId ? { ...pt, owner: 'player' } : pt));
                             const t = stateRef.current.territories.find((x: any) => x.id === mobaResult.territoryId);
                             // Vale a força do território no início do cerco: bombardear no meio da luta não muda o prêmio
-                            const { gold: goldReward, guildXp: xpReward } = getSiegeReward(mobaResult.territoryDifficulty);
+                            const { gold: goldReward, guildXp: xpReward } = applyWarWeather(getSiegeReward(mobaResult.territoryDifficulty), stateRef.current.weather);
                             setGold(g => g + goldReward);
                             guildState.gainGuildXp(xpReward);
                             if (t) guildState.recordVictory(t.owner);
@@ -4330,8 +4279,6 @@ export const useGame = (
         setClanAssault,
         fakePlayers,
         setFakePlayers,
-        gvgWarState,
-        setGvgWarState,
         mobaWarState,
         hydrateMobaWar: commitMobaWar,
         currentTutorialIndex,
@@ -4527,23 +4474,7 @@ export const useGame = (
             arenaRank, glory, quests, theme, autoSellRarity, autoFeedPets, setAutoFeedPets, arenaOpponents,
             starForgeDailyUses, lastStarForgeResetDate, arenaAdrenalineActive,
             fakePlayers, setFakePlayers,
-            gvgWarState,
             town,
-            startGvGWar: (guildName: string) => {
-                if (gvgWarState?.warActive) return;
-                const newWar = initGvGWar(partyPower, fakePlayers, guildName || 'Sua Guilda');
-                setGvgWarState(newWar);
-                addLog(`[GvG] ⚔️ Guerra de Guildas iniciada contra ${newWar.rivalGuildName}!`, 'achievement');
-            },
-            playerGvGAttack: (towerId: string) => {
-                if (!gvgWarState?.warActive) return;
-                const result = playerAttackTower(gvgWarState, towerId, partyPower, stateRef.current.activeEvent);
-                setGvgWarState(result.updatedState);
-                const latestLog = result.updatedState.warLogs[0];
-                if (latestLog) {
-                    addLog(`[GvG] ${latestLog.message}`, latestLog.type as any);
-                }
-            },
             mobaWarState,
 
             // App.tsx State
@@ -4688,9 +4619,11 @@ export const useGame = (
             megFrontier,
             marketTrend,
             powerBreakdown,
+            combatPowerReport,
+            worldLeagueBuffs,
             recordBossLevel,
         };
-    }, [mobaWarState, clanAssault, guildDefense, reinforceTerritory, buildings, gold, items, heroes, souls, resources, divinity, activeEvent, starlight, starlightUpgrades, partyPower, artifacts, petsState, guildState, galaxyState, gameStats, activeHeroes, boss.level, lastDailyReset, voidMatter, voidActive, voidTimer, world, worldBossState, dungeonMastery, classMastery, town, marketTrend, teamMorale, heroBonds, monuments, patronDeity, deityLevel, deityFavor, deityEnergy, runes, roguelike.roguelikeRun, roguelike.emberFragments, roguelike.roguelikeUpgrades, roguelike.startPlanetaryRun, roguelike.preparePlanetaryRun, roguelike.clearPlanetaryExpedition, abandonRoguelikeRun, backrooms.backroomsExplorers, backrooms.backroomsOutpost, backrooms.backroomsResources, backrooms.backroomsLogs, backrooms.backroomsFloor, backrooms.backroomsFloorProgress, backrooms.backroomsBossHp, fakePlayers, currentTutorialIndex, globalSynergies, cosmicDust, riftFragments, diceLuckUntil, activeSynergies, finalIndustryInventory, setIndustryState, dungeonFirstTickBuff, isMiningFrenzy, starForgeDailyUses, lastStarForgeResetDate, arenaAdrenalineActive, hasDonatedHighTierIndustry, unpurifiedRelics, unlockedRiftPerks, voidOvergrowthActive, mechanizedCardsFused, isWorldBossModalActive, autoFeedPets, fusionInputs, fusion.state, powerBreakdown, hybridAvatar, expeditionModes.state, logistics, offices, ariaMissions, liminalMarket, memoGlobalModifiers, unlockedEraAutomations, progression.gates, megFrontier]);
+    }, [mobaWarState, clanAssault, guildDefense, reinforceTerritory, buildings, gold, items, heroes, souls, resources, divinity, activeEvent, starlight, starlightUpgrades, partyPower, artifacts, petsState, guildState, galaxyState, gameStats, activeHeroes, boss.level, lastDailyReset, voidMatter, voidActive, voidTimer, world, worldBossState, dungeonMastery, classMastery, town, marketTrend, teamMorale, heroBonds, monuments, patronDeity, deityLevel, deityFavor, deityEnergy, runes, roguelike.roguelikeRun, roguelike.emberFragments, roguelike.roguelikeUpgrades, roguelike.startPlanetaryRun, roguelike.preparePlanetaryRun, roguelike.clearPlanetaryExpedition, abandonRoguelikeRun, backrooms.backroomsExplorers, backrooms.backroomsOutpost, backrooms.backroomsResources, backrooms.backroomsLogs, backrooms.backroomsFloor, backrooms.backroomsFloorProgress, backrooms.backroomsBossHp, fakePlayers, currentTutorialIndex, globalSynergies, cosmicDust, riftFragments, diceLuckUntil, activeSynergies, finalIndustryInventory, setIndustryState, dungeonFirstTickBuff, isMiningFrenzy, starForgeDailyUses, lastStarForgeResetDate, arenaAdrenalineActive, hasDonatedHighTierIndustry, unpurifiedRelics, unlockedRiftPerks, voidOvergrowthActive, mechanizedCardsFused, isWorldBossModalActive, autoFeedPets, fusionInputs, fusion.state, powerBreakdown, combatPowerReport, worldLeagueBuffs, hybridAvatar, expeditionModes.state, logistics, offices, ariaMissions, liminalMarket, memoGlobalModifiers, unlockedEraAutomations, progression.gates, megFrontier]);
 
 
     return result;
