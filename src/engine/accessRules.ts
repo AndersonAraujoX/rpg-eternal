@@ -18,7 +18,7 @@ export interface AccessRuleState {
 
 export const TOWN_GATE = 10;
 export const BACKROOMS_BOSS_GATE = 30;
-export const GUILD_FLOOR_GATE = 80;
+export const GUILD_FLOOR_GATE = 40;
 export const INDUSTRY_FLOOR_GATE = 50;
 export const GALAXY_BOSS_GATE = 100;
 export const BACKROOMS_FLOORS = 100;

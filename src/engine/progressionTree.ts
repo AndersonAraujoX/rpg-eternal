@@ -133,9 +133,9 @@ export const PROGRESSION_NODES: ProgressionNode[] = [
         icon: '🛡️',
         branch: 'left',
         parentId: 'town',
-        unlockRequirementText: 'Andar 80 da Torre + construir a Sede da Guilda na Vila',
+        unlockRequirementText: `Andar ${GUILD_FLOOR_GATE} da Torre + construir a Sede da Guilda na Vila`,
         navigationTarget: 'guild',
-        ariaAdvice: 'Alcance o Andar 80 da Torre e construa a Sede na Vila: assim você funda sua guilda para disputar territórios e guerras!',
+        ariaAdvice: `Alcance o Andar ${GUILD_FLOOR_GATE} da Torre e construa a Sede na Vila: assim você funda sua guilda para disputar territórios e guerras!`,
         checkUnlocked: (state) => isTownOpen(state) && isGuildOpen(state),
         getProgress: (state) => milestoneProgress(state.highestFloor ?? 1, GUILD_FLOOR_GATE, isGuildOpen(state))
     },

@@ -1,5 +1,5 @@
 import type { Building } from './types';
-import { canBuildIndustry, isGalaxyOpen, milestoneProgress, GALAXY_BOSS_GATE, INDUSTRY_FLOOR_GATE } from './accessRules';
+import { canBuildIndustry, isGalaxyOpen, milestoneProgress, GALAXY_BOSS_GATE, GUILD_FLOOR_GATE, INDUSTRY_FLOOR_GATE } from './accessRules';
 
 export interface GameStateForUnlocks {
     bossLevel: number;
@@ -148,12 +148,12 @@ export const FEATURES_LIST: FeatureDefinition[] = [
         name: 'Sede da Guilda',
         description: 'Gerencie monumentos, bônus de equipe e guerras.',
         icon: '🏰',
-        unlockRequirementText: 'Alcançar Andar 80 na Torre',
+        unlockRequirementText: `Alcançar Andar ${GUILD_FLOOR_GATE} na Torre`,
         tab: 'main',
-        checkUnlocked: (state) => state.highestFloor >= 80,
+        checkUnlocked: (state) => state.highestFloor >= GUILD_FLOOR_GATE,
         getProgress: (state) => {
-            const current = Math.min(80, state.highestFloor);
-            return { current, max: 80, percentage: Math.floor((current / 80) * 100) };
+            const current = Math.min(GUILD_FLOOR_GATE, state.highestFloor);
+            return { current, max: GUILD_FLOOR_GATE, percentage: Math.floor((current / GUILD_FLOOR_GATE) * 100) };
         }
     },
     {

@@ -1,4 +1,5 @@
 import ariaGuideImg from '../assets/npc/aria_guide.png';
+import { GUILD_FLOOR_GATE } from '../engine/accessRules';
 import { GUILD_LEADER_CONTRIBUTION, MEG_PASSAGES, countOwnedTerritories } from '../engine/megAdvisor';
 import type { AriaEmotion } from './ariaPortraits';
 import type { TutorialProgressInfo, TutorialStepReward } from './npcTutorial';
@@ -432,7 +433,7 @@ export const STORY_CHAPTERS: StoryChapter[] = [
             'Sozinhos não temos bandeira para reivindicar nada. Erga a Sede da Guilda na Vila!'
         ],
         dialogue: 'O caminho das Backrooms acaba no Andar 15. As próximas entradas estão escondidas nas terras dos clãs. Erga a Sede da Guilda na Vila para podermos disputá-las.',
-        hint: 'A Sede da Guilda fica na Vila e custa 10.000 de Ouro.',
+        hint: `A Sede da Guilda fica na Vila, custa 10.000 de Ouro e exige o Andar ${GUILD_FLOOR_GATE} da Torre.`,
         objectiveDescription: 'Construa a Sede da Guilda na Vila.',
         targetModal: 'town',
         actionLabel: 'Ir para a Vila',

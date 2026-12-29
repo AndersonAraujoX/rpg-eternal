@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { FEATURES_LIST, type GameStateForUnlocks } from '../../engine/features';
 import {
     PROGRESSION_NODES,
     evaluateProgressionNode,
@@ -99,11 +100,11 @@ describe('ProgressionTree Engine (Esquema de Progressão)', () => {
             expect(evaluated.status).toBe('locked');
         });
 
-        it('deve abrir Guildas só com a Sede construída; o Andar 80 libera a obra', () => {
+        it('deve abrir Guildas só com a Sede construída; o Andar 40 libera a obra', () => {
             // Arrange
             const guildNode = getProgressionNodeById('guilds')!;
             const stateUnlockedByFloor: ProgressionGameState = {
-                highestFloor: 80,
+                highestFloor: 40,
                 bossLevel: 10
             };
             const stateUnlockedByBuilding: ProgressionGameState = {
@@ -113,6 +114,13 @@ describe('ProgressionTree Engine (Esquema de Progressão)', () => {
             };
 
             // Act & Assert
+            const hall = FEATURES_LIST.find(f => f.id === 'guild_hall')!;
+            const canBuildAt = (highestFloor: number) => hall.checkUnlocked({
+                highestFloor, bossLevel: 10, voidAscensions: 0, buildings: [], outerSpaceUnlocked: false
+            } as GameStateForUnlocks);
+            expect([canBuildAt(39), canBuildAt(40)]).toEqual([false, true]);
+            expect(hall.unlockRequirementText).toContain('Andar 40');
+            expect(guildNode.unlockRequirementText).toContain('Andar 40');
             expect(evaluateProgressionNode(guildNode, stateUnlockedByFloor).status).toBe('in_progress');
             expect(evaluateProgressionNode(guildNode, stateUnlockedByBuilding).isUnlocked).toBe(true);
         });
