@@ -275,7 +275,21 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
       )}
       <RuneModal isOpen={showRunes} onClose={() => setShowRunes(false)} items={items} resources={resources} souls={souls} actions={{ craftRune, socketRune, combineRunes }} runes={runes || []} />
       {showAchievements && <AchievementsModal isOpen={showAchievements} achievements={achievements} stats={gameStats} onClose={() => setShowAchievements(false)} />}
-      {showStats && <StatisticsModal isOpen={showStats} onClose={() => setShowStats(false)} stats={gameStats} />}
+      {showStats && (
+        <StatisticsModal
+          isOpen={showStats}
+          onClose={() => setShowStats(false)}
+          stats={gameStats}
+          partyPower={partyPower}
+          partyDps={game.partyDps}
+          powerBreakdown={game.powerBreakdown}
+          team={activeHeroes}
+          recordBossLevel={recordBossLevel}
+          towerRecord={tower.maxFloor}
+          voidAscensions={voidAscensions}
+          achievements={{ unlocked: achievements.filter(a => a.isUnlocked).length, total: achievements.length }}
+        />
+      )}
       {showStarlight && (
         <StarlightModal
           isOpen={showStarlight}

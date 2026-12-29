@@ -8,6 +8,18 @@ export const formatNumber = (num: number) => {
     return Math.floor(num).toString();
 };
 
+/** As duas maiores unidades bastam: "3d 4h", "2h 5min", "40s". */
+export const formatPlayTime = (seconds: number): string => {
+    const total = Number.isFinite(seconds) ? Math.max(0, Math.floor(seconds)) : 0;
+    const d = Math.floor(total / 86400);
+    const h = Math.floor((total % 86400) / 3600);
+    const m = Math.floor((total % 3600) / 60);
+    if (d > 0) return `${d}d ${h}h`;
+    if (h > 0) return `${h}h ${m}min`;
+    if (m > 0) return `${m}min ${total % 60}s`;
+    return `${total}s`;
+};
+
 export const translateStat = (stat: string) => {
     const stats: Record<string, string> = {
         'attack': 'Ataque',
