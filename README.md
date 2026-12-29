@@ -1,129 +1,160 @@
-# 🔮 Terras Eternas do Abismo — RPG Eternal
+# Terras Eternas do Abismo — RPG Eternal
 
-[![Vitest](https://img.shields.io/badge/tested%20with-vitest-729b1a.svg?logo=vitest&logoColor=white)](https://github.com/vitest-dev/vitest)
-[![React](https://img.shields.io/badge/React-18-blue.svg?logo=react&logoColor=white)](https://react.dev/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5-blue.svg?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![Vite](https://img.shields.io/badge/Vite-5-purple.svg?logo=vite&logoColor=white)](https://vitejs.dev/)
+[![React](https://img.shields.io/badge/React-19-blue.svg?logo=react&logoColor=white)](https://react.dev/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.9-blue.svg?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![Vite](https://img.shields.io/badge/Vite-7-purple.svg?logo=vite&logoColor=white)](https://vitejs.dev/)
+[![Vitest](https://img.shields.io/badge/Vitest-4-729b1a.svg?logo=vitest&logoColor=white)](https://vitest.dev/)
+[![Demo](https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-amber.svg)](https://AndersonAraujoX.github.io/rpg-eternal)
 
-**Terras Eternas do Abismo** (RPG Eternal) é um jogo idle de RPG avançado para web desenvolvido com **React 18**, **TypeScript** e **Vite**. O jogo apresenta um sistema de progressão profundo, combate estratégico em turnos reais, IA de combate para automação (Gambits) e simulações complexas de mundo dinâmico, tudo embalado em uma estética premium retro pixel-art.
-
----
-
-## 🌎 Idiomas / Languages
-* [Português (Brasil)](#-português)
-* [English](#-english)
+**Terras Eternas do Abismo** (*RPG Eternal*) é um RPG Idle incremental retrô para web construído com **React 19**, **TypeScript 5.9** e **Vite 7**. O jogo conecta mais de **60 modais** e **97 motores puros** em uma progressão contínua por eras — da reconstrução da Vila até expedições liminares nas Backrooms, automação industrial, frotas galácticas e diálogos animados com síntese de voz 8-bit via Web Audio API.
 
 ---
 
-## 🇧🇷 Português
+## Idiomas / Languages
 
-### 🌟 Principais Recursos Recentes (Novidades!)
-
-* **👥 Árvore de Auto-Skills Automatizada:**
-  * Os heróis agora progridem de forma autônoma até o nível 100.
-  * Distribuição automática de pontos de habilidades baseada em **Arquétipos** (Ataque, Defesa, Utilidade) e nas classes dos heróis (Guerreiros priorizam Defesa, Magos priorizam Ataque, etc.).
-  * Visualização visual interativa no modal do herói com cadeados, conexões e níveis dinâmicos por tier.
-* **🤖 Simulador de Jogadores Falsos (MMO Bot Ecosystem):**
-  * Um motor de segundo plano que gera jogadores simulados (bots) com perfis variados (`hardcore`, `casual`, `lucky`).
-  * Os bots evoluem, entram em masmorras, geram mensagens no chat global do jogo e servem como adversários dinâmicos na **Arena**.
-* **⚔️ Guerra de Guildas GvG (Guild vs Guild):**
-  * Sistema de combate assíncrono entre a guilda do jogador e guildas controladas por IA.
-  * Conquista e defesa de territórios e upgrades de Monumentos da Guilda para bônus permanentes.
-* **🪐 Relíquias, Ressonância Elemental e Forja do Vazio:**
-  * **Relíquias Antigas:** Upgrades globais que reduzem custos de treino e aceleram ticks.
-  * **Ressonância Elemental:** Bônus passivos multiplicativos ativados ao combinar elementos da equipe.
-  * **Forja do Vazio:** Adiciona afixos especiais aos equipamentos (como chance de desviar de bosses `void_dodge` e chance de finalização instantânea `void_execute`).
-* **📅 Missões Diárias, Mercado Dinâmico e Expedições:**
-  * Sistema de streak de logins e missões diárias com resets de tempo mockáveis.
-  * Mercado que renova estoques e gerencia persistência.
-  * Expedições com recompensas baseadas em tempo real.
-
-### 🛠️ Tecnologias Utilizadas
-* **Interface**: React 18, TailwindCSS, CSS Vanilla (Efeitos retro e Glassmorphism)
-* **Lógica**: TypeScript 5, Custom State Hooks com persistência automatizada no LocalStorage
-* **Ícones**: Lucide React
-* **Áudio**: Web Audio API (Sintetizadores e efeitos sonoros gerados dinamicamente via código)
-* **Testes**: Vitest (Suíte com mais de 280 testes unitários cobrindo o motor de jogo)
+- [Português (Brasil)](#português)
+- [English](#english)
 
 ---
 
-## 🇺🇸 English
+## Português
 
-### 🌟 Core & Newly Integrated Features
+### Os 4 Eixos de Progressão
 
-* **👥 Automated Skill Tree (Auto-Skills):**
-  * Heroes level up autonomously up to level 100.
-  * Automated point allocation based on **Archetypes** (Attack, Defense, Utility) tailored for each hero class.
-  * Beautiful visual skill tree tree nodes inside the Hero details modal with lock states, connection lines, and dynamic multipliers.
-* **🤖 Fake Player Simulation (MMO Bot Ecosystem):**
-  * A background simulator that spawns simulated players (bots) with unique profiles (`hardcore`, `casual`, `lucky`).
-  * Bots level up, run dungeons, trigger global chat logs, and fight you as real opponents in the **Arena**.
-* **⚔️ Guild vs Guild (GvG) Wars:**
-  * Play asynchronous battles between your Guild and AI-controlled rival Guilds.
-  * Conquer and hold territories, upgrade Guild Monuments, and benefit from global party stat boosts.
-* **🪐 Relics, Elemental Resonance & Void Forge:**
-  * **Ancient Relics:** Unlocks global active boosts, cost reduction, and tick speed upgrades.
-  * **Elemental Resonance:** Passive multipliers triggered by composition elements.
-  * **Void Forge:** Implements custom gear refinement suffixes (e.g. `void_dodge` or execution chances `void_execute`).
-* **📅 Dailies, Market & Expeditions:**
-  * Active login streak rewards, daily quests, and restockable market items.
-  * Real-time automated expeditions with background duration checks.
+Todos os sistemas são organizados em 4 eixos contínuos com indicadores de ação pendente no cabeçalho e travas híbridas (*Hard Gates* na espinha dorsal + *Soft Bridges* nos modos secundários):
 
-### 🛠️ Tech Stack
-* **Frontend**: React 18, TailwindCSS, Custom Vanilla CSS (Retro styling)
-* **Logic & Engine**: TypeScript 5, Custom Hook Engine, LocalStorage Auto-Persistence
-* **Icons**: Lucide React
-* **Audio**: Web Audio API (Procedural SFX synthesizers)
-* **Testing**: Vitest (280+ test cases covering the entire engine)
+1. **Combate**
+   - **Torre da Eternidade** — progressão principal de andares, chefes cronometrados e desbloqueios.
+   - **Masmorras & Catacumbas** — exploração tática em grid 2D com maestria de masmorra.
+   - **Fendas Dimensionais & Expedição Abissal** — modo roguelite com escolhas e relíquias de alto risco.
+   - **Chefe Mundial** e **Arena** — desafios globais e duelos contra ecossistema de bots simulados.
+
+2. **Build & Equipe**
+   - **Taverna** — recrutamento de heróis, sinergias de grupo e **Banquetes da Taverna** (usando peixes + ervas).
+   - **Forja & Runas** — aprimoramento de equipamentos, conjuntos elementais e **Forja do Vazio**.
+   - **Maestria de Classe** — progressão dedicada e talentos por arquétipo.
+   - **Câmara de Relíquias** — relíquias antigas e **Relíquias Amaldiçoadas** (alto risco/recompensa).
+   - **Espaço Pet & Gene-Hacking** — evolução, reprodução e combinação genética de pets + **Avatar Híbrido**.
+   - **Alquimia** — poções, essências e sedativos usados também em brechas de contenção.
+
+3. **Império & Economia**
+   - **Vila & Ofícios** — reconstrução começando pela Prefeitura, edifícios e especializações de ofício.
+   - **Mercado & Bolsa Dinâmica** — tendências (`boom`, `bull`, `crash`), ações e especulação.
+   - **Indústria & Logística** — produção energética, rotas automatizadas de drones e automação de camadas.
+   - **Pesca** e **Jardim Botânico** — produção passiva integrada à Cozinha da Taverna e à Alquimia.
+   - **Guildas & Guerra MOBA de Territórios** — disputas assíncronas, monumentos e defesa territorial.
+
+4. **Anômalo & Cósmico**
+   - **Backrooms (Terminal M.E.G.)** — exploração com gestão de sanidade (Água de Amêndoa), pesquisas, **Mercado Negro & Contrabando**.
+   - **Fundação SCP & Brechas de Contenção** — eventos *Code Red* integrados à Vila e à Alquimia.
+   - **Galáxia & Frotas Modulares** — missões espaciais cronometradas e recursos cósmicos.
+   - **Luz Estelar (Starlight)** — automação progressiva de tarefas repetitivas persistente entre Ascensões.
+   - **Prestígio & Vazio** — árvore de prestígio, Infusão do Vazio e multiplicadores de longo prazo.
+
+### Aria — Campanha Narrativa & Palco de Diálogo RPG Retrô
+
+- **Campanha em 3 Atos / 8 Capítulos** (`src/data/storyTutorial.ts`): do encontro nas ruínas à reconstrução da Prefeitura (Ato I), descoberta da Torre nos arquivos (Ato II) e escavações que revelam as Backrooms (Ato III).
+- **Palco JRPG Animado** (`src/components/AriaDialogueStage.tsx`):
+  - Busto da Aria saindo sobre a caixa de diálogo retrô no rodapé.
+  - **Modo História** com foco em cena, objetivo e botão de ação; **Modo Sistema** não-bloqueante ao abrir ou revisitar sistemas.
+  - **Retratos com expressões** (`neutral`, `happy`, `serious`, `surprised`) + **quadro de boca aberta** para *lip-sync* sincronizado em tempo real.
+  - **Voz Retrô 8-bit** (`src/engine/voicePlayer.ts`): síntese procedural Web Audio API (onda `triangle` + camada chiptune `square` opcional), modulação de tom por emoção e fallback visual de *typewriter* quando o som está desativado.
+  - **Gatilho inteligente** (`src/hooks/useAriaDialogueSystem.ts`): introdução garantida na 1ª visita em 24 sistemas + dicas contextuais com cooldown e botão para silenciar dicas rápidas.
+
+### Arquitetura do Projeto
+
+```text
+src/
+├── assets/npc/           # Retratos da Aria (neutro, falando, feliz, séria, surpresa)
+├── components/
+│   ├── common/           # AriaPortrait, UiIcon e utilitários compartilhados
+│   ├── modals/           # 62 modais carregados com code-splitting via ModalHost.tsx
+│   ├── AriaDialogueStage.tsx
+│   ├── AriaSidebar.tsx
+│   ├── Header.tsx        # Hub unificado nos 4 eixos com pendingBadges
+│   └── ModalHost.tsx
+├── data/                 # storyTutorial, ariaPortraits, ariaSystemDialogues, etc.
+├── engine/               # 97 motores puros e testáveis (combate, economia, voz, automação, etc.)
+├── hooks/                # Estado modular (useGame, useTownEconomy, useCombatLoop, useAriaDialogueSystem, ...)
+└── tests/                # 175 arquivos de teste unitário (Vitest + Testing Library, padrão AAA)
+```
+
+### Stack Tecnológica
+
+| Camada | Tecnologias |
+| :--- | :--- |
+| Interface | React 19, TailwindCSS, CSS customizado (efeitos retrô + `prefers-reduced-motion`) |
+| Lógica & Estado | TypeScript 5.9, hooks modulares com persistência em `localStorage` |
+| Bundler | Vite 7 com *code-splitting* por modal |
+| Ícones | `lucide-react` |
+| Áudio | Web Audio API (síntese procedural 8-bit para voz da Aria e SFX) |
+| Testes | Vitest 4, `@testing-library/react`, `jsdom`, `@vitest/coverage-v8` |
+
+### Como Executar
+
+**Pré-requisitos:** Node.js 18+ e npm.
+
+```bash
+git clone https://github.com/AndersonAraujoX/rpg-eternal.git
+cd rpg-eternal
+npm install
+```
+
+| Comando | Descrição |
+| :--- | :--- |
+| `npm run dev` | Inicia o servidor de desenvolvimento (Vite) |
+| `npm run build` | Valida tipos (`tsc -b`) e gera o build de produção (`dist/`) |
+| `npm run preview` | Pré-visualiza localmente o build gerado em `dist/` |
+| `npm run lint` | Executa a verificação ESLint |
+| `npx vitest run` | Executa toda a suíte de testes unitários |
+| `npm run deploy` | Publica `dist/` no GitHub Pages (`gh-pages`) |
+
+### Atalhos de Teclado
+
+Definidos em `src/engine/shortcutGuard.ts` (respeitam os requisitos de desbloqueio de cada sistema):
+
+| Tecla | Ação |
+| :--- | :--- |
+| `Esc` | Fechar modais / palco de diálogo / sidebar da Aria |
+| `J` | Abrir/fechar painel lateral da Aria (Guia & Contratos) |
+| `S` | Loja |
+| `I` | Inventário |
+| `T` | Taverna |
+| `C` | Bestiário |
+| `H` | Ajuda |
+| `G` | Guilda |
+| `W` | Guerra de Guildas |
+| `R` | Runas |
+| `A` | Conquistas |
+| `B` | Backrooms (Terminal M.E.G.) |
+| `M` | Mercado |
+| `Espaço` / `Enter` | No palco da Aria: completa a fala atual ou avança para a próxima |
 
 ---
 
-## 🚀 Como Iniciar / Getting Started
+## English
 
-### Pré-requisitos / Prerequisites
-* **Node.js** (v18+)
-* **npm**
+**Terras Eternas do Abismo** (*RPG Eternal*) is a retro incremental web RPG built with **React 19**, **TypeScript 5.9**, and **Vite 7**. It connects **62 modals** and **97 pure engine modules** across a continuous multi-era progression loop:
 
-### Instalação / Installation
+- **Combat:** Eternity Tower, 2D Tactical Dungeons, Dimensional Rifts & Abyssal Expeditions, World Boss, and Bot-populated Arena.
+- **Build & Party:** Tavern (recruiting & cooking buffs), Forge & Runes, Class Mastery, Relic Chamber (including Cursed Relics), Pet Space & Gene-Hacking, Hybrid Avatar, and Alchemy.
+- **Empire & Economy:** Village & Offices, Dynamic Market & Stock Exchange, Industry & Drone Logistics, Fishing, Mystic Garden, and Guilds & MOBA Territory Wars.
+- **Anomalous & Cosmic:** Backrooms (M.E.G. Terminal, Sanity, Black Market & Smuggling), SCP Foundation & Containment Breaches, Modular Space Fleets, Starlight era automation, and Prestige & Void.
+- **Aria Retro Dialogue Stage:** 3-Act / 8-Chapter reconstruction story campaign, expressive portraits (`neutral`, `happy`, `serious`, `surprised`) with real-time lip-sync, procedural 8-bit chiptune voice synthesis (Web Audio API), and smart contextual system tips persisted in `localStorage`.
 
-1. Clone o repositório / Clone the repo:
-   ```bash
-   git clone https://github.com/AndersonAraujoX/rpg-eternal.git
-   cd rpg-eternal
-   ```
+### Quick Start
 
-2. Instale as dependências / Install packages:
-   ```bash
-   npm install
-   ```
+```bash
+git clone https://github.com/AndersonAraujoX/rpg-eternal.git
+cd rpg-eternal
+npm install
+npm run dev       # Development server
+npx vitest run    # Run 175 unit test suites
+npm run build     # Type-check & production build
+```
 
-3. Inicie o servidor de desenvolvimento / Run dev server:
-   ```bash
-   npm run dev
-   ```
-
-4. Compilar para produção / Build for production:
-   ```bash
-   npm run build
-   ```
-
-5. Executar a suíte de testes / Run unit tests:
-   ```bash
-   npx vitest run
-   ```
+Play live: <https://AndersonAraujoX.github.io/rpg-eternal>
 
 ---
 
-## ⌨️ Controles e Atalhos / Keyboard Shortcuts
-* **ESC**: Fechar Modais / Close Modals
-* **S**: Loja / Shop
-* **I**: Inventário / Inventory
-* **T**: Taberna / Tavern
-* **C**: Cartas de Monstros / Monster Cards
-* **G**: Guilda / Guild
-* **H**: Ajuda / Help
-* **R**: Runas / Runes
-* **A**: Conquistas / Achievements
-
----
-*Desenvolvido com ❤️ pelo RPG Eternal Team*
+*Desenvolvido por [AndersonAraujoX](https://github.com/AndersonAraujoX/rpg-eternal)*
