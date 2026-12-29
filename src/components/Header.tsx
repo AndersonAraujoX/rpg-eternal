@@ -541,9 +541,9 @@ export const Header: React.FC<HeaderProps> = ({
         }
         empireItems.push({
             id: 'achievements',
-            label: 'Troféus',
-            title: 'Conquistas [A]',
-            icon: Trophy,
+            label: 'Títulos',
+            title: 'Títulos & Poder [A]',
+            icon: Crown,
             onClick: () => setShowAchievements(true),
             destination: 'achievements',
             badgeKeys: ['achievements'],

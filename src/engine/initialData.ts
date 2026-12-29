@@ -1,16 +1,7 @@
 import type { Hero, Boss, Pet, Talent, ConstellationNode, Artifact, GameStats, Achievement, Building, CardOpponent, LeaderboardEntry, Spaceship, ClassMastery, TownState, MarketTrend, AncientRelic } from './types';
+import { TITLES_CATALOG } from './titles';
 
-
-export const INITIAL_ACHIEVEMENTS: Achievement[] = [
-    { id: 'k1', name: 'Caçador I', description: 'Mate 100 Monstros', isUnlocked: false, condition: { type: 'kills', value: 100 }, rewardType: 'damage', rewardValue: 0.05, rewardText: '+5% de Ataque' },
-    { id: 'g1', name: 'Midas I', description: 'Ganhe 1000 de Ouro', isUnlocked: false, condition: { type: 'gold', value: 1000 }, rewardType: 'gold', rewardValue: 0.05, rewardText: '+5% de Ouro' },
-    { id: 'c1', name: 'Clicador I', description: 'Clique 500 Vezes', isUnlocked: false, condition: { type: 'clicks', value: 500 }, rewardType: 'damage', rewardValue: 0.05, rewardText: '+5% Dano de Clique' },
-    { id: 'b1', name: 'Caçador de Chefes I', description: 'Mate 10 Chefes', isUnlocked: false, condition: { type: 'bossKills', value: 10 }, rewardType: 'bossDamage', rewardValue: 0.1, rewardText: '+10% Dano contra Chefes' },
-    // Phase 52: New Achievements
-    { id: 'm1', name: 'Coração de Ferro', description: 'Minere 100 Recursos', isUnlocked: false, condition: { type: 'oreMined', value: 100 }, rewardType: 'mining', rewardValue: 0.1, rewardText: '+10% de Rendimento de Mineração' },
-    { id: 'f1', name: 'Mestre Ferreiro', description: 'Forje 25 Itens', isUnlocked: false, condition: { type: 'itemsForged', value: 25 }, rewardType: 'crafting', rewardValue: 0.1, rewardText: '+10% de Sucesso na Forja' },
-    { id: 'fi1', name: 'Pescador', description: 'Pesque 50 Peixes', isUnlocked: false, condition: { type: 'fishCaught', value: 50 }, rewardType: 'fishing', rewardValue: 0.1, rewardText: '+10% de Sorte na Pesca' },
-];
+export const INITIAL_ACHIEVEMENTS: Achievement[] = TITLES_CATALOG.map(t => ({ ...t }));
 
 export const INITIAL_HEROES: Hero[] = [
     {
@@ -209,6 +200,6 @@ export const ANCIENT_RELICS: AncientRelic[] = [
     { id: 'relic_shield', name: 'Escudo Guardião', description: '+5% Estabilidade da Cidade', bonusType: 'stability', bonusValue: 0.05, count: 0, emoji: '🛡️' },
     { id: 'relic_coin', name: 'Moeda da Fortuna', description: '+5% Lucro do Mercado', bonusType: 'market', bonusValue: 0.05, count: 0, emoji: '🪙' },
     { id: 'relic_torch', name: 'Tocha da Ordem', description: '-5% Criminalidade', bonusType: 'crime', bonusValue: -0.05, count: 0, emoji: '🔦' },
-    { id: 'relic_banner', name: 'Estandarte Destruído', description: '+5% Defesa de GvG por unidade', bonusType: 'gvg_defense', bonusValue: 0.05, count: 0, emoji: '🚩' },
+    { id: 'relic_banner', name: 'Estandarte Destruído', description: '+5% de defesa dos seus territórios por unidade', bonusType: 'gvg_defense', bonusValue: 0.05, count: 0, emoji: '🚩' },
     { id: 'relic_gear', name: 'Engrenagem de Cerco', description: '-10% Custo de Mitra/Ferro na Indústria por unidade', bonusType: 'industry_cost', bonusValue: -0.10, count: 0, emoji: '⚙️' }
 ];

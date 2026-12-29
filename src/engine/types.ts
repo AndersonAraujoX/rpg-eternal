@@ -218,9 +218,11 @@ export interface Achievement {
         type: 'kills' | 'gold' | 'clicks' | 'bossKills' | 'itemsForged' | 'oreMined' | 'fishCaught' | 'ascensions';
         value: number;
     };
-    rewardType: 'damage' | 'gold' | 'bossDamage' | 'mining' | 'crafting' | 'fishing' | 'speed';
+    rewardType: 'damage' | 'gold' | 'bossDamage' | 'mining' | 'crafting' | 'fishing' | 'speed' | 'crit';
     rewardValue: number;
     rewardText: string;
+    rarity?: 'common' | 'rare' | 'epic' | 'legendary' | 'mythic';
+    category?: 'combat' | 'boss' | 'wealth' | 'craft' | 'ascension';
 }
 
 export interface WorldBossRewards {
@@ -780,11 +782,11 @@ export interface GameActions {
 
     // Galaxy & Territories
     attackSector: (id: string) => void;
-    attackTerritory: (id: string) => void;
     bombardTerritory: (id: string, multiplier: number, weaponName: string) => void;
     upgradeTerritory: (id: string) => void;
     advanceGuildWarMap: () => void;
     startMobaWar?: (territoryId: string) => void;
+    startTerritoryDefense?: () => void;
     setMobaStance?: (stance: import('./guildWarMoba').MobaTacticalStance) => void;
     useMobaAbility?: (abilityId: keyof import('./guildWarMoba').MobaCommanderAbilities, options?: { targetLane?: import('./guildWarMoba').MobaLane }) => void;
     strikeMobaTarget?: (targetId: string) => void;

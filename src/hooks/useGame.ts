@@ -503,7 +503,13 @@ export const useGame = (
         heroes, gold, gardenPlots, gardenSpeedMult,
         herbSpecies: fusion.state.herbSpecies,
         passiveFishing: isEraAutomationUnlocked(unlockedEraAutomations, 'fishing_passive'),
-        resources, divinity, voidMatter, activeExpeditions, marketStock, marketTrendType: marketTrend.type,
+        resources, activePotions,
+        brewPotion: (id) => townEconomyRef.current?.brewPotion(id) ?? false,
+        addSedatives: (amount) => setIndustryState(prev => ({
+            ...prev,
+            inventory: { ...prev.inventory, alchemy_sedative: (prev.inventory['alchemy_sedative'] || 0) + amount }
+        })),
+        divinity, voidMatter, activeExpeditions, marketStock, marketTrendType: marketTrend.type,
         fed: tickCookingBuffs(fusion.state.dishBuffs).length > 0,
         souls, monuments, patronDeity, deityLevel,
         offerToDeity: (type) => officeActionsRef.current?.offerToDeity(type),

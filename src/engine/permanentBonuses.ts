@@ -3,6 +3,7 @@ import { CLASS_TALENTS } from '../data/masteryData';
 import { getBaseClass } from './classes';
 import { getRoleBonus } from './guildChampions';
 import { getArmyBonus, getTechniqueBonus, type TechniqueEffect } from './guild';
+import { calculateTitlePowerSummary } from './titles';
 import type {
     Achievement, Artifact, Building, ConstellationNode, GameStats, Guild, Item, MonsterCard, Talent, Territory
 } from './types';
@@ -84,25 +85,26 @@ export function resolvePermanentBonuses(input: PermanentBonusInput): PermanentBo
     // As técnicas de ataque físico e mágico valem por classe e entram em getGuildClassMult
     const technique = (effect: TechniqueEffect) => getTechniqueBonus(guild, effect);
     const clickAchievement = list(input.achievements).find(a => a.id === CLICK_ACHIEVEMENT_ID && a.isUnlocked);
+    const titlePower = calculateTitlePowerSummary(input.achievements);
     const phoenix = has('a3');
 
     return {
         attack: (1 + node('atk_1') * 0.1) * (1 + monument('altar_war') * 0.02) * (1 + land('damage')) * (1 + potion('attack'))
-            * (1 + building('barracks')) * (1 + reward('damage') + reward('bossDamage')) * (1 + getArmyBonus(guild)) * (1 + technique('attack'))
+            * (1 + building('barracks')) * (1 + reward('damage') + reward('bossDamage')) * titlePower.totalAttackMult * (1 + getArmyBonus(guild)) * (1 + technique('attack'))
             * (1 + getRoleBonus(guild, 'attack')),
-        hp: (1 + node('hp_1') * 0.1 + node('hp_2') * 0.3) * (1 + monument('fountain_life') * 0.02) * (1 + technique('hp')),
+        hp: (1 + node('hp_1') * 0.1 + node('hp_2') * 0.3) * (1 + monument('fountain_life') * 0.02) * titlePower.totalHpMult * (1 + technique('hp')),
         defense: (1 + card('defense')) * (phoenix ? 1.2 : 1) * (1 + technique('defense')),
         regen: (1 + node('hp_2') * 0.3) * (1 + star('autoReviveSpeed')) * (phoenix ? 2 : 1) * (1 + technique('regen')),
         gold: (1 + node('gold_1') * 0.15 + node('boss_1') * 0.5) * (1 + monument('statue_midas') * 0.05) * (1 + building('town_hall'))
-            * (1 + talent('gold')) * (1 + star('goldDrop')) * (1 + card('gold')) * (1 + reward('gold')) * (1 + land('gold')) * (1 + technique('gold')),
+            * (1 + talent('gold')) * (1 + star('goldDrop')) * (1 + card('gold')) * (1 + reward('gold')) * titlePower.totalGoldMult * (1 + land('gold')) * (1 + technique('gold')),
         xp: (1 + node('xp_1') * 0.25) * (1 + monument('shrine_wisdom') * 0.03) * (1 + building('library'))
             * (1 + card('xp')) * (1 + land('xp')) * (1 + potion('xp')) * (1 + technique('xp')),
         souls: 1 + star('soulDrop'),
         starlight: 1 + building('celestial_observatory') + technique('starlight'),
         clickDamage: 1 + num(clickAchievement?.rewardValue),
-        attackSpeed: node('speed_1') * 0.05 + talent('speed') + card('speed') + technique('attackSpeed'),
-        critChance: talent('crit') + technique('critChance'),
-        critDamage: node('atk_2') * 0.2 + technique('critDamage'),
+        attackSpeed: node('speed_1') * 0.05 + talent('speed') + card('speed') + reward('speed') + titlePower.totalSpeedBonus + technique('attackSpeed'),
+        critChance: talent('crit') + reward('crit') + titlePower.totalCritChanceBonus + technique('critChance'),
+        critDamage: node('atk_2') * 0.2 + titlePower.auraCritDamageBonus + technique('critDamage'),
         soulDropChance: Math.min(1, building('altar')),
         miningBonus: Math.min(1, reward('mining') + technique('miningBonus')),
         forgeSuccess: reward('crafting') + technique('forgeSuccess'),
