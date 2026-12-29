@@ -110,7 +110,7 @@ describe('Guild War MOBA + CTF Engine (AAA Pattern)', () => {
             expect(state.warLogs.length).toBeGreaterThanOrEqual(2);
         });
 
-        it('Caminho Feliz: deve importar os atributos e avatares reais dos heróis da party', () => {
+        it('Caminho Feliz: deve importar os avatares e o perfil de cada herói da party', () => {
             // Arrange
             const partyPower = 2500;
 
@@ -123,9 +123,11 @@ describe('Guild War MOBA + CTF Engine (AAA Pattern)', () => {
             const warrior = allyHeroes.find(u => u.name === 'Guerreiro da Luz');
             expect(warrior).toBeDefined();
             expect(warrior?.avatar).toBe('🛡️');
-            expect(warrior?.maxHp).toBe(1500);
-            expect(warrior?.attack).toBe(200);
-            expect(warrior?.defense).toBe(80);
+            // A força vem do poder da equipe; os atributos dizem só como ela se reparte
+            const mage = allyHeroes.find(u => u.name === 'Maga Arcana')!;
+            expect(warrior!.maxHp).toBeGreaterThan(mage.maxHp);
+            expect(warrior!.attack).toBeLessThan(mage.attack);
+            expect(warrior!.defense).toBeGreaterThan(mage.defense);
         });
 
         it('Caso de Borda: deve fornecer esquadrão reserva padrão se a lista de heróis for vazia', () => {

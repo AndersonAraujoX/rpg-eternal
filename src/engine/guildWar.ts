@@ -89,11 +89,21 @@ export const siegeWinChance = (ratio: number): number => {
 export const simulateSiege = (territory: Territory, partyPower: number): boolean =>
     Math.random() < siegeWinChance(partyPower / territory.difficulty);
 
+const UPGRADE_COST_GROWTH = 2.5;
+
 /**
  * Returns the upgrade cost for the next level of a territory.
  */
 export const upgradeCostForLevel = (baseCost: number, currentLevel: number): number => {
-    return Math.floor(baseCost * Math.pow(2.5, currentLevel - 1));
+    return Math.floor(baseCost * Math.pow(UPGRADE_COST_GROWTH, currentLevel - 1));
+};
+
+/** Desfaz o custo que versões antigas multiplicavam de novo a cada nível. Níveis 1 e 2 já estavam certos. */
+export const repairTerritoryUpgradeCost = (territory: Territory): Territory => {
+    const extraSteps = ((territory.level - 1) * (territory.level - 2)) / 2;
+    return extraSteps > 0
+        ? { ...territory, upgradeCost: Math.max(1, Math.round(territory.upgradeCost / Math.pow(UPGRADE_COST_GROWTH, extraSteps))) }
+        : territory;
 };
 
 /**
@@ -109,7 +119,8 @@ export const applyTerritoryUpgrade = (territory: Territory): Territory => {
             ...territory.bonus,
             value: parseFloat((territory.bonus.value * 1.25).toFixed(4)),
         },
-        upgradeCost: upgradeCostForLevel(territory.upgradeCost, newLevel),
+        // upgradeCost já é o custo do nível atual: basta um passo de aumento
+        upgradeCost: upgradeCostForLevel(territory.upgradeCost, 2),
     };
 };
 

@@ -3,6 +3,7 @@ import { DoorOpen, Sword, Shield, Flag, Coins, Activity, TrendingUp, Star, Radio
 import type { Territory } from '../../engine/types';
 import { TERRITORY_MODULE_UPGRADE_COSTS } from '../../engine/guildWar';
 import { getDefenseBonus, getTerritoryDefense } from '../../engine/clanAssault';
+import { getSiegeCost, getSiegeOdds } from '../../engine/guildWarMoba';
 import { formatNumber } from '../../utils';
 import { describeMegGate, getPassageFloors, type MegGate } from '../../engine/megAdvisor';
 
@@ -12,6 +13,7 @@ interface GuildWarMapProps {
     gold: number;
     industryInventory?: Record<string, number>;
     onAttack: (territoryId: string) => void;
+    battleActive?: boolean;
     onUpgrade: (territoryId: string) => void;
     onAdvanceMap: () => void;
     onBombard?: (territoryId: string, weaponId: 'siege_catapult' | 'plasma_cannon') => void;
@@ -31,6 +33,7 @@ export function GuildWarMap({
     gold,
     industryInventory = {},
     onAttack,
+    battleActive = false,
     onUpgrade,
     onAdvanceMap,
     onBombard,
@@ -117,12 +120,9 @@ export function GuildWarMap({
     };
 
     const winChanceLabel = (diff: number) => {
-        const r = partyPower / diff;
-        if (r >= 2) return { text: 'Garantida', color: 'text-emerald-400' };
-        if (r >= 1.2) return { text: 'Alta', color: 'text-emerald-400' };
-        if (r >= 0.8) return { text: 'Moderada', color: 'text-yellow-400' };
-        if (r >= 0.5) return { text: 'Baixa', color: 'text-stone-200' };
-        return { text: 'Suicida', color: 'text-red-400' };
+        const text = getSiegeOdds(partyPower, diff);
+        const color = { Garantida: 'text-emerald-400', Alta: 'text-emerald-400', Moderada: 'text-yellow-400', Baixa: 'text-stone-200', Suicida: 'text-red-400' }[text];
+        return { text, color };
     };
 
     const bonusIcon = (type: string) => {
@@ -497,9 +497,10 @@ export function GuildWarMap({
 
                                 <button
                                     onClick={() => onAttack(selected.id)}
-                                    className="w-full py-4 rounded bg-red-600 hover:bg-red-700 text-stone-100 font-bold flex items-center justify-center gap-2 transition-colors"
+                                    disabled={battleActive || gold < getSiegeCost(selected)}
+                                    className="w-full py-4 rounded bg-red-600 hover:bg-red-700 disabled:bg-stone-800 disabled:text-stone-500 disabled:cursor-not-allowed text-stone-100 font-bold flex items-center justify-center gap-2 transition-colors tabular-nums"
                                 >
-                                    <Sword className="w-5 h-5" /> SITIAR
+                                    <Sword className="w-5 h-5" /> {battleActive ? 'Batalha em andamento' : `Sitiar por ${formatNumber(getSiegeCost(selected))} de ouro`}
                                 </button>
                             </div>
                         ) : (

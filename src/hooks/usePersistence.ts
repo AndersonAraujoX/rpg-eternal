@@ -27,7 +27,8 @@ import { INITIAL_GARDEN } from '../engine/garden';
 import type { BackroomsExplorer, BackroomsOutpost, BackroomsResources, ContainedEntity, SectorModules } from '../engine/backrooms';
 import { migrateExplorersToEra } from '../engine/megEras';
 import type { FakePlayer } from '../engine/playerSimulation';
-import type { GvGWarState } from '../engine/guildWar';
+import { repairTerritoryUpgradeCost, type GvGWarState } from '../engine/guildWar';
+import { restoreMobaBattle, type GuildWarMobaState } from '../engine/guildWarMoba';
 import { initOrUpdateHeroPassiveTree } from '../data/skillTreeData';
 
 
@@ -181,6 +182,8 @@ export interface PersistenceProps {
     setFakePlayers: React.Dispatch<React.SetStateAction<FakePlayer[]>>;
     gvgWarState: GvGWarState | null;
     setGvgWarState: React.Dispatch<React.SetStateAction<GvGWarState | null>>;
+    mobaWarState?: GuildWarMobaState | null;
+    hydrateMobaWar?: (battle: GuildWarMobaState | null) => void;
     currentTutorialIndex: number;
     setCurrentTutorialIndex: React.Dispatch<React.SetStateAction<number>>;
     storyTutorialState?: unknown;
@@ -333,6 +336,7 @@ export const usePersistence = (props: PersistenceProps) => {
         fakePlayers,
         setFakePlayers,
         setGvgWarState,
+        hydrateMobaWar,
         currentTutorialIndex,
         setCurrentTutorialIndex,
         storyTutorialState,
@@ -563,7 +567,8 @@ export const usePersistence = (props: PersistenceProps) => {
                 if (state.dailyLoginClaimed !== undefined) setDailyLoginClaimed(state.dailyLoginClaimed);
                 if (state.lastDailyReset) setLastDailyReset(state.lastDailyReset);
                 if (state.territories && state.territories.length > 5) {
-                    setTerritories(state.territories);
+                    // Saves antigos guardavam o custo de melhoria inflado a cada nível
+                    setTerritories(state.territoryCostVersion ? state.territories : state.territories.map(repairTerritoryUpgradeCost));
                 } // Fallback to memory defaults (dynamic procedural map) if save layout is legacy (<=5)
                 if (state.spaceship) setSpaceship(state.spaceship);
                 if (state.formations) setFormations(state.formations);
@@ -620,6 +625,7 @@ export const usePersistence = (props: PersistenceProps) => {
 
                 if (state.fakePlayers) setFakePlayers(state.fakePlayers);
                 if (state.gvgWarState) setGvgWarState(state.gvgWarState);
+                hydrateMobaWar?.(restoreMobaBattle(state.mobaWarState));
 
                 // Persistir estados da Vila, Masmorras, Fendas, World Boss e Mercado
                 if (state.classMastery) setClassMastery(mergeEvolvedMastery(state.classMastery));
@@ -809,6 +815,8 @@ export const usePersistence = (props: PersistenceProps) => {
                 clanAssault: p.clanAssault,
                 fakePlayers: p.fakePlayers,
                 gvgWarState: p.gvgWarState,
+                mobaWarState: p.mobaWarState,
+                territoryCostVersion: 1,
                 currentTutorialIndex: p.currentTutorialIndex,
                 storyTutorialState: p.storyTutorialState,
                 officesState: p.officesState,

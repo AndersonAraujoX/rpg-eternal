@@ -79,7 +79,7 @@ describe('GuildWarMobaBattle Component (AAA Pattern)', () => {
 
             // Assert
             expect(screen.getByText('Guerreiro Imperial')).toBeDefined();
-            expect(screen.getByText(/Heróis da Sua Guilda/i)).toBeDefined();
+            expect(screen.getByText(/Heróis e Membros da Guilda/i)).toBeDefined();
         });
     });
 

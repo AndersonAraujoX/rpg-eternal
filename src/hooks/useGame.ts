@@ -82,6 +82,9 @@ import {
     summonLiminalEntity,
     executeNoclipFlank,
     executeAlmondCurativeSurge,
+    canBesiege,
+    getSiegeCost,
+    getSiegeReward,
     type GuildWarMobaState,
     type MobaTacticalStance,
     type MobaCommanderAbilities,
@@ -172,6 +175,12 @@ export const useGame = (
     const [fakePlayers, setFakePlayers] = useState<FakePlayer[]>(() => generateInitialBots(20));
     const [gvgWarState, setGvgWarState] = useState<GvGWarState | null>(null);
     const [mobaWarState, setMobaWarState] = useState<GuildWarMobaState | null>(null);
+    // A batalha muda a cada segundo e também por clique: a ref guarda sempre a versão mais nova, para um não apagar o outro
+    const mobaWarRef = useRef<GuildWarMobaState | null>(null);
+    const commitMobaWar = useCallback((next: GuildWarMobaState | null) => {
+        mobaWarRef.current = next;
+        setMobaWarState(next);
+    }, []);
     const lastLiminalTickRef = useRef<number>(0);
     const supportScrapRef = useRef(0);
     const exploreTicksRef = useRef(0);
@@ -1018,6 +1027,21 @@ export const useGame = (
     }, [calculatedPartyPower]);
 
     // REFS FOR LOOP STABILITY
+    const backroomsResourcesRef = useRef(backrooms.backroomsResources);
+    useEffect(() => { backroomsResourcesRef.current = backrooms.backroomsResources; }, [backrooms.backroomsResources]);
+
+    /** Aplica o resultado de um comando na batalha. Devolve se ele aconteceu, para só então cobrar o custo. */
+    const applyMobaAction = useCallback((result: { updatedState: GuildWarMobaState; success: boolean; message?: string }): boolean => {
+        if (!result.success) {
+            if (result.message) addLog(`[MOBA] ${result.message}`, 'info');
+            return false;
+        }
+        commitMobaWar(result.updatedState);
+        const latest = result.updatedState.warLogs[0];
+        if (latest) addLog(`[MOBA] ${latest.message}`, latest.type as any);
+        return true;
+    }, [addLog, commitMobaWar]);
+
     const stateRef = useRef({
         heroes, souls, talents, constellations, artifacts, cards, achievements,
         pets: petsState.pets, activeSynergies: activeSynergies as any[],
@@ -1176,7 +1200,7 @@ export const useGame = (
             voidOvergrowthActive,
             monsterKills
         };
-    }, [heroes, souls, talents, constellations, artifacts, cards, achievements, petsState.pets, activeSynergies, boss, ultimateCharge, gold, gameSpeed, galaxyBuffs.damageMult, classMastery, artifactMultipliers, patronDeity, deityLevel, deityFavor, deityEnergy, divinity, resources, items, runes, world.tower, world.towerBoss, fakePlayers, gvgWarState, currentTutorialIndex, backrooms.backroomsUnlockedTechs, backrooms.backroomsFloor, teamMorale, prestigeNodes, activeEvent, town, marketTrend, arenaRank, glory, guildQueue, arenaOpponents, marketStock, quests, dailyQuests, activePotions, activeExpeditions, theme, autoSellRarity, autoFeedPets, offlineGains, voidActive, voidTimer, voidAscensions, raidActive, raidTimer, dailyLoginClaimed, townVisited, partyPower, monuments, buildings, voidMatter, lastDailyReset, starlightUpgrades, starlight, guildState.guild, galaxyState.territories, world.weather, gameStats, dungeonMastery, ownedRelics, equippedRelics, globalSynergies, galaxyState.galaxy, galaxyState.spaceship, cosmicDust, riftFragments, diceLuckUntil, dicePerfectWinUntil, dungeonFirstTickBuff, finalIndustryInventory, starForgeDailyUses, lastStarForgeResetDate, arenaAdrenalineActive, hasDonatedHighTierIndustry, unpurifiedRelics, unlockedRiftPerks, voidOvergrowthActive, monsterKills]);
+    }, [heroes, souls, talents, constellations, artifacts, cards, achievements, petsState.pets, activeSynergies, boss, ultimateCharge, gold, gameSpeed, galaxyBuffs.damageMult, classMastery, artifactMultipliers, patronDeity, deityLevel, deityFavor, deityEnergy, divinity, resources, items, runes, world.tower, world.towerBoss, fakePlayers, gvgWarState, mobaWarState, currentTutorialIndex, backrooms.backroomsUnlockedTechs, backrooms.backroomsFloor, teamMorale, prestigeNodes, activeEvent, town, marketTrend, arenaRank, glory, guildQueue, arenaOpponents, marketStock, quests, dailyQuests, activePotions, activeExpeditions, theme, autoSellRarity, autoFeedPets, offlineGains, voidActive, voidTimer, voidAscensions, raidActive, raidTimer, dailyLoginClaimed, townVisited, partyPower, monuments, buildings, voidMatter, lastDailyReset, starlightUpgrades, starlight, guildState.guild, galaxyState.territories, world.weather, gameStats, dungeonMastery, ownedRelics, equippedRelics, globalSynergies, galaxyState.galaxy, galaxyState.spaceship, cosmicDust, riftFragments, diceLuckUntil, dicePerfectWinUntil, dungeonFirstTickBuff, finalIndustryInventory, starForgeDailyUses, lastStarForgeResetDate, arenaAdrenalineActive, hasDonatedHighTierIndustry, unpurifiedRelics, unlockedRiftPerks, voidOvergrowthActive, monsterKills]);
 
     // O loop de combate vive em uma closure antiga: tudo que muda durante a luta é lido daqui
     const combatRef = useRef({ heroes: activeHeroesWithBonusStats, itemStats, fusionInputs });
@@ -1920,50 +1944,50 @@ export const useGame = (
                 soundManager.playHit();
             },
             advanceGuildWarMap: () => {
+                if (mobaWarRef.current?.battleActive) {
+                    addLog('Termine a batalha em andamento antes de marchar para outro mapa.', 'info');
+                    return;
+                }
                 const newMap = generateGuildWarMap(stateRef.current.partyPower);
                 galaxyState.setTerritories(newMap);
                 addLog("O exército da guilda marchou para uma nova e perigosa fronteira!", "achievement");
             },
             startMobaWar: (territoryId: string) => {
+                if (mobaWarRef.current?.battleActive) {
+                    addLog('Sua guilda já está em batalha. Termine esse cerco primeiro.', 'info');
+                    return;
+                }
                 const t = stateRef.current.territories.find((x: any) => x.id === territoryId);
-                if (!t) return;
-                const newBattle = initGuildWarMobaBattle(
+                if (!t || !canBesiege(t)) return;
+                const cost = getSiegeCost(t);
+                if (stateRef.current.gold < cost) {
+                    addLog(`Ouro insuficiente! O cerco a ${t.name} custa ${formatNumber(cost)} de ouro em suprimentos.`, 'info');
+                    return;
+                }
+                setGold(g => g - cost);
+                commitMobaWar(initGuildWarMobaBattle(
                     t,
                     stateRef.current.activeHeroes,
                     stateRef.current.fakePlayers,
-                    guildState.guild?.name || 'Sua Guilda',
-                    stateRef.current.partyPower
-                );
-                setMobaWarState(newBattle);
-                addLog(`⚔️ Batalha MOBA iniciada pela conquista de ${t.name}!`, 'achievement');
+                    stateRef.current.guild?.name || 'Sua Guilda',
+                    stateRef.current.partyPower,
+                    stateRef.current.guild
+                ));
+                addLog(`⚔️ Cerco a ${t.name} iniciado! -${formatNumber(cost)} Ouro em suprimentos.`, 'achievement');
             },
             setMobaStance: (stance: MobaTacticalStance) => {
-                setMobaWarState(prev => prev ? setMobaTacticalStance(prev, stance) : null);
+                if (mobaWarRef.current) commitMobaWar(setMobaTacticalStance(mobaWarRef.current, stance));
             },
             useMobaAbility: (abilityId: keyof MobaCommanderAbilities, options?: { targetLane?: MobaLane }) => {
-                setMobaWarState(prev => {
-                    if (!prev) return null;
-                    const res = executeMobaCommanderAbility(prev, abilityId, options);
-                    if (res.updatedState.warLogs[0]) {
-                        addLog(`[MOBA] ${res.updatedState.warLogs[0].message}`, res.updatedState.warLogs[0].type as any);
-                    }
-                    return res.updatedState;
-                });
+                if (mobaWarRef.current) applyMobaAction(executeMobaCommanderAbility(mobaWarRef.current, abilityId, options));
             },
             strikeMobaTarget: (targetId: string) => {
-                setMobaWarState(prev => {
-                    if (!prev) return null;
-                    const res = executeMobaManualStrike(prev, targetId, stateRef.current.partyPower);
-                    if (res.updatedState.warLogs[0]) {
-                        addLog(`[MOBA] ${res.updatedState.warLogs[0].message}`, res.updatedState.warLogs[0].type as any);
-                    }
-                    return res.updatedState;
-                });
+                if (mobaWarRef.current) applyMobaAction(executeMobaManualStrike(mobaWarRef.current, targetId, stateRef.current.partyPower));
             },
             upgradeTerritoryModule: (territoryId: string, moduleType: 'radioTower' | 'waterCondenser' | 'guardSoldiers') => {
                 const t = stateRef.current.territories.find((x: any) => x.id === territoryId);
                 if (!t || t.owner !== 'player') return;
-                const result = upgradeTerritoryMegModule(t, moduleType, backrooms.backroomsResources);
+                const result = upgradeTerritoryMegModule(t, moduleType, backroomsResourcesRef.current);
                 if (result.success) {
                     galaxyState.setTerritories((prev: any[]) => prev.map((ter: any) =>
                         ter.id === territoryId ? result.updatedTerritory : ter
@@ -1978,42 +2002,29 @@ export const useGame = (
                 }
             },
             summonMobaEntity: (entityId: any, lane: MobaLane = 'mid') => {
-                setMobaWarState(prev => {
-                    if (!prev) return null;
-                    const cost = 2;
-                    const currentFluid = backrooms.backroomsResources.liminalFluid || 0;
-                    if (currentFluid < cost) {
-                        addLog(`❌ Fluido Liminar insuficiente! Requer ${cost} para invocar entidade.`, 'danger');
-                        return prev;
-                    }
+                if (!mobaWarRef.current) return;
+                const cost = 2;
+                if ((backroomsResourcesRef.current.liminalFluid || 0) < cost) {
+                    addLog(`❌ Fluido Liminar insuficiente! Requer ${cost} para invocar entidade.`, 'danger');
+                    return;
+                }
+                if (applyMobaAction(summonLiminalEntity(mobaWarRef.current, entityId, lane))) {
                     backrooms.setBackroomsResources((r: any) => ({ ...r, liminalFluid: Math.max(0, (r.liminalFluid || 0) - cost) }));
-                    const res = summonLiminalEntity(prev, entityId, lane);
-                    if (res.updatedState.warLogs[0]) addLog(`[MOBA] ${res.updatedState.warLogs[0].message}`, res.updatedState.warLogs[0].type as any);
-                    return res.updatedState;
-                });
+                }
             },
             mobaNoclipFlank: (lane: MobaLane = 'mid') => {
-                setMobaWarState(prev => {
-                    if (!prev) return null;
-                    const res = executeNoclipFlank(prev, lane);
-                    if (res.updatedState.warLogs[0]) addLog(`[MOBA] ${res.updatedState.warLogs[0].message}`, res.updatedState.warLogs[0].type as any);
-                    return res.updatedState;
-                });
+                if (mobaWarRef.current) applyMobaAction(executeNoclipFlank(mobaWarRef.current, lane));
             },
             mobaAlmondSurge: () => {
-                setMobaWarState(prev => {
-                    if (!prev) return null;
-                    const cost = 2;
-                    const currentWater = backrooms.backroomsResources.almondWater || 0;
-                    if (currentWater < cost) {
-                        addLog(`❌ Água de Amêndoa insuficiente! Requer ${cost} frascos para Cura Liminar.`, 'danger');
-                        return prev;
-                    }
+                if (!mobaWarRef.current) return;
+                const cost = 2;
+                if ((backroomsResourcesRef.current.almondWater || 0) < cost) {
+                    addLog(`❌ Água de Amêndoa insuficiente! Requer ${cost} frascos para Cura Liminar.`, 'danger');
+                    return;
+                }
+                if (applyMobaAction(executeAlmondCurativeSurge(mobaWarRef.current))) {
                     backrooms.setBackroomsResources((r: any) => ({ ...r, almondWater: Math.max(0, r.almondWater - cost) }));
-                    const res = executeAlmondCurativeSurge(prev);
-                    if (res.updatedState.warLogs[0]) addLog(`[MOBA] ${res.updatedState.warLogs[0].message}`, res.updatedState.warLogs[0].type as any);
-                    return res.updatedState;
-                });
+                }
             },
             unlockOuterSpace: () => {
                 const gate = canOpenGalaxy(accessRef.current);
@@ -4147,25 +4158,24 @@ export const useGame = (
             }
 
             // Guild War MOBA + CTF Simulation Tick (every ~1 second)
-            if (stateRef.current.mobaWarState?.battleActive) {
+            if (mobaWarRef.current?.battleActive) {
                 const mobaNow = Date.now();
-                const mobaLast = stateRef.current.mobaWarState.lastTickTime || 0;
+                const mobaLast = mobaWarRef.current.lastTickTime || 0;
                 if (mobaNow - mobaLast >= 1000) {
-                    const mobaResult = simulateGuildWarMobaTick(stateRef.current.mobaWarState, 1);
-                    setMobaWarState(mobaResult);
+                    const mobaResult = simulateGuildWarMobaTick(mobaWarRef.current, 1);
+                    commitMobaWar(mobaResult);
 
                     // Check if battle just concluded
                     if (!mobaResult.battleActive && mobaResult.winner) {
                         if (mobaResult.winner === 'allied') {
                             galaxyState.setTerritories((prev: any[]) => prev.map((pt: any) => pt.id === mobaResult.territoryId ? { ...pt, owner: 'player' } : pt));
                             const t = stateRef.current.territories.find((x: any) => x.id === mobaResult.territoryId);
-                            const diff = t?.difficulty || mobaResult.territoryDifficulty || 1000;
-                            const goldReward = diff * 3;
-                            const xpReward = Math.floor(diff * 1.5);
+                            // Vale a força do território no início do cerco: bombardear no meio da luta não muda o prêmio
+                            const { gold: goldReward, guildXp: xpReward } = getSiegeReward(mobaResult.territoryDifficulty);
                             setGold(g => g + goldReward);
                             guildState.gainGuildXp(xpReward);
                             if (t) guildState.recordVictory(t.owner);
-                            addLog(`👑 Vitória Épica no MOBA! Território ${mobaResult.territoryName} conquistado! +${goldReward} Ouro, +${xpReward} XP da Guilda!`, 'achievement');
+                            addLog(`👑 Vitória Épica no MOBA! Território ${mobaResult.territoryName} conquistado! +${formatNumber(goldReward)} Ouro, +${formatNumber(xpReward)} XP da Guilda!`, 'achievement');
 
                             if (mobaResult.territoryName.includes('Fortaleza de Ferro')) {
                                 const relic = ANCIENT_RELICS.find(r => r.id === 'relic_banner');
@@ -4311,6 +4321,8 @@ export const useGame = (
         setFakePlayers,
         gvgWarState,
         setGvgWarState,
+        mobaWarState,
+        hydrateMobaWar: commitMobaWar,
         currentTutorialIndex,
         setCurrentTutorialIndex,
         storyTutorialState: storyTutorial.state,
@@ -4522,47 +4534,6 @@ export const useGame = (
                 }
             },
             mobaWarState,
-            setMobaWarState,
-            startMobaWar: (territoryId: string) => {
-                const t = stateRef.current.territories.find((x: any) => x.id === territoryId);
-                if (!t) return;
-                const newBattle = initGuildWarMobaBattle(
-                    t,
-                    stateRef.current.activeHeroes,
-                    stateRef.current.fakePlayers,
-                    guildState.guild?.name || 'Sua Guilda',
-                    stateRef.current.partyPower
-                );
-                setMobaWarState(newBattle);
-                addLog(`⚔️ Batalha MOBA iniciada pela conquista de ${t.name}!`, 'achievement');
-            },
-            setMobaStance: (stance: MobaTacticalStance) => {
-                setMobaWarState(prev => prev ? setMobaTacticalStance(prev, stance) : null);
-            },
-            useMobaAbility: (abilityId: keyof MobaCommanderAbilities, options?: { targetLane?: MobaLane }) => {
-                setMobaWarState(prev => {
-                    if (!prev) return null;
-                    const res = executeMobaCommanderAbility(prev, abilityId, options);
-                    if (res.updatedState.warLogs[0]) {
-                        addLog(`[MOBA] ${res.updatedState.warLogs[0].message}`, res.updatedState.warLogs[0].type as any);
-                    }
-                    return res.updatedState;
-                });
-            },
-            strikeMobaTarget: (targetId: string) => {
-                setMobaWarState(prev => {
-                    if (!prev) return null;
-                    const res = executeMobaManualStrike(prev, targetId, stateRef.current.partyPower);
-                    if (res.updatedState.warLogs[0]) {
-                        addLog(`[MOBA] ${res.updatedState.warLogs[0].message}`, res.updatedState.warLogs[0].type as any);
-                    }
-                    return res.updatedState;
-                });
-            },
-            upgradeTerritoryModule: ACTIONS.upgradeTerritoryModule,
-            summonMobaEntity: ACTIONS.summonMobaEntity,
-            mobaNoclipFlank: ACTIONS.mobaNoclipFlank,
-            mobaAlmondSurge: ACTIONS.mobaAlmondSurge,
 
             // App.tsx State
             gameSpeed, pets: petsState.pets, artifacts, talents, classMastery,
@@ -4708,7 +4679,7 @@ export const useGame = (
             powerBreakdown,
             recordBossLevel,
         };
-    }, [clanAssault, guildDefense, reinforceTerritory, buildings, gold, items, heroes, souls, resources, divinity, activeEvent, starlight, starlightUpgrades, partyPower, artifacts, petsState, guildState, galaxyState, gameStats, activeHeroes, boss.level, lastDailyReset, voidMatter, voidActive, voidTimer, world, worldBossState, dungeonMastery, classMastery, town, marketTrend, teamMorale, heroBonds, monuments, patronDeity, deityLevel, deityFavor, deityEnergy, runes, roguelike.roguelikeRun, roguelike.emberFragments, roguelike.roguelikeUpgrades, roguelike.startPlanetaryRun, roguelike.preparePlanetaryRun, roguelike.clearPlanetaryExpedition, abandonRoguelikeRun, backrooms.backroomsExplorers, backrooms.backroomsOutpost, backrooms.backroomsResources, backrooms.backroomsLogs, backrooms.backroomsFloor, backrooms.backroomsFloorProgress, backrooms.backroomsBossHp, fakePlayers, currentTutorialIndex, globalSynergies, cosmicDust, riftFragments, diceLuckUntil, activeSynergies, finalIndustryInventory, setIndustryState, dungeonFirstTickBuff, isMiningFrenzy, starForgeDailyUses, lastStarForgeResetDate, arenaAdrenalineActive, hasDonatedHighTierIndustry, unpurifiedRelics, unlockedRiftPerks, voidOvergrowthActive, mechanizedCardsFused, isWorldBossModalActive, autoFeedPets, fusionInputs, fusion.state, powerBreakdown, hybridAvatar, expeditionModes.state, logistics, offices, ariaMissions, liminalMarket, memoGlobalModifiers, unlockedEraAutomations, progression.gates, megFrontier]);
+    }, [mobaWarState, clanAssault, guildDefense, reinforceTerritory, buildings, gold, items, heroes, souls, resources, divinity, activeEvent, starlight, starlightUpgrades, partyPower, artifacts, petsState, guildState, galaxyState, gameStats, activeHeroes, boss.level, lastDailyReset, voidMatter, voidActive, voidTimer, world, worldBossState, dungeonMastery, classMastery, town, marketTrend, teamMorale, heroBonds, monuments, patronDeity, deityLevel, deityFavor, deityEnergy, runes, roguelike.roguelikeRun, roguelike.emberFragments, roguelike.roguelikeUpgrades, roguelike.startPlanetaryRun, roguelike.preparePlanetaryRun, roguelike.clearPlanetaryExpedition, abandonRoguelikeRun, backrooms.backroomsExplorers, backrooms.backroomsOutpost, backrooms.backroomsResources, backrooms.backroomsLogs, backrooms.backroomsFloor, backrooms.backroomsFloorProgress, backrooms.backroomsBossHp, fakePlayers, currentTutorialIndex, globalSynergies, cosmicDust, riftFragments, diceLuckUntil, activeSynergies, finalIndustryInventory, setIndustryState, dungeonFirstTickBuff, isMiningFrenzy, starForgeDailyUses, lastStarForgeResetDate, arenaAdrenalineActive, hasDonatedHighTierIndustry, unpurifiedRelics, unlockedRiftPerks, voidOvergrowthActive, mechanizedCardsFused, isWorldBossModalActive, autoFeedPets, fusionInputs, fusion.state, powerBreakdown, hybridAvatar, expeditionModes.state, logistics, offices, ariaMissions, liminalMarket, memoGlobalModifiers, unlockedEraAutomations, progression.gates, megFrontier]);
 
 
     return result;

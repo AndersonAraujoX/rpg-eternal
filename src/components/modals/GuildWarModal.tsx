@@ -11,6 +11,7 @@ import type {
 } from '../../engine/guildWarMoba';
 import { formatNumber } from '../../utils';
 import { GUILD_LEADER_CONTRIBUTION, getMegGate, toMegGuildStatus } from '../../engine/megAdvisor';
+import { canBesiege, getCompanionStrength, getSiegeCost, getSiegeOdds, getSiegeReward } from '../../engine/guildWarMoba';
 import { GuildWarMap } from './GuildWarMap';
 import { GuildWarMobaBattle } from './GuildWarMobaBattle';
 
@@ -90,8 +91,7 @@ export function GuildWarModal({
 }: GuildWarModalProps) {
     const [activeTab, setActiveTab] = useState<'battle' | 'map'>(clanAssault && !mobaWarState?.battleActive ? 'map' : 'battle');
     const [selectedTargetTerritoryId, setSelectedTargetTerritoryId] = useState<string>(() => {
-        const firstEnemy = territories.find(t => t.owner !== 'player' && t.owner !== 'Ocean');
-        return firstEnemy ? firstEnemy.id : (territories[0]?.id || '');
+        return territories.find(canBesiege)?.id ?? '';
     });
 
     const assaultTarget = clanAssault ? territories.find(t => t.id === clanAssault.territoryId) : undefined;
@@ -114,7 +114,10 @@ export function GuildWarModal({
         }
     };
 
-    const targetTerritory = territories.find(t => t.id === selectedTargetTerritoryId) || territories[0];
+    const enemyTerritories = territories.filter(canBesiege);
+    const targetTerritory = enemyTerritories.find(t => t.id === selectedTargetTerritoryId) || enemyTerritories[0];
+    const siegeCost = targetTerritory ? getSiegeCost(targetTerritory) : 0;
+    const canPaySiege = Boolean(targetTerritory) && gold >= siegeCost;
 
     return (
         <div className="fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-3 tabular-nums">
@@ -268,7 +271,7 @@ export function GuildWarModal({
                                         <Sparkles className="w-4 h-4 text-yellow-400" /> Esquadrão da Guilda Pronto para o Cerco
                                     </div>
                                     <div className="grid grid-cols-3 gap-2">
-                                        {activeHeroes.slice(0, 3).map((hero) => (
+                                        {activeHeroes.slice(0, 5).map((hero) => (
                                             <div key={hero.id} className="p-2 flex items-center gap-2">
                                                 <span className="text-xl">{hero.emoji || <Sword size={16} aria-hidden />}</span>
                                                 <div className="overflow-hidden">
@@ -278,6 +281,9 @@ export function GuildWarModal({
                                             </div>
                                         ))}
                                     </div>
+                                    <p className="text-xs text-stone-400 tabular-nums">
+                                        3 membros da guilda lutam junto, um por rota, cada um com {Math.round(getCompanionStrength(guild) * 100)}% da força de um herói. Mais membros e campeões da Arena aumentam isso.
+                                    </p>
                                 </div>
 
                                 {/* Seleção de Território Alvo para Sitiar */}
@@ -285,18 +291,27 @@ export function GuildWarModal({
                                     <label className="text-xs font-bold text-stone-400 flex items-center gap-1.5">
                                         <Flame className="w-3.5 h-3.5 text-red-400" /> Selecionar Território para Sitiar:
                                     </label>
-                                    <select
-                                        value={selectedTargetTerritoryId}
-                                        onChange={(e) => setSelectedTargetTerritoryId(e.target.value)}
-                                        className="w-full bg-stone-950 border border-stone-700 rounded px-4 py-2.5 text-sm text-stone-100 tabular-nums focus:border-amber-600 outline-none"
-                                    >
-                                        {territories.filter(t => t.owner !== 'Ocean').map(t => (
-                                            <option key={t.id} value={t.id}>
-                                                {t.owner === 'player' ? '[Conquistado] ' : '[Inimigo] '}
-                                                {t.name} (Poder: {formatNumber(t.difficulty)} | Bônus: +{(t.bonus.value * 100).toFixed(0)}% {t.bonus.type.toUpperCase()})
-                                            </option>
-                                        ))}
-                                    </select>
+                                    {targetTerritory ? (
+                                        <>
+                                            <select
+                                                value={targetTerritory.id}
+                                                onChange={(e) => setSelectedTargetTerritoryId(e.target.value)}
+                                                className="w-full bg-stone-950 border border-stone-700 rounded px-4 py-2.5 text-sm text-stone-100 tabular-nums focus:border-amber-600 outline-none"
+                                            >
+                                                {enemyTerritories.map(t => (
+                                                    <option key={t.id} value={t.id}>
+                                                        {t.name} (Poder: {formatNumber(t.difficulty)} | Bônus: +{(t.bonus.value * 100).toFixed(0)}% {t.bonus.type.toUpperCase()})
+                                                    </option>
+                                                ))}
+                                            </select>
+                                            <p className="text-xs text-stone-400 tabular-nums">
+                                                Chance de vitória: <span className="text-stone-200 font-bold">{getSiegeOdds(partyPower, targetTerritory.difficulty)}</span>.
+                                                {' '}O cerco custa {formatNumber(siegeCost)} de ouro, perdidos na derrota. A vitória paga {formatNumber(getSiegeReward(targetTerritory.difficulty).gold)}.
+                                            </p>
+                                        </>
+                                    ) : (
+                                        <p className="text-sm text-stone-300">Todos os territórios deste mapa já são seus. Avance para um novo mapa.</p>
+                                    )}
                                 </div>
 
                                 {/* Botão de Ação */}
@@ -307,9 +322,11 @@ export function GuildWarModal({
                                                 handleAttackTerritory(targetTerritory.id);
                                             }
                                         }}
-                                        className="flex-1 py-3.5 bg-red-700 hover:bg-red-600 rounded font-bold text-stone-100 text-base transition-colors flex items-center justify-center gap-2"
+                                        disabled={!canPaySiege}
+                                        className="flex-1 py-3.5 bg-red-700 hover:bg-red-600 disabled:bg-stone-800 disabled:text-stone-500 disabled:cursor-not-allowed rounded font-bold text-stone-100 text-base transition-colors flex items-center justify-center gap-2"
                                     >
-                                        <Sword className="w-5 h-5" /> Iniciar Batalha MOBA em {targetTerritory?.name || 'Território'}
+                                        <Sword className="w-5 h-5" />
+                                        {!targetTerritory ? 'Nada para sitiar' : canPaySiege ? `Sitiar ${targetTerritory.name}` : 'Ouro insuficiente'}
                                     </button>
                                     <button
                                         onClick={() => setActiveTab('map')}
@@ -338,6 +355,7 @@ export function GuildWarModal({
                         foundEntrances={foundEntrances}
                         assaultedId={clanAssault?.territoryId}
                         guildDefense={guildDefense}
+                        battleActive={Boolean(mobaWarState?.battleActive)}
                     />
                 )}
             </div>

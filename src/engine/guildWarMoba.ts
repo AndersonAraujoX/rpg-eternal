@@ -1,4 +1,6 @@
-import type { Hero, Territory } from './types';
+import { getDamageStat } from './classes';
+import { getChampions, getChampionStrength } from './guildChampions';
+import type { Guild, Hero, Territory } from './types';
 import type { FakePlayer } from './playerSimulation';
 
 // ═══════════════════════════════════════════════════════════════
@@ -73,7 +75,12 @@ export interface MobaCommanderAbilities {
 export interface GuildWarMobaState {
     territoryId: string;
     territoryName: string;
+    /** Força da guilda rival: sempre a do território, nunca a do jogador */
     territoryDifficulty: number;
+    /** Poder da equipe quando a batalha começou; vale para tropas, torres e invocações aliadas */
+    alliedPower?: number;
+    /** Força dos rivais nesta batalha, já com a disposição do dia */
+    rivalPower?: number;
     playerGuildName: string;
     rivalGuildName: string;
     alliedScore: number;
@@ -120,26 +127,87 @@ const RIVAL_CLAN_GUILDS: Record<string, string> = {
 // Funções Puras de Inicialização e Fábrica
 // ═══════════════════════════════════════════════════════════════
 
+// Uma unidade de força P tem P * HP de vida e P * ATTACK de ataque. Os dois lados usam a mesma conta,
+// então o resultado depende da razão entre o poder da equipe e a força do território.
+const UNIT_HP = 1.05;
+const UNIT_ATTACK = 0.22;
+/** Defesa é uma nota fixa (reduz 100 / (100 + nota) do dano) para a luta não travar com poderes enormes */
+const CHAMPION_DEFENSE = 25;
+const MINION_DEFENSE = 10;
+const ENTITY_DEFENSE = 40;
+const COMPANION_COUNT = 3;
+const RIVAL_COMPANION_STRENGTH = 0.7;
+/** Ninguém além das tropas perde mais que isto da vida em um segundo: sempre há tempo de reagir */
+const MAX_HP_LOSS_PER_SECOND = 0.12;
+const MIN_RIVAL_POWER = 50;
+/** Quem defende luta em casa. Com este valor, forças iguais dão perto de meio a meio para quem só assiste. */
+const RIVAL_HOME_EDGE = 1.7;
+/** A disposição dos rivais varia a cada batalha: por isso existe chance, e não resultado certo */
+const RIVAL_FORM_SPREAD = 0.2;
+export const HERO_RESPAWN_SECONDS = 10;
+
+/** Força de cada membro que luta ao seu lado, em fração da força de um herói. Guilda maior e campeões fortes ajudam mais. */
+export const getCompanionStrength = (guild: Pick<Guild, 'members' | 'champions'> | null | undefined): number => {
+    const crowd = Math.min(0.2, Math.max(0, (guild?.members ?? 1) - 1) * 0.005);
+    const champions = getChampions(guild).map(c => getChampionStrength(c.power)).sort((a, b) => b - a).slice(0, COMPANION_COUNT);
+    return 0.6 + crowd + champions.reduce((sum, strength) => sum + strength, 0) * 0.01;
+};
+
+const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
+
+/** Suprimentos para sitiar, pagos ao começar e perdidos na derrota */
+export const getSiegeCost = (territory: Pick<Territory, 'difficulty'>): number => Math.max(500, Math.floor(territory.difficulty));
+
+/** Prêmio da conquista: o triplo dos suprimentos, mais XP para a guilda */
+export const getSiegeReward = (difficulty: number): { gold: number; guildXp: number } => ({
+    gold: getSiegeCost({ difficulty }) * 3, guildXp: Math.floor(difficulty * 1.5)
+});
+
+export type SiegeOdds = 'Garantida' | 'Alta' | 'Moderada' | 'Baixa' | 'Suicida';
+
+/** Leitura da vantagem, calibrada por simulações da batalha com a equipe completa */
+export const getSiegeOdds = (partyPower: number, difficulty: number): SiegeOdds => {
+    const ratio = partyPower / Math.max(MIN_RIVAL_POWER, difficulty);
+    if (ratio >= 1.5) return 'Garantida';
+    if (ratio >= 1.15) return 'Alta';
+    if (ratio >= 0.85) return 'Moderada';
+    if (ratio >= 0.65) return 'Baixa';
+    return 'Suicida';
+};
+
+export const canBesiege = (territory: Pick<Territory, 'owner'> | null | undefined): boolean =>
+    Boolean(territory) && territory!.owner !== 'player' && territory!.owner !== 'Ocean';
+
+/** Batalha salva ao fechar o jogo. Dados estragados ou batalha já encerrada voltam como nenhuma. */
+export const restoreMobaBattle = (saved: unknown): GuildWarMobaState | null => {
+    const s = saved as Partial<GuildWarMobaState> | null | undefined;
+    const valid = s && s.battleActive === true && typeof s.territoryId === 'string' && Number.isFinite(s.tickCount)
+        && Array.isArray(s.units) && Array.isArray(s.towers) && Array.isArray(s.warLogs) && s.flag && s.abilities;
+    return valid ? (s as GuildWarMobaState) : null;
+};
+
 /**
  * Cria a estrutura inicial de torres defensivas e os Nexuses para ambas as guildas.
  */
-export const createInitialMobaTowers = (basePower: number): MobaTower[] => {
-    const towerHp = Math.max(1200, Math.floor(basePower * 1.8));
-    const nexusHp = Math.max(3500, Math.floor(basePower * 4.5));
-    const towerAtk = Math.max(45, Math.floor(basePower * 0.12));
+export const createInitialMobaTowers = (alliedPower: number, rivalPower: number = alliedPower): MobaTower[] => {
+    const stats = (power: number) => ({
+        hp: Math.max(1, Math.floor(power * 1.8)), nexusHp: Math.max(1, Math.floor(power * 4.5)), attack: Math.max(1, Math.floor(power * 0.12))
+    });
+    const allied = stats(alliedPower);
+    const rival = stats(rivalPower);
 
     return [
         // Torres Aliadas
-        { id: 'allied-tower-top', name: 'Torre Aliada Superior', side: 'allied', lane: 'top', position: 25, maxHp: towerHp, hp: towerHp, attack: towerAtk, destroyed: false, isNexus: false },
-        { id: 'allied-tower-mid', name: 'Torre Aliada Central', side: 'allied', lane: 'mid', position: 25, maxHp: towerHp, hp: towerHp, attack: towerAtk, destroyed: false, isNexus: false },
-        { id: 'allied-tower-bot', name: 'Torre Aliada Inferior', side: 'allied', lane: 'bot', position: 25, maxHp: towerHp, hp: towerHp, attack: towerAtk, destroyed: false, isNexus: false },
-        { id: 'allied-nexus', name: 'Altar Central da Guilda', side: 'allied', lane: 'mid', position: 0, maxHp: nexusHp, hp: nexusHp, attack: towerAtk * 1.5, destroyed: false, isNexus: true },
+        { id: 'allied-tower-top', name: 'Torre Aliada Superior', side: 'allied', lane: 'top', position: 25, maxHp: allied.hp, hp: allied.hp, attack: allied.attack, destroyed: false, isNexus: false },
+        { id: 'allied-tower-mid', name: 'Torre Aliada Central', side: 'allied', lane: 'mid', position: 25, maxHp: allied.hp, hp: allied.hp, attack: allied.attack, destroyed: false, isNexus: false },
+        { id: 'allied-tower-bot', name: 'Torre Aliada Inferior', side: 'allied', lane: 'bot', position: 25, maxHp: allied.hp, hp: allied.hp, attack: allied.attack, destroyed: false, isNexus: false },
+        { id: 'allied-nexus', name: 'Altar Central da Guilda', side: 'allied', lane: 'mid', position: 0, maxHp: allied.nexusHp, hp: allied.nexusHp, attack: allied.attack * 1.5, destroyed: false, isNexus: true },
 
         // Torres Rivais
-        { id: 'rival-tower-top', name: 'Torre Rival Superior', side: 'rival', lane: 'top', position: 75, maxHp: towerHp, hp: towerHp, attack: towerAtk, destroyed: false, isNexus: false },
-        { id: 'rival-tower-mid', name: 'Torre Rival Central', side: 'rival', lane: 'mid', position: 75, maxHp: towerHp, hp: towerHp, attack: towerAtk, destroyed: false, isNexus: false },
-        { id: 'rival-tower-bot', name: 'Torre Rival Inferior', side: 'rival', lane: 'bot', position: 75, maxHp: towerHp, hp: towerHp, attack: towerAtk, destroyed: false, isNexus: false },
-        { id: 'rival-nexus', name: 'Cidadela da Guilda Rival', side: 'rival', lane: 'mid', position: 100, maxHp: nexusHp, hp: nexusHp, attack: towerAtk * 1.5, destroyed: false, isNexus: true },
+        { id: 'rival-tower-top', name: 'Torre Rival Superior', side: 'rival', lane: 'top', position: 75, maxHp: rival.hp, hp: rival.hp, attack: rival.attack, destroyed: false, isNexus: false },
+        { id: 'rival-tower-mid', name: 'Torre Rival Central', side: 'rival', lane: 'mid', position: 75, maxHp: rival.hp, hp: rival.hp, attack: rival.attack, destroyed: false, isNexus: false },
+        { id: 'rival-tower-bot', name: 'Torre Rival Inferior', side: 'rival', lane: 'bot', position: 75, maxHp: rival.hp, hp: rival.hp, attack: rival.attack, destroyed: false, isNexus: false },
+        { id: 'rival-nexus', name: 'Cidadela da Guilda Rival', side: 'rival', lane: 'mid', position: 100, maxHp: rival.nexusHp, hp: rival.nexusHp, attack: rival.attack * 1.5, destroyed: false, isNexus: true },
     ];
 };
 
@@ -149,10 +217,13 @@ export const createInitialMobaTowers = (basePower: number): MobaTower[] => {
 export const createInitialMobaUnits = (
     heroes: Hero[],
     alliedBots: FakePlayer[],
-    basePower: number
+    alliedPower: number,
+    rivalPower: number = alliedPower,
+    guild: Pick<Guild, 'members' | 'champions'> | null = null
 ): MobaUnit[] => {
     const units: MobaUnit[] = [];
-    const lanes: MobaLane[] = ['top', 'mid', 'bot'];
+    // O meio primeiro: é onde fica a bandeira, e quem tem um herói só também precisa disputá-la
+    const lanes: MobaLane[] = ['mid', 'top', 'bot'];
 
     // 1. Heróis Ativos da Party (Aliados)
     const validHeroes = heroes && heroes.length > 0 ? heroes.filter(h => !h.isDead) : [];
@@ -162,11 +233,18 @@ export const createInitialMobaUnits = (
         { id: 'default-hero-3', name: 'Arqueira das Sombras', emoji: '🏹', class: 'Rogue', stats: { maxHp: 850, attack: 180, defense: 30, speed: 15 } } as unknown as Hero
     ];
 
+    // O poder da equipe já soma itens e bônus; os atributos de cada herói dizem só como ele se reparte
+    const offense = heroesToDeploy.map(h => Math.max(1, h.stats?.[getDamageStat(h.class, h.stats ?? {})] || 0));
+    const vitality = heroesToDeploy.map(h => Math.max(1, h.stats?.maxHp || 0));
+    const average = (values: number[]) => values.reduce((a, b) => a + b, 0) / values.length;
+    const relative = (value: number, values: number[]) => clamp(Math.sqrt(value / average(values)), 0.6, 1.6); // a raiz aproxima os heróis: o frágil não cai num sopro
+
     heroesToDeploy.forEach((hero, index) => {
         const lane = lanes[index % lanes.length];
-        const hp = Math.max(500, hero.stats?.maxHp || basePower);
-        const atk = Math.max(50, hero.stats?.attack || Math.floor(basePower * 0.2));
-        const def = Math.max(10, hero.stats?.defense || Math.floor(basePower * 0.05));
+        const hp = Math.max(1, Math.floor(alliedPower * UNIT_HP * relative(vitality[index], vitality)));
+        const atk = Math.max(1, Math.floor(alliedPower * UNIT_ATTACK * relative(offense[index], offense)));
+        const heroDefense = Math.max(0, hero.stats?.defense || 0);
+        const def = Math.round(clamp(100 * heroDefense / (heroDefense + offense[index]), 10, 50));
 
         units.push({
             id: `ally-hero-${hero.id}`,
@@ -189,42 +267,44 @@ export const createInitialMobaUnits = (
         });
     });
 
-    // 2. Bots Aliados adicionais se a party tiver menos que 3
-    if (units.length < 3 && alliedBots.length > 0) {
-        alliedBots.slice(0, 3 - units.length).forEach((bot, idx) => {
-            const lane = lanes[(units.length + idx) % lanes.length];
-            const hp = Math.max(600, Math.floor(bot.power * 1.5));
-            const atk = Math.max(40, Math.floor(bot.power * 0.25));
-            units.push({
-                id: `ally-bot-${bot.id}`,
-                name: bot.name,
-                avatar: bot.avatar || '🛡️',
-                side: 'allied',
-                type: 'guild_bot',
-                lane,
-                position: 5,
-                maxHp: hp,
-                hp,
-                attack: atk,
-                defense: Math.floor(atk * 0.3),
-                speed: 3.0,
-                isDead: false,
-                respawnTimer: 0,
-                isCarrier: false,
-                kills: 0,
-                role: 'tank'
-            });
+    // 2. Membros da guilda lutam junto, um por rota: primeiro os campeões recrutados na Arena
+    const pushCompanion = (side: MobaSide, id: string, name: string, avatar: string, power: number, index: number) => {
+        const hp = Math.max(1, Math.floor(power * UNIT_HP));
+        units.push({
+            id,
+            name,
+            avatar,
+            side,
+            type: 'guild_bot',
+            lane: lanes[index % lanes.length],
+            position: side === 'allied' ? 5 : 95,
+            maxHp: hp,
+            hp,
+            attack: Math.max(1, Math.floor(power * UNIT_ATTACK)),
+            defense: CHAMPION_DEFENSE,
+            speed: 3.5,
+            isDead: false,
+            respawnTimer: 0,
+            isCarrier: false,
+            kills: 0,
+            role: 'tank'
         });
-    }
+    };
+    const heroCount = heroesToDeploy.length;
+    const companions = [
+        ...[...getChampions(guild)].sort((x, y) => y.power - x.power).map(c => ({ id: `champion-${c.name}`, name: c.name, avatar: c.emoji })),
+        ...alliedBots.map(bot => ({ id: String(bot.id), name: bot.name, avatar: bot.avatar })),
+        ...[1, 2, 3].map(n => ({ id: `guard-${n}`, name: `Guarda da Guilda ${n}`, avatar: '🛡️' }))
+    ].slice(0, COMPANION_COUNT);
+    const companionPower = alliedPower * getCompanionStrength(guild);
+    companions.forEach((c, i) => pushCompanion('allied', `ally-bot-${c.id}`, c.name, c.avatar || '🛡️', companionPower, heroCount + i));
 
-    // 3. Campeões Rivais
-    const rivalCount = Math.max(3, Math.min(5, units.length));
-    for (let i = 0; i < rivalCount; i++) {
+    // 3. Rivais: tantos campeões quanto os seus heróis, mais os membros da guilda deles
+    for (let i = 0; i < heroCount; i++) {
         const champ = RIVAL_CHAMPION_NAMES[i % RIVAL_CHAMPION_NAMES.length];
         const lane = lanes[i % lanes.length];
-        const hp = Math.max(600, Math.floor(basePower * (0.9 + Math.random() * 0.3)));
-        const atk = Math.max(45, Math.floor(basePower * (0.18 + Math.random() * 0.08)));
-        const def = Math.max(15, Math.floor(atk * 0.25));
+        const hp = Math.max(1, Math.floor(rivalPower * UNIT_HP * (0.85 + Math.random() * 0.3)));
+        const atk = Math.max(1, Math.floor(rivalPower * UNIT_ATTACK * (0.85 + Math.random() * 0.3)));
 
         units.push({
             id: `rival-champ-${i}`,
@@ -237,14 +317,17 @@ export const createInitialMobaUnits = (
             maxHp: hp,
             hp,
             attack: atk,
-            defense: def,
-            speed: 3.2,
+            defense: CHAMPION_DEFENSE,
+            speed: 3.5,
             isDead: false,
             respawnTimer: 0,
             isCarrier: false,
             kills: 0,
             role: champ.role
         });
+    }
+    for (let i = 0; i < COMPANION_COUNT; i++) {
+        pushCompanion('rival', `rival-member-${i}`, `Soldado Rival ${i + 1}`, '🗡️', rivalPower * RIVAL_COMPANION_STRENGTH, heroCount + i);
     }
 
     return units;
@@ -253,11 +336,11 @@ export const createInitialMobaUnits = (
 /**
  * Cria uma nova onda de tropas (minions) para cada rota.
  */
-export const spawnMobaMinionWave = (basePower: number, waveNumber: number): MobaUnit[] => {
+export const spawnMobaMinionWave = (alliedPower: number, waveNumber: number, rivalPower: number = alliedPower): MobaUnit[] => {
     const lanes: MobaLane[] = ['top', 'mid', 'bot'];
-    const minionHp = Math.max(200, Math.floor(basePower * 0.35));
-    const minionAtk = Math.max(20, Math.floor(basePower * 0.08));
-    const minionDef = Math.max(5, Math.floor(minionAtk * 0.15));
+    const stats = (power: number) => ({ hp: Math.max(1, Math.floor(power * 0.35)), attack: Math.max(1, Math.floor(power * 0.08)) });
+    const allied = stats(alliedPower);
+    const rival = stats(rivalPower);
 
     const newMinions: MobaUnit[] = [];
 
@@ -271,10 +354,10 @@ export const spawnMobaMinionWave = (basePower: number, waveNumber: number): Moba
             type: 'minion',
             lane,
             position: 3,
-            maxHp: minionHp,
-            hp: minionHp,
-            attack: minionAtk,
-            defense: minionDef,
+            maxHp: allied.hp,
+            hp: allied.hp,
+            attack: allied.attack,
+            defense: MINION_DEFENSE,
             speed: 2.5,
             isDead: false,
             respawnTimer: 0,
@@ -291,10 +374,10 @@ export const spawnMobaMinionWave = (basePower: number, waveNumber: number): Moba
             type: 'minion',
             lane,
             position: 97,
-            maxHp: minionHp,
-            hp: minionHp,
-            attack: minionAtk,
-            defense: minionDef,
+            maxHp: rival.hp,
+            hp: rival.hp,
+            attack: rival.attack,
+            defense: MINION_DEFENSE,
             speed: 2.5,
             isDead: false,
             respawnTimer: 0,
@@ -314,10 +397,12 @@ export const initGuildWarMobaBattle = (
     partyHeroes: Hero[],
     fakePlayers: FakePlayer[],
     playerGuildName: string = 'Sua Guilda',
-    partyPower: number = 1000
+    partyPower: number = 1000,
+    guild: Pick<Guild, 'members' | 'champions'> | null = null
 ): GuildWarMobaState => {
-    const territoryDifficulty = Math.max(500, territory.difficulty || partyPower);
-    const benchmarkPower = Math.max(partyPower, territoryDifficulty);
+    const territoryDifficulty = Math.max(MIN_RIVAL_POWER, territory.difficulty || partyPower);
+    const alliedPower = Math.max(1, partyPower);
+    const rivalPower = territoryDifficulty * RIVAL_HOME_EDGE * (1 - RIVAL_FORM_SPREAD + Math.random() * 2 * RIVAL_FORM_SPREAD);
 
     // Clã rival
     const clanKey = territory.owner && territory.owner !== 'player' ? territory.owner : 'Neutral';
@@ -327,8 +412,8 @@ export const initGuildWarMobaBattle = (
     const shuffledBots = [...fakePlayers].sort(() => Math.random() - 0.5);
     const alliedBots = shuffledBots.slice(0, Math.ceil(shuffledBots.length / 2));
 
-    const towers = createInitialMobaTowers(benchmarkPower);
-    const units = createInitialMobaUnits(partyHeroes, alliedBots, benchmarkPower);
+    const towers = createInitialMobaTowers(alliedPower, rivalPower);
+    const units = createInitialMobaUnits(partyHeroes, alliedBots, alliedPower, rivalPower, guild);
 
     // Bandeira inicial no centro da rota Mid
     const flag: MobaFlag = {
@@ -358,6 +443,8 @@ export const initGuildWarMobaBattle = (
         territoryId: territory.id,
         territoryName: territory.name,
         territoryDifficulty,
+        alliedPower,
+        rivalPower,
         playerGuildName,
         rivalGuildName,
         alliedScore: 0,
@@ -454,6 +541,7 @@ export const simulateGuildWarMobaTick = (
             u.respawnTimer = Math.max(0, u.respawnTimer - dt);
             if (u.respawnTimer === 0) {
                 u.isDead = false;
+                u.isCarrier = false;
                 u.hp = u.maxHp;
                 u.position = u.side === 'allied' ? 5 : 95;
                 newLogs.push({
@@ -486,7 +574,7 @@ export const simulateGuildWarMobaTick = (
     // 4. Gerar ondas de tropas a cada 10 ticks
     const tickCount = state.tickCount + 1;
     if (tickCount % 10 === 0) {
-        const wave = spawnMobaMinionWave(state.territoryDifficulty, Math.floor(tickCount / 10));
+        const wave = spawnMobaMinionWave(state.alliedPower ?? state.territoryDifficulty, Math.floor(tickCount / 10), state.rivalPower ?? state.territoryDifficulty);
         units.push(...wave);
     }
 
@@ -558,6 +646,16 @@ export const simulateGuildWarMobaTick = (
     }
 
     // 6. Resolução de Movimento e Combate por Rota
+    // Tropas caem de uma vez; os demais perdem no máximo uma fração da vida por segundo, mesmo cercados
+    const hpFloor = new Map(units.map(u => [u.id, u.type === 'minion' ? 0 : Math.max(0, u.hp - Math.ceil(u.maxHp * MAX_HP_LOSS_PER_SECOND * dt))]));
+    const hurt = (target: MobaUnit, damage: number) => {
+        target.hp = Math.min(target.hp, Math.max(hpFloor.get(target.id) ?? 0, target.hp - damage));
+    };
+    const pickFoe = (foes: MobaUnit[], unit: MobaUnit): MobaUnit | undefined => foes
+        .filter(foe => !foe.isDead && Math.abs(foe.position - unit.position) <= 5)
+        // O mais inteiro primeiro: os golpes se espalham em vez de todos caírem sobre um só
+        .sort((a, b) => b.hp / b.maxHp - a.hp / a.maxHp)[0];
+
     const lanes: MobaLane[] = ['top', 'mid', 'bot'];
 
     lanes.forEach(lane => {
@@ -573,6 +671,7 @@ export const simulateGuildWarMobaTick = (
 
         // --- Movimentação e Combate dos Aliados ---
         laneAllies.forEach(ally => {
+            if (ally.isDead) return;
             if ((ally.noclipTimer || 0) > 0) return; // Em travessia no Túnel Noclip
 
             let speedMult = 1.0;
@@ -585,13 +684,14 @@ export const simulateGuildWarMobaTick = (
 
             // Se for o portador da bandeira, ele deve recuar para a Base Aliada (posição 0)
             if (ally.isCarrier) {
-                const nearestEnemy = laneRivals.find(r => Math.abs(r.position - ally.position) <= 5);
+                const nearestEnemy = pickFoe(laneRivals, ally);
                 if (nearestEnemy) {
                     const atk = isBattleCry ? Math.floor(ally.attack * 1.3) : ally.attack;
-                    const dmg = Math.max(8, Math.floor(atk * (100 / (100 + nearestEnemy.defense))));
-                    nearestEnemy.hp = Math.max(0, nearestEnemy.hp - dmg);
+                    const dmg = Math.max(1, Math.floor(atk * (100 / (100 + nearestEnemy.defense))));
+                    hurt(nearestEnemy, dmg);
                     if (nearestEnemy.hp <= 0) {
                         nearestEnemy.isDead = true;
+                        nearestEnemy.respawnTimer = HERO_RESPAWN_SECONDS;
                         ally.kills++;
                         alliedScore += nearestEnemy.type === 'hero' ? 120 : 30;
                     }
@@ -632,17 +732,18 @@ export const simulateGuildWarMobaTick = (
             }
 
             // Unidade normal: verificar se há colisão com rivais à frente
-            const nearestEnemy = laneRivals.find(r => Math.abs(r.position - ally.position) <= 5);
+            const nearestEnemy = pickFoe(laneRivals, ally);
             const isNearTower = nearestRivalTower && Math.abs(nearestRivalTower.position - ally.position) <= 6;
 
             if (nearestEnemy) {
                 // Combate corpo a corpo contra inimigo
                 const atk = isBattleCry ? Math.floor(ally.attack * 1.3) : ally.attack;
-                const dmg = Math.max(8, Math.floor(atk * (100 / (100 + nearestEnemy.defense))));
-                nearestEnemy.hp = Math.max(0, nearestEnemy.hp - dmg);
+                const dmg = Math.max(1, Math.floor(atk * (100 / (100 + nearestEnemy.defense))));
+                hurt(nearestEnemy, dmg);
 
                 if (nearestEnemy.hp <= 0) {
                     nearestEnemy.isDead = true;
+                    nearestEnemy.respawnTimer = HERO_RESPAWN_SECONDS;
                     ally.kills++;
                     alliedScore += nearestEnemy.type === 'hero' ? 120 : 30;
 
@@ -667,7 +768,7 @@ export const simulateGuildWarMobaTick = (
                 }
             } else if (isNearTower && nearestRivalTower) {
                 // Atacando a torre inimiga
-                const dmg = Math.max(10, Math.floor(ally.attack * 0.7));
+                const dmg = Math.max(1, Math.floor(ally.attack * 0.7));
                 nearestRivalTower.hp = Math.max(0, nearestRivalTower.hp - dmg);
                 if (nearestRivalTower.hp <= 0) {
                     nearestRivalTower.destroyed = true;
@@ -686,6 +787,7 @@ export const simulateGuildWarMobaTick = (
         });
 
         // --- Movimentação e Combate dos Rivais ---
+        // Quem caiu neste segundo ainda dá o último golpe: os dois lados lutam ao mesmo tempo
         laneRivals.forEach(rival => {
             let speedMult = 1.0;
             if (isRivalSurge) speedMult *= 1.25;
@@ -695,13 +797,13 @@ export const simulateGuildWarMobaTick = (
 
             // Portador rival foge em direção à Base Rival (posição 100)
             if (rival.isCarrier) {
-                const nearestEnemy = laneAllies.find(a => Math.abs(a.position - rival.position) <= 5);
+                const nearestEnemy = pickFoe(laneAllies, rival);
                 if (nearestEnemy) {
-                    const dmg = Math.max(8, Math.floor(rival.attack * (100 / (100 + nearestEnemy.defense))));
-                    nearestEnemy.hp = Math.max(0, nearestEnemy.hp - dmg);
+                    const dmg = Math.max(1, Math.floor(rival.attack * (100 / (100 + nearestEnemy.defense))));
+                    hurt(nearestEnemy, dmg);
                     if (nearestEnemy.hp <= 0) {
                         nearestEnemy.isDead = true;
-                        nearestEnemy.respawnTimer = 10;
+                        nearestEnemy.respawnTimer = HERO_RESPAWN_SECONDS;
                         rival.kills++;
                         rivalScore += nearestEnemy.type === 'hero' ? 120 : 30;
                     }
@@ -741,16 +843,16 @@ export const simulateGuildWarMobaTick = (
             }
 
             // Unidade rival normal
-            const nearestEnemy = laneAllies.find(a => Math.abs(a.position - rival.position) <= 5);
+            const nearestEnemy = pickFoe(laneAllies, rival);
             const isNearTower = nearestAlliedTower && Math.abs(nearestAlliedTower.position - rival.position) <= 6;
 
             if (nearestEnemy) {
-                const dmg = Math.max(8, Math.floor(rival.attack * (100 / (100 + nearestEnemy.defense))));
-                nearestEnemy.hp = Math.max(0, nearestEnemy.hp - dmg);
+                const dmg = Math.max(1, Math.floor(rival.attack * (100 / (100 + nearestEnemy.defense))));
+                hurt(nearestEnemy, dmg);
 
                 if (nearestEnemy.hp <= 0) {
                     nearestEnemy.isDead = true;
-                    nearestEnemy.respawnTimer = 10;
+                    nearestEnemy.respawnTimer = HERO_RESPAWN_SECONDS;
                     rival.kills++;
                     rivalScore += nearestEnemy.type === 'hero' ? 120 : 30;
 
@@ -767,7 +869,7 @@ export const simulateGuildWarMobaTick = (
                     }
                 }
             } else if (isNearTower && nearestAlliedTower) {
-                const dmg = Math.max(10, Math.floor(rival.attack * 0.7));
+                const dmg = Math.max(1, Math.floor(rival.attack * 0.7));
                 nearestAlliedTower.hp = Math.max(0, nearestAlliedTower.hp - dmg);
                 if (nearestAlliedTower.hp <= 0) {
                     nearestAlliedTower.destroyed = true;
@@ -799,16 +901,17 @@ export const simulateGuildWarMobaTick = (
 
             // Alvo dentro do alcance da torre (12% de distância, ignora stealth e noclip)
             const targetInRange = targets.find(u => {
+                if (u.isDead) return false;
                 if ((u.stealthRemaining || 0) > 0) return false;
                 if ((u.noclipTimer || 0) > 0) return false;
                 return Math.abs(u.position - tower.position) <= 12;
             });
             if (targetInRange) {
-                const towerDmg = Math.max(15, Math.floor(tower.attack));
-                targetInRange.hp = Math.max(0, targetInRange.hp - towerDmg);
+                const towerDmg = Math.max(1, Math.floor(tower.attack));
+                hurt(targetInRange, towerDmg);
                 if (targetInRange.hp <= 0) {
                     targetInRange.isDead = true;
-                    if (targetInRange.type !== 'minion') targetInRange.respawnTimer = 10;
+                    if (targetInRange.type !== 'minion') targetInRange.respawnTimer = HERO_RESPAWN_SECONDS;
                     if (isAlliedTower) alliedScore += 40;
                     else rivalScore += 40;
 
@@ -834,7 +937,9 @@ export const simulateGuildWarMobaTick = (
         winner = 'allied';
         newLogs.push({
             id: `victory-allied-${now}`,
-            message: `👑 VITÓRIA TOTAL! A Cidadela Inimiga ruiu! O território ${state.territoryName} foi CONQUISTADO!`,
+            message: rivalNexus?.destroyed
+                ? `👑 VITÓRIA TOTAL! A Cidadela Inimiga ruiu! O território ${state.territoryName} foi CONQUISTADO!`
+                : `👑 VITÓRIA por pontos (${alliedScore} a ${rivalScore})! O território ${state.territoryName} foi CONQUISTADO!`,
             type: 'achievement',
             timestamp: now
         });
@@ -843,7 +948,9 @@ export const simulateGuildWarMobaTick = (
         winner = 'rival';
         newLogs.push({
             id: `victory-rival-${now}`,
-            message: `💀 DERROTA! O Altar Sagrado foi destruído pela ${state.rivalGuildName}. Suas tropas recuaram.`,
+            message: alliedNexus?.destroyed
+                ? `💀 DERROTA! O Altar Sagrado foi destruído pela ${state.rivalGuildName}. Suas tropas recuaram.`
+                : `💀 DERROTA por pontos (${rivalScore} a ${alliedScore}). Suas tropas recuaram.`,
             type: 'danger',
             timestamp: now
         });
@@ -969,14 +1076,15 @@ export const executeMobaCommanderAbility = (
 
     if (abilityId === 'tactical_bombard') {
         const lane = options?.targetLane || 'mid';
-        // Dizima minions inimigos na rota e causa dano a heróis e torres rivais
+        // Dizima minions inimigos na rota; o dano em campeões e torres vem do poder da equipe
+        const firepower = state.alliedPower ?? state.territoryDifficulty;
         units.forEach(u => {
             if (!u.isDead && u.side === 'rival' && u.lane === lane) {
-                const dmg = u.type === 'minion' ? u.maxHp : Math.floor(u.maxHp * 0.4);
+                const dmg = u.type === 'minion' ? u.maxHp : Math.floor(Math.min(u.maxHp * 0.4, firepower * 0.3));
                 u.hp = Math.max(0, u.hp - dmg);
                 if (u.hp <= 0) {
                     u.isDead = true;
-                    if (u.type !== 'minion') u.respawnTimer = 10;
+                    if (u.type !== 'minion') u.respawnTimer = HERO_RESPAWN_SECONDS;
                     alliedScore += u.type === 'hero' ? 100 : 25;
                 }
             }
@@ -985,7 +1093,7 @@ export const executeMobaCommanderAbility = (
         // Dano na torre rival da rota
         const rivalTower = towers.find(t => !t.destroyed && t.side === 'rival' && t.lane === lane);
         if (rivalTower) {
-            const tDmg = Math.floor(rivalTower.maxHp * 0.15);
+            const tDmg = Math.floor(Math.min(rivalTower.maxHp * 0.15, firepower * 0.25));
             rivalTower.hp = Math.max(0, rivalTower.hp - tDmg);
             if (rivalTower.hp <= 0) {
                 rivalTower.destroyed = true;
@@ -1030,7 +1138,7 @@ export const executeMobaCommanderAbility = (
             partygoer: { name: 'Partygoer Anômalo', avatar: '🎈', specialEffect: 'party_chaos', hpMult: 1.5, atkMult: 1.3, speed: 3.5, desc: 'Distribuindo balões e corrupção liminar!' }
         };
         const def = entityDefinitions[entityKey] || entityDefinitions.smiler;
-        const benchmarkPower = Math.max(500, state.territoryDifficulty || 1000);
+        const benchmarkPower = state.alliedPower ?? state.territoryDifficulty;
         const entityUnit: MobaUnit = {
             id: `liminal-${entityKey}-${now}`,
             name: def.name,
@@ -1042,7 +1150,7 @@ export const executeMobaCommanderAbility = (
             maxHp: Math.floor(benchmarkPower * def.hpMult),
             hp: Math.floor(benchmarkPower * def.hpMult),
             attack: Math.floor(benchmarkPower * 0.25 * def.atkMult),
-            defense: Math.floor(benchmarkPower * 0.1),
+            defense: ENTITY_DEFENSE,
             speed: def.speed,
             isDead: false,
             respawnTimer: 0,
@@ -1145,7 +1253,7 @@ export const executeMobaManualStrike = (
     let alliedScore = state.alliedScore;
     let towers = state.towers.map(t => ({ ...t }));
     let units = state.units.map(u => ({ ...u }));
-    let damage = Math.max(350, Math.floor(partyPower * 0.85));
+    let damage = Math.max(1, Math.floor(partyPower * 0.85));
 
     // Verificar se o alvo é uma torre
     const targetTower = towers.find(t => t.id === targetId && !t.destroyed && t.side === 'rival');
@@ -1189,7 +1297,7 @@ export const executeMobaManualStrike = (
         targetUnit.hp = Math.max(0, targetUnit.hp - damage);
         if (targetUnit.hp <= 0) {
             targetUnit.isDead = true;
-            if (targetUnit.type !== 'minion') targetUnit.respawnTimer = 10;
+            if (targetUnit.type !== 'minion') targetUnit.respawnTimer = HERO_RESPAWN_SECONDS;
             alliedScore += 200;
             newLogs.push({
                 id: `manual-unit-kill-${now}`,

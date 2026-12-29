@@ -61,7 +61,8 @@ export function GuildWarMobaBattle({
         { id: 'bot', label: 'Rota Inferior' }
     ];
 
-    const alliedHeroes = battleState.units.filter(u => u.side === 'allied' && u.type === 'hero');
+    // Heróis primeiro, depois os membros da guilda que lutam junto
+    const alliedFighters = (['hero', 'guild_bot'] as const).flatMap(type => battleState.units.filter(u => u.side === 'allied' && u.type === type));
 
     return (
         <div className="flex-1 flex flex-col bg-stone-950 text-stone-100 overflow-hidden select-none relative">
@@ -290,7 +291,7 @@ export function GuildWarMobaBattle({
                                     )}
 
                                     {/* Unidades em Movimento / Combate na Rota */}
-                                    {laneUnits.map(unit => {
+                                    {laneUnits.map((unit, index) => {
                                         const isAlly = unit.side === 'allied';
                                         const isTarget = selectedTargetId === unit.id;
                                         const hpPct = Math.round((unit.hp / unit.maxHp) * 100);
@@ -304,7 +305,7 @@ export function GuildWarMobaBattle({
                                                 }}
                                                 className={`absolute -translate-x-1/2 z-30 flex flex-col items-center transition-all duration-300 ${!isAlly ? 'cursor-pointer' : ''
                                                     } ${isTarget ? 'scale-125 ring-2 ring-yellow-400 rounded' : ''}`}
-                                                style={{ left: `${unit.position}%` }}
+                                                style={{ left: `${unit.position}%`, marginTop: ((index % 3) - 1) * 14 }}
                                             >
                                                 {/* Indicador de Bandeira no Portador */}
                                                 {unit.isCarrier && (
@@ -355,10 +356,10 @@ export function GuildWarMobaBattle({
                     {/* Lista dos Heróis da Party em Tempo Real */}
                     <div className="p-3 border-b border-stone-700">
                         <div className="text-[11px] font-bold text-stone-400 mb-2 flex items-center gap-1.5">
-                            <Shield className="w-3.5 h-3.5 text-emerald-400" /> Heróis da Sua Guilda
+                            <Shield className="w-3.5 h-3.5 text-emerald-400" /> Heróis e Membros da Guilda
                         </div>
-                        <div className="space-y-1.5 max-h-36 overflow-y-auto pr-1">
-                            {alliedHeroes.map(hero => {
+                        <div className="space-y-1.5 max-h-52 overflow-y-auto pr-1">
+                            {alliedFighters.map(hero => {
                                 const hpPct = Math.round((hero.hp / hero.maxHp) * 100);
                                 return (
                                     <div
@@ -373,7 +374,7 @@ export function GuildWarMobaBattle({
                                                     {hero.isCarrier && <Flag size={12} className="text-yellow-400" aria-label="Portador da bandeira" />}
                                                 </div>
                                                 <div className="text-[10px] text-stone-400 tabular-nums">
-                                                    Rota {hero.lane.toUpperCase()} • {hero.attack}
+                                                    {hero.type === 'guild_bot' ? 'Membro • ' : ''}Rota {hero.lane.toUpperCase()} • {formatNumber(hero.attack)} de ataque
                                                 </div>
                                             </div>
                                         </div>
