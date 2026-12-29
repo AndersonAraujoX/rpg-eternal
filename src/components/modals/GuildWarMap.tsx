@@ -152,12 +152,12 @@ export function GuildWarMap({
     return (
         <div className="flex flex-1 overflow-hidden">
             {/* Map */}
-            <div className="flex-1 bg-stone-950 relative overflow-hidden flex items-center justify-center"
-               >
+            <div className="flex-1 min-w-0 bg-stone-950 relative overflow-hidden flex flex-col">
                 <div className="absolute inset-0 opacity-10 pointer-events-none"
                     style={{ backgroundImage: 'linear-gradient(#4a2000 1px, transparent 1px), linear-gradient(90deg, #4a2000 1px, transparent 1px)', backgroundSize: '40px 40px' }} />
 
-                <div className="relative w-[600px] h-[400px]">
+                <div className="flex-1 min-h-0 overflow-auto flex p-1">
+                <div className="relative m-auto shrink-0 w-[600px] h-[400px]">
                     <canvas
                         ref={canvasRef}
                         width={600}
@@ -212,9 +212,11 @@ export function GuildWarMap({
                         );
                     })}
                 </div>
+                </div>
 
                 {/* Legend */}
-                <div className="absolute bottom-3 inset-x-4 flex flex-wrap justify-center gap-x-3 gap-y-1 text-[10px] text-stone-300">
+                <div className="relative shrink-0 border-t border-stone-700 px-4 py-2 flex items-center gap-3">
+                <div className="flex-1 flex flex-wrap gap-x-3 gap-y-1 text-[10px] text-stone-300">
                     {[['green', 'Você'], ['red', 'Xang'], ['blue', 'Zhauw'], ['yellow', 'Yang'], ['purple', 'Kael'], ['teal', 'Vyrn'], ['sky', 'Oceano'], ['gray', 'Neutro']].map(([c, label]) => (
                         <div key={label} className="flex items-center gap-1">
                             <div className={`w-2.5 h-2.5 bg-${c === 'sky' ? 'sky-700' : c + '-500'} rounded`} />
@@ -227,7 +229,7 @@ export function GuildWarMap({
 
                 {/* Advance map button */}
                 {capturableTerritories.length > 0 && (
-                    <div className="absolute top-4 right-4">
+                    <div className="shrink-0">
                         <button
                             onClick={() => {
                                 const msg = playerTerritories === capturableTerritories.length
@@ -247,6 +249,7 @@ export function GuildWarMap({
                         </button>
                     </div>
                 )}
+                </div>
             </div>
 
             {/* Detail panel */}

@@ -54,7 +54,11 @@ export const getHoldChance = (territory: Territory, assault: ClanAssault, guildD
 
 export const getReinforcementCost = (territory: Territory): number => Math.max(2000, Math.floor(territory.difficulty * 5));
 
-const rest = (random: Random): ClanAssaultState => ({
+/** Escudos das Backrooms: o estandarte do andar 18 e o gerador do andar 45 protegem os territórios */
+export const getOutpostDefense = (backroomsFloor: number): number => (backroomsFloor >= 18 ? 0.05 : 0) + (backroomsFloor >= 45 ? 0.15 : 0);
+
+/** Descanso até o próximo clã marchar */
+export const restClanAssault = (random: Random = Math.random): ClanAssaultState => ({
     nextInMs: Math.round(between(ASSAULT_MIN_WAIT_MS, ASSAULT_MAX_WAIT_MS, random)),
     assault: null
 });
@@ -88,11 +92,11 @@ export function tickClanAssault(
     if (state.assault) {
         const territory = owned.find(t => t.id === state.assault!.territoryId);
         // Mapa novo ou território que já não é do jogador: o ataque se desfaz
-        if (!territory) return { state: rest(random), event: null };
+        if (!territory) return { state: restClanAssault(random), event: null };
         const assault = { ...state.assault, remainingMs: state.assault.remainingMs - step };
         if (assault.remainingMs > 0) return { state: { ...state, assault }, event: null };
         const held = random() < getHoldChance(territory, assault, guildDefense);
-        return { state: rest(random), event: { type: held ? 'held' : 'lost', assault, territory } };
+        return { state: restClanAssault(random), event: { type: held ? 'held' : 'lost', assault, territory } };
     }
 
     if (owned.length < ASSAULT_MIN_TERRITORIES) return { state, event: null };

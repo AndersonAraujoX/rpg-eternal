@@ -27,7 +27,7 @@ import { INITIAL_GARDEN } from '../engine/garden';
 import type { BackroomsExplorer, BackroomsOutpost, BackroomsResources, ContainedEntity, SectorModules } from '../engine/backrooms';
 import { migrateExplorersToEra } from '../engine/megEras';
 import type { FakePlayer } from '../engine/playerSimulation';
-import { repairTerritoryUpgradeCost, type GvGWarState } from '../engine/guildWar';
+import { repairTerritoryUpgradeCost } from '../engine/guildWar';
 import { restoreMobaBattle, type GuildWarMobaState } from '../engine/guildWarMoba';
 import { initOrUpdateHeroPassiveTree } from '../data/skillTreeData';
 
@@ -180,8 +180,6 @@ export interface PersistenceProps {
     setClanAssault: (state: ClanAssaultState) => void;
     fakePlayers: FakePlayer[];
     setFakePlayers: React.Dispatch<React.SetStateAction<FakePlayer[]>>;
-    gvgWarState: GvGWarState | null;
-    setGvgWarState: React.Dispatch<React.SetStateAction<GvGWarState | null>>;
     mobaWarState?: GuildWarMobaState | null;
     hydrateMobaWar?: (battle: GuildWarMobaState | null) => void;
     currentTutorialIndex: number;
@@ -335,7 +333,6 @@ export const usePersistence = (props: PersistenceProps) => {
         setClanAssault,
         fakePlayers,
         setFakePlayers,
-        setGvgWarState,
         hydrateMobaWar,
         currentTutorialIndex,
         setCurrentTutorialIndex,
@@ -624,7 +621,6 @@ export const usePersistence = (props: PersistenceProps) => {
                 }
 
                 if (state.fakePlayers) setFakePlayers(state.fakePlayers);
-                if (state.gvgWarState) setGvgWarState(state.gvgWarState);
                 hydrateMobaWar?.(restoreMobaBattle(state.mobaWarState));
 
                 // Persistir estados da Vila, Masmorras, Fendas, World Boss e Mercado
@@ -814,7 +810,6 @@ export const usePersistence = (props: PersistenceProps) => {
                 foundEntrances: p.foundEntrances,
                 clanAssault: p.clanAssault,
                 fakePlayers: p.fakePlayers,
-                gvgWarState: p.gvgWarState,
                 mobaWarState: p.mobaWarState,
                 territoryCostVersion: 1,
                 currentTutorialIndex: p.currentTutorialIndex,

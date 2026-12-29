@@ -88,7 +88,7 @@ export function GuildWarMobaBattle({
                     <div className="flex flex-col items-center">
                         <div className="flex items-center gap-2 text-xs tabular-nums text-stone-400 bg-stone-800 px-3 py-1 rounded border border-stone-700">
                             <Target className="w-3.5 h-3.5 text-stone-200" />
-                            <span>{battleState.territoryName}</span>
+                            <span>{battleState.mode === 'defense' ? 'Defesa: ' : ''}{battleState.territoryName}</span>
                             <span className="text-stone-400">|</span>
                             <span>Tempo: {battleState.tickCount}s</span>
                         </div>
@@ -643,7 +643,7 @@ export function GuildWarMobaBattle({
                                 </h3>
                                 <p className="text-sm text-stone-300">
                                     Sua guilda triunfou no campo de batalha! O território{' '}
-                                    <span className="font-bold text-yellow-400">{battleState.territoryName}</span> foi conquistado e incorporado ao seu império!
+                                    <span className="font-bold text-yellow-400">{battleState.territoryName}</span> {battleState.mode === 'defense' ? 'continua seu.' : 'foi conquistado e incorporado ao seu império!'}
                                 </p>
                                 <div className="bg-stone-800 p-3 rounded border border-stone-700 flex justify-around text-xs tabular-nums">
                                     <div>
@@ -669,7 +669,10 @@ export function GuildWarMobaBattle({
                                     DERROTA NO CONFRONTO
                                 </h3>
                                 <p className="text-sm text-stone-300">
-                                    A <span className="font-bold text-red-400">{battleState.rivalGuildName}</span> defendeu suas posições com sucesso. Reorganize seus heróis e tente novamente!
+                                    <span className="font-bold text-red-400">{battleState.rivalGuildName}</span>{' '}
+                                    {battleState.mode === 'defense'
+                                        ? `tomou ${battleState.territoryName}. Você pode reconquistar o território no mapa.`
+                                        : 'defendeu suas posições com sucesso. Reorganize seus heróis e tente novamente!'}
                                 </p>
                             </>
                         )}

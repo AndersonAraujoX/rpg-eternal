@@ -184,3 +184,12 @@ export {
     type ElementalDamageMultipliers,
     type WeatherElementKey,
 } from './weatherMatrix';
+
+/** O clima aumenta ou reduz o ouro ou o XP ganho ao conquistar um território */
+export const applyWarWeather = (reward: { gold: number; guildXp: number }, weather: WeatherType | null | undefined): { gold: number; guildXp: number } => {
+    const bonus = weather ? WEATHER_DATA[weather]?.guildWarBonus : undefined;
+    return {
+        gold: Math.floor(reward.gold * (bonus?.stat === 'gold' ? 1 + bonus.value : 1)),
+        guildXp: Math.floor(reward.guildXp * (bonus?.stat === 'xp' ? 1 + bonus.value : 1))
+    };
+};

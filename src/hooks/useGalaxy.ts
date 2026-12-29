@@ -44,10 +44,6 @@ export const useGalaxy = (
         }
     };
 
-    const attackTerritory = (id: string) => {
-        addLog(`Attacking territory ${id} (WIP)`, 'info');
-    };
-
     const upgradeSpaceship = (part: keyof Spaceship['parts']) => {
         const cost = (spaceship.parts[part] + 1) * 5000;
         if (gold >= cost) {
@@ -103,7 +99,6 @@ export const useGalaxy = (
         territories, setTerritories,
         spaceship, setSpaceship,
         attackSector,
-        attackTerritory,
         upgradeSpaceship,
         refuelShip,
         rewardPlanetaryRun,

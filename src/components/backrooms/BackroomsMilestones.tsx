@@ -43,7 +43,7 @@ const MILESTONES_LIST: MilestoneDef[] = [
         floor: 18,
         title: 'Estandarte de Combate M.E.G.',
         description: 'Bandeira tática para defesa territorial em guerras.',
-        effect: '+5% Escudo de Mitigação no GvG',
+        effect: '+5% de defesa em todos os seus territórios',
         category: 'Guilda',
         icon: <Shield size={16} />,
         color: 'text-stone-200 border-stone-700 bg-stone-900'
@@ -68,9 +68,9 @@ const MILESTONES_LIST: MilestoneDef[] = [
     },
     {
         floor: 45,
-        title: 'Gerador de Escudo GvG',
+        title: 'Gerador de Escudo Territorial',
         description: 'Bateria de campo de força avançado para esquadrões de guilda.',
-        effect: '+15% Mitigação Completa de Dano no GvG',
+        effect: '+15% de defesa em todos os seus territórios',
         category: 'Guilda',
         icon: <Shield size={16} />,
         color: 'text-stone-200 border-stone-700 bg-stone-900'

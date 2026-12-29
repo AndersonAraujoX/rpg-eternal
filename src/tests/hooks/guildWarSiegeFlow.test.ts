@@ -66,4 +66,49 @@ describe('cerco no jogo', () => {
         expect(battleActive).toBe(false);
         expect(result.current.territories[0].owner).toBe(winner === 'allied' ? 'player' : 'Xang');
     });
+
+    describe('defesa jogada', () => {
+        const underAttack = (power: number) => {
+            const territories = [target({ owner: 'player' }), target({ id: 'outra', owner: 'player', coordinates: { x: 5, y: 0 } }), target({ id: 'kael', owner: 'Kael', coordinates: { x: -5, y: 0 } }),
+                // O save só vale com mapa completo
+                ...['m1', 'm2', 'm3'].map(id => target({ id, owner: 'Ocean' }))];
+            localStorage.setItem('rpg_eternal_save_v6', JSON.stringify({
+                territories, clanAssault: { nextInMs: 0, assault: { territoryId: 'alvo', clan: 'Kael', power, remainingMs: 3000, reinforced: false } }
+            }));
+            const hook = renderHook(() => useGame());
+            act(() => { hook.result.current.startTerritoryDefense(); });
+            return hook;
+        };
+        const finish = (hook: ReturnType<typeof underAttack>) => {
+            for (let i = 0; i < 130 && hook.result.current.mobaWarState?.battleActive; i++) act(() => { vi.advanceTimersByTime(1000); });
+            return hook.result.current;
+        };
+
+        it('é de graça, enfrenta o clã atacante e segura o relógio do ataque', () => {
+            const { result } = underAttack(600);
+            expect(result.current.mobaWarState).toMatchObject({ mode: 'defense', rivalClan: 'Kael', territoryId: 'alvo', battleActive: true });
+            act(() => { vi.advanceTimersByTime(10_000); });
+            expect(result.current.clanAssault.assault?.remainingMs).toBe(3000);
+        });
+
+        it('vencer mantém a terra e encerra o ataque', () => {
+            const game = finish(underAttack(1));
+            expect(game.mobaWarState!.winner).toBe('allied');
+            expect(game.territories[0].owner).toBe('player');
+            expect(game.clanAssault.assault).toBeNull();
+        });
+
+        it('perder entrega a terra ao clã, uma vez só', () => {
+            const game = finish(underAttack(1e9));
+            expect(game.mobaWarState!.winner).toBe('rival');
+            expect(game.territories.map((t: Territory) => t.owner)).toEqual(['Kael', 'player', 'Kael', 'Ocean', 'Ocean', 'Ocean']);
+            expect(game.clanAssault.assault).toBeNull();
+        });
+
+        it('sem ataque em curso não há o que defender', () => {
+            const { result } = renderHook(() => useGame());
+            act(() => { result.current.startTerritoryDefense(); });
+            expect(result.current.mobaWarState).toBeNull();
+        });
+    });
 });

@@ -25,7 +25,7 @@ Aqui estão hospedados os painéis e modais detalhados de cada subsistema de RPG
 | Modal | Função / Finalidade |
 | :--- | :--- |
 | **`HeroDetailModal`** | Detalhes do herói, equipamentos, runas equipadas e a árvore de habilidades auto-skills. |
-| **`GuildWarModal`** | Painel principal de controle da Guerra de Guildas (aba GvG contra bots e aba Conquistas). |
+| **`GuildWarModal`** | Painel principal de controle da Guerra de Guildas (batalha de cerco ou defesa e mapa de territórios). |
 | **`ElementalResonanceModal`** | Templo elemental para evolução das essências do grupo. |
 | **`RelicChamberModal`** | Painel para desbloquear, melhorar e equipar relíquias lendárias. |
 | **`VoidInfusionModal`** | Forja especial de infusão de matéria do abismo. |

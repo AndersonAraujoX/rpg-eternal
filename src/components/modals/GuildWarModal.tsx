@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { X, Sword, Map as MapIcon, Coins, Lock, Flag, Flame, Sparkles, Swords } from 'lucide-react';
-import type { Guild, TownEvent, Hero, Territory } from '../../engine/types';
-import type { GvGWarState } from '../../engine/guildWar';
+import type { Guild, Hero, Territory } from '../../engine/types';
 import type { SocialBridgesResult } from '../../engine/socialBridges';
 import type {
     GuildWarMobaState,
@@ -23,7 +22,6 @@ import type { ClanAssault } from '../../engine/clanAssault';
 interface GuildWarModalProps {
     onClose: () => void;
     territories: Territory[];
-    onAttack: (territoryId: string) => void;
     onUpgrade: (territoryId: string) => void;
     onAdvanceMap: () => void;
     partyPower: number;
@@ -31,14 +29,11 @@ interface GuildWarModalProps {
     gold: number;
     industryInventory?: Record<string, number>;
     onBombard?: (territoryId: string, weaponId: 'siege_catapult' | 'plasma_cannon') => void;
-    gvgWarState?: GvGWarState | null;
-    onStartGvG?: () => void;
-    onPlayerGvGAttack?: (towerId: string) => void;
-    patronDeity?: string | null;
-    activeEvent?: TownEvent | null;
     // MOBA + CTF Integration
     mobaWarState?: GuildWarMobaState | null;
-    onStartMobaWar?: (territoryId: string) => void;
+    onStartMobaWar: (territoryId: string) => void;
+    /** Leva a equipe para lutar pelo território sob ataque */
+    onDefendTerritory?: () => void;
     onSetMobaStance?: (stance: MobaTacticalStance) => void;
     onUseMobaAbility?: (abilityId: keyof MobaCommanderAbilities, options?: { targetLane?: MobaLane }) => void;
     onMobaManualStrike?: (targetId: string) => void;
@@ -64,7 +59,6 @@ interface GuildWarModalProps {
 export function GuildWarModal({
     onClose,
     territories,
-    onAttack,
     onUpgrade,
     onAdvanceMap,
     partyPower,
@@ -74,6 +68,7 @@ export function GuildWarModal({
     onBombard,
     mobaWarState,
     onStartMobaWar,
+    onDefendTerritory,
     onSetMobaStance,
     onUseMobaAbility,
     onMobaManualStrike,
@@ -92,6 +87,8 @@ export function GuildWarModal({
     socialBridges
 }: GuildWarModalProps) {
     const [activeTab, setActiveTab] = useState<'battle' | 'map'>(clanAssault && !mobaWarState?.battleActive ? 'map' : 'battle');
+    /** Batalha acompanhada nesta janela: o resultado fica na tela até a pessoa voltar ao mapa */
+    const [showResult, setShowResult] = useState(Boolean(mobaWarState?.battleActive));
     const [selectedTargetTerritoryId, setSelectedTargetTerritoryId] = useState<string>(() => {
         return getReachableTargets(territories)[0]?.id ?? '';
     });
@@ -108,12 +105,15 @@ export function GuildWarModal({
     const teamMoraleBonus = socialBridges?.guildTeamMoraleBonus ?? 0;
 
     const handleAttackTerritory = (territoryId: string) => {
-        if (onStartMobaWar) {
-            onStartMobaWar(territoryId);
-            setActiveTab('battle');
-        } else {
-            onAttack(territoryId);
-        }
+        onStartMobaWar(territoryId);
+        setShowResult(true);
+        setActiveTab('battle');
+    };
+
+    const handleDefend = () => {
+        onDefendTerritory?.();
+        setShowResult(true);
+        setActiveTab('battle');
     };
 
     const enemyTerritories = getReachableTargets(territories);
@@ -216,7 +216,8 @@ export function GuildWarModal({
                 </div>
 
                 {clanAssault && assaultTarget && onReinforce && (
-                    <ClanAssaultBanner assault={clanAssault} territory={assaultTarget} guildDefense={guildDefense} gold={gold} onReinforce={onReinforce} />
+                    <ClanAssaultBanner assault={clanAssault} territory={assaultTarget} guildDefense={guildDefense} gold={gold} onReinforce={onReinforce}
+                        partyPower={partyPower} battle={mobaWarState?.battleActive ? mobaWarState.mode ?? 'siege' : null} onDefend={isLeader ? handleDefend : undefined} />
                 )}
 
                 {/* Tab Content */}
@@ -236,13 +237,13 @@ export function GuildWarModal({
                         )}
                     </div>
                 ) : activeTab === 'battle' ? (
-                    mobaWarState && mobaWarState.battleActive ? (
+                    mobaWarState && (mobaWarState.battleActive || showResult) ? (
                         <GuildWarMobaBattle
                             battleState={mobaWarState}
                             onSetStance={(stance) => onSetMobaStance?.(stance)}
                             onUseAbility={(abilityId, options) => onUseMobaAbility?.(abilityId, options)}
                             onManualStrike={(targetId) => onMobaManualStrike?.(targetId)}
-                            onReturnToMap={() => setActiveTab('map')}
+                            onReturnToMap={() => { setShowResult(mobaWarState.battleActive); setActiveTab('map'); }}
                             partyPower={partyPower}
                             liminalFluid={backroomsResources.liminalFluid || 0}
                             containedEntities={containedEntities}

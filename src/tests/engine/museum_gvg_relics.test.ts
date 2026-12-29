@@ -1,11 +1,20 @@
-import { describe, it, expect, vi } from 'vitest';
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { simulateIndustryTick, type MachineNode } from '../../engine/industry';
-import { simulateGvGTick, initGvGWar } from '../../engine/guildWar';
-import type { FakePlayer } from '../../engine/playerSimulation';
 import { useGame } from '../../hooks/useGame';
 
+/** Vence o cerco por larga vantagem de poder, no tempo do jogo */
+const conquer = (result: { current: ReturnType<typeof useGame> }, id: string) => {
+    act(() => { result.current.setGold(10_000); });
+    act(() => { result.current.startMobaWar(id); });
+    for (let i = 0; i < 130 && result.current.mobaWarState?.battleActive; i++) act(() => { vi.advanceTimersByTime(1000); });
+    expect(result.current.mobaWarState?.winner).toBe('allied');
+};
+
 describe('Museum GvG Relics Integration', () => {
+    beforeEach(() => { vi.useFakeTimers(); });
+    afterEach(() => { vi.useRealTimers(); });
+
     describe('Industry Cost Reduction (relic_gear)', () => {
         it('should apply cost reduction to catapult and plasma cannon recipes with minimum cost of 1', () => {
             const nodes: MachineNode[] = [
@@ -40,68 +49,6 @@ describe('Museum GvG Relics Integration', () => {
         });
     });
 
-    describe('GvG Defense Power Bonus (relic_banner)', () => {
-        it('should scale defender power by gvgDefenseBonus during GvG Tick', () => {
-            const testBots: FakePlayer[] = [
-                {
-                    id: 'ally-1',
-                    name: 'AllyBot',
-                    profile: 'lucky',
-                    power: 1000,
-                    level: 20,
-                    towerFloor: 10,
-                    guild: 'PlayerGuild',
-                    avatar: '🤖',
-                    lastActionTime: Date.now()
-                },
-                {
-                    id: 'rival-1',
-                    name: 'RivalBot',
-                    profile: 'hardcore',
-                    power: 1000,
-                    level: 20,
-                    towerFloor: 10,
-                    guild: 'RivalGuild',
-                    avatar: '💀',
-                    lastActionTime: Date.now()
-                }
-            ];
-
-            const initialWar = initGvGWar(1000, testBots, 'PlayerGuild');
-            initialWar.alliedBotIds = ['ally-1'];
-            initialWar.rivalBotIds = ['rival-1'];
-            initialWar.towers = [];
-
-            // 1. Without defense bonus
-            let randomMockCalls = 0;
-            const randomSpy = vi.spyOn(Math, 'random').mockImplementation(() => {
-                randomMockCalls++;
-                if (randomMockCalls === 3) return 0.3; 
-                return 0.9;
-            });
-
-            const stateNoBonus = simulateGvGTick(initialWar, testBots, null, 0);
-            expect(stateNoBonus.rivalScore).toBe(75);
-            expect(stateNoBonus.playerScore).toBe(0);
-
-            randomSpy.mockRestore();
-
-            // 2. With 50% defense bonus
-            let randomMockCalls2 = 0;
-            const randomSpy2 = vi.spyOn(Math, 'random').mockImplementation(() => {
-                randomMockCalls2++;
-                if (randomMockCalls2 === 3) return 0.3; 
-                return 0.9;
-            });
-
-            const stateWithBonus = simulateGvGTick(initialWar, testBots, null, 0.50);
-            expect(stateWithBonus.rivalScore).toBe(0);
-            expect(stateWithBonus.playerScore).toBe(30);
-
-            randomSpy2.mockRestore();
-        });
-    });
-
     describe('GvG Territory Conquest Drops', () => {
         it('should award Estandarte Destruído when Fortaleza de Ferro is captured', () => {
             const { result } = renderHook(() => useGame());
@@ -123,13 +70,7 @@ describe('Museum GvG Relics Integration', () => {
                 result.current.setPartyPower(10000);
             });
 
-            const randomSpy = vi.spyOn(Math, 'random').mockReturnValue(0.01); // always succeed siege
-
-            act(() => {
-                result.current.attackTerritory('fortaleza-ferro-test');
-            });
-
-            randomSpy.mockRestore();
+            conquer(result, 'fortaleza-ferro-test');
 
             // Check if player owns relic_banner
             const relic = result.current.town.relics.find(r => r.id === 'relic_banner');
@@ -157,13 +98,7 @@ describe('Museum GvG Relics Integration', () => {
                 result.current.setPartyPower(10000);
             });
 
-            const randomSpy = vi.spyOn(Math, 'random').mockReturnValue(0.01); // always succeed siege
-
-            act(() => {
-                result.current.attackTerritory('acampamento-tita-test');
-            });
-
-            randomSpy.mockRestore();
+            conquer(result, 'acampamento-tita-test');
 
             // Check if player owns relic_gear
             const relic = result.current.town.relics.find(r => r.id === 'relic_gear');

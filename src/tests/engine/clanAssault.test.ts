@@ -2,7 +2,7 @@ import { act, renderHook } from '@testing-library/react';
 import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-    ASSAULT_MAX_WAIT_MS, ASSAULT_MIN_WAIT_MS, ASSAULT_WARNING_MS, INITIAL_CLAN_ASSAULT, formatAssaultTime, getHoldChance,
+    ASSAULT_MAX_WAIT_MS, ASSAULT_MIN_WAIT_MS, ASSAULT_WARNING_MS, INITIAL_CLAN_ASSAULT, formatAssaultTime, getHoldChance, getOutpostDefense,
     getReinforcementCost, getTerritoryDefense, restoreClanAssault, tickClanAssault, type ClanAssaultState
 } from '../../engine/clanAssault';
 import { TERRITORY_MODULE_UPGRADE_COSTS, siegeWinChance, upgradeTerritoryMegModule } from '../../engine/guildWar';
@@ -95,13 +95,14 @@ describe('useClanAssault', () => {
     afterEach(() => { vi.restoreAllMocks(); vi.useRealTimers(); });
 
     const setup = (startGold = 10_000) => {
+        const defending = { current: false };
         const spies = { gainGuildXp: vi.fn(), recordVictory: vi.fn(), addLog: vi.fn() };
         const hook = renderHook(() => {
             const [territories, setTerritories] = useState(map);
             const [gold, setGold] = useState(startGold);
-            return { territories, gold, ...useClanAssault({ territories, setTerritories, gold, setGold, guildDefense: 0, ...spies }) };
+            return { territories, gold, ...useClanAssault({ territories, setTerritories, gold, setGold, guildDefense: 0, isDefending: () => defending.current, ...spies }) };
         });
-        return { ...hook, ...spies };
+        return { ...hook, ...spies, defending };
     };
 
     it('derrota entrega o território ao clã e mantém os módulos', () => {
@@ -122,6 +123,21 @@ describe('useClanAssault', () => {
         expect(gainGuildXp.mock.calls).toEqual([[500]]);
         expect(recordVictory.mock.calls).toEqual([['Kael']]);
     });
+
+    it('lutar rende o dobro de XP e ouro, e repetir o desfecho não paga de novo', () => {
+        const { result, gainGuildXp, recordVictory, defending } = setup();
+        act(() => result.current.setClanAssault(marching()));
+        defending.current = true;
+        act(() => { vi.advanceTimersByTime(5000); });
+        expect(result.current.clanAssault.assault).not.toBeNull();
+        act(() => { result.current.finishDefense(true, 'a'); result.current.finishDefense(true, 'a'); });
+        expect(gainGuildXp.mock.calls).toEqual([[1000]]);
+        expect(recordVictory.mock.calls).toEqual([['Kael']]);
+        expect(result.current.gold).toBe(11_000);
+        expect(result.current.clanAssault.assault).toBeNull();
+    });
+
+    it('os escudos das Backrooms somam na defesa', () => expect([1, 18, 45].map(f => +getOutpostDefense(f).toFixed(2))).toEqual([0, 0.05, 0.2]));
 
     it('reforços cobram uma vez e exigem ouro', () => {
         const { result } = setup();

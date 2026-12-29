@@ -12,6 +12,16 @@ export type MobaLane = 'top' | 'mid' | 'bot';
 export type MobaSide = 'allied' | 'rival';
 export type MobaUnitType = 'hero' | 'guild_bot' | 'minion' | 'liminal_entity';
 export type MobaTacticalStance = 'push' | 'flag' | 'defend';
+/** Cerco a uma terra inimiga, ou defesa de uma terra sua contra um clã */
+export type MobaBattleMode = 'siege' | 'defense';
+
+/** Quem ataca a sua terra e quanto ela está fortificada */
+export interface MobaDefenseSetup {
+    clan: Territory['owner'];
+    power: number;
+    /** Nível, módulos, bônus da guilda e reforços somados: 0,5 = torres e tropas 50% mais fortes */
+    bonus: number;
+}
 
 export interface MobaUnit {
     id: string;
@@ -74,6 +84,8 @@ export interface MobaCommanderAbilities {
 }
 
 export interface GuildWarMobaState {
+    /** Ausente em batalhas salvas antes de existir a defesa: vale como cerco */
+    mode?: MobaBattleMode;
     territoryId: string;
     territoryName: string;
     /** Força da guilda rival: sempre a do território, nunca a do jogador */
@@ -82,7 +94,7 @@ export interface GuildWarMobaState {
     alliedPower?: number;
     /** Força dos rivais nesta batalha, já com a disposição do dia */
     rivalPower?: number;
-    /** Clã que defende: define o estilo de luta dos rivais */
+    /** Clã inimigo: define o estilo de luta dos rivais */
     rivalClan?: Territory['owner'];
     playerGuildName: string;
     rivalGuildName: string;
@@ -145,6 +157,8 @@ const MAX_HP_LOSS_PER_SECOND = 0.12;
 const MIN_RIVAL_POWER = 50;
 /** Quem defende luta em casa. Com este valor, forças iguais dão perto de meio a meio para quem só assiste. */
 const RIVAL_HOME_EDGE = 1.7;
+/** Na defesa a casa é sua: o clã invasor vem com menos vantagem */
+const INVADER_EDGE = 1.5;
 /** A disposição dos rivais varia a cada batalha: por isso existe chance, e não resultado certo */
 const RIVAL_FORM_SPREAD = 0.2;
 export const HERO_RESPAWN_SECONDS = 10;
@@ -166,6 +180,11 @@ export const getSiegeReward = (difficulty: number): { gold: number; guildXp: num
     gold: getSiegeCost({ difficulty }) * 3, guildXp: Math.floor(difficulty * 1.5)
 });
 
+/** Saque de quem luta pela própria terra: o ouro de um cerco e o dobro do XP da defesa automática */
+export const getDefenseReward = (difficulty: number): { gold: number; guildXp: number } => ({
+    gold: getSiegeCost({ difficulty }), guildXp: Math.floor(difficulty)
+});
+
 export type SiegeOdds = 'Garantida' | 'Alta' | 'Moderada' | 'Baixa' | 'Suicida';
 
 /** Leitura da vantagem, calibrada por simulações da batalha com a equipe completa */
@@ -177,6 +196,10 @@ export const getSiegeOdds = (partyPower: number, difficulty: number): SiegeOdds 
     if (ratio >= 0.65) return 'Baixa';
     return 'Suicida';
 };
+
+/** Mesma leitura para a defesa: metade da fortificação conta, porque ela não fortalece os heróis */
+export const getDefenseOdds = (partyPower: number, defense: Pick<MobaDefenseSetup, 'power' | 'bonus'>): SiegeOdds =>
+    getSiegeOdds(partyPower * (1 + defense.bonus / 2) * 1.2, defense.power);
 
 export const canBesiege = (territory: Pick<Territory, 'owner'> | null | undefined): boolean =>
     Boolean(territory) && territory!.owner !== 'player' && territory!.owner !== 'Ocean';
@@ -410,23 +433,28 @@ export const initGuildWarMobaBattle = (
     fakePlayers: FakePlayer[],
     playerGuildName: string = 'Sua Guilda',
     partyPower: number = 1000,
-    guild: Pick<Guild, 'members' | 'champions'> | null = null
+    guild: Pick<Guild, 'members' | 'champions'> | null = null,
+    defense: MobaDefenseSetup | null = null
 ): GuildWarMobaState => {
     const territoryDifficulty = Math.max(MIN_RIVAL_POWER, territory.difficulty || partyPower);
-    const alliedPower = Math.max(1, partyPower);
-    const rivalPower = territoryDifficulty * RIVAL_HOME_EDGE * (1 - RIVAL_FORM_SPREAD + Math.random() * 2 * RIVAL_FORM_SPREAD);
+    const heroPower = Math.max(1, partyPower);
+    // As fortificações valem para torres e tropas; os heróis lutam com a própria força
+    const alliedPower = heroPower * (1 + Math.max(0, defense?.bonus ?? 0));
+    const rivalBase = defense ? Math.max(MIN_RIVAL_POWER, defense.power) * INVADER_EDGE : territoryDifficulty * RIVAL_HOME_EDGE;
+    const rivalPower = rivalBase * (1 - RIVAL_FORM_SPREAD + Math.random() * 2 * RIVAL_FORM_SPREAD);
 
     // Clã rival
-    const clanKey = territory.owner && territory.owner !== 'player' ? territory.owner : 'Neutral';
+    const rivalClan = defense ? defense.clan : territory.owner;
+    const clanKey = rivalClan && rivalClan !== 'player' ? rivalClan : 'Neutral';
     const rivalGuildName = RIVAL_CLAN_GUILDS[clanKey] || `Legião do Clã ${clanKey}`;
 
     // Divisão de bots
     const shuffledBots = [...fakePlayers].sort(() => Math.random() - 0.5);
     const alliedBots = shuffledBots.slice(0, Math.ceil(shuffledBots.length / 2));
 
-    const style = getClanStyle(territory.owner);
+    const style = getClanStyle(rivalClan);
     const towers = createInitialMobaTowers(alliedPower, rivalPower, style.towerHp);
-    const units = createInitialMobaUnits(partyHeroes, alliedBots, alliedPower, rivalPower, guild, style);
+    const units = createInitialMobaUnits(partyHeroes, alliedBots, heroPower, rivalPower, guild, style);
 
     // Bandeira inicial no centro da rota Mid
     const flag: MobaFlag = {
@@ -440,7 +468,9 @@ export const initGuildWarMobaBattle = (
     const initialLogs: MobaWarLog[] = [
         {
             id: `log-${Date.now()}-0`,
-            message: `⚔️ Batalha MOBA iniciada pela posse de ${territory.name}! ${playerGuildName} vs ${rivalGuildName}`,
+            message: defense
+                ? `🛡️ ${rivalGuildName} chegou a ${territory.name}! ${playerGuildName} defende a terra.`
+                : `⚔️ Batalha MOBA iniciada pela posse de ${territory.name}! ${playerGuildName} vs ${rivalGuildName}`,
             type: 'achievement',
             timestamp: Date.now()
         },
@@ -453,12 +483,13 @@ export const initGuildWarMobaBattle = (
     ];
 
     return {
+        mode: defense ? 'defense' : 'siege',
         territoryId: territory.id,
         territoryName: territory.name,
         territoryDifficulty,
         alliedPower,
         rivalPower,
-        rivalClan: territory.owner,
+        rivalClan,
         playerGuildName,
         rivalGuildName,
         alliedScore: 0,
@@ -947,6 +978,9 @@ export const simulateGuildWarMobaTick = (
     // 7. Checagem de Condições de Vitória
     const alliedNexus = towers.find(t => t.id === 'allied-nexus');
     const rivalNexus = towers.find(t => t.id === 'rival-nexus');
+    const defending = state.mode === 'defense';
+    const wonText = `O território ${state.territoryName} ${defending ? 'continua seu' : 'foi CONQUISTADO'}!`;
+    const lostText = defending ? `O território ${state.territoryName} caiu.` : 'Suas tropas recuaram.';
 
     if (rivalNexus?.destroyed || alliedScore >= 2500) {
         battleActive = false;
@@ -954,8 +988,8 @@ export const simulateGuildWarMobaTick = (
         newLogs.push({
             id: `victory-allied-${now}`,
             message: rivalNexus?.destroyed
-                ? `👑 VITÓRIA TOTAL! A Cidadela Inimiga ruiu! O território ${state.territoryName} foi CONQUISTADO!`
-                : `👑 VITÓRIA por pontos (${alliedScore} a ${rivalScore})! O território ${state.territoryName} foi CONQUISTADO!`,
+                ? `👑 VITÓRIA TOTAL! A Cidadela Inimiga ruiu! ${wonText}`
+                : `👑 VITÓRIA por pontos (${alliedScore} a ${rivalScore})! ${wonText}`,
             type: 'achievement',
             timestamp: now
         });
@@ -965,8 +999,8 @@ export const simulateGuildWarMobaTick = (
         newLogs.push({
             id: `victory-rival-${now}`,
             message: alliedNexus?.destroyed
-                ? `💀 DERROTA! O Altar Sagrado foi destruído pela ${state.rivalGuildName}. Suas tropas recuaram.`
-                : `💀 DERROTA por pontos (${rivalScore} a ${alliedScore}). Suas tropas recuaram.`,
+                ? `💀 DERROTA! O Altar Sagrado foi destruído pela ${state.rivalGuildName}. ${lostText}`
+                : `💀 DERROTA por pontos (${rivalScore} a ${alliedScore}). ${lostText}`,
             type: 'danger',
             timestamp: now
         });
@@ -977,8 +1011,8 @@ export const simulateGuildWarMobaTick = (
         newLogs.push({
             id: `time-up-${now}`,
             message: winner === 'allied'
-                ? `⏰ Tempo esgotado! Vitória por pontos (${alliedScore} vs ${rivalScore})! Território conquistado!`
-                : `⏰ Tempo esgotado! Derrota por pontos (${rivalScore} vs ${alliedScore}).`,
+                ? `⏰ Tempo esgotado! Vitória por pontos (${alliedScore} vs ${rivalScore})! ${wonText}`
+                : `⏰ Tempo esgotado! Derrota por pontos (${rivalScore} vs ${alliedScore}). ${lostText}`,
             type: winner === 'allied' ? 'achievement' : 'danger',
             timestamp: now
         });
