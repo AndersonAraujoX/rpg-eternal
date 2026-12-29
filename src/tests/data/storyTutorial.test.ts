@@ -178,6 +178,18 @@ describe('storyTutorial data & narrative order (AAA)', () => {
         expect(fromOverflow.completedChapterIds).toEqual(['cap_1_encounter']);
     });
 
+    it('Atos V, VI e VII apontam botões de ação para telas já liberadas durante o capítulo', () => {
+        // Arrange
+        const find = (id: string) => STORY_CHAPTERS.find(c => c.id === id)!;
+
+        // Act & Assert
+        expect(find('cap_13_industry_awakening').targetModal).toBe('town');
+        expect(find('cap_16_temporal_rifts').targetModal).toBe('tower');
+        expect(find('cap_17_world_titan').targetModal).toBe('tavern');
+        expect(find('cap_19_outer_space').targetModal).toBe('backrooms');
+        expect(find('cap_20_eternal_ascension').targetModal).toBe('tower');
+    });
+
     it('deve tolerar estado nulo em checkCondition e calculateProgress sem lançar exceção', () => {
         // Arrange & Act & Assert
         for (const ch of STORY_CHAPTERS) {
