@@ -626,6 +626,10 @@ export const useGame = (
             backroomsFloor: backrooms.backroomsFloor,
             guild: guildState.guild,
             territories: galaxyState.territories,
+            outerSpaceUnlocked,
+            voidAscensions,
+            industryUnlocked: buildings.some(b => b.id === 'industry' && b.level > 0),
+            scpUnlocked: buildings.some(b => b.id === 'industry' && b.level >= 3),
         },
         setGold,
         setSouls,
@@ -673,6 +677,8 @@ export const useGame = (
         backrooms.backroomsFloor,
         guildState.guild,
         galaxyState.territories,
+        outerSpaceUnlocked,
+        voidAscensions,
     ]);
 
     const rebirth = useRebirth({

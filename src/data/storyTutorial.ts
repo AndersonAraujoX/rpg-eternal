@@ -4,9 +4,23 @@ import { GUILD_LEADER_CONTRIBUTION, MEG_PASSAGES, countOwnedTerritories } from '
 import type { AriaEmotion } from './ariaPortraits';
 import type { TutorialProgressInfo, TutorialStepReward } from './npcTutorial';
 
-export type StoryAct = 1 | 2 | 3 | 4;
+export type StoryAct = 1 | 2 | 3 | 4 | 5 | 6 | 7;
 
-export type StoryTargetModal = 'town' | 'backrooms' | 'tavern' | 'forge' | 'tower' | 'shop' | 'inventory' | 'guild' | 'guild_war';
+export type StoryTargetModal =
+    | 'town'
+    | 'backrooms'
+    | 'tavern'
+    | 'forge'
+    | 'tower'
+    | 'shop'
+    | 'inventory'
+    | 'guild'
+    | 'guild_war'
+    | 'industry'
+    | 'rifts'
+    | 'world_boss'
+    | 'galaxy'
+    | 'prestige';
 
 export interface StoryChapter {
     id: string;
@@ -52,7 +66,10 @@ export const STORY_ACT_TITLES: Record<StoryAct, string> = {
     1: 'Ato I · O Encontro e a Pedra Fundamental',
     2: 'Ato II · Os Arquivos da Prefeitura',
     3: 'Ato III · O Que Dorme Sob as Fundações',
-    4: 'Ato IV · As Bandeiras Acima do Abismo'
+    4: 'Ato IV · As Bandeiras Acima do Abismo',
+    5: 'Ato V · Engrenagens, Fumaça e Anomalias',
+    6: 'Ato VI · Fendas, Relíquias e Titãs',
+    7: 'Ato VII · A Fronteira Cósmica'
 };
 
 const getBuildings = (state: any): any[] =>
@@ -89,6 +106,22 @@ const getOwnedTerritories = (state: any): number => countOwnedTerritories(state?
 const getMegFloor = (state: any): number => {
     const floor = Number(state?.backroomsFloor ?? 1);
     return Number.isFinite(floor) ? floor : 1;
+};
+
+const getUnlockedTechs = (state: any): string[] =>
+    Array.isArray(state?.backroomsUnlockedTechs) ? state.backroomsUnlockedTechs : [];
+
+const hasTech = (state: any, techId: string): boolean =>
+    getUnlockedTechs(state).includes(techId);
+
+const hasAnyTech = (state: any, techIds: string[]): boolean => {
+    const unlocked = getUnlockedTechs(state);
+    return techIds.some(id => unlocked.includes(id));
+};
+
+const getVoidAscensions = (state: any): number => {
+    const asc = Number(state?.voidAscensions ?? 0);
+    return Number.isFinite(asc) ? Math.max(0, Math.floor(asc)) : 0;
 };
 
 const toPct = (current: number, max: number): number => {
@@ -535,6 +568,285 @@ export const STORY_CHAPTERS: StoryChapter[] = [
             const goal = FIRST_SEALED_FLOOR + 1;
             const floor = Math.max(1, Math.min(goal, Math.floor(getMegFloor(state))));
             return { current: floor, max: goal, label: `Andar ${floor} / ${goal}`, percentage: toPct(floor, goal) };
+        }
+    },
+
+    // ── ATO V — ENGRENAGENS, FUMAÇA E ANOMALIAS ──
+    {
+        id: 'cap_13_industry_awakening',
+        act: 5,
+        actTitle: STORY_ACT_TITLES[5],
+        chapterNumber: 13,
+        title: 'A Fornalha do Reino',
+        npcName: 'Aria (Guia dos Aventureiros)',
+        npcRole: 'Guia do Reino & Instrutora',
+        npcImage: ariaGuideImg,
+        npcAvatar: 'A',
+        emotion: 'happy',
+        autoShowCutscene: true,
+        dialogueLines: [
+            'As caldeiras do Andar 16 acenderam uma ideia nos nossos engenheiros!',
+            'Não dá mais para depender só de braços humanos. Se erguermos um Complexo Industrial na Vila, nossas linhas vão produzir aço, circuitos e energia sem descanso.',
+            'Construa a Indústria na Vila e comece a automatizar o futuro do reino!'
+        ],
+        dialogue: 'Com a Era do Vapor aberta, erga o Complexo Industrial na Vila para automatizar aço, circuitos e energia.',
+        hint: 'Na Vila ou no menu de Indústria, construa o prédio da Indústria (Nv. 1).',
+        objectiveDescription: 'Construa o Complexo Industrial na Vila.',
+        targetModal: 'industry',
+        actionLabel: 'Abrir Indústria',
+        reward: { gold: 80000, backroomsScrap: 120 },
+        checkCondition: (state) => Boolean(state) && (hasBuildingLevel(state, 'industry', 1) || Boolean(state?.industryUnlocked)),
+        calculateProgress: (state) => {
+            const done = Boolean(state) && (hasBuildingLevel(state, 'industry', 1) || Boolean(state?.industryUnlocked));
+            return {
+                current: done ? 1 : 0,
+                max: 1,
+                label: done ? 'Indústria Ativa!' : 'Pendente de Construção',
+                percentage: done ? 100 : 0
+            };
+        }
+    },
+    {
+        id: 'cap_14_electric_frontier',
+        act: 5,
+        actTitle: STORY_ACT_TITLES[5],
+        chapterNumber: 14,
+        title: 'Corrente e Contenção',
+        npcName: 'Cientista Dra. Evelyn & Aria',
+        npcRole: 'Pesquisadora Chefe M.E.G.',
+        npcImage: ariaGuideImg,
+        npcAvatar: 'A',
+        emotion: 'serious',
+        dialogueLines: [
+            'As fábricas estão roncando, mas a energia comum não vai aguentar o que vem abaixo.',
+            'Nas profundezas das Backrooms há um pacote de tecnologia dimensional esperando para ser decifrado.',
+            'Avance até o Andar 31 da M.E.G. ou pesquise o Pacote Dimensional na árvore tecnológica.'
+        ],
+        dialogue: 'Avance até o Andar 31 da M.E.G. ou pesquise o Pacote Dimensional para sustentar a expansão industrial.',
+        hint: 'Desça com seus exploradores até o Andar 31 da M.E.G. ou conclua a pesquisa dimensional_pack.',
+        objectiveDescription: 'Alcance o Andar 31 da M.E.G. ou pesquise o Pacote Dimensional.',
+        targetModal: 'backrooms',
+        actionLabel: 'Abrir Terminal M.E.G.',
+        reward: { gold: 150000, almondWater: 10, anomalyParts: 8 },
+        checkCondition: (state) => Boolean(state) && (getMegFloor(state) >= 31 || hasTech(state, 'dimensional_pack')),
+        calculateProgress: (state) => {
+            if (Boolean(state) && hasTech(state, 'dimensional_pack')) {
+                return { current: 31, max: 31, label: 'Pacote Dimensional Ativo!', percentage: 100 };
+            }
+            const floor = Math.max(1, Math.min(31, Math.floor(getMegFloor(state))));
+            return { current: floor, max: 31, label: `Andar ${floor} / 31`, percentage: toPct(floor, 31) };
+        }
+    },
+    {
+        id: 'cap_15_site19_containment',
+        act: 5,
+        actTitle: STORY_ACT_TITLES[5],
+        chapterNumber: 15,
+        title: 'Os Arquivos do Sítio-19',
+        npcName: 'Aria (Guia dos Aventureiros)',
+        npcRole: 'Guia do Reino & Instrutora',
+        npcImage: ariaGuideImg,
+        npcAvatar: 'A',
+        emotion: 'surprised',
+        autoShowCutscene: true,
+        dialogueLines: [
+            'Espere... as escavações sob a Indústria romperam um cofre de concreto selado!',
+            'Os registros chamam isso de Sítio-19. Lá embaixo existem anomalias vivas e máquinas que desafiam as leis da física.',
+            'Expanda a Indústria até o Nv. 3 ou alcance o Andar 46 da M.E.G. para assumir o controle da contenção.'
+        ],
+        dialogue: 'As escavações revelaram o Sítio-19. Evolua a Indústria ao Nv. 3 ou chegue ao Andar 46 da M.E.G. para desbloquear a contenção.',
+        hint: 'Evolua o prédio da Indústria para o Nível 3, libere o Sítio-19 ou alcance o Andar 46 nas Backrooms.',
+        objectiveDescription: 'Desbloqueie o Sítio-19 (Indústria Nv. 3 ou Andar 46 da M.E.G.).',
+        targetModal: 'industry',
+        actionLabel: 'Acessar Indústria',
+        reward: { gold: 250000, souls: 50, anomalyParts: 10 },
+        checkCondition: (state) => Boolean(state) && (Boolean(state?.scpUnlocked) || hasBuildingLevel(state, 'industry', 3) || getMegFloor(state) >= 46),
+        calculateProgress: (state) => {
+            const done = Boolean(state) && (Boolean(state?.scpUnlocked) || hasBuildingLevel(state, 'industry', 3) || getMegFloor(state) >= 46);
+            if (done) {
+                return { current: 3, max: 3, label: 'Sítio-19 Aberto!', percentage: 100 };
+            }
+            const indLevel = getBuildings(state).find(b => b && b.id === 'industry')?.level ?? 0;
+            const current = Math.max(0, Math.min(3, Math.floor(indLevel)));
+            return { current, max: 3, label: `Indústria Nv. ${current} / 3`, percentage: toPct(current, 3) };
+        }
+    },
+
+    // ── ATO VI — FENDAS, RELÍQUIAS E TITÃS ──
+    {
+        id: 'cap_16_temporal_rifts',
+        act: 6,
+        actTitle: STORY_ACT_TITLES[6],
+        chapterNumber: 16,
+        title: 'As Fendas do Tempo',
+        npcName: 'Aria (Guia dos Aventureiros)',
+        npcRole: 'Guia do Reino & Instrutora',
+        npcImage: ariaGuideImg,
+        npcAvatar: 'A',
+        emotion: 'serious',
+        autoShowCutscene: true,
+        dialogueLines: [
+            'Os sensores enlouqueceram de novo... mas desta vez não é só nas Backrooms.',
+            'O próprio tempo está rasgando em fendas sobre a Torre da Eternidade.',
+            'Alcance o Andar 120 da Torre ou conclua a pesquisa Fendas Temporais na M.E.G. para atravessá-las!'
+        ],
+        dialogue: 'Fendas Temporais se abriram sobre a Torre. Alcance o Andar 120 ou pesquise rift_tech na M.E.G.',
+        hint: 'Suba até o Andar 120 da Torre da Eternidade ou libere a tecnologia Fendas Temporais no Terminal M.E.G.',
+        objectiveDescription: 'Desbloqueie as Fendas Temporais (Andar 120 ou Pesquisa M.E.G.).',
+        targetModal: 'rifts',
+        actionLabel: 'Abrir Fendas',
+        reward: { gold: 400000, souls: 80 },
+        checkCondition: (state) => Boolean(state) && (getHighestFloor(state) >= 120 || hasTech(state, 'rift_tech')),
+        calculateProgress: (state) => {
+            if (Boolean(state) && hasTech(state, 'rift_tech')) {
+                return { current: 120, max: 120, label: 'Fendas Desbloqueadas!', percentage: 100 };
+            }
+            const floor = Math.max(1, Math.min(120, Math.floor(getHighestFloor(state))));
+            return { current: floor, max: 120, label: `Torre ${floor} / 120`, percentage: toPct(floor, 120) };
+        }
+    },
+    {
+        id: 'cap_17_world_titan',
+        act: 6,
+        actTitle: STORY_ACT_TITLES[6],
+        chapterNumber: 17,
+        title: 'O Despertar do Titã Mundial',
+        npcName: 'Aria (Guia dos Aventureiros)',
+        npcRole: 'Guia do Reino & Instrutora',
+        npcImage: ariaGuideImg,
+        npcAvatar: 'A',
+        emotion: 'surprised',
+        autoShowCutscene: true,
+        dialogueLines: [
+            'Você sentiu esse tremor? Todas as fronteiras da vila sacudiram ao mesmo tempo.',
+            'Um Titã Mundial acordou diante do avanço da nossa aliança. Ele é grande demais para qualquer herói sozinho.',
+            'Chegue ao Chefe Nv. 150 e reúna toda a força do reino para encarar a Reide!'
+        ],
+        dialogue: 'Um Titã Mundial despertou. Alcance o Chefe Nv. 150 para liberar a Reide de Chefe Mundial.',
+        hint: 'Continue derrotando chefes no mundo principal até alcançar o Nível 150.',
+        objectiveDescription: 'Alcance o Chefe Nv. 150 para liberar o Chefe Mundial.',
+        targetModal: 'world_boss',
+        actionLabel: 'Ver Reide Mundial',
+        reward: { gold: 750000, souls: 120 },
+        checkCondition: (state) => Boolean(state) && getBossLevel(state) >= 150,
+        calculateProgress: (state) => {
+            const lvl = Math.max(1, Math.min(150, Math.floor(getBossLevel(state))));
+            return { current: lvl, max: 150, label: `Chefe Nv. ${lvl} / 150`, percentage: toPct(lvl, 150) };
+        }
+    },
+    {
+        id: 'cap_18_liminal_era7',
+        act: 6,
+        actTitle: STORY_ACT_TITLES[6],
+        chapterNumber: 18,
+        title: 'O Fundo do Abismo',
+        npcName: 'Aria & Agente Robert',
+        npcRole: 'Coordenação de Campo',
+        npcImage: ariaGuideImg,
+        npcAvatar: 'A',
+        emotion: 'serious',
+        dialogueLines: [
+            'Quase ninguém chegou tão fundo nas Backrooms sem perder a memória de quem era.',
+            'As pesquisas da Era 7 reúnem tudo o que aprendemos: mercado negro, bioengenharia, incursões profundas e frotas.',
+            'Alcance o Andar 75 da M.E.G. ou conclua qualquer Inovação Liminar da Era 7.'
+        ],
+        dialogue: 'Alcance o Andar 75 da M.E.G. ou pesquise 1 Inovação Liminar da Era 7 para dominar o abismo.',
+        hint: 'Desça até o Andar 75 das Backrooms ou pesquise uma tecnologia da Era 7 no Terminal M.E.G.',
+        objectiveDescription: 'Alcance o Andar 75 da M.E.G. ou pesquise 1 Inovação Liminar.',
+        targetModal: 'backrooms',
+        actionLabel: 'Abrir Árvore M.E.G.',
+        reward: { gold: 1200000, backroomsScrap: 250, anomalyParts: 20 },
+        checkCondition: (state) =>
+            Boolean(state) &&
+            (getMegFloor(state) >= 75 ||
+                hasAnyTech(state, [
+                    'tech_black_market',
+                    'tech_deep_dive',
+                    'tech_bio_pets',
+                    'tech_colosseum',
+                    'tech_orbital_fleets'
+                ])),
+        calculateProgress: (state) => {
+            const hasEra7 = hasAnyTech(state, [
+                'tech_black_market',
+                'tech_deep_dive',
+                'tech_bio_pets',
+                'tech_colosseum',
+                'tech_orbital_fleets'
+            ]);
+            if (Boolean(state) && hasEra7) {
+                return { current: 75, max: 75, label: 'Inovação Liminar Ativa!', percentage: 100 };
+            }
+            const floor = Math.max(1, Math.min(75, Math.floor(getMegFloor(state))));
+            return { current: floor, max: 75, label: `Andar ${floor} / 75`, percentage: toPct(floor, 75) };
+        }
+    },
+
+    // ── ATO VII — A FRONTEIRA CÓSMICA ──
+    {
+        id: 'cap_19_outer_space',
+        act: 7,
+        actTitle: STORY_ACT_TITLES[7],
+        chapterNumber: 19,
+        title: 'Rumo às Estrelas',
+        npcName: 'Aria (Guia dos Aventureiros)',
+        npcRole: 'Guia do Reino & Instrutora',
+        npcImage: ariaGuideImg,
+        npcAvatar: 'A',
+        emotion: 'happy',
+        autoShowCutscene: true,
+        dialogueLines: [
+            'Lembra quando a gente só tinha um vilarejo em cinzas e uma espada quebrada?',
+            'Olhe para cima agora. O céu deixou de ser o limite — nossas naves estão prontas para cruzar o hiperespaço!',
+            'Desbloqueie o Espaço Externo e leve o estandarte da nossa guilda para a Galáxia!'
+        ],
+        dialogue: 'Desbloqueie o Espaço Externo e leve a guilda para a conquista da Galáxia.',
+        hint: 'Libere o Espaço Externo ao avançar no Chefe Mundial (Nv. 50/100) ou pela pesquisa M.E.G.',
+        objectiveDescription: 'Desbloqueie o Espaço Externo (Galáxia).',
+        targetModal: 'galaxy',
+        actionLabel: 'Abrir Galáxia',
+        reward: { gold: 2500000, souls: 200 },
+        checkCondition: (state) => Boolean(state?.outerSpaceUnlocked),
+        calculateProgress: (state) => {
+            const done = Boolean(state?.outerSpaceUnlocked);
+            return {
+                current: done ? 1 : 0,
+                max: 1,
+                label: done ? 'Espaço Externo Liberado!' : 'Aguardando Lançamento',
+                percentage: done ? 100 : 0
+            };
+        }
+    },
+    {
+        id: 'cap_20_eternal_ascension',
+        act: 7,
+        actTitle: STORY_ACT_TITLES[7],
+        chapterNumber: 20,
+        title: 'A Coroa da Eternidade',
+        npcName: 'Aria (Guia dos Aventureiros)',
+        npcRole: 'Guia do Reino & Instrutora',
+        npcImage: ariaGuideImg,
+        npcAvatar: 'A',
+        emotion: 'happy',
+        autoShowCutscene: true,
+        dialogueLines: [
+            'Conquistamos a terra, os abismos e o céu. Agora resta a escolha mais antiga deste mundo: renascer mais forte.',
+            'Cada Ascensão apaga o que é passageiro, mas grava o nosso poder para sempre nas estrelas.',
+            'Realize 1 Ascensão Divina ou alcance o Andar 220 da Torre — e eu estarei aqui para guiar o próximo ciclo!'
+        ],
+        dialogue: 'Realize 1 Ascensão Divina ou alcance o Andar 220 da Torre para concluir a grande jornada e iniciar ciclos mais poderosos.',
+        hint: 'Use Ascender no menu superior ou suba até o Andar 220 da Torre da Eternidade.',
+        objectiveDescription: 'Realize 1 Ascensão Divina ou alcance o Andar 220 da Torre.',
+        targetModal: 'prestige',
+        actionLabel: 'Abrir Prestígio',
+        reward: { gold: 5000000, souls: 500, anomalyParts: 50 },
+        checkCondition: (state) => Boolean(state) && (getVoidAscensions(state) >= 1 || getHighestFloor(state) >= 220),
+        calculateProgress: (state) => {
+            if (Boolean(state) && getVoidAscensions(state) >= 1) {
+                return { current: 1, max: 1, label: 'Ascensão Concluída!', percentage: 100 };
+            }
+            const floor = Math.max(1, Math.min(220, Math.floor(getHighestFloor(state))));
+            return { current: floor, max: 220, label: `Torre ${floor} / 220`, percentage: toPct(floor, 220) };
         }
     }
 ];
