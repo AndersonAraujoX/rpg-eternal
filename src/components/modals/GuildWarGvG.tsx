@@ -73,7 +73,7 @@ export function GuildWarGvG({
                 <Lock className="w-16 h-16 text-stone-300 mb-4" />
                 <h3 className="text-xl font-bold text-stone-100 mb-2">GvG Bloqueado</h3>
                 <p className="text-stone-400 max-w-md">
-                    Torne-se <span className="text-stone-200 font-bold">Líder da Guilda</span> para participar de guerras.
+                    Forme o <span className="text-stone-200 font-bold">exército da guilda</span> para participar de guerras.
                 </p>
             </div>
         );

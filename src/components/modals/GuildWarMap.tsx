@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { DoorOpen, Sword, Shield, Flag, Coins, Activity, TrendingUp, Star, Radio, Droplets, ShieldAlert, Orbit, Target, Zap } from 'lucide-react';
 import type { Territory } from '../../engine/types';
 import { TERRITORY_MODULE_UPGRADE_COSTS } from '../../engine/guildWar';
+import { getDefenseBonus, getTerritoryDefense } from '../../engine/clanAssault';
 import { formatNumber } from '../../utils';
 import { describeMegGate, getPassageFloors, type MegGate } from '../../engine/megAdvisor';
 
@@ -19,6 +20,9 @@ interface GuildWarMapProps {
     /** Próxima entrada das Backrooms no caminho da M.E.G. */
     megGate?: MegGate | null;
     foundEntrances?: string[];
+    /** Território que um clã rival está para atacar */
+    assaultedId?: string;
+    guildDefense?: number;
 }
 
 export function GuildWarMap({
@@ -33,9 +37,11 @@ export function GuildWarMap({
     backroomsResources = {},
     onUpgradeTerritoryModule,
     megGate,
-    foundEntrances = []
+    foundEntrances = [],
+    assaultedId,
+    guildDefense = 0
 }: GuildWarMapProps) {
-    const [selectedId, setSelectedId] = useState<string | null>(null);
+    const [selectedId, setSelectedId] = useState<string | null>(assaultedId ?? null);
     const canvasRef = useRef<HTMLCanvasElement>(null);
 
     useEffect(() => {
@@ -151,7 +157,7 @@ export function GuildWarMap({
                             <button
                                 key={t.id}
                                 onClick={() => setSelectedId(t.id)}
-                                title={`${t.name} — ${wc.text}${isRift ? ' (Fenda Liminar)' : ''}`}
+                                title={`${t.name} — ${t.id === assaultedId ? 'Sob ataque' : t.owner === 'player' ? 'Seu território' : wc.text}${isRift ? ' (Fenda Liminar)' : ''}`}
                                 className={`absolute w-14 h-14 -ml-7 -mt-7 rounded-full border-2 flex flex-col items-center justify-center transition-colors
                                     ${ownerColor(t.owner)}
                                     ${isRift ? 'ring-2 ring-amber-600' : ''}
@@ -162,6 +168,9 @@ export function GuildWarMap({
                             >
                                 <div className="relative flex items-center justify-center">
                                     <Flag className="w-4 h-4" />
+                                    {t.id === assaultedId && (
+                                        <ShieldAlert size={14} className="absolute -top-3 -left-3 text-red-400" aria-hidden />
+                                    )}
                                     {isRift && (
                                         <span className="absolute -top-3 -right-3 text-[11px]">
                                             <Orbit size={12} aria-hidden />
@@ -289,11 +298,13 @@ export function GuildWarMap({
                         {/* Defense */}
                         <div className="space-y-1">
                             <div className="text-xs text-stone-400 font-bold">Defesas</div>
-                            {[
+                            {(selected.owner === 'player' ? [
+                                ['Poder de Defesa', formatNumber(getTerritoryDefense(selected, guildDefense)), 'text-stone-100'],
+                                ['Bônus somado', `+${Math.round(getDefenseBonus(selected, guildDefense) * 100)}%`, 'text-stone-200']
+                            ] : [
                                 ['Poder de Defesa', formatNumber(selected.difficulty), 'text-stone-100'],
-                                ['Chance de Vitória', winChanceLabel(selected.difficulty).text, winChanceLabel(selected.difficulty).color],
-                                ...(selected.defenseBonus ? [['Bônus M.E.G.', `+${(selected.defenseBonus * 100).toFixed(0)}%`, 'text-stone-200']] : [])
-                            ].map(([label, val, cls]) => (
+                                ['Chance de Vitória', winChanceLabel(selected.difficulty).text, winChanceLabel(selected.difficulty).color]
+                            ]).map(([label, val, cls]) => (
                                 <div key={label} className="flex justify-between items-center bg-stone-800 p-2 rounded text-sm">
                                     <span className="text-stone-300">{label}</span>
                                     <span className={`font-bold ${cls}`}>{val}</span>
@@ -340,7 +351,7 @@ export function GuildWarMap({
                                     <ShieldAlert className="w-4 h-4 text-stone-200" /> Módulos M.E.G. de Fortificação
                                 </div>
                                 <p className="text-[10px] text-stone-400">
-                                    Instale defesas liminares para mitigar invasões rivais e colapsos dimensionais.
+                                    Clãs rivais atacam de tempos em tempos. Torre de Rádio, Guardas e o nível do território aumentam a chance de resistir.
                                 </p>
 
                                 <div className="space-y-2">
@@ -428,7 +439,7 @@ export function GuildWarMap({
                                                         <span className="text-[10px] text-stone-400 tabular-nums">Lv.{lvl}/5</span>
                                                     </div>
                                                     <div className="text-[10px] text-stone-400">
-                                                        +{lvl * 10}% Resistência ({cost.scrap} Suc / {cost.liminalFluid || 0} Fluido)
+                                                        +{lvl * 10}% Defesa ({cost.scrap} Suc / {cost.liminalFluid || 0} Fluido)
                                                     </div>
                                                 </div>
                                                 <button

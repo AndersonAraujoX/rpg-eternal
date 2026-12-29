@@ -169,10 +169,10 @@ export function useFusionLoops(ctx: FusionLoopsContext) {
     }, []);
 
     // ── Ciclo 1: Pesca + Jardim → Culinária ──────────────────────────────
-    const addFishSpecies = useCallback((species: FishSpecies) => {
+    const addFishSpecies = useCallback((species: FishSpecies, silent = false, amount = 1) => {
         const { fishSpecies } = stateRef.current;
-        patch({ fishSpecies: { ...fishSpecies, [species]: (fishSpecies[species] || 0) + 1 } });
-        ctxRef.current.addLog(`🎣 ${FISH_SPECIES[species].emoji} ${FISH_SPECIES[species].name} capturado! A Taverna pode cozinhá-lo.`, 'loot');
+        patch({ fishSpecies: { ...fishSpecies, [species]: (fishSpecies[species] || 0) + amount } });
+        if (!silent) ctxRef.current.addLog(`🎣 ${FISH_SPECIES[species].emoji} ${FISH_SPECIES[species].name} capturado! A Taverna pode cozinhá-lo.`, 'loot');
     }, [patch]);
 
     const addHerbSpecies = useCallback((herbId: string, amount: number) => {

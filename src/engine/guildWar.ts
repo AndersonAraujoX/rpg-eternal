@@ -77,22 +77,17 @@ export const generateGuildWarMap = (partyPower: number): Territory[] => {
 
 export const INITIAL_TERRITORIES: Territory[] = generateGuildWarMap(100);
 
-export const simulateSiege = (territory: Territory, partyPower: number): boolean => {
-    const ratio = partyPower / territory.difficulty;
-    let winChance = 0.5;
-
-    if (ratio >= 2) winChance = 0.95;
-    else if (ratio <= 0.5) winChance = 0.05;
-    else {
-        if (ratio < 1) {
-            winChance = 0.05 + (ratio - 0.5) * (0.45 / 0.5);
-        } else {
-            winChance = 0.50 + (ratio - 1.0) * (0.45 / 1.0);
-        }
-    }
-
-    return Math.random() < winChance;
+/** Chance de vencer pela razão entre as forças: 5% com metade, 50% no empate e 95% com o dobro. */
+export const siegeWinChance = (ratio: number): number => {
+    if (ratio >= 2) return 0.95;
+    if (ratio <= 0.5) return 0.05;
+    return ratio < 1
+        ? 0.05 + (ratio - 0.5) * (0.45 / 0.5)
+        : 0.50 + (ratio - 1.0) * 0.45;
 };
+
+export const simulateSiege = (territory: Territory, partyPower: number): boolean =>
+    Math.random() < siegeWinChance(partyPower / territory.difficulty);
 
 /**
  * Returns the upgrade cost for the next level of a territory.

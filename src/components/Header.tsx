@@ -2,7 +2,7 @@ import React from 'react';
 import {
     Ghost, Coins, Crown, Hammer, Briefcase, Castle, Building as BuildingIcon, Key, Skull,
     Volume2, VolumeX, Zap, Settings, Swords, Scroll, Gem, Trophy, HelpCircle, BookOpen,
-    BarChart2, Anchor, FlaskConical, Map, Leaf, Home, Calendar, Flame, Clock, ShieldAlert,
+    BarChart2, Anchor, GraduationCap, FlaskConical, Map, Leaf, Home, Calendar, Flame, Clock, ShieldAlert,
     Lock, PawPrint, Droplets, Orbit, Compass, Sun, CloudRain, Wind, Eclipse, Waves,
     Snowflake, ThermometerSun, Sunrise, Sunset, Moon, TrendingUp, Cpu, Utensils,
 } from 'lucide-react';
@@ -170,6 +170,7 @@ interface HeaderProps {
     setShowAlchemy?: (v: boolean) => void;
     setShowExpeditions?: (v: boolean) => void;
     setShowGarden?: (v: boolean) => void;
+    setShowOffices?: (v: boolean) => void;
     setShowRiftModal?: (v: boolean) => void;
     setShowPetSpace?: (v: boolean) => void; // Phase 46
     setShowGuildWar?: (v: boolean) => void; // Phase 47
@@ -197,6 +198,7 @@ interface HeaderProps {
     setShowElementalResonance?: (v: boolean) => void;
     setShowVoidInfusion?: (v: boolean) => void;
     setShowRelicChamber?: (v: boolean) => void;
+    setShowClassMastery?: (v: boolean) => void;
     setShowRoguelike?: (v: boolean) => void;
     setShowBackrooms?: (v: boolean) => void;
     riftsUnlocked?: boolean;
@@ -217,6 +219,7 @@ export const Header: React.FC<HeaderProps> = ({
     setShowLeaderboard,
     setShowFishing, setShowAlchemy,
     setShowGarden,
+    setShowOffices,
     setShowRiftModal,
     setShowPetSpace,
     setShowGuildWar,
@@ -238,6 +241,7 @@ export const Header: React.FC<HeaderProps> = ({
     setShowElementalResonance,
     setShowVoidInfusion,
     setShowRelicChamber,
+    setShowClassMastery,
     setShowBackrooms,
     riftsUnlocked,
     pendingBadges,
@@ -406,6 +410,17 @@ export const Header: React.FC<HeaderProps> = ({
                 badgeKeys: ['relic_chamber', 'relics'],
             });
         }
+        if (setShowClassMastery) {
+            buildItems.push({
+                id: 'class_mastery',
+                label: 'Maestria',
+                title: 'Maestria de Classe',
+                icon: GraduationCap,
+                onClick: () => setShowClassMastery(true),
+                destination: 'class_mastery',
+                badgeKeys: ['class_mastery'],
+            });
+        }
         if (setShowCampfire) {
             buildItems.push({
                 id: 'campfire',
@@ -439,6 +454,16 @@ export const Header: React.FC<HeaderProps> = ({
                 destination: 'town',
                 badgeKeys: ['town'],
                 showEventDot: Boolean(activeEvent),
+            });
+        }
+        if (setShowOffices) {
+            empireItems.push({
+                id: 'offices',
+                label: 'Ofícios',
+                title: 'Ofícios da Vila',
+                icon: Briefcase,
+                onClick: () => setShowOffices(true),
+                destination: 'town',
             });
         }
         empireItems.push({
@@ -670,7 +695,7 @@ export const Header: React.FC<HeaderProps> = ({
                 id: 'build',
                 label: 'Build & Equipe',
                 icon: Hammer,
-                badgeKeys: ['build', 'inventory', 'tavern', 'kitchen', 'cooking', 'forge', 'runes', 'alchemy', 'pet_space', 'pets', 'genes', 'elemental_resonance', 'relic_chamber', 'relics', 'campfire'],
+                badgeKeys: ['build', 'inventory', 'tavern', 'kitchen', 'cooking', 'forge', 'runes', 'alchemy', 'pet_space', 'pets', 'genes', 'elemental_resonance', 'relic_chamber', 'relics', 'class_mastery', 'campfire'],
                 items: buildItems,
             },
             {
@@ -692,9 +717,9 @@ export const Header: React.FC<HeaderProps> = ({
         tower?.floor, tower?.maxFloor, accessState, outerSpaceUnlocked, activeEvent, actions,
         setShowTower, setShowArena, setShowBossRush, setShowWorldBoss, setShowGuildWar,
         setShowInventory, setShowTavern, setShowForge, setShowRunes, setShowAlchemy,
-        setShowPetSpace, setShowElementalResonance, setShowRelicChamber, setShowCampfire,
+        setShowPetSpace, setShowElementalResonance, setShowRelicChamber, setShowClassMastery, setShowCampfire,
         setShowJourney, setShowTown, setShowGuild, setShowMarket, setShowIndustry,
-        setShowFishing, setShowGarden, setShowQuests, setShowDailyRewards, setShowAchievements,
+        setShowFishing, setShowGarden, setShowOffices, setShowQuests, setShowDailyRewards, setShowAchievements,
         setShowLeaderboard, setShowMuseum, setShowStats, setShowBestiary,
         setShowBackrooms, setShowRiftModal, setShowGalaxy, setShowStarForge,
         setShowStarlight, setShowVoidInfusion, setShowPrestigeTree,

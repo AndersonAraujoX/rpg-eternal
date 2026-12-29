@@ -243,7 +243,7 @@ export function useTownEconomy(ctx: TownEconomyContext, options: TownEconomyOpti
      * economia de guerra e multiplicador de excedentes.
      * Retorna o ouro total obtido.
      */
-    const sellOre = useCallback((oreType: OreType, amount: number): number => {
+    const sellOre = useCallback((oreType: OreType, amount: number, priceBonus = 1, silent = false): number => {
         const c = ctxRef.current;
         if (!Number.isFinite(amount) || amount <= 0) return 0;
 
@@ -256,7 +256,7 @@ export function useTownEconomy(ctx: TownEconomyContext, options: TownEconomyOpti
         const oreBonus = mods?.metalOrePriceBonus ?? 1.0;
         const warBonus = mods?.warEconomyPriceMultiplier ?? 1.0;
         const surplusMult = mods?.surplusSellMultiplier ?? getTrendEconomyEffects(c.marketTrend?.type ?? 'neutral').surplusSellMult;
-        const sellPrice = Math.floor(basePrice * oreBonus * warBonus * surplusMult);
+        const sellPrice = Math.floor(basePrice * oreBonus * warBonus * surplusMult * priceBonus);
         const totalGold = toSell * sellPrice;
 
         ctxRef.current = {
@@ -268,7 +268,7 @@ export function useTownEconomy(ctx: TownEconomyContext, options: TownEconomyOpti
         c.setResources(r => ({ ...r, [oreType]: Math.max(0, (r[oreType] || 0) - toSell) }));
         c.trackProgress?.('cosmic_trade', toSell);
         c.setGold(g => g + totalGold);
-        c.addLog(`💰 Vendeu ${toSell} Minério de ${ORE_LABELS[oreType]} por ${totalGold} Ouro!`, 'loot');
+        if (!silent) c.addLog(`💰 Vendeu ${toSell} Minério de ${ORE_LABELS[oreType]} por ${totalGold} Ouro!`, 'loot');
         return totalGold;
     }, []);
 

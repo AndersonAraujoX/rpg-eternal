@@ -24,11 +24,17 @@ interface MarketModalProps {
     fusionLoops?: FusionLoops;
     marketTrend?: MarketTrend;
     industryInventory?: Record<string, number>;
+    /** Posto de trabalho do Mercado */
+    children?: React.ReactNode;
 }
+
+const CURRENCY_LABELS: Record<MarketItem['currency'], string> = {
+    gold: 'Ouro', divinity: 'Divindade', voidMatter: 'Matéria do Vazio'
+};
 
 export const MarketModal: React.FC<MarketModalProps> = ({
     isOpen, onClose, stock, buyItem, gold, divinity, voidMatter, timer, resources, sellOre, globalModifiers,
-    fusionLoops, marketTrend, industryInventory
+    fusionLoops, marketTrend, industryInventory, children
 }) => {
     const [activeTab, setActiveTab] = useState<'market' | 'exchange'>('market');
 
@@ -66,9 +72,9 @@ export const MarketModal: React.FC<MarketModalProps> = ({
 
     const currentTab = fusionLoops ? activeTab : 'market';
 
-    const formatTime = (ms: number) => {
-        if (!ms || isNaN(ms)) return "0:00";
-        const s = Math.floor(ms / 1000);
+    const formatTime = (seconds: number) => {
+        if (!seconds || isNaN(seconds)) return "0:00";
+        const s = Math.floor(seconds);
         const m = Math.floor(s / 60);
         const sec = s % 60;
         return `${m}:${sec.toString().padStart(2, '0')}`;
@@ -85,10 +91,10 @@ export const MarketModal: React.FC<MarketModalProps> = ({
                             <ShoppingBag className="w-6 h-6 text-stone-200" />
                         </div>
                         <div>
-                            <h2 className="text-xl font-bold text-stone-100">Black Market</h2>
+                            <h2 className="text-xl font-bold text-stone-100">Mercado Negro</h2>
                             <div className="flex items-center gap-1 text-xs text-stone-200">
                                 <Clock className="w-3 h-3" />
-                                <span>Closing in: {formatTime(timer)}</span>
+                                <span>Fecha em: {formatTime(timer)}</span>
                             </div>
                         </div>
                     </div>
@@ -135,11 +141,13 @@ export const MarketModal: React.FC<MarketModalProps> = ({
 
                 {currentTab === 'market' ? (
                 <>
+                <div className="overflow-y-auto flex-1 min-h-0">
+                {children && <div className="px-4 pt-4 [&>section]:mb-0">{children}</div>}
                 {/* Stock Grid */}
-                <div className="p-4 overflow-y-auto grid grid-cols-1 md:grid-cols-2 gap-4 flex-1">
+                <div className="p-4 grid grid-cols-1 md:grid-cols-2 gap-4">
                     {stock.length === 0 ? (
                         <div className="col-span-2 text-center py-10 text-stone-400">
-                            Sold Out
+                            Esgotado
                         </div>
                     ) : (
                         stock.map((item) => {
@@ -156,7 +164,7 @@ export const MarketModal: React.FC<MarketModalProps> = ({
                                             <h3 className="font-bold text-stone-200">{item.name}</h3>
                                             <p className="text-xs text-stone-400">{item.description}</p>
                                             <p className={`text-sm tabular-nums mt-1 ${canAfford ? 'text-emerald-400' : 'text-red-400'}`}>
-                                                {formatNumber(item.cost)} {item.currency === 'voidMatter' ? 'Void' : item.currency.charAt(0).toUpperCase() + item.currency.slice(1)}
+                                                {formatNumber(item.cost)} {CURRENCY_LABELS[item.currency]}{item.stock > 1 ? `, restam ${item.stock}` : ''}
                                             </p>
                                         </div>
                                     </div>
@@ -168,7 +176,7 @@ export const MarketModal: React.FC<MarketModalProps> = ({
                                             : 'bg-stone-800 text-stone-500 cursor-not-allowed'
                                             }`}
                                     >
-                                        Buy
+                                        Comprar
                                     </button>
                                 </div>
                             );
@@ -252,6 +260,7 @@ export const MarketModal: React.FC<MarketModalProps> = ({
                             </div>
                         </div>
                     </div>
+                </div>
                 </div>
                 </>
                 ) : (

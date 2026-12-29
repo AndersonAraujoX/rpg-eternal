@@ -1,4 +1,5 @@
-import type { Hero, ElementType, HeroClass } from './types';
+import { getBaseClass } from './classes';
+import type { Hero, ElementType } from './types';
 
 export type SynergyType = 'defense' | 'vampirism' | 'attackSpeed' | 'resources' | 'burn' | 'freeze' | 'blind' | 'cd_reduction' | 'crit_dmg' | 'mitigation' | 'void_execute' | 'void_dodge' | 'overload';
 
@@ -146,7 +147,7 @@ export const SYNERGY_DEFINITIONS: SynergyDefinition[] = [
 
 export const checkSynergies = (heroes: Hero[]): Synergy[] => {
     const activeHeroes = heroes.filter(h => h.assignment === 'combat' && !h.isDead && h.unlocked);
-    const activeClasses = new Set(activeHeroes.map(h => h.class));
+    const activeClasses = new Set<string>(activeHeroes.map(h => getBaseClass(h.class)));
     const activeElements = new Set(activeHeroes.map(h => h.element));
 
     return SYNERGY_DEFINITIONS.map(def => {
@@ -154,11 +155,11 @@ export const checkSynergies = (heroes: Hero[]): Synergy[] => {
 
         // 1. Exact Class Match (Legacy)
         if (def.classes) {
-            active = def.classes.every(c => activeClasses.has(c as HeroClass));
+            active = def.classes.every(c => activeClasses.has(c));
         }
         // 2. Class Set Count (New)
         else if (def.classSet && def.classSetCount) {
-            const count = activeHeroes.filter(h => def.classSet?.includes(h.class)).length;
+            const count = activeHeroes.filter(h => def.classSet?.includes(getBaseClass(h.class))).length;
             active = count >= def.classSetCount;
         }
         // 3. Element Set Count (New - Resonance)
@@ -203,7 +204,7 @@ export const getSynergySuggestions = (heroes: Hero[]): string[] => {
     SYNERGY_DEFINITIONS.forEach(def => {
         // 1. Class Set Suggestions (e.g. Iron Phalanx)
         if (def.classSet && def.classSetCount) {
-            const count = activeHeroes.filter(h => def.classSet?.includes(h.class)).length;
+            const count = activeHeroes.filter(h => def.classSet?.includes(getBaseClass(h.class))).length;
             if (count > 0 && count === def.classSetCount - 1) {
                 // Determine which class names to show (mocking a "Class Group" name would be better, but listing works)
                 suggestions.push(`Add 1 ${def.classSet[0]} type to trigger ${def.name}`);

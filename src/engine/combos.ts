@@ -1,4 +1,5 @@
-import type { Hero, ElementType, HeroClass } from './types';
+import { getBaseClass } from './classes';
+import type { Hero, ElementType } from './types';
 
 export interface ComboDefinition {
     id: string;
@@ -63,7 +64,7 @@ export const COMBO_DEFINITIONS: ComboDefinition[] = [
 export const checkActiveCombos = (heroes: Hero[]): ComboDefinition[] => {
     const activeHeroes = heroes.filter(h => h.assignment === 'combat' && !h.isDead);
     const elements = new Set(activeHeroes.map(h => h.element));
-    const classes = new Set(activeHeroes.map(h => h.class));
+    const classes = new Set<string>(activeHeroes.map(h => getBaseClass(h.class)));
 
     return COMBO_DEFINITIONS.filter(def => {
         let match = true;
@@ -79,7 +80,7 @@ export const checkActiveCombos = (heroes: Hero[]): ComboDefinition[] => {
 
         if (match && def.classes) {
             for (const cls of def.classes) {
-                if (!classes.has(cls as HeroClass)) { // specific hero class type vs string
+                if (!classes.has(cls)) {
                     match = false;
                     break;
                 }

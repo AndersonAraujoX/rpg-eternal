@@ -6,6 +6,17 @@ import { getBuildingUpgradeCost } from '../../engine/marketDynamics';
 import { FEATURES_LIST } from '../../engine/features';
 import { IsometricTownGrid } from '../IsometricTownGrid';
 import { calculateTownMetrics, autoOrganizeTown } from '../../engine/townEngine';
+import { CURSE_NAMES } from '../../engine/offices';
+import { PANTHEON_BONUS_PERCENT, getPantheonBonus, getPantheonTotals, type PantheonBonus } from '../../engine/pantheon';
+
+const PANTHEON_BONUS_LABELS: Record<PantheonBonus, { type: string; color: string }> = {
+    defense: { type: 'Defesa Global', color: 'text-yellow-400' },
+    attack: { type: 'Ataque Global', color: 'text-red-400' },
+    speed: { type: 'Velocidade Global', color: 'text-stone-200' },
+    lifesteal: { type: 'Vampirismo Global', color: 'text-stone-200' },
+    maxHp: { type: 'HP Máximo Global', color: 'text-emerald-400' },
+    gold: { type: 'Ouro Ganho', color: 'text-yellow-400' }
+};
 
 interface TownModalProps {
     isOpen: boolean;
@@ -44,6 +55,9 @@ interface TownModalProps {
     openBackrooms?: () => void;
     openGuild?: () => void;
     openPetSpace?: () => void;
+    /** Postos de trabalho do Altar, do Santuário e do Panteão */
+    initialView?: 'overview' | 'pantheon' | 'deities' | 'sanctuary';
+    officePanels?: Record<'altar' | 'sanctuary' | 'pantheon', React.ReactNode>;
     setBuildings?: React.Dispatch<React.SetStateAction<import('../../engine/types').Building[]>>;
     /** Crash do mercado barateia as obras */
     buildingCostMult?: number;
@@ -85,9 +99,11 @@ export const TownModal: React.FC<TownModalProps> = ({
     openBackrooms,
     openGuild,
     openPetSpace,
+    officePanels,
+    initialView = 'overview',
     setBuildings
 }) => {
-    const [viewMode, setViewMode] = useState<'overview' | 'construction' | 'pantheon' | 'deities'>('overview');
+    const [viewMode, setViewMode] = useState<'overview' | 'construction' | 'pantheon' | 'deities' | 'sanctuary'>(initialView);
     const [activeSlotToSelect, setActiveSlotToSelect] = useState<number | null>(null);
 
     // Layout States
@@ -127,6 +143,7 @@ export const TownModal: React.FC<TownModalProps> = ({
         if (id === 'rune_sanctuary' && openRunes) return () => { openRunes(); onClose(); };
         if (id === 'altar_deities') return () => setViewMode('deities');
         if (id === 'pantheon') return () => setViewMode('pantheon');
+        if (id === 'curse_sanctuary') return () => setViewMode('sanctuary');
         if (id === 'backrooms_manager' && openBackrooms) return () => { openBackrooms(); onClose(); };
         if (id === 'guild_hall' && openGuild) return () => { openGuild(); onClose(); };
         if (id === 'breeding_center' && openPetSpace) return () => { openPetSpace(); onClose(); };
@@ -148,36 +165,13 @@ export const TownModal: React.FC<TownModalProps> = ({
     });
 
     const getMonumentBonusDescription = (heroClass: string) => {
-        const cls = heroClass;
-        if (['Warrior', 'Paladin', 'Templar'].includes(cls)) return { type: 'Defesa Global', val: '+10%', color: 'text-yellow-400' };
-        if (['Mage', 'Sorcerer', 'Sage', 'Illusionist'].includes(cls)) return { type: 'Ataque Global', val: '+10%', color: 'text-red-400' };
-        if (['Rogue', 'Ninja', 'Assassin', 'Ranger', 'Dragoon'].includes(cls)) return { type: 'Velocidade Global', val: '+10%', color: 'text-stone-200' };
-        if (['Warlock', 'Necromancer', 'Druid'].includes(cls)) return { type: 'Vampirismo Global', val: '+10%', color: 'text-stone-200' };
-        if (['Healer', 'Bard', 'Monk', 'Viking'].includes(cls)) return { type: 'HP Máximo Global', val: '+10%', color: 'text-emerald-400' };
-        if (['Blacksmith', 'Miner', 'Fisherman', 'Pirate', 'Engineer'].includes(cls)) return { type: 'Ouro Ganho', val: '+10%', color: 'text-yellow-400' };
-        return { type: 'Atributos Variados', val: '+10%', color: 'text-stone-400' };
+        const bonus = getPantheonBonus(heroClass);
+        return bonus
+            ? { ...PANTHEON_BONUS_LABELS[bonus], val: `+${PANTHEON_BONUS_PERCENT}%` }
+            : { type: 'Sem bônus', val: '', color: 'text-stone-400' };
     };
 
-    const activeBonuses = {
-        gold: 0,
-        attack: 0,
-        defense: 0,
-        speed: 0,
-        maxHp: 0,
-        lifesteal: 0,
-    };
-    monuments.forEach(heroId => {
-        if (!heroId) return;
-        const hero = heroes.find(h => h.id === heroId);
-        if (!hero || !hero.isAwakened) return;
-        const cls = hero.class;
-        if (['Warrior', 'Paladin', 'Templar'].includes(cls)) activeBonuses.defense += 10;
-        else if (['Mage', 'Sorcerer', 'Sage', 'Illusionist'].includes(cls)) activeBonuses.attack += 10;
-        else if (['Rogue', 'Ninja', 'Assassin', 'Ranger', 'Dragoon'].includes(cls)) activeBonuses.speed += 10;
-        else if (['Warlock', 'Necromancer', 'Druid'].includes(cls)) activeBonuses.lifesteal += 10;
-        else if (['Healer', 'Bard', 'Monk', 'Viking'].includes(cls)) activeBonuses.maxHp += 10;
-        else if (['Blacksmith', 'Miner', 'Fisherman', 'Pirate', 'Engineer'].includes(cls)) activeBonuses.gold += 10;
-    });
+    const activeBonuses = getPantheonTotals(monuments, heroes);
 
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 transition-colors duration-500 tabular-nums">
@@ -187,6 +181,7 @@ export const TownModal: React.FC<TownModalProps> = ({
                 {/* Close Button */}
                 <button
                     onClick={onClose}
+                    aria-label="Fechar"
                     className="absolute top-6 right-6 text-stone-400 hover:text-stone-100 transition-colors duration-300 z-20"
                 >
                     <svg xmlns="http://www.w3.org/2050/svg" className="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -206,7 +201,7 @@ export const TownModal: React.FC<TownModalProps> = ({
                     )}
                     <h2 className="text-stone-300 text-3xl md:text-4xl font-bold mb-1 flex items-center justify-center gap-3">
                         <Home size={32} className="text-stone-200" />
-                        {viewMode === 'overview' ? 'PREFEITURA' : viewMode === 'construction' ? 'MODO CONSTRUÇÃO' : viewMode === 'pantheon' ? 'PANTEÃO DA ETERNIDADE' : 'ALTAR DOS DEUSES'}
+                        {viewMode === 'overview' ? 'PREFEITURA' : viewMode === 'construction' ? 'MODO CONSTRUÇÃO' : viewMode === 'pantheon' ? 'PANTEÃO DA ETERNIDADE' : viewMode === 'sanctuary' ? 'SANTUÁRIO' : 'ALTAR DOS DEUSES'}
                     </h2>
                     <p className="text-stone-400 text-xs font-semibold flex items-center justify-center gap-2">
                         <Info size={13} /> Expanda seu domínio urbano e conecte edifícios para prosperidade
@@ -248,6 +243,14 @@ export const TownModal: React.FC<TownModalProps> = ({
                                 className={`flex items-center gap-2 px-4 py-2 rounded font-bold text-xs transition-colors duration-300 ${viewMode === 'deities' ? 'bg-amber-600 text-stone-950 font-bold' : 'text-stone-400 hover:text-stone-200 hover:bg-stone-900'}`}
                             >
                                 Altar dos Deuses
+                            </button>
+                        )}
+                        {buildings.find(b => b.id === 'curse_sanctuary' && b.level > 0) && (
+                            <button
+                                onClick={() => { setViewMode('sanctuary'); setClickedBuildingId(null); setSelectedBuildingId(null); }}
+                                className={`flex items-center gap-2 px-4 py-2 rounded font-bold text-xs transition-colors duration-300 ${viewMode === 'sanctuary' ? 'bg-amber-600 text-stone-950 font-bold' : 'text-stone-400 hover:text-stone-200 hover:bg-stone-900'}`}
+                            >
+                                Santuário
                             </button>
                         )}
                     </div>
@@ -687,6 +690,11 @@ export const TownModal: React.FC<TownModalProps> = ({
                                                     Acessar Altar dos Deuses
                                                 </button>
                                             )}
+                                            {building.id === 'curse_sanctuary' && building.level > 0 && (
+                                                <button onClick={() => setViewMode('sanctuary')} className="w-full mb-3 py-4 rounded font-bold text-sm flex items-center justify-center gap-3 transition-colors duration-300 bg-amber-600 hover:bg-amber-500 text-stone-950">
+                                                    Acessar Santuário
+                                                </button>
+                                            )}
                                             {building.id === 'pantheon' && building.level > 0 && (
                                                 <button onClick={() => setViewMode('pantheon')} className="w-full mb-3 py-4 rounded font-bold text-sm flex items-center justify-center gap-3 transition-colors duration-300 bg-amber-600 hover:bg-amber-500 text-stone-950">
                                                     Acessar Panteão
@@ -731,8 +739,33 @@ export const TownModal: React.FC<TownModalProps> = ({
                     </div>
                 )}
 
+                {viewMode === 'sanctuary' && (
+                    <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar">
+                        {officePanels?.sanctuary}
+                        <h3 className="text-sm font-bold text-stone-100 mb-2">Heróis abalados</h3>
+                        {heroes.some(h => h.unlocked && ((h.insanity || 0) > 0 || h.curses?.length)) ? (
+                            <ul className="space-y-2">
+                                {heroes.filter(h => h.unlocked && ((h.insanity || 0) > 0 || h.curses?.length)).map(h => (
+                                    <li key={h.id} className="flex items-center justify-between gap-3 p-2 rounded border border-stone-700 bg-stone-950 text-xs">
+                                        <span className="font-bold text-stone-100"><span aria-hidden>{h.emoji}</span> {h.name}</span>
+                                        <span className="text-stone-300 tabular-nums">
+                                            {[
+                                                (h.insanity || 0) > 0 && `Insanidade ${Math.ceil(h.insanity)}%`,
+                                                h.curses?.length && `Maldição: ${h.curses.map(c => CURSE_NAMES[c] ?? c).join(', ')}`
+                                            ].filter(Boolean).join(' | ')}
+                                        </span>
+                                    </li>
+                                ))}
+                            </ul>
+                        ) : (
+                            <p className="text-xs text-stone-400">Nenhum herói com insanidade ou maldição.</p>
+                        )}
+                    </div>
+                )}
+
                 {viewMode === 'pantheon' && (
-                    <div className="flex-1 flex flex-col overflow-hidden relative">
+                    <div className="flex-1 min-h-0 flex flex-col overflow-y-auto custom-scrollbar relative">
+                        {officePanels?.pantheon}
                         {/* Summary of Active Bonuses */}
                         <div className="bg-stone-950 border border-stone-700 rounded p-4 mb-6 flex justify-around items-center gap-4 text-center">
                             <div>
@@ -767,7 +800,7 @@ export const TownModal: React.FC<TownModalProps> = ({
                         </div>
 
                         {/* Monument Slots Grid */}
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 flex-1 items-center justify-center py-4">
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 flex-shrink-0 items-center justify-center py-4">
                             {[0, 1, 2].map(slotIndex => {
                                 const heroId = monuments[slotIndex];
                                 const hero = heroId ? heroes.find(h => h.id === heroId) : null;
@@ -914,10 +947,11 @@ export const TownModal: React.FC<TownModalProps> = ({
                 )}
 
                 {viewMode === 'deities' && (
-                    <div className="flex-1 flex flex-col min-h-0">
+                    <div className="flex-1 flex flex-col min-h-0 overflow-y-auto custom-scrollbar">
+                        {officePanels?.altar}
                         {/* ── Selection Mode (No Patron Chosen) ─────────────────── */}
                         {!patronDeity ? (
-                            <div className="flex-1 flex flex-col justify-center overflow-y-auto max-h-[62vh] pr-2 custom-scrollbar">
+                            <div className="flex-shrink-0 flex flex-col justify-center pr-2">
                                 <div className="text-center mb-6">
                                     <div className="inline-flex items-center gap-2 bg-stone-900 border border-stone-700 px-3 py-1 rounded text-[11px] tabular-nums font-bold text-stone-200 mb-2">
                                         Santuário Celestial
@@ -1060,7 +1094,7 @@ export const TownModal: React.FC<TownModalProps> = ({
                             </div>
                         ) : (
                             /* ── Active Patron Screen ─────────────────────────────── */
-                            <div className="flex-1 flex flex-col gap-4 max-w-5xl mx-auto w-full min-h-0 overflow-y-auto max-h-[62vh] pr-1.5 custom-scrollbar">
+                            <div className="flex-shrink-0 flex flex-col gap-4 max-w-5xl mx-auto w-full pr-1.5">
                                 {/* Top Grand Header Banner */}
                                 {(() => {
                                     const isAurelius = patronDeity === 'aurelius';

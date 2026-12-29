@@ -47,6 +47,7 @@ const ALWAYS_UNLOCKED = new Set<string>([
     'stats',
     'settings',
     'campfire',
+    'class_mastery',
     'dev_tools',
 ]);
 
