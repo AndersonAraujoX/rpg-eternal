@@ -35,6 +35,16 @@ describe('cerco no jogo', () => {
         expect(poor.spent()).toBe(0);
     });
 
+    it('não sitia terra fora da fronteira', () => {
+        const hook = renderHook(() => useGame());
+        const at = (id: string, x: number, owner: Territory['owner']) => target({ id, owner, coordinates: { x, y: 0 } });
+        act(() => { hook.result.current.setGold(10_000); hook.result.current.setTerritories([at('minha', -9, 'player'), at('vizinha', 0, 'Kael'), at('longe', 9, 'Yang')]); });
+        act(() => { hook.result.current.startMobaWar('longe'); });
+        expect(hook.result.current.mobaWarState).toBeNull();
+        act(() => { hook.result.current.startMobaWar('vizinha'); });
+        expect(hook.result.current.mobaWarState?.battleActive).toBe(true);
+    });
+
     it('não marcha para outro mapa no meio da batalha', () => {
         const { result } = start(10_000);
         act(() => { result.current.advanceGuildWarMap(); });

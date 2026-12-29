@@ -73,6 +73,7 @@ import {
     upgradeTerritoryMegModule, calculateTerritoryLiminalYield, corruptTerritoryWithRift, spawnLevelExclamationRift
 } from '../engine/guildWar';
 import type { GvGWarState } from '../engine/guildWar';
+import { isReachable } from '../engine/warFront';
 import {
     initGuildWarMobaBattle,
     simulateGuildWarMobaTick,
@@ -1965,6 +1966,10 @@ export const useGame = (
                 }
                 const t = stateRef.current.territories.find((x: any) => x.id === territoryId);
                 if (!t || !canBesiege(t)) return;
+                if (!isReachable(stateRef.current.territories, territoryId)) {
+                    addLog(`${t.name} está fora de alcance: conquiste antes uma terra vizinha.`, 'info');
+                    return;
+                }
                 const cost = getSiegeCost(t);
                 if (stateRef.current.gold < cost) {
                     addLog(`Ouro insuficiente! O cerco a ${t.name} custa ${formatNumber(cost)} de ouro em suprimentos.`, 'info');

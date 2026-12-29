@@ -1,78 +1,100 @@
 
 import type { Territory } from './types';
+import { getHops, mapDistanceSquared } from './warFront';
 
 // INITIAL_TERRITORIES is now dynamic and moved to the bottom of the file
 
 const MAP_NAMES = ['Fortaleza de Ferro', 'Garganta do Dragão', 'Ruínas Esquecidas', 'Pilar dos Deuses', 'Planície Sangrenta', 'Vale do Crepúsculo', 'Acampamento Titã', 'Montanhas Uivantes'];
-const CLANS: Territory['owner'][] = ['Xang', 'Zhauw', 'Yang', 'Kael', 'Vyrn', 'Neutral'];
+const CLANS: Territory['owner'][] = ['Xang', 'Zhauw', 'Yang', 'Kael', 'Vyrn'];
 const BONUS_TYPES: ('gold' | 'xp' | 'damage')[] = ['gold', 'xp', 'damage'];
 
+const MAX_LANDS = 24;
+/** Tentativas por ponto: fica o candidato mais longe dos outros, para as terras não se sobreporem na tela */
+const PLACEMENT_TRIES = 25;
+
+const placePoints = (count: number): { x: number; y: number }[] => {
+    const points: { x: number; y: number }[] = [];
+    for (let i = 0; i < count; i++) {
+        let best = { x: 0, y: 0 };
+        let bestDistance = -1;
+        for (let k = 0; k < PLACEMENT_TRIES; k++) {
+            const candidate = { x: Math.floor(Math.random() * 19) - 9, y: Math.floor(Math.random() * 19) - 9 };
+            const distance = Math.min(Infinity, ...points.map(p => mapDistanceSquared(p, candidate)));
+            if (distance > bestDistance) { best = candidate; bestDistance = distance; }
+        }
+        points.push(best);
+    }
+    return points;
+};
+
+/** Dá a cada clã uma região contínua em volta da sua capital, longe das outras. */
+const assignClans = (lands: Territory[], hops: Map<string, number>): void => {
+    const [landing, ...rest] = lands;
+    const capitals: Territory[] = [];
+    for (const clan of [...CLANS].sort(() => Math.random() - 0.5)) {
+        const distance = (t: Territory) => Math.min(...[landing, ...capitals].map(c => mapDistanceSquared(c.coordinates, t.coordinates)));
+        const capital = rest.filter(t => !capitals.includes(t)).sort((x, y) => distance(y) - distance(x))[0];
+        capital.owner = clan;
+        capitals.push(capital);
+    }
+    for (const land of rest) {
+        if (capitals.includes(land)) continue;
+        const nearest = [...capitals].sort((x, y) => mapDistanceSquared(x.coordinates, land.coordinates) - mapDistanceSquared(y.coordinates, land.coordinates))[0];
+        // Perto do desembarque ainda há terra sem dono
+        land.owner = hops.get(land.id) === 1 && Math.random() < 0.5 ? 'Neutral' : nearest.owner;
+    }
+};
+
+/**
+ * Mapa novo: a guilda desembarca numa ponta e as terras ficam mais fortes, e mais valiosas, quanto mais longe dela.
+ */
 export const generateGuildWarMap = (partyPower: number): Territory[] => {
     const tier = Math.max(1, Math.floor(Math.log10(Math.max(10, partyPower) / 10)));
-    const numNodes = Math.floor(Math.random() * 8) + 12 + tier; // 12 to 20+ nodes
+    const landCount = Math.min(MAX_LANDS, Math.floor(Math.random() * 8) + 12 + tier);
+    const oceanCount = Math.floor(Math.random() * 6) + 4; // 4 a 9 centros de mar
+    const points = placePoints(landCount + oceanCount);
 
-    const territories: Territory[] = [];
-    const usedCoords = new Set<string>();
+    const oceans = points.slice(landCount).map((coordinates, i): Territory => ({
+        id: `ocean-${i}`,
+        name: 'Mar Desconhecido',
+        description: 'Águas profundas.',
+        owner: 'Ocean',
+        difficulty: 9999999,
+        level: 1,
+        upgradeCost: 0,
+        bonus: { type: 'gold', value: 0 },
+        coordinates
+    }));
 
-    const getCoord = (): { x: number, y: number } => {
-        let x, y;
-        do {
-            x = Math.floor(Math.random() * 21) - 10;
-            y = Math.floor(Math.random() * 21) - 10;
-        } while (usedCoords.has(`${x},${y}`));
-        usedCoords.add(`${x},${y}`);
-        return { x, y };
-    };
+    const fromLeft = Math.random() < 0.5 ? 1 : -1;
+    const stamp = Date.now();
+    const lands = points.slice(0, landCount).sort((a, b) => (a.x - b.x) * fromLeft).map((coordinates, i): Territory => ({
+        id: `gw-${stamp}-${i}`,
+        name: `${MAP_NAMES[Math.floor(Math.random() * MAP_NAMES.length)]} ${Math.floor(Math.random() * 100)}`,
+        description: 'Posto avançado inimigo ou terra devoluta.',
+        owner: 'Neutral',
+        difficulty: 0,
+        level: 1,
+        upgradeCost: 0,
+        bonus: { type: BONUS_TYPES[Math.floor(Math.random() * BONUS_TYPES.length)], value: 0 },
+        coordinates
+    }));
 
-    // Spawn Oceans (Uncapturable terrain data for Voronoi)
-    const numOceans = Math.floor(Math.random() * 6) + 4; // 4 to 9 ocean centers
-    for (let i = 0; i < numOceans; i++) {
-        territories.push({
-            id: `ocean-${i}`,
-            name: 'Mar Desconhecido',
-            description: 'Águas profundas.',
-            owner: 'Ocean',
-            difficulty: 9999999,
-            level: 1,
-            upgradeCost: 0,
-            bonus: { type: 'gold', value: 0 },
-            coordinates: getCoord()
-        });
-    }
+    const hops = getHops(lands, lands[0].id);
+    const farthest = Math.max(1, ...hops.values());
+    assignClans(lands, hops);
+    lands.forEach((land, i) => {
+        // 0,2x no desembarque; depois de 0,3x a 1,5x do poder da equipe
+        const depth = (hops.get(land.id) ?? farthest) / farthest;
+        const multiplier = i === 0 ? 0.2 : Math.min(1.5, 0.3 + depth * 1.05 + Math.random() * 0.15);
+        const difficulty = Math.max(500, partyPower * multiplier);
+        land.difficulty = Math.floor(difficulty);
+        land.upgradeCost = Math.floor(difficulty * 2);
+        land.bonus.value = parseFloat((0.05 + (depth + Math.random()) * 0.05 * tier).toFixed(2));
+    });
+    lands[0].name = 'Ponto de Desembarque';
 
-    for (let i = 0; i < numNodes; i++) {
-        // Random placement from -10 to 10
-        const coords = getCoord();
-
-        // Difficulty scales around partyPower. From easy (30%) to hard (150%)
-        const diffMultiplier = 0.3 + (Math.random() * 1.2);
-        const difficulty = Math.max(500, partyPower * diffMultiplier);
-
-        const bonusVal = 0.05 + (Math.random() * 0.1 * tier);
-
-        territories.push({
-            id: `gw-${Date.now()}-${i}`,
-            name: `${MAP_NAMES[Math.floor(Math.random() * MAP_NAMES.length)]} ${Math.floor(Math.random() * 100)}`,
-            description: 'Posto avançado inimigo ou terra devoluta.',
-            owner: CLANS[Math.floor(Math.random() * CLANS.length)],
-            difficulty: Math.floor(difficulty),
-            level: 1,
-            upgradeCost: Math.floor(difficulty * 2), // Example scaling
-            bonus: {
-                type: BONUS_TYPES[Math.floor(Math.random() * BONUS_TYPES.length)],
-                value: parseFloat(bonusVal.toFixed(2))
-            },
-            coordinates: coords
-        });
-    }
-
-    // Force first generated land node to be neutral and easy
-    const firstLandIndex = numOceans;
-    territories[firstLandIndex].owner = 'Neutral';
-    territories[firstLandIndex].difficulty = Math.floor(Math.max(500, partyPower * 0.2));
-    territories[firstLandIndex].name = 'Ponto de Desembarque';
-
-    return territories;
+    return [...oceans, ...lands];
 };
 
 export const INITIAL_TERRITORIES: Territory[] = generateGuildWarMap(100);

@@ -1,3 +1,4 @@
+import { getTerritoryBonus } from './warFront';
 import { CLASS_TALENTS } from '../data/masteryData';
 import { getBaseClass } from './classes';
 import { getRoleBonus } from './guildChampions';
@@ -71,8 +72,9 @@ export function resolvePermanentBonuses(input: PermanentBonusInput): PermanentBo
     const reward = (type: string) =>
         list(input.achievements).filter(a => a.isUnlocked && a.rewardType === type && a.id !== CLICK_ACHIEVEMENT_ID)
             .reduce((s, a) => s + num(a.rewardValue), 0);
+    const territories = list(input.territories);
     const land = (type: Territory['bonus']['type']) =>
-        list(input.territories).filter(t => t.owner === 'player' && t.bonus?.type === type).reduce((s, t) => s + num(t.bonus.value), 0);
+        territories.filter(t => t.owner === 'player' && t.bonus?.type === type).reduce((s, t) => s + num(getTerritoryBonus(territories, t)), 0);
     const potion = (effect: string) =>
         list(input.activePotions).filter(p => p.effect === effect && p.endTime > now).reduce((s, p) => s + num(p.value), 0);
     const has = (artifactId: string) => list(input.artifacts).some(a => a.id === artifactId && a.unlocked);

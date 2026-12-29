@@ -1,9 +1,11 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { DoorOpen, Sword, Shield, Flag, Coins, Activity, TrendingUp, Star, Radio, Droplets, ShieldAlert, Orbit, Target, Zap } from 'lucide-react';
 import type { Territory } from '../../engine/types';
 import { TERRITORY_MODULE_UPGRADE_COSTS } from '../../engine/guildWar';
 import { getDefenseBonus, getTerritoryDefense } from '../../engine/clanAssault';
-import { getSiegeCost, getSiegeOdds } from '../../engine/guildWarMoba';
+import { canBesiege, getSiegeCost, getSiegeOdds } from '../../engine/guildWarMoba';
+import { getClanStyle } from '../../engine/clanStyles';
+import { countLinkedLands, getLinkBonus, getNeighbors, getReachableTargets, getTerritoryBonus, LINK_BONUS_MAX_LANDS, LINK_BONUS_PER_LAND } from '../../engine/warFront';
 import { formatNumber } from '../../utils';
 import { describeMegGate, getPassageFloors, type MegGate } from '../../engine/megAdvisor';
 
@@ -101,11 +103,26 @@ export function GuildWarMap({
         }
     }, [territories]);
 
+    const reachable = useMemo(() => new Set(getReachableTargets(territories).map(t => t.id)), [territories]);
+    // Cada fronteira uma vez só, com o papel dela na guerra
+    const borders = useMemo(() => {
+        const byId = new Map(territories.map(t => [t.id, t]));
+        return [...getNeighbors(territories)].flatMap(([id, neighbors]) => neighbors.filter(n => id < n).map(n => {
+            const [from, to] = [byId.get(id)!, byId.get(n)!];
+            const owned = [from, to].filter(t => t.owner === 'player').length;
+            return { from, to, kind: owned === 2 ? 'linked' as const : owned === 1 ? 'front' as const : 'far' as const };
+        }));
+    }, [territories]);
+    const position = (t: Territory) => ({ x: (t.coordinates.x + 10) * 30, y: (t.coordinates.y + 10) * 20 });
+
     const selected = selectedId ? territories.find(t => t.id === selectedId) ?? null : null;
     const entranceIndex = selected ? foundEntrances.indexOf(selected.id) : -1;
     const entranceFloors = getPassageFloors(entranceIndex >= 0 ? entranceIndex : foundEntrances.length);
     const capturableTerritories = territories.filter(t => t.owner !== 'Ocean');
     const playerTerritories = capturableTerritories.filter(t => t.owner === 'player').length;
+
+    const linkedLands = selected ? countLinkedLands(territories, selected.id) : 0;
+    const outOfReach = selected !== null && selected.owner !== 'player' && !reachable.has(selected.id);
 
     const ownerColor = (owner: string) => {
         switch (owner) {
@@ -149,6 +166,18 @@ export function GuildWarMap({
                         style={{ filter: 'brightness(1.5) contrast(1.2) drop-shadow(0 0 10px rgba(0,0,0,0.5))' }}
                     />
 
+                    <svg viewBox="0 0 600 400" className="absolute inset-0 w-full h-full pointer-events-none" aria-hidden>
+                        {borders.map(({ from, to, kind }) => (
+                            <line
+                                key={`${from.id}-${to.id}`}
+                                x1={position(from).x} y1={position(from).y} x2={position(to).x} y2={position(to).y}
+                                strokeWidth={kind === 'far' ? 1 : 3}
+                                strokeDasharray={kind === 'front' ? '6 5' : undefined}
+                                className={kind === 'linked' ? 'stroke-emerald-400' : kind === 'front' ? 'stroke-amber-500' : 'stroke-stone-500'}
+                            />
+                        ))}
+                    </svg>
+
                     {territories.map(t => {
                         const wc = winChanceLabel(t.difficulty);
                         const isRift = t.isLiminalRift;
@@ -157,10 +186,11 @@ export function GuildWarMap({
                             <button
                                 key={t.id}
                                 onClick={() => setSelectedId(t.id)}
-                                title={`${t.name} — ${t.id === assaultedId ? 'Sob ataque' : t.owner === 'player' ? 'Seu território' : wc.text}${isRift ? ' (Fenda Liminar)' : ''}`}
-                                className={`absolute w-14 h-14 -ml-7 -mt-7 rounded-full border-2 flex flex-col items-center justify-center transition-colors
+                                title={`${t.name} — ${t.id === assaultedId ? 'Sob ataque' : t.owner === 'player' ? 'Seu território' : t.owner === 'Ocean' ? 'Mar' : reachable.has(t.id) ? wc.text : 'Fora de alcance'}${isRift ? ' (Fenda Liminar)' : ''}`}
+                                className={`absolute w-11 h-11 -ml-[22px] -mt-[22px] rounded-full border-2 flex flex-col items-center justify-center transition-colors
                                     ${ownerColor(t.owner)}
                                     ${isRift ? 'ring-2 ring-amber-600' : ''}
+                                    ${canBesiege(t) && !reachable.has(t.id) ? 'opacity-50' : ''}
                                     ${isExclamation ? 'ring-4 ring-red-500' : ''}
                                     ${selectedId === t.id ? 'ring-4 ring-white scale-110 z-10' : ''}
                                 `}
@@ -184,13 +214,15 @@ export function GuildWarMap({
                 </div>
 
                 {/* Legend */}
-                <div className="absolute bottom-4 left-4 bg-stone-900 p-2 rounded border border-stone-700 text-xs text-stone-300 space-y-1">
+                <div className="absolute bottom-3 inset-x-4 flex flex-wrap justify-center gap-x-3 gap-y-1 text-[10px] text-stone-300">
                     {[['green', 'Você'], ['red', 'Xang'], ['blue', 'Zhauw'], ['yellow', 'Yang'], ['purple', 'Kael'], ['teal', 'Vyrn'], ['sky', 'Oceano'], ['gray', 'Neutro']].map(([c, label]) => (
-                        <div key={label} className="flex items-center gap-2">
-                            <div className={`w-3 h-3 bg-${c === 'sky' ? 'sky-700' : c + '-500'} rounded`} />
+                        <div key={label} className="flex items-center gap-1">
+                            <div className={`w-2.5 h-2.5 bg-${c === 'sky' ? 'sky-700' : c + '-500'} rounded`} />
                             {label}
                         </div>
                     ))}
+                    <div className="flex items-center gap-1"><span className="w-4 border-t-2 border-dashed border-amber-500" />Ao alcance</div>
+                    <div className="flex items-center gap-1"><span className="w-4 border-t-2 border-emerald-400" />Terras ligadas</div>
                 </div>
 
                 {/* Advance map button */}
@@ -236,7 +268,7 @@ export function GuildWarMap({
                         <div className={`p-3 rounded border ${ownerColor(selected.owner)}`}>
                             <div className="text-xs font-bold opacity-60 mb-1">Controlado Por</div>
                             <div className="text-base font-bold">
-                                {selected.owner === 'player' ? 'Sua Guilda' : `Clã ${selected.owner}`}
+                                {selected.owner === 'player' ? 'Sua Guilda' : selected.owner === 'Neutral' ? 'Ninguém (milícia local)' : selected.owner === 'Ocean' ? 'Mar aberto' : `Clã ${selected.owner}`}
                             </div>
                         </div>
 
@@ -254,11 +286,26 @@ export function GuildWarMap({
                             {bonusIcon(selected.bonus.type)}
                             <div>
                                 <div className="text-stone-100 font-bold">
-                                    +{(selected.bonus.value * 100).toFixed(1)}% {selected.bonus.type.toUpperCase()}
+                                    +{((selected.owner === 'player' ? getTerritoryBonus(territories, selected) : selected.bonus.value) * 100).toFixed(1)}% {selected.bonus.type.toUpperCase()}
                                 </div>
                                 <div className="text-xs text-stone-400">Bônus Global Passivo</div>
                             </div>
                         </div>
+                        {selected.owner !== 'Ocean' && (
+                            <p data-testid="territory-links" className="text-xs text-stone-400 tabular-nums">
+                                {selected.owner === 'player' ? 'Ligada' : 'Se conquistada, ficará ligada'} a {linkedLands} {linkedLands === 1 ? 'terra sua' : 'terras suas'}:
+                                {' '}<span className="text-stone-200 font-bold">+{Math.round(getLinkBonus(linkedLands) * 100)}% neste bônus</span>.
+                                {' '}Cada uma soma {Math.round(LINK_BONUS_PER_LAND * 100)}%, até {LINK_BONUS_MAX_LANDS}.
+                            </p>
+                        )}
+
+                        {canBesiege(selected) && (
+                            <div data-testid="clan-style" className="bg-stone-950 border border-stone-700 rounded p-3 text-xs space-y-1">
+                                <div className="font-bold text-stone-200">Estilo de luta: {getClanStyle(selected.owner).name}</div>
+                                <p className="text-stone-300">{getClanStyle(selected.owner).description}</p>
+                                <p className="text-stone-400">{getClanStyle(selected.owner).tip}</p>
+                            </div>
+                        )}
 
                         {/* Liminal Rift Banner if Active */}
                         {selected.isLiminalRift && (
@@ -327,7 +374,7 @@ export function GuildWarMap({
                                 <div className="flex justify-between text-xs">
                                     <span className="text-stone-400">Bônus após upgrade</span>
                                     <span className="text-emerald-400 font-bold">
-                                        +{(selected.bonus.value * 1.25 * 100).toFixed(1)}%
+                                        +{(getTerritoryBonus(territories, selected) * 1.25 * 100).toFixed(1)}%
                                     </span>
                                 </div>
                                 <button
@@ -497,10 +544,10 @@ export function GuildWarMap({
 
                                 <button
                                     onClick={() => onAttack(selected.id)}
-                                    disabled={battleActive || gold < getSiegeCost(selected)}
+                                    disabled={battleActive || outOfReach || gold < getSiegeCost(selected)}
                                     className="w-full py-4 rounded bg-red-600 hover:bg-red-700 disabled:bg-stone-800 disabled:text-stone-500 disabled:cursor-not-allowed text-stone-100 font-bold flex items-center justify-center gap-2 transition-colors tabular-nums"
                                 >
-                                    <Sword className="w-5 h-5" /> {battleActive ? 'Batalha em andamento' : `Sitiar por ${formatNumber(getSiegeCost(selected))} de ouro`}
+                                    <Sword className="w-5 h-5" /> {battleActive ? 'Batalha em andamento' : outOfReach ? 'Fora de alcance' : `Sitiar por ${formatNumber(getSiegeCost(selected))} de ouro`}
                                 </button>
                             </div>
                         ) : (

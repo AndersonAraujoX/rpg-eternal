@@ -1,6 +1,7 @@
 import { GUILD_CLANS, type GuildClan } from './guild';
 import { siegeWinChance } from './guildWar';
 import type { Territory } from './types';
+import { getNeighbors } from './warFront';
 
 /**
  * Contra-ataque dos clãs. O relógio só anda com o jogo aberto: ninguém perde território dormindo.
@@ -59,9 +60,12 @@ const rest = (random: Random): ClanAssaultState => ({
 });
 
 function launchAssault(owned: Territory[], territories: Territory[], random: Random): ClanAssault {
-    const target = pick(owned, random);
-    // Ataca quem ainda tem terras no mapa; sem nenhum, qualquer clã aparece
-    const present = GUILD_CLANS.filter(c => territories.some(t => t.owner === c));
+    // Só ataca quem faz fronteira: terras cercadas pelas suas ficam seguras. Sem clã vizinho, vem uma expedição de longe.
+    const neighbors = getNeighbors(territories);
+    const clansAround = (t: Territory) => GUILD_CLANS.filter(c => territories.some(n => n.owner === c && neighbors.get(t.id)?.includes(n.id)));
+    const frontier = owned.filter(t => clansAround(t).length > 0);
+    const target = pick(frontier.length > 0 ? frontier : owned, random);
+    const present = frontier.length > 0 ? clansAround(target) : GUILD_CLANS.filter(c => territories.some(t => t.owner === c));
     return {
         territoryId: target.id,
         clan: pick(present.length > 0 ? present : GUILD_CLANS, random),

@@ -11,7 +11,9 @@ import type {
 } from '../../engine/guildWarMoba';
 import { formatNumber } from '../../utils';
 import { GUILD_LEADER_CONTRIBUTION, getMegGate, toMegGuildStatus } from '../../engine/megAdvisor';
-import { canBesiege, getCompanionStrength, getSiegeCost, getSiegeOdds, getSiegeReward } from '../../engine/guildWarMoba';
+import { getCompanionStrength, getSiegeCost, getSiegeOdds, getSiegeReward } from '../../engine/guildWarMoba';
+import { getClanStyle } from '../../engine/clanStyles';
+import { getReachableTargets } from '../../engine/warFront';
 import { GuildWarMap } from './GuildWarMap';
 import { GuildWarMobaBattle } from './GuildWarMobaBattle';
 
@@ -91,7 +93,7 @@ export function GuildWarModal({
 }: GuildWarModalProps) {
     const [activeTab, setActiveTab] = useState<'battle' | 'map'>(clanAssault && !mobaWarState?.battleActive ? 'map' : 'battle');
     const [selectedTargetTerritoryId, setSelectedTargetTerritoryId] = useState<string>(() => {
-        return territories.find(canBesiege)?.id ?? '';
+        return getReachableTargets(territories)[0]?.id ?? '';
     });
 
     const assaultTarget = clanAssault ? territories.find(t => t.id === clanAssault.territoryId) : undefined;
@@ -114,7 +116,7 @@ export function GuildWarModal({
         }
     };
 
-    const enemyTerritories = territories.filter(canBesiege);
+    const enemyTerritories = getReachableTargets(territories);
     const targetTerritory = enemyTerritories.find(t => t.id === selectedTargetTerritoryId) || enemyTerritories[0];
     const siegeCost = targetTerritory ? getSiegeCost(targetTerritory) : 0;
     const canPaySiege = Boolean(targetTerritory) && gold >= siegeCost;
@@ -289,7 +291,7 @@ export function GuildWarModal({
                                 {/* Seleção de Território Alvo para Sitiar */}
                                 <div className="space-y-2">
                                     <label className="text-xs font-bold text-stone-400 flex items-center gap-1.5">
-                                        <Flame className="w-3.5 h-3.5 text-red-400" /> Selecionar Território para Sitiar:
+                                        <Flame className="w-3.5 h-3.5 text-red-400" /> Selecionar Território ao seu Alcance:
                                     </label>
                                     {targetTerritory ? (
                                         <>
@@ -307,6 +309,10 @@ export function GuildWarModal({
                                             <p className="text-xs text-stone-400 tabular-nums">
                                                 Chance de vitória: <span className="text-stone-200 font-bold">{getSiegeOdds(partyPower, targetTerritory.difficulty)}</span>.
                                                 {' '}O cerco custa {formatNumber(siegeCost)} de ouro, perdidos na derrota. A vitória paga {formatNumber(getSiegeReward(targetTerritory.difficulty).gold)}.
+                                            </p>
+                                            <p data-testid="briefing-style" className="text-xs text-stone-400">
+                                                <span className="text-stone-200 font-bold">{getClanStyle(targetTerritory.owner).name}{targetTerritory.owner === 'Neutral' ? '' : ` (Clã ${targetTerritory.owner})`}: </span>
+                                                {getClanStyle(targetTerritory.owner).description} {getClanStyle(targetTerritory.owner).tip}
                                             </p>
                                         </>
                                     ) : (
