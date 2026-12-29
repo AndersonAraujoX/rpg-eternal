@@ -2,7 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { countAffordableTalents, mergeEvolvedMastery } from '../../engine/classMastery';
 import { getMasteryBonuses } from '../../engine/permanentBonuses';
 import { getGuildClassMult } from '../../engine/guild';
-import { PRESTIGE_CLASSES } from '../../engine/classes';
+import { CLASS_TALENTS } from '../../data/masteryData';
+import { PRESTIGE_CLASSES, getBaseClass, isMagicClass } from '../../engine/classes';
 import { INITIAL_CLASS_MASTERY, INITIAL_HEROES } from '../../engine/initialData';
 import type { ClassMastery, HeroClass } from '../../engine/types';
 
@@ -12,7 +13,7 @@ const m = (level: number, xp: number, maxXp: number, points = 0, unlockedTalents
 describe('Maestria de classes evoluídas', () => {
     it('talentos da classe original valem depois de evoluir', () => {
         const mastery = { Warrior: m(3, 0, 225, 0, ['war_counter', 'war_hp']), Mage: m(2, 0, 150, 0, ['mag_power']) };
-        expect(getMasteryBonuses('Warlord', mastery)).toEqual({ attack: 0.1, magic: 0, maxHp: 0.2 });
+        expect(getMasteryBonuses('Warlord', mastery)).toEqual({ attack: 0.1, magic: 0, maxHp: 0.2, defense: 0 });
         expect(getMasteryBonuses('Archmage', mastery)).toEqual(getMasteryBonuses('Mage', mastery));
     });
 
@@ -37,8 +38,32 @@ describe('Maestria de classes evoluídas', () => {
 describe('aviso de talentos', () => {
     it('conta só o que os pontos pagam', () => {
         expect(countAffordableTalents(INITIAL_CLASS_MASTERY)).toBe(0);
-        expect(countAffordableTalents({ Warrior: m(6, 0, 100, 5), Mage: m(2, 0, 150, 1), Rogue: m(9, 0, 100, 8) })).toBe(3);
-        expect(countAffordableTalents({ Warrior: m(6, 0, 100, 5, ['war_hp', 'war_counter']) })).toBe(0);
+        expect(countAffordableTalents({ Warrior: m(6, 0, 100, 5), Mage: m(2, 0, 150, 1), Viking: m(3, 0, 225, 2) })).toBe(6);
+        expect(countAffordableTalents({ Warrior: m(6, 0, 100, 2, ['war_hp', 'war_counter']) })).toBe(0);
+    });
+});
+
+describe('talentos por classe', () => {
+    const all = Object.values(CLASS_TALENTS).flat();
+
+    it('toda classe do jogo tem talentos, e algum deles aumenta o dano', () => {
+        for (const { class: cls } of INITIAL_HEROES) {
+            const talents = CLASS_TALENTS[getBaseClass(cls)];
+            expect(talents, cls).toHaveLength(3);
+            expect(talents.some(t => t.bonus[isMagicClass(cls) ? 'magic' : 'attack']), cls).toBe(true);
+        }
+    });
+
+    it('ids não se repetem e só usam atributos que o jogo aplica', () => {
+        expect(new Set(all.map(t => t.id)).size).toBe(all.length);
+        for (const t of all) {
+            const cls = Object.keys(CLASS_TALENTS).find(c => CLASS_TALENTS[c].includes(t))!;
+            expect(getMasteryBonuses(cls, { [cls]: { unlockedTalents: [t.id] } }), t.id).toMatchObject(t.bonus);
+        }
+    });
+
+    it('a descrição diz o efeito', () => {
+        expect(all.find(t => t.id === 'pal_master')!.description).toBe('Muralha que também avança: +10% de Ataque e +20% de Defesa.');
     });
 });
 

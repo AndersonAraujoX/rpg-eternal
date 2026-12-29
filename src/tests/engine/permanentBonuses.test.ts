@@ -52,7 +52,7 @@ describe('Nada comprável fica sem efeito', () => {
     it('todo talento de Maestria dá atributo', () => {
         for (const [cls, talents] of Object.entries(CLASS_TALENTS)) for (const t of talents) {
             const b = getMasteryBonuses(cls, { [cls]: { unlockedTalents: [t.id] } });
-            expect(b.attack + b.magic + b.maxHp, t.id).toBeGreaterThan(0);
+            expect(b.attack + b.magic + b.maxHp + b.defense, t.id).toBeGreaterThan(0);
         }
     });
 

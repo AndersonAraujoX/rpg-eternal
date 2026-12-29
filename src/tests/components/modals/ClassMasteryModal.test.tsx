@@ -5,7 +5,9 @@ import { ClassMasteryModal } from '../../../components/modals/ClassMasteryModal'
 import { INITIAL_CLASS_MASTERY, INITIAL_HEROES } from '../../../engine/initialData';
 import type { ClassMastery } from '../../../engine/types';
 
-const setup = (mastery: Record<string, ClassMastery> = INITIAL_CLASS_MASTERY, heroes = INITIAL_HEROES) => {
+const roster = INITIAL_HEROES.map(h => ({ ...h, unlocked: h.class === 'Warrior' || h.class === 'Mage' }));
+
+const setup = (mastery: Record<string, ClassMastery> = INITIAL_CLASS_MASTERY, heroes = roster) => {
     const onBuyTalent = vi.fn();
     const onClose = vi.fn();
     render(<ClassMasteryModal isOpen onClose={onClose} classMastery={mastery} heroes={heroes} onBuyTalent={onBuyTalent} />);
@@ -41,11 +43,13 @@ describe('ClassMasteryModal', () => {
         expect(screen.getByRole('region', { name: 'Maestria de Warrior' })).toHaveTextContent(INITIAL_HEROES[0].name);
     });
 
-    it('lista classes sem talentos só quando há herói ou progresso, e fecha', () => {
-        const { onClose } = setup({ ...INITIAL_CLASS_MASTERY, Rogue: { ...INITIAL_CLASS_MASTERY.Rogue, level: 4, points: 3 } }, []);
-        const others = screen.getByRole('region', { name: /sem talentos/ });
-        expect(others).toHaveTextContent('Rogue');
-        expect(others).not.toHaveTextContent('Paladin');
+    it('mostra só classes com herói ou progresso, com as que têm ponto primeiro, e fecha', () => {
+        const { onClose } = setup({
+            ...INITIAL_CLASS_MASTERY,
+            Warrior: { ...INITIAL_CLASS_MASTERY.Warrior, level: 9 },
+            Rogue: { ...INITIAL_CLASS_MASTERY.Rogue, level: 4, points: 3 }
+        }, []);
+        expect(screen.getAllByRole('region').map(r => r.getAttribute('aria-label'))).toEqual(['Maestria de Rogue', 'Maestria de Warrior']);
         fireEvent.click(screen.getByRole('button', { name: 'Fechar' }));
         expect(onClose).toHaveBeenCalled();
     });

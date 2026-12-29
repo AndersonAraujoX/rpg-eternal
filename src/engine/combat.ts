@@ -1,4 +1,4 @@
-import { getBaseClass } from './classes';
+import { getBaseClass, getDamageStat } from './classes';
 import type { Hero, Boss, Pet, ConstellationNode, Talent, Artifact, MonsterCard, Achievement, CombatEvent } from './types';
 import type { Synergy } from './synergies';
 import { checkActiveCombos, type ComboDefinition } from './combos';
@@ -179,7 +179,7 @@ export const processCombatTurn = (
             burnDmgMult += 3.0; // +300% damage boost
         }
         const burnDmg = Math.floor(boss.stats.maxHp * burnVal * burnDmgMult * (tickDuration / 1000));
-        const totalAtk = heroes.reduce((sum, h) => sum + (h.stats?.attack || 0), 0);
+        const totalAtk = heroes.reduce((sum, h) => sum + (h.stats?.[getDamageStat(h.class, h.stats)] || 0), 0);
         const cappedBurn = Math.min(burnDmg, totalAtk * 10);
         const actualBurn = Math.max(1, Math.floor(cappedBurn * reactionMult));
         totalDmg += actualBurn;
@@ -217,7 +217,7 @@ export const processCombatTurn = (
         const hasAbsoluteZero = activeCombos.some(c => c.id === 'blizzard') || freezeEffect;
         if (hasAbsoluteZero && !boss.isDead) {
             const freezeDmg = Math.floor(boss.stats.maxHp * 0.03);
-            const totalAtk = heroes.reduce((sum, h) => sum + (h.stats?.attack || 0), 0);
+            const totalAtk = heroes.reduce((sum, h) => sum + (h.stats?.[getDamageStat(h.class, h.stats)] || 0), 0);
             const cappedFreezeDmg = Math.max(1, Math.floor(Math.min(freezeDmg, totalAtk * 10) * reactionMult));
             totalDmg += cappedFreezeDmg;
             reactionDmg += cappedFreezeDmg;
@@ -239,7 +239,7 @@ export const processCombatTurn = (
     const lightningEffect = activeSynergies.find(s => s.id === 'reaction_lightning');
     if (lightningEffect && !boss.isDead) {
         const lightningDmg = Math.floor(boss.stats.maxHp * 0.05 * (tickDuration / 1000));
-        const totalAtk = heroes.reduce((sum, h) => sum + (h.stats?.attack || 0), 0);
+        const totalAtk = heroes.reduce((sum, h) => sum + (h.stats?.[getDamageStat(h.class, h.stats)] || 0), 0);
         const cappedLightning = Math.min(lightningDmg, totalAtk * 10);
         const actualLightning = Math.max(1, Math.floor(cappedLightning * reactionMult));
         totalDmg += actualLightning;
@@ -314,7 +314,7 @@ export const processCombatTurn = (
 
         // Relíquias Amaldiçoadas: bênçãos escalam com a vitalidade do herói
         const curse = resolveCursedCombatProfile(cursedRelics, vitalityByHero?.[h.id] ?? (h.stats.hp / h.stats.maxHp));
-        stats.attack = Math.floor(stats.attack * curse.attackMult);
+        const offense = Math.floor((stats[getDamageStat(h.class, stats)] || 0) * curse.attackMult);
         stats.maxHp = Math.max(1, Math.floor(stats.maxHp * curse.maxHpMult));
         hp = Math.min(hp, stats.maxHp);
 
@@ -398,7 +398,7 @@ export const processCombatTurn = (
             activeDamageMult *= 2;
         }
 
-        let baseDmg = stats.attack * activeDamageMult * getElementalMult(h.element, boss.element);
+        let baseDmg = offense * activeDamageMult * getElementalMult(h.element, boss.element);
         if (isBackroomsUnlocked && backroomsFloor >= 2 && h.element === 'water') {
             baseDmg *= 1.25;
         }
@@ -458,7 +458,7 @@ export const processCombatTurn = (
 
                         if (canCast) {
                              if (processedSkill.effectType === 'damage') {
-                                let rawSkillDmg = (stats.attack * activeDamageMult) * processedSkill.value;
+                                let rawSkillDmg = (offense * activeDamageMult) * processedSkill.value;
 
                                 if (processedSkill.element) {
                                     rawSkillDmg *= getElementalMult(processedSkill.element, boss.element);

@@ -24,10 +24,14 @@ export const ClassMasteryModal: React.FC<ClassMasteryModalProps> = ({ isOpen, on
     const team = heroes.filter(h => h.unlocked);
     const heroNames = (cls: string) => [...new Set(team.filter(h => getBaseClass(h.class) === cls).map(h => h.name))].join(', ');
 
-    const withTalents = Object.keys(CLASS_TALENTS);
-    const onlyProgress = Object.keys(classMastery)
-        .filter(cls => !CLASS_TALENTS[cls] && (heroNames(cls) || classMastery[cls].level > 1 || classMastery[cls].xp > 0))
-        .sort((a, b) => classMastery[b].level - classMastery[a].level);
+    const hasProgress = (cls: string) => Boolean(classMastery[cls] && (classMastery[cls].level > 1 || classMastery[cls].xp > 0));
+    const canBuy = (cls: string) => CLASS_TALENTS[cls].some(t =>
+        t.pointsCost <= (classMastery[cls]?.points ?? 0) && !classMastery[cls].unlockedTalents.includes(t.id));
+
+    // Primeiro onde há ponto para gastar, depois as classes mais avançadas
+    const visible = Object.keys(CLASS_TALENTS)
+        .filter(cls => heroNames(cls) || hasProgress(cls))
+        .sort((a, b) => Number(canBuy(b)) - Number(canBuy(a)) || (classMastery[b]?.level ?? 1) - (classMastery[a]?.level ?? 1));
 
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 tabular-nums">
@@ -50,13 +54,13 @@ export const ClassMasteryModal: React.FC<ClassMasteryModalProps> = ({ isOpen, on
                 </header>
 
                 <div className="overflow-y-auto custom-scrollbar p-5 space-y-6">
-                    {withTalents.map(cls => {
+                    {visible.map(cls => {
                         const mastery = classMastery[cls] ?? EMPTY;
                         const names = heroNames(cls);
                         return (
                             <section key={cls} aria-label={`Maestria de ${cls}`}>
                                 <ClassProgress cls={cls} names={names} mastery={mastery} />
-                                <ul className="mt-3 grid sm:grid-cols-2 gap-3">
+                                <ul className="mt-3 grid sm:grid-cols-2 md:grid-cols-3 gap-3">
                                     {CLASS_TALENTS[cls].map(talent => (
                                         <TalentItem
                                             key={talent.id}
@@ -71,16 +75,10 @@ export const ClassMasteryModal: React.FC<ClassMasteryModalProps> = ({ isOpen, on
                         );
                     })}
 
-                    {onlyProgress.length > 0 && (
-                        <section aria-labelledby="class-mastery-others" className="border-t border-stone-700 pt-5">
-                            <h3 id="class-mastery-others" className="text-sm font-bold text-stone-100">Classes sem talentos por enquanto</h3>
-                            <p className="text-xs text-stone-400 mb-3">O progresso e os pontos ficam guardados.</p>
-                            <ul className="grid sm:grid-cols-2 gap-x-8 gap-y-4">
-                                {onlyProgress.map(cls => (
-                                    <li key={cls}><ClassProgress cls={cls} names={heroNames(cls)} mastery={classMastery[cls]} /></li>
-                                ))}
-                            </ul>
-                        </section>
+                    {visible.length < Object.keys(CLASS_TALENTS).length && (
+                        <p className="text-xs text-stone-400 border-t border-stone-700 pt-4">
+                            Recrute heróis de outras classes para ver os talentos delas.
+                        </p>
                     )}
                 </div>
             </div>

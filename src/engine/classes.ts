@@ -40,3 +40,13 @@ export function getBaseClass(heroClass: string): string {
     while (BASE_CLASSES.has(cls)) cls = BASE_CLASSES.get(cls)!;
     return cls;
 }
+
+const MAGIC_CLASSES = new Set<string>([
+    'Mage', 'Healer', 'Warlock', 'Sage', 'Necromancer', 'Bard', 'Druid', 'Sorcerer', 'Alchemist', 'Illusionist', 'cleric'
+]);
+
+export const isMagicClass = (heroClass: string): boolean => MAGIC_CLASSES.has(getBaseClass(heroClass));
+
+/** Atributo com que o herói bate no chefe: classes mágicas usam o maior entre Ataque e Magia; as demais, Ataque. */
+export const getDamageStat = (heroClass: string, stats: { attack?: number; magic?: number }): 'attack' | 'magic' =>
+    isMagicClass(heroClass) && (stats.magic || 0) > (stats.attack || 0) ? 'magic' : 'attack';

@@ -1,4 +1,4 @@
-import { getBaseClass } from './classes';
+import { isMagicClass } from './classes';
 import type { Guild, HeroClass, Stats } from './types';
 
 export interface Monument {
@@ -97,10 +97,6 @@ export const isGuildLeader = (guild: Pick<Guild, 'totalContribution'> | null | u
 
 export const getArmyBonus = (guild: Pick<Guild, 'members' | 'totalContribution'> | null | undefined): number =>
     guild && isGuildLeader(guild) ? Math.min(ARMY_BONUS_CAP, Math.max(0, guild.members || 0) * ARMY_BONUS_PER_MEMBER) : 0;
-
-const MAGIC_CLASSES = new Set<string>([
-    'Mage', 'Healer', 'Warlock', 'Sage', 'Necromancer', 'Bard', 'Druid', 'Sorcerer', 'Alchemist', 'Illusionist', 'cleric'
-]);
 
 export type GuildClan = 'Xang' | 'Zhauw' | 'Yang' | 'Kael' | 'Vyrn';
 
@@ -210,7 +206,7 @@ export function recordClanVictory(guild: Guild, owner: string): Guild {
 }
 
 export const getGuildClassMult = (guild: Pick<Guild, 'techniques'> | null | undefined, heroClass: HeroClass): number =>
-    1 + getTechniqueBonus(guild, MAGIC_CLASSES.has(getBaseClass(heroClass)) ? 'magical' : 'physical');
+    1 + getTechniqueBonus(guild, isMagicClass(heroClass) ? 'magical' : 'physical');
 
 export const GUILD_NAME_MIN = 3;
 export const GUILD_NAME_MAX = 24;

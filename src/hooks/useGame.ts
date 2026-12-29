@@ -48,7 +48,7 @@ import { generateTownEvent } from '../engine/townEvents';
 import { validateGuildExpeditionTeam } from '../engine/guildExpeditions';
 import { useVoidGuardian } from './useVoidGuardian';
 import { calculateVoidGuardianRewards } from '../engine/voidBoss';
-import { PRESTIGE_CLASSES, getBaseClass } from '../engine/classes';
+import { PRESTIGE_CLASSES, getBaseClass, getDamageStat, isMagicClass } from '../engine/classes';
 import { autoAllocateHeroStats } from '../engine/statAllocation';
 import { getPantheonTotals } from '../engine/pantheon';
 import { CLASS_TALENTS } from '../data/masteryData';
@@ -818,10 +818,11 @@ export const useGame = (
 
         return activeHeroes.map(h => {
             const mastery = getMasteryBonuses(h.class, classMastery);
-            const attack = Math.floor(((h.stats.attack || 0) * heroBaseMult + itemStats.attack * gearMult) * (1 + mastery.attack) * getGuildClassMult(guildState.guild, h.class));
+            const guildMult = getGuildClassMult(guildState.guild, h.class);
+            const attack = Math.floor(((h.stats.attack || 0) * heroBaseMult + itemStats.attack * gearMult) * (1 + mastery.attack) * guildMult);
             let maxHp = (h.stats.maxHp || 0) + (itemStats.maxHp || 0);
-            let defense = Math.floor(((h.stats.defense || 0) + (itemStats.defense || 0)) * permanentBonuses.defense);
-            const magic = Math.floor(((h.stats.magic || 0) * heroBaseMult + itemStats.magic * gearMult) * (1 + mastery.magic));
+            let defense = Math.floor(((h.stats.defense || 0) + (itemStats.defense || 0)) * permanentBonuses.defense * (1 + mastery.defense));
+            const magic = Math.floor(((h.stats.magic || 0) * heroBaseMult + itemStats.magic * gearMult) * (1 + mastery.magic) * (isMagicClass(h.class) ? guildMult : 1));
             const speed = (h.stats.speed || 0) + (itemStats.speed || 0);
 
             maxHp = Math.floor(maxHp * permanentBonuses.hp * (1 + mastery.maxHp));
@@ -1178,9 +1179,9 @@ export const useGame = (
     }, [heroes, souls, talents, constellations, artifacts, cards, achievements, petsState.pets, activeSynergies, boss, ultimateCharge, gold, gameSpeed, galaxyBuffs.damageMult, classMastery, artifactMultipliers, patronDeity, deityLevel, deityFavor, deityEnergy, divinity, resources, items, runes, world.tower, world.towerBoss, fakePlayers, gvgWarState, currentTutorialIndex, backrooms.backroomsUnlockedTechs, backrooms.backroomsFloor, teamMorale, prestigeNodes, activeEvent, town, marketTrend, arenaRank, glory, guildQueue, arenaOpponents, marketStock, quests, dailyQuests, activePotions, activeExpeditions, theme, autoSellRarity, autoFeedPets, offlineGains, voidActive, voidTimer, voidAscensions, raidActive, raidTimer, dailyLoginClaimed, townVisited, partyPower, monuments, buildings, voidMatter, lastDailyReset, starlightUpgrades, starlight, guildState.guild, galaxyState.territories, world.weather, gameStats, dungeonMastery, ownedRelics, equippedRelics, globalSynergies, galaxyState.galaxy, galaxyState.spaceship, cosmicDust, riftFragments, diceLuckUntil, dicePerfectWinUntil, dungeonFirstTickBuff, finalIndustryInventory, starForgeDailyUses, lastStarForgeResetDate, arenaAdrenalineActive, hasDonatedHighTierIndustry, unpurifiedRelics, unlockedRiftPerks, voidOvergrowthActive, monsterKills]);
 
     // O loop de combate vive em uma closure antiga: tudo que muda durante a luta é lido daqui
-    const combatRef = useRef({ heroes: activeHeroesWithBonusStats, itemAttack: itemStats.attack, fusionInputs });
+    const combatRef = useRef({ heroes: activeHeroesWithBonusStats, itemStats, fusionInputs });
     useEffect(() => {
-        combatRef.current = { heroes: activeHeroesWithBonusStats, itemAttack: itemStats.attack, fusionInputs };
+        combatRef.current = { heroes: activeHeroesWithBonusStats, itemStats, fusionInputs };
     }, [activeHeroesWithBonusStats, itemStats, fusionInputs]);
 
     // ── Domínio de Profissões & Economia da Vila (upgrades, pesca, alquimia, venda de minérios) ──
@@ -3424,9 +3425,11 @@ export const useGame = (
             const guildClassMult = combatHeroes.length > 0
                 ? combatHeroes.reduce((sum, h) => sum + getGuildClassMult(guildState.guild, h.class), 0) / combatHeroes.length
                 : 1;
+            // Mesmo atributo que o combate usa: Magia para magos, Ataque para os demais
+            const damageStatOf = new Map(combatHeroes.map(h => [h.id, getDamageStat(h.class, h.stats)]));
             powerFactorsRef.current = buildPowerFactors({
-                heroAttack: stateRef.current.activeHeroes.reduce((sum, h) => sum + (h.stats.attack || 0), 0),
-                gearAttack: combatRef.current.itemAttack * combatHeroes.length,
+                heroAttack: stateRef.current.activeHeroes.reduce((sum, h) => sum + (h.stats[damageStatOf.get(h.id) ?? 'attack'] || 0), 0),
+                gearAttack: combatHeroes.reduce((sum, h) => sum + (combatRef.current.itemStats[damageStatOf.get(h.id) ?? 'attack'] || 0), 0),
                 synergies: { attackSpeed: synergyBonus('attackSpeed'), critDamage: synergyBonus('crit_dmg') },
                 resonance: {
                     attackSpeed: natureSpeed,

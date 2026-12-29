@@ -184,8 +184,8 @@ export const pickLoot = (roll: () => Item, starlightUpgrades: Record<string, num
 /** Talentos comprados com pontos de Maestria valem para todos os heróis daquela classe, evoluídos ou não. */
 export function getMasteryBonuses(
     heroClass: string, mastery: Record<string, { unlockedTalents?: string[] }> | null | undefined
-): { attack: number; magic: number; maxHp: number } {
-    const total = { attack: 0, magic: 0, maxHp: 0 };
+): { attack: number; magic: number; maxHp: number; defense: number } {
+    const total = { attack: 0, magic: 0, maxHp: 0, defense: 0 };
     const base = getBaseClass(heroClass);
     const owned = mastery?.[base]?.unlockedTalents ?? [];
     for (const talent of CLASS_TALENTS[base] ?? []) {
@@ -193,6 +193,7 @@ export function getMasteryBonuses(
         total.attack += num(talent.bonus.attack);
         total.magic += num(talent.bonus.magic);
         total.maxHp += num(talent.bonus.maxHp);
+        total.defense += num(talent.bonus.defense);
     }
     return total;
 }
