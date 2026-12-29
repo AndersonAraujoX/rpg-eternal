@@ -12,6 +12,7 @@ import {
 import type { AriaDialogueScene } from '../data/ariaSystemDialogues';
 import type { AriaEmotion } from '../data/ariaPortraits';
 import { VoicePlayer } from '../engine/voicePlayer';
+import { AriaVoiceCuePlayer } from '../engine/ariaVoiceCue';
 import { AriaPortrait } from './common/AriaPortrait';
 
 export interface AriaDialogueStageProps {
@@ -19,6 +20,7 @@ export interface AriaDialogueStageProps {
     onClose: () => void;
     onAction?: (targetModal: string) => void;
     voicePlayer?: VoicePlayer;
+    voiceCuePlayer?: AriaVoiceCuePlayer;
     isSoundOn?: boolean;
     muteSystemTips?: boolean;
     onToggleMuteSystemTips?: () => void;
@@ -39,6 +41,7 @@ export const AriaDialogueStage: React.FC<AriaDialogueStageProps> = ({
     onClose,
     onAction,
     voicePlayer: injectedVoicePlayer,
+    voiceCuePlayer: injectedVoiceCuePlayer,
     isSoundOn = true,
     muteSystemTips = false,
     onToggleMuteSystemTips,
@@ -54,6 +57,10 @@ export const AriaDialogueStage: React.FC<AriaDialogueStageProps> = ({
     const player = useMemo(
         () => injectedVoicePlayer ?? new VoicePlayer(),
         [injectedVoicePlayer]
+    );
+    const cuePlayer = useMemo(
+        () => injectedVoiceCuePlayer ?? new AriaVoiceCuePlayer(),
+        [injectedVoiceCuePlayer]
     );
 
     const lines = scene?.lines ?? [];
@@ -71,9 +78,10 @@ export const AriaDialogueStage: React.FC<AriaDialogueStageProps> = ({
     const stopPlayback = useCallback(() => {
         clearFallbackTimer();
         player.stop();
+        cuePlayer.stop();
         setIsTyping(false);
         setMouthOpen(false);
-    }, [clearFallbackTimer, player]);
+    }, [clearFallbackTimer, cuePlayer, player]);
 
     const startVisualFallback = useCallback((text: string) => {
         clearFallbackTimer();
@@ -100,7 +108,12 @@ export const AriaDialogueStage: React.FC<AriaDialogueStageProps> = ({
         }, TYPEWRITER_FALLBACK_MS);
     }, [clearFallbackTimer]);
 
-    const startLinePlayback = useCallback((text: string, emotion: AriaEmotion, withAudio: boolean) => {
+    const startLinePlayback = useCallback((
+        text: string,
+        emotion: AriaEmotion,
+        withAudio: boolean,
+        withVoiceCue = false
+    ) => {
         stopPlayback();
         if (!text) {
             setVisibleText('');
@@ -108,6 +121,9 @@ export const AriaDialogueStage: React.FC<AriaDialogueStageProps> = ({
         }
 
         if (withAudio && isSoundOn) {
+            if (withVoiceCue) {
+                cuePlayer.playCue(emotion);
+            }
             setIsTyping(true);
             setMouthOpen(false);
             setVisibleText('');
@@ -132,7 +148,7 @@ export const AriaDialogueStage: React.FC<AriaDialogueStageProps> = ({
         }
 
         startVisualFallback(text);
-    }, [isSoundOn, player, startVisualFallback, stopPlayback]);
+    }, [cuePlayer, isSoundOn, player, startVisualFallback, stopPlayback]);
 
     const completeLineImmediately = useCallback(() => {
         stopPlayback();
@@ -168,7 +184,7 @@ export const AriaDialogueStage: React.FC<AriaDialogueStageProps> = ({
             completeLineImmediately();
             return;
         }
-        startLinePlayback(currentLine, scene.emotion, true);
+        startLinePlayback(currentLine, scene.emotion, true, true);
     }, [completeLineImmediately, currentLine, isSoundOn, isTyping, scene, startLinePlayback]);
 
     // Reset line index when scene changes
@@ -184,7 +200,7 @@ export const AriaDialogueStage: React.FC<AriaDialogueStageProps> = ({
             return;
         }
         if (autoPlay) {
-            startLinePlayback(currentLine, scene.emotion, true);
+            startLinePlayback(currentLine, scene.emotion, true, lineIndex === 0);
         } else {
             stopPlayback();
             setVisibleText(currentLine);
@@ -192,8 +208,9 @@ export const AriaDialogueStage: React.FC<AriaDialogueStageProps> = ({
         return () => {
             clearFallbackTimer();
             player.stop();
+            cuePlayer.stop();
         };
-    }, [scene?.id, lineIndex, currentLine, scene?.emotion, autoPlay, clearFallbackTimer, player, startLinePlayback, stopPlayback]);
+    }, [scene?.id, lineIndex, currentLine, scene?.emotion, autoPlay, clearFallbackTimer, cuePlayer, player, startLinePlayback, stopPlayback]);
 
     // Keyboard controls: Space/Enter advance, Escape closes
     useEffect(() => {

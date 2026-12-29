@@ -4,6 +4,7 @@ import { render, screen, fireEvent, act } from '@testing-library/react';
 import { AriaDialogueStage, AriaObjectivePill } from '../../components/AriaDialogueStage';
 import type { AriaDialogueScene } from '../../data/ariaSystemDialogues';
 import type { VoicePlayer } from '../../engine/voicePlayer';
+import type { AriaVoiceCuePlayer } from '../../engine/ariaVoiceCue';
 
 const createMockVoicePlayer = () => {
     let lastCb: any = null;
@@ -193,6 +194,54 @@ describe('AriaDialogueStage & AriaObjectivePill (AAA)', () => {
 
         // Assert: texto sendo digitado visualmente
         expect(screen.getByTestId('aria-stage-dialogue-text').textContent).toContain('Bem-');
+    });
+
+    it('deve tocar voiceCue na 1ª fala quando isSoundOn=true e parar ao fechar', () => {
+        // Arrange
+        const playCue = vi.fn().mockReturnValue(true);
+        const stopCue = vi.fn();
+        const mockCuePlayer = { playCue, stop: stopCue, isPlaying: vi.fn().mockReturnValue(false) } as unknown as AriaVoiceCuePlayer;
+        const { player } = createMockVoicePlayer();
+
+        render(
+            <AriaDialogueStage
+                scene={STORY_SCENE}
+                onClose={vi.fn()}
+                voicePlayer={player}
+                voiceCuePlayer={mockCuePlayer}
+                isSoundOn={true}
+            />
+        );
+
+        // Assert: tocou cue da emoção do capítulo
+        expect(playCue).toHaveBeenCalledTimes(1);
+        expect(playCue).toHaveBeenCalledWith('surprised');
+
+        // Act: fecha cena
+        fireEvent.click(screen.getByTestId('aria-stage-skip-btn'));
+
+        // Assert
+        expect(stopCue).toHaveBeenCalled();
+    });
+
+    it('não deve tocar voiceCue quando isSoundOn=false', () => {
+        // Arrange
+        const playCue = vi.fn().mockReturnValue(true);
+        const mockCuePlayer = { playCue, stop: vi.fn(), isPlaying: vi.fn().mockReturnValue(false) } as unknown as AriaVoiceCuePlayer;
+        const { player } = createMockVoicePlayer();
+
+        render(
+            <AriaDialogueStage
+                scene={SYSTEM_SCENE}
+                onClose={vi.fn()}
+                voicePlayer={player}
+                voiceCuePlayer={mockCuePlayer}
+                isSoundOn={false}
+            />
+        );
+
+        // Assert
+        expect(playCue).not.toHaveBeenCalled();
     });
 
     it('deve renderizar AriaObjectivePill e disparar callbacks de Falar e Ação', () => {
