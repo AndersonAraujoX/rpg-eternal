@@ -1,3 +1,4 @@
+import { getBaseClass } from '../engine/classes';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Hero, LogEntry } from '../engine/types';
 import type { BackroomsResources } from '../engine/backrooms';
@@ -413,7 +414,7 @@ export function useExpeditionModes(ctx: ExpeditionModesContext) {
             grid: {
                 grid: createSolvableGrid(1, random),
                 partyIds: party.map(h => h.id),
-                partyClasses: party.map(h => h.class),
+                partyClasses: party.map(h => getBaseClass(h.class)),
                 scraps: 0,
                 message: 'A equipe entrou nas catacumbas. Encontre a escada.'
             }

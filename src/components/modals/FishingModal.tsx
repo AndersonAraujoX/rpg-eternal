@@ -13,9 +13,11 @@ interface FishingModalProps {
     fishSpecies: Record<string, number>;
     items?: any[];
     convertSeasonalFish?: () => void;
+    /** Posto de trabalho da Doca */
+    children?: React.ReactNode;
 }
 
-export const FishingModal: React.FC<FishingModalProps> = ({ isOpen, onClose, fishCount, legendaryCount, onCast, fishSpecies, items = [], convertSeasonalFish }) => {
+export const FishingModal: React.FC<FishingModalProps> = ({ isOpen, onClose, fishCount, legendaryCount, onCast, fishSpecies, items = [], convertSeasonalFish, children }) => {
     const [animate, setAnimate] = useState(false);
 
     if (!isOpen) return null;
@@ -70,6 +72,8 @@ export const FishingModal: React.FC<FishingModalProps> = ({ isOpen, onClose, fis
                     </div>
                 )}
 
+                {children}
+
                 <button
                     onClick={handleCast}
                     className="w-full py-4 bg-amber-600 hover:bg-amber-500 rounded font-bold text-stone-950 transform transition-colors"
@@ -102,10 +106,6 @@ export const FishingModal: React.FC<FishingModalProps> = ({ isOpen, onClose, fis
                         </div>
                     );
                 })()}
-
-                <p className="text-center text-xs text-stone-400 mt-4">
-                    Passivo: 5% de chance de pescar a cada tick.
-                </p>
             </div>
         </div>
     );

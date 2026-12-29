@@ -31,3 +31,12 @@ export const PRESTIGE_CLASSES: Record<string, string> = {
 export const PRESTIGE_MULTIPLIERS = {
     statBonus: 1.5, // 50% increase to base stats on evolution
 };
+
+const BASE_CLASSES = new Map(Object.entries(PRESTIGE_CLASSES).map(([base, evolved]) => [evolved, base]));
+
+/** Classe original de um herói evoluído (Archmage → Mage). Quem não evoluiu volta igual. */
+export function getBaseClass(heroClass: string): string {
+    let cls = heroClass;
+    while (BASE_CLASSES.has(cls)) cls = BASE_CLASSES.get(cls)!;
+    return cls;
+}

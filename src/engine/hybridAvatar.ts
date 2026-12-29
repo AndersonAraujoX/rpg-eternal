@@ -3,6 +3,7 @@
  * Transcendent endgame fusion uniting Hero Classes, Pet Chimeras, and Ancient Relics.
  */
 
+import { getBaseClass } from './classes';
 import type { Stats } from './types';
 
 export type AvatarAffinity = 'solar_crusader' | 'void_stalker' | 'aether_archon' | 'abyssal_titan' | 'chronos_wanderer';
@@ -48,7 +49,7 @@ export interface HybridAvatar {
  * Determines avatar affinity based on hero class and relic attributes.
  */
 export const determineAvatarAffinity = (heroClass: string): AvatarAffinity => {
-    switch (heroClass.toLowerCase()) {
+    switch (getBaseClass(heroClass).toLowerCase()) {
         case 'warrior':
         case 'paladin':
             return 'solar_crusader';

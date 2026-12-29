@@ -1,3 +1,7 @@
+import { getGuildClassMult } from '../engine/guild';
+import { getRoleBonus } from '../engine/guildChampions';
+import { calculateGuildContrabandDefenseBonus } from '../engine/socialBridges';
+import { useClanAssault } from './useClanAssault';
 import { SIEGE_SHIELD_ITEM } from '../engine/worldBoss';
 import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import {
@@ -44,7 +48,9 @@ import { generateTownEvent } from '../engine/townEvents';
 import { validateGuildExpeditionTeam } from '../engine/guildExpeditions';
 import { useVoidGuardian } from './useVoidGuardian';
 import { calculateVoidGuardianRewards } from '../engine/voidBoss';
-import { PRESTIGE_CLASSES } from '../engine/classes';
+import { PRESTIGE_CLASSES, getBaseClass } from '../engine/classes';
+import { autoAllocateHeroStats } from '../engine/statAllocation';
+import { getPantheonTotals } from '../engine/pantheon';
 import { CLASS_TALENTS } from '../data/masteryData';
 import { PRESTIGE_NODES, getPrestigeNodeCost, getDoctrineEffects, type DoctrineId } from '../data/prestige.constants';
 import { MONSTERS } from '../engine/bestiary';
@@ -105,14 +111,17 @@ import {
     nextUltimateCharge,
     smoothDamageSources,
 } from './useCombatLoop';
-import { evaluateUnlockedEraAutomations, type EraAutomationId } from '../engine/eraAutomation';
+import { evaluateUnlockedEraAutomations, isEraAutomationUnlocked, type EraAutomationId } from '../engine/eraAutomation';
 import { runAutoGarden, selectNextAutoDish } from '../engine/layerAutomation';
-import type { MarketTrend, TownState, AncientRelic } from '../engine/types';
-import { generateMarketStock } from '../engine/market';
+import type { GuildRole, MarketTrend, TownState, AncientRelic } from '../engine/types';
+import { generateMarketStock, getMarketReward, takeFromStock } from '../engine/market';
 import { CHAMBER_RELICS } from '../engine/relics';
 import { WEATHER_DATA } from '../engine/weather';
 import { TUTORIAL_STEPS } from '../data/npcTutorial';
 import { useStoryTutorial } from './useStoryTutorial';
+import { useOffices } from './useOffices';
+import { FED_TRAVEL_BONUS, OFFERING_COST, OFFERING_FAVOR, PURIFY_COST, applyFavor, getPetTripReduction } from '../engine/offices';
+import { tickCookingBuffs } from '../engine/tavernCooking';
 import { computeBossStats, type BossScalingMode } from '../engine/bossScaling';
 import { applyPetXp, awardCombatPetsXp } from '../engine/petProgression';
 
@@ -131,51 +140,6 @@ const getNextBoss = (level: number, mode: BossScalingMode = 'normal'): Boss => {
         isDead: false,
         element: 'neutral',
         stats: computeBossStats(level, mode)
-    };
-};
-
-const autoAllocateHeroStats = (h: Hero): Hero => {
-    if (!h.statPoints || h.statPoints <= 0) return h;
-
-    const points = h.statPoints;
-    const stats = { ...h.stats };
-    const cls = h.class;
-
-    let cycle: (keyof Stats)[] = [];
-
-    if (['Warrior', 'Paladin', 'Templar'].includes(cls)) {
-        cycle = ['maxHp', 'defense', 'maxHp', 'defense', 'attack'];
-    } else if (['Mage', 'Sorcerer', 'Sage', 'Illusionist'].includes(cls)) {
-        cycle = ['magic', 'speed', 'magic', 'maxHp', 'magic'];
-    } else if (['Rogue', 'Ninja', 'Assassin', 'Ranger', 'Dragoon', 'Samurai', 'Berserker', 'hunter', 'Pirate'].includes(cls)) {
-        cycle = ['attack', 'speed', 'attack', 'maxHp', 'attack'];
-    } else if (['Warlock', 'Necromancer', 'Druid', 'Alchemist'].includes(cls)) {
-        cycle = ['magic', 'attack', 'maxHp', 'defense', 'magic'];
-    } else if (['Healer', 'cleric', 'Bard'].includes(cls)) {
-        cycle = ['maxHp', 'defense', 'speed', 'maxHp', 'magic'];
-    } else if (['Monk', 'Viking'].includes(cls)) {
-        cycle = ['maxHp', 'defense', 'speed', 'maxHp', 'attack'];
-    } else if (['Miner', 'Fisherman', 'Blacksmith', 'Engineer'].includes(cls)) {
-        cycle = ['attack', 'maxHp', 'defense', 'speed', 'attack'];
-    } else {
-        cycle = ['attack', 'maxHp', 'defense', 'speed', 'attack'];
-    }
-
-    for (let i = 0; i < points; i++) {
-        const stat = cycle[i % cycle.length];
-        stats[stat] = (stats[stat] || 0) + 1;
-        if (stat === 'maxHp') {
-            stats.hp = (stats.hp || 0) + 1;
-        }
-        if (stat === 'maxMp') {
-            stats.mp = (stats.mp || 0) + 1;
-        }
-    }
-
-    return {
-        ...h,
-        statPoints: 0,
-        stats
     };
 };
 
@@ -209,6 +173,8 @@ export const useGame = (
     const [gvgWarState, setGvgWarState] = useState<GvGWarState | null>(null);
     const [mobaWarState, setMobaWarState] = useState<GuildWarMobaState | null>(null);
     const lastLiminalTickRef = useRef<number>(0);
+    const supportScrapRef = useRef(0);
+    const exploreTicksRef = useRef(0);
     const [currentTutorialIndex, setCurrentTutorialIndex] = useState<number>(0);
     const [offlineGains, setOfflineGains] = useState<string | null>(null);
     const [talents, setTalents] = useState<import('../engine/types').Talent[]>([]);
@@ -316,6 +282,7 @@ export const useGame = (
     const powerFactorsRef = useRef<PowerFactor[]>([]);
     const [powerBreakdown, setPowerBreakdown] = useState<PowerBreakdown>({ shares: [], penalties: [] });
     const fishAccumulator = useRef(0);
+    const favorAccumulator = useRef(0);
     const lastDpsUpdate = useRef(Date.now());
     const bondXpAccumulatorRef = useRef<{ [key: string]: number }>({});
     const bondTicksRef = useRef<number>(0);
@@ -431,31 +398,9 @@ export const useGame = (
         setSouls(s => s + rewards.souls);
 
         if (rewards.guildXp > 0 || rewards.guildMembers > 0) {
-            guildState.setGuild(prev => {
-                if (!prev) return prev;
-                let newXp = prev.xp + rewards.guildXp;
-                let newLevel = prev.level;
-                let newMaxXp = prev.maxXp;
-                let newBonusVal = prev.bonusValue || 0.1;
-
-                while (newXp >= newMaxXp) {
-                    newLevel += 1;
-                    newXp -= newMaxXp;
-                    newMaxXp = Math.floor(newMaxXp * 1.2);
-                    newBonusVal += 0.01;
-                }
-
-                return {
-                    ...prev,
-                    level: newLevel,
-                    xp: newXp,
-                    maxXp: newMaxXp,
-                    bonusValue: newBonusVal,
-                    members: prev.members + rewards.guildMembers,
-                    bonus: prev.bonus?.replace(/\d+%/, `${Math.round(newBonusVal * 100)}%`) || ""
-                };
-            });
+            guildState.gainGuildXp(rewards.guildXp, rewards.guildMembers);
         }
+        guildState.advanceWeeklyTask('worldBoss');
 
         if (rewards.petXp > 0) {
             petsState.setPets(prev => prev.map(p => {
@@ -483,7 +428,7 @@ export const useGame = (
         }
 
         addLog(`Recompensas da Reide: ${formatNumber(rewards.gold)} Ouro, ${rewards.souls} Almas, ${rewards.guildXp} Guild XP, ${rewards.guildMembers} Novos Membros!`, 'achievement');
-    }, [addLog, guildState.setGuild, petsState.setPets]);
+    }, [addLog, guildState.gainGuildXp, guildState.advanceWeeklyTask, petsState.setPets]);
 
     const worldBossState = useWorldBoss(partyPower, gameStats, addLog, handleWorldBossClaimed, backrooms.backroomsFloor, isBackroomsUnlocked);
 
@@ -521,21 +466,51 @@ export const useGame = (
         setBackroomsResources: backrooms.setBackroomsResources, addLog
     });
 
+    // Mesma conta que o ModalHost passa ao GardenModal
+    const gardenSpeedMult = (patronDeity === 'gaya' ? 1.15 + (deityLevel - 1) * 0.05 : 1)
+            * (backrooms.backroomsUnlockedTechs.includes('cult_rotation') ? 1.10 : 1)
+            * ((finalIndustryInventory['hydroponic_irrigation'] || 0) > 0 ? 1.25 : 1)
+            * ((finalIndustryInventory['almond_condenser'] || 0) >= 1 ? 1.20 : 1)
+            * (activeEvent?.type === 'festival' ? 1.43 : 1)
+            * (voidOvergrowthActive ? 0.5 : 1);
+
     const logistics = useLogistics({
         gold, resources, gardenPlots, starlightUpgrades,
         industryInventory: finalIndustryInventory,
         powerAvailableMW: industryPowerSurplusMW,
         automationMult: getDoctrineEffects(doctrine).automationMult,
-        // Mesma conta que App.tsx passa ao GardenModal
-        gardenSpeedMult: (patronDeity === 'gaya' ? 1.15 + (deityLevel - 1) * 0.05 : 1)
-            * (backrooms.backroomsUnlockedTechs.includes('cult_rotation') ? 1.10 : 1)
-            * ((finalIndustryInventory['hydroponic_irrigation'] || 0) > 0 ? 1.25 : 1)
-            * ((finalIndustryInventory['almond_condenser'] || 0) >= 1 ? 1.20 : 1)
-            * (activeEvent?.type === 'festival' ? 1.43 : 1)
-            * (voidOvergrowthActive ? 0.5 : 1),
+        gardenSpeedMult,
         setGold, setResources, setGardenPlots, setIndustryState,
         addHerbSpecies: fusion.addHerbSpecies, addLog,
         megTechs: backrooms.backroomsUnlockedTechs
+    });
+
+    // Preenchidas mais abaixo, quando as ações existem
+    const officeActionsRef = useRef<Pick<GameActions, 'startExpedition' | 'buyMarketItem' | 'offerToDeity' | 'removeCurse'> | null>(null);
+    const townEconomyRef = useRef<ReturnType<typeof useTownEconomy> | null>(null);
+    const offices = useOffices({
+        heroes, gold, gardenPlots, gardenSpeedMult,
+        herbSpecies: fusion.state.herbSpecies,
+        passiveFishing: isEraAutomationUnlocked(unlockedEraAutomations, 'fishing_passive'),
+        resources, divinity, voidMatter, activeExpeditions, marketStock, marketTrendType: marketTrend.type,
+        fed: tickCookingBuffs(fusion.state.dishBuffs).length > 0,
+        souls, monuments, patronDeity, deityLevel,
+        offerToDeity: (type) => officeActionsRef.current?.offerToDeity(type),
+        addFavor: (amount) => { favorAccumulator.current += amount; },
+        offerMany: (counts) => {
+            setSouls(s => s - counts.souls * OFFERING_COST.souls);
+            setDivinity(d => d - counts.divinity * OFFERING_COST.divinity);
+            favorAccumulator.current += (counts.souls + counts.divinity) * OFFERING_FAVOR * (hasDonatedHighTierIndustry ? 1.25 : 1);
+        },
+        petTripReduction: getPetTripReduction(petsState.pets),
+        setActiveExpeditions,
+        addOfflineReport: (lines) => setOfflineGains(prev => [prev, 'Ofícios da Vila', ...lines].filter(Boolean).join('\n')),
+        removeCurse: (heroId, curse) => officeActionsRef.current?.removeCurse(heroId, curse),
+        startExpedition: (exp, heroIds) => officeActionsRef.current?.startExpedition(exp, heroIds),
+        buyMarketItem: (item) => officeActionsRef.current?.buyMarketItem(item),
+        sellOre: (ore, amount, bonus) => townEconomyRef.current?.sellOre(ore, amount, bonus, true) ?? 0,
+        setHeroes, setGold, setResources, setGameStats, setGardenPlots,
+        addFishSpecies: fusion.addFishSpecies, addHerbSpecies: fusion.addHerbSpecies, addLog
     });
 
     const gainStarlightRef = useRef<(amount: number) => void>(() => undefined);
@@ -648,6 +623,17 @@ export const useGame = (
         setBackroomsResources: backrooms.setBackroomsResources,
         addLog,
     });
+
+    // Defesa geral dos territórios: contrabando, terras dominadas, relíquia Estandarte Destruído e campeões na defesa
+    const guildDefense = calculateGuildContrabandDefenseBonus(
+        liminalMarket.state.guildDefenseBonus,
+        galaxyState.territories.filter(t => t.owner === 'player').length
+    ) + (town?.relics?.find(r => r.id === 'relic_banner')?.count || 0) * 0.05 + getRoleBonus(guildState.guild, 'defense');
+    const { clanAssault, setClanAssault, reinforceTerritory } = useClanAssault({
+        territories: galaxyState.territories, setTerritories: galaxyState.setTerritories, guildDefense, gold, setGold,
+        gainGuildXp: guildState.gainGuildXp, recordVictory: guildState.recordVictory, addLog
+    });
+
     // Todo território conquistado revela a próxima entrada das Backrooms
     const { registerConquests } = backrooms;
     useEffect(() => {
@@ -721,6 +707,7 @@ export const useGame = (
 
     const automationRef = useRef({
         logistics,
+        offices,
         fusion,
         gardenPlots,
         gold,
@@ -734,6 +721,7 @@ export const useGame = (
     });
     automationRef.current = {
         logistics,
+        offices,
         fusion,
         gardenPlots,
         gold,
@@ -830,7 +818,7 @@ export const useGame = (
 
         return activeHeroes.map(h => {
             const mastery = getMasteryBonuses(h.class, classMastery);
-            const attack = Math.floor(((h.stats.attack || 0) * heroBaseMult + itemStats.attack * gearMult) * (1 + mastery.attack));
+            const attack = Math.floor(((h.stats.attack || 0) * heroBaseMult + itemStats.attack * gearMult) * (1 + mastery.attack) * getGuildClassMult(guildState.guild, h.class));
             let maxHp = (h.stats.maxHp || 0) + (itemStats.maxHp || 0);
             let defense = Math.floor(((h.stats.defense || 0) + (itemStats.defense || 0)) * permanentBonuses.defense);
             const magic = Math.floor(((h.stats.magic || 0) * heroBaseMult + itemStats.magic * gearMult) * (1 + mastery.magic));
@@ -861,7 +849,7 @@ export const useGame = (
                 }
             };
         });
-    }, [activeHeroes, items, itemStats, equippedRelics, mechanizedCardsFused, doctrine, classMastery, permanentBonuses.hp, permanentBonuses.defense]);
+    }, [activeHeroes, items, itemStats, equippedRelics, mechanizedCardsFused, doctrine, classMastery, permanentBonuses.hp, permanentBonuses.defense, guildState.guild]);
 
     // Heróis em combate entram com o equipamento; os demais, com os atributos próprios
     const equippedHeroes = useMemo(
@@ -914,33 +902,13 @@ export const useGame = (
     ]);
 
     const getMonumentMultipliers = useCallback(() => {
-        let gold = 1.0;
-        let attack = 1.0;
-        let defense = 1.0;
-        let speed = 1.0;
-        let maxHp = 1.0;
-        let lifesteal = 0.0;
-
-        monuments.forEach(heroId => {
-            if (!heroId) return;
-            const hero = heroes.find(h => h.id === heroId);
-            if (!hero || !hero.isAwakened) return;
-
-            const cls = hero.class;
-            if (['Warrior', 'Paladin', 'Templar'].includes(cls)) {
-                defense += 0.10;
-            } else if (['Mage', 'Sorcerer', 'Sage', 'Illusionist'].includes(cls)) {
-                attack += 0.10;
-            } else if (['Rogue', 'Ninja', 'Assassin', 'Ranger', 'Dragoon'].includes(cls)) {
-                speed += 0.10;
-            } else if (['Warlock', 'Necromancer', 'Druid'].includes(cls)) {
-                lifesteal += 0.10;
-            } else if (['Healer', 'Bard', 'Monk', 'Viking'].includes(cls)) {
-                maxHp += 0.10;
-            } else if (['Blacksmith', 'Miner', 'Fisherman', 'Pirate', 'Engineer'].includes(cls)) {
-                gold += 0.10;
-            }
-        });
+        const statues = getPantheonTotals(monuments, heroes);
+        let gold = 1 + statues.gold / 100;
+        let attack = 1 + statues.attack / 100;
+        let defense = 1 + statues.defense / 100;
+        let speed = 1 + statues.speed / 100;
+        let maxHp = 1 + statues.maxHp / 100;
+        let lifesteal = statues.lifesteal / 100;
 
         // Deity Passives
         if (patronDeity === 'aurelius') {
@@ -1272,7 +1240,6 @@ export const useGame = (
             : h)),
         addLog
     });
-    const townEconomyRef = useRef(townEconomy);
     townEconomyRef.current = townEconomy;
 
     // Side Effects
@@ -1394,9 +1361,9 @@ export const useGame = (
                 });
             }
 
-            // Market updates: regenerate stock when timer hits 0 or stock is empty
+            // Market updates: estoque novo só quando o relógio acaba; esvaziar a loja não a repõe
             setMarketTimer(prev => {
-                if (prev <= 1 || stateRef.current.marketStock.length === 0) {
+                if (prev <= 1) {
                     setMarketStock(generateMarketStock());
                     return 3600; // 1 hour
                 }
@@ -1423,10 +1390,12 @@ export const useGame = (
             // Executa Automação de Camadas quando os toggles estão ativos
             const autoCtx = automationRef.current;
             const autoCfg = autoCtx.logistics.layerAutomation;
+            const plots = autoCtx.offices.tick(1);
             if (autoCfg) {
                 const now = Date.now();
-                if (autoCfg.autoGarden && Array.isArray(autoCtx.gardenPlots) && autoCtx.gardenPlots.length > 0) {
-                    const gardenRes = runAutoGarden(autoCtx.gardenPlots, autoCtx.gold, autoCfg.defaultSeed, now);
+                // Com jardineiro no posto, é ele quem colhe e planta
+                if (autoCfg.autoGarden && !autoCtx.offices.views.garden.worker && plots.length > 0) {
+                    const gardenRes = runAutoGarden(plots, autoCtx.gold, autoCfg.defaultSeed, now);
                     if (gardenRes.harvestedCount > 0 || gardenRes.replantedCount > 0) {
                         autoCtx.setGardenPlots(gardenRes.plots);
                         if (gardenRes.goldSpent > 0) {
@@ -1452,7 +1421,8 @@ export const useGame = (
                         autoCtx.fusion.cook(nextRecipe.id);
                     }
                 }
-                townEconomyRef.current.autoSellSurplusOres();
+                // O mercador vende melhor que a venda automática da era
+                if (!autoCtx.offices.views.market.worker) townEconomyRef.current?.autoSellSurplusOres();
             }
 
             // ── Sinergia 4 (Monopólio Industrial) ──
@@ -1827,11 +1797,11 @@ export const useGame = (
 
                     // Defeated fighter always joins guild (or waits in queue)
                     if (stateRef.current.guild) {
-                        guildState.setGuild((g: any) => g ? { ...g, xp: g.xp + 500, members: (g.members || 1) + 1 } : g);
+                        guildState.recruitFighters([{ name: opponent.name, emoji: opponent.avatar, power: opponent.power }]);
                         addLog(`⚔️ ${opponent.name} foi derrotado e juntou-se à sua Guilda! (+1 Membro, +500 XP da Guilda, +${gloryGain} Glória, +${goldReward} Ouro)`, 'achievement');
                     } else {
                         setGuildQueue(q => [...q, { name: opponent.name, emoji: opponent.avatar, power: opponent.power }]);
-                        addLog(`⚔️ ${opponent.name} foi derrotado e aguarda na Fila de Recrutas! Junte-se a uma Guilda para aceitá-lo (+${gloryGain} Glória, +${goldReward} Ouro).`, 'achievement');
+                        addLog(`⚔️ ${opponent.name} foi derrotado e aguarda na Fila de Recrutas! Funde sua guilda para aceitá-lo (+${gloryGain} Glória, +${goldReward} Ouro).`, 'achievement');
                     }
 
                     // 25% chance of unlocking a locked hero from the hero roster (Party Recruitment)
@@ -1898,7 +1868,8 @@ export const useGame = (
                     if (weatherBonus.stat === 'xp') xpReward *= (1 + weatherBonus.value);
 
                     setGold(g => g + Math.floor(goldReward));
-                    guildState.setGuild((g: any) => g ? { ...g, xp: g.xp + Math.floor(xpReward) } : g);
+                    guildState.gainGuildXp(Math.floor(xpReward));
+                    guildState.recordVictory(t.owner);
 
                     galaxyState.setTerritories((prev: any[]) => prev.map((pt: any) => pt.id === id ? { ...pt, owner: 'player' } : pt));
                     addLog(`Vitória! A Guilda conquistou ${t.name}. +${Math.floor(goldReward)} Ouro, +${Math.floor(xpReward)} Guild XP.`, 'success');
@@ -2384,13 +2355,16 @@ export const useGame = (
                     addLog(`Forged ${item.name}!`, 'achievement');
                 }
             },
-            joinGuild: (name: string) => guildState.joinGuild(name),
+            foundGuild: (name: string) => guildState.foundGuild(name),
+            renameGuild: (name: string) => guildState.renameGuild(name),
+            learnTechnique: (id: string) => guildState.learnTechnique(id),
+            setChampionRole: (name: string, role: GuildRole) => guildState.setChampionRole(name, role),
             contributeGuild: (amt: number) => guildState.contributeGuild(amt),
             claimGuildRecruits: () => {
                 if (!stateRef.current.guild || stateRef.current.guildQueue.length === 0) return;
                 const count = stateRef.current.guildQueue.length;
                 const xpGain = count * 500;
-                guildState.setGuild((g: any) => g ? { ...g, members: (g.members || 1) + count, xp: g.xp + xpGain } : g);
+                guildState.recruitFighters(stateRef.current.guildQueue);
                 setGuildQueue([]);
                 addLog(`🎖️ ${count} lutador(es) da Arena foram aceitos na sua Guilda! (+${count} Membros, +${xpGain} XP da Guilda)`, 'achievement');
                 soundManager.playLevelUp();
@@ -2586,16 +2560,12 @@ export const useGame = (
             brewPotion: townEconomy.brewPotion,
             startExpedition: (e: Expedition, heroIds?: string[]) => {
                 const team = heroIds || e.heroIds || [];
-                const petForExp = (stateRef.current.pets || []).find(p => p.assignment === 'expedition');
-                let durationMult = 1.0;
-                if (petForExp) {
-                    if (petForExp.rarity === 'chimera' || petForExp.chimera) durationMult -= 0.30;
-                    else if (petForExp.rarity === 'legendary') durationMult -= 0.15;
-                }
+                let durationMult = 1 - getPetTripReduction(stateRef.current.pets || []);
+                if (tickCookingBuffs(automationRef.current.fusion.state.dishBuffs).length > 0) durationMult -= FED_TRAVEL_BONUS;
                 const duration = Math.max(10, Math.floor(e.duration * durationMult));
                 const expWithTeam = { ...e, heroIds: team, duration, startTime: Date.now() };
 
-                setHeroes(startExpedition(expWithTeam, stateRef.current.heroes));
+                setHeroes(prev => startExpedition(expWithTeam, prev));
                 setActiveExpeditions(p => [...p, expWithTeam]);
                 addLog(`Expedição ${e.name} iniciada! Tempo de duração: ${duration}s.`, 'success');
             },
@@ -2622,7 +2592,46 @@ export const useGame = (
             importSave: (s: string) => { try { localStorage.setItem('rpg_eternal_save_v6', atob(s)); window.location.reload(); } catch { alert("Invalid"); } },
             closeOfflineModal: () => setOfflineGains(null),
             claimQuest: (id: string) => setQuests(p => p.map(q => q.id === id && q.progress >= q.target ? { ...q, isClaimed: true } : q)),
-            buyMarketItem: (item: MarketItem) => { if (stateRef.current.gold >= item.cost) { setGold(g => g - item.cost); setMarketStock(p => p.filter(i => i.id !== item.id)); } },
+            buyMarketItem: (item: MarketItem) => {
+                const s = stateRef.current;
+                const wallet = { gold: s.gold, divinity: s.divinity, voidMatter: s.voidMatter }[item.currency] ?? 0;
+                if (!s.marketStock.some(i => i.id === item.id) || wallet < item.cost) return;
+                const reward = getMarketReward(item, s.boss.level);
+                if (!reward) {
+                    addLog(`${item.name} não está mais à venda.`, 'info');
+                    return;
+                }
+                if (item.currency === 'gold') setGold(g => g - item.cost);
+                else if (item.currency === 'divinity') setDivinity(d => d - item.cost);
+                else setVoidMatter(v => v - item.cost);
+                setMarketStock(p => takeFromStock(p, item.id));
+
+                if (reward.gold) setGold(g => g + reward.gold!);
+                if (reward.divinity) setDivinity(d => d + reward.divinity!);
+                if (reward.voidMatter) setVoidMatter(v => v + reward.voidMatter!);
+                if (reward.pet) {
+                    const pet = { ...reward.pet, id: `pet-${Date.now()}-${Math.floor(Math.random() * 1000)}` };
+                    // Mascote repetido vira experiência, como na Taverna
+                    petsState.setPets(prev => prev.some(p => p.name === pet.name)
+                        ? prev.map(p => p.name === pet.name ? applyPetXp(p, 150).pet : p)
+                        : [...prev, pet]);
+                }
+                if (reward.insanity) {
+                    const team = s.heroes.filter(h => h.unlocked && h.assignment === 'combat');
+                    const victim = team[Math.floor(Math.random() * team.length)];
+                    if (victim) {
+                        setHeroes(p => p.map(h => h.id === victim.id ? { ...h, insanity: Math.min(100, (h.insanity || 0) + reward.insanity!) } : h));
+                        addLog(`O pergaminho abalou ${victim.name}: +${reward.insanity} de insanidade.`, 'danger');
+                    }
+                }
+                const gains = [
+                    reward.gold && `+${reward.gold.toLocaleString('pt-BR')} de Ouro`,
+                    reward.divinity && `+${reward.divinity} de Divindade`,
+                    reward.voidMatter && `+${reward.voidMatter} de Matéria do Vazio`,
+                    reward.pet && `${reward.pet.emoji} ${reward.pet.name}`
+                ].filter(Boolean).join(', ');
+                addLog(`${item.name}: ${gains}.`, 'success');
+            },
             enterRift: (rift: Rift) => world.enterRift(rift),
             exitRift: (success: boolean) => {
                 world.exitRift(success);
@@ -2769,7 +2778,7 @@ export const useGame = (
             },
             removeCurse: (heroId: string, curse: string) => {
                 const h = stateRef.current.heroes.find(x => x.id === heroId);
-                const cost = 50000;
+                const cost = PURIFY_COST;
                 if (h && h.curses?.includes(curse) && stateRef.current.gold >= cost) {
                     setGold(g => g - cost);
                     setHeroes(p => p.map(curr => curr.id === heroId ? { ...curr, curses: (curr.curses || []).filter(c => c !== curse) } : curr));
@@ -2799,13 +2808,13 @@ export const useGame = (
             },
             offerToDeity: (offeringType: 'souls' | 'divinity' | 'high_tier_industry') => {
                 let costMet = false;
-                let gainedFavor = 500;
-                if (offeringType === 'souls' && stateRef.current.souls >= 5000) {
-                    setSouls(s => s - 5000);
+                let gainedFavor = OFFERING_FAVOR;
+                if (offeringType === 'souls' && stateRef.current.souls >= OFFERING_COST.souls) {
+                    setSouls(s => s - OFFERING_COST.souls);
                     costMet = true;
                     addLog(`⛪ Você ofereceu 5000 Almas ao seu Deus Padroeiro!`, 'success');
-                } else if (offeringType === 'divinity' && stateRef.current.divinity >= 100) {
-                    setDivinity(d => d - 100);
+                } else if (offeringType === 'divinity' && stateRef.current.divinity >= OFFERING_COST.divinity) {
+                    setDivinity(d => d - OFFERING_COST.divinity);
                     costMet = true;
                     addLog(`⛪ Você ofereceu 100 de Divindade ao seu Deus Padroeiro!`, 'success');
                 } else if (offeringType === 'high_tier_industry') {
@@ -2828,14 +2837,12 @@ export const useGame = (
                     const currentLevel = stateRef.current.deityLevel;
                     const currentFavor = stateRef.current.deityFavor;
                     const favorBonus = stateRef.current.hasDonatedHighTierIndustry ? 1.25 : 1.00;
-                    let newFavor = currentFavor + Math.floor(gainedFavor * favorBonus);
-                    const req = currentLevel * 1000;
-                    if (newFavor >= req) {
-                        newFavor -= req;
-                        setDeityLevel(currentLevel + 1);
-                        addLog(`✨ O favor de seu Deus aumentou! Nível do Padroeiro subiu para ${currentLevel + 1}!`, 'achievement');
+                    const next = applyFavor(currentLevel, currentFavor, Math.floor(gainedFavor * favorBonus));
+                    if (next.level > currentLevel) {
+                        setDeityLevel(next.level);
+                        addLog(`✨ O favor de seu Deus aumentou! Nível do Padroeiro subiu para ${next.level}!`, 'achievement');
                     }
-                    setDeityFavor(newFavor);
+                    setDeityFavor(next.favor);
                 }
             },
             purifyRelic: () => {
@@ -3099,7 +3106,8 @@ export const useGame = (
             }
         };
         return baseActions as any as GameActions;
-    }, [petsState.setPets, guildState.setGuild, guildState.joinGuild, guildState.contributeGuild, guildState.upgradeMonument, galaxyState.setTerritories, galaxyState.setSpaceship, galaxyState.setGalaxy, galaxyState.attackSector, galaxyState.upgradeSpaceship, world.setTower, world.setTowerBoss, world.setWeather, world.setWeatherTimer, world.enterDungeon, world.descendDungeon, world.exitDungeon, world.moveDungeon, world.enterRift, world.exitRift, world.startRift, world.selectBlessing, world.saveFormation, world.loadFormation, world.deleteFormation, world.setDungeonActive, voidGuardian.startChallenge, worldBossState.attackWorldBoss, worldBossState.claimReward, backrooms.researchTech, backrooms.setBackroomsResources, addLog, setIsSoundOn, setGameSpeed, setHeroes, setGold, setSouls, setTalents, setDivinity, setConstellations, setArtifacts, setClassMastery, setStarlightUpgrades, setStarlight, setPrestigeNodes, setTownVisited, setTown, setMarketStock, setArenaOpponents, setArenaRank, setGlory, setGuildQueue, setFakePlayers, setGvgWarState, setCurrentTutorialIndex, setActiveEvent, setDailyLoginClaimed, setDailyQuests, setLastDailyReset, setVoidActive, setVoidTimer, setRaidActive, setRaidTimer, setMonuments, setDungeonMastery, setTheme, setAutoSellRarity, setOfflineGains, ownedRelics, equippedRelics, elementalResonance, elementalEssences, voidMatter, finalIndustryInventory, setIndustryState, setLastStarForgeResetDate, setStarForgeDailyUses, mechanizedCardsFused, isWorldBossModalActive, backrooms.backroomsUnlockedTechs]);
+    }, [petsState.setPets, guildState.setGuild, guildState.foundGuild, guildState.renameGuild, guildState.learnTechnique, guildState.recordVictory, guildState.recruitFighters, guildState.setChampionRole, guildState.contributeGuild, guildState.upgradeMonument, galaxyState.setTerritories, galaxyState.setSpaceship, galaxyState.setGalaxy, galaxyState.attackSector, galaxyState.upgradeSpaceship, world.setTower, world.setTowerBoss, world.setWeather, world.setWeatherTimer, world.enterDungeon, world.descendDungeon, world.exitDungeon, world.moveDungeon, world.enterRift, world.exitRift, world.startRift, world.selectBlessing, world.saveFormation, world.loadFormation, world.deleteFormation, world.setDungeonActive, voidGuardian.startChallenge, worldBossState.attackWorldBoss, worldBossState.claimReward, backrooms.researchTech, backrooms.setBackroomsResources, addLog, setIsSoundOn, setGameSpeed, setHeroes, setGold, setSouls, setTalents, setDivinity, setConstellations, setArtifacts, setClassMastery, setStarlightUpgrades, setStarlight, setPrestigeNodes, setTownVisited, setTown, setMarketStock, setArenaOpponents, setArenaRank, setGlory, setGuildQueue, setFakePlayers, setGvgWarState, setCurrentTutorialIndex, setActiveEvent, setDailyLoginClaimed, setDailyQuests, setLastDailyReset, setVoidActive, setVoidTimer, setRaidActive, setRaidTimer, setMonuments, setDungeonMastery, setTheme, setAutoSellRarity, setOfflineGains, ownedRelics, equippedRelics, elementalResonance, elementalEssences, voidMatter, finalIndustryInventory, setIndustryState, setLastStarForgeResetDate, setStarForgeDailyUses, mechanizedCardsFused, isWorldBossModalActive, backrooms.backroomsUnlockedTechs]);
+    useEffect(() => { officeActionsRef.current = ACTIONS; }, [ACTIONS]);
 
     // CORE LOOP: o relógio é único e nunca reinicia; o corpo do tick é renovado a cada render,
     // então prédios, técnicas e bônus comprados no meio da luta valem no tick seguinte.
@@ -3413,6 +3421,9 @@ export const useGame = (
             // ── Fontes de Poder ──
             const synergyBonus = (type: string) => activeSynergies.find(s => s.type === type)?.value || 0;
             const vitalities = Object.values(vitalityByHero);
+            const guildClassMult = combatHeroes.length > 0
+                ? combatHeroes.reduce((sum, h) => sum + getGuildClassMult(guildState.guild, h.class), 0) / combatHeroes.length
+                : 1;
             powerFactorsRef.current = buildPowerFactors({
                 heroAttack: stateRef.current.activeHeroes.reduce((sum, h) => sum + (h.stats.attack || 0), 0),
                 gearAttack: combatRef.current.itemAttack * combatHeroes.length,
@@ -3427,7 +3438,7 @@ export const useGame = (
                 vitality: vitalities.length > 0 ? vitalities.reduce((a, b) => a + b, 0) / vitalities.length : 1,
                 critChance: 0.1,
                 legacyMult,
-                permanentMult: permanentAttackMult * (1 + (0.1 + permanentBonuses.critChance) * (1 + permanentBonuses.critDamage)) / 1.1,
+                permanentMult: guildClassMult * permanentAttackMult * (1 + (0.1 + permanentBonuses.critChance) * (1 + permanentBonuses.critDamage)) / 1.1,
                 artifactMult: artifactMultipliers.damage,
                 monumentMult: monumentMults.attack,
                 voidGearMult: entropyDmgMult,
@@ -3550,7 +3561,7 @@ export const useGame = (
                 setBossTimer(DEFAULT_BOSS_TIMER_SECONDS);
 
                 // Award Class Mastery XP
-                const combatClasses = new Set(activeHeroesWithBonusStats.map(h => h.class));
+                const combatClasses = new Set(activeHeroesWithBonusStats.map(h => getBaseClass(h.class)));
                 combatClasses.forEach(cls => {
                     const masteryXP = Math.floor(currentBoss.level * 2);
                     setClassMastery(prev => {
@@ -3679,6 +3690,7 @@ export const useGame = (
                 let changed = false;
                 const combatHeroMap = new Map(res.updatedHeroes.map(h => [h.id, h]));
                 const hpBeforeTurn = new Map(combatHeroes.map(h => [h.id, h.stats.hp]));
+                const insanityBeforeTurn = new Map(combatHeroes.map(h => [h.id, h.insanity || 0]));
                 const combatHeroList = prev.filter(oth => oth.assignment === 'combat');
                 const rivalXpMults = new Map<string, number>();
                 if (bossDefeated) {
@@ -3708,7 +3720,7 @@ export const useGame = (
                     const turnHpDelta = combatHero ? (combatHero.stats?.hp ?? currentHp) - (hpBeforeTurn.get(oldHero.id) ?? currentHp) : 0;
                     let h: Hero = {
                         ...oldHero,
-                        insanity: combatHero?.insanity ?? oldHero.insanity ?? 0,
+                        insanity: Math.max(0, (oldHero.insanity ?? 0) + (combatHero ? (combatHero.insanity ?? 0) - (insanityBeforeTurn.get(oldHero.id) ?? 0) : 0)),
                         isMutated: combatHero?.isMutated ?? oldHero.isMutated ?? false,
                         mutationType: combatHero?.mutationType ?? oldHero.mutationType,
                         skills: combatHero?.skills ?? oldHero.skills,
@@ -3729,7 +3741,7 @@ export const useGame = (
                         Object.assign(h, gainHeroXp(oldHero, xpGain));
                     }
 
-                    const fatigueDelta = h.assignment === 'combat' ? 0.1 : -1;
+                    const fatigueDelta = h.assignment === 'combat' || offices.workingIds.current.has(h.id) ? 0.1 : -1;
                     const prevFatigue = oldHero.fatigue || 0;
                     const newFatigue = Math.max(0, Math.min(100, prevFatigue + fatigueDelta));
                     h.fatigue = newFatigue;
@@ -3801,19 +3813,22 @@ export const useGame = (
             }
 
             // ── Sinergia Industrial 2: Automação Sacra (Favor Divino passivo) ──
-            if (globalMods.industry?.divineFavorPerTick > 0 && !hasCombat) {
-                const favorMult = hasDonatedHighTierIndustry ? 1.25 : 1.0;
+            // Em combate o Templo rende um décimo; sem lutar, rende tudo.
+            if (globalMods.industry?.divineFavorPerTick > 0) {
+                favorAccumulator.current += globalMods.industry.divineFavorPerTick
+                    * (hasDonatedHighTierIndustry ? 1.25 : 1.0) * (hasCombat ? 0.1 : 1);
+            }
+            if (favorAccumulator.current >= 1) {
+                const favorGain = Math.floor(favorAccumulator.current);
+                favorAccumulator.current -= favorGain;
                 setDeityFavor(prev => {
-                    const favorGain = Math.floor(globalMods.industry.divineFavorPerTick * favorMult);
                     const currentLevel = stateRef.current.deityLevel;
-                    let newFavor = prev + favorGain;
-                    const req = currentLevel * 1000;
-                    if (newFavor >= req) {
-                        newFavor -= req;
-                        setDeityLevel(lvl => lvl + 1);
-                        addLog(`✨ O favor de seu Deus aumentou! Nível do Padroeiro subiu para ${currentLevel + 1}!`, 'achievement');
+                    const next = applyFavor(currentLevel, prev, favorGain);
+                    if (next.level > currentLevel) {
+                        setDeityLevel(next.level);
+                        addLog(`✨ O favor de seu Deus aumentou! Nível do Padroeiro subiu para ${next.level}!`, 'achievement');
                     }
-                    return newFavor;
+                    return next.favor;
                 });
             }
 
@@ -3979,6 +3994,7 @@ export const useGame = (
 
                 if (completedExpeditions.length > 0) {
                     let heroesToFree: string[] = [];
+                    const artifactsFound = new Set<string>();
                     completedExpeditions.forEach(exp => {
                         heroesToFree = [...heroesToFree, ...(exp.heroIds || [])];
 
@@ -4037,6 +4053,17 @@ export const useGame = (
                                 xpEarned += r.amount;
                             } else if (r.type === 'starFragments' || r.type === 'starfragments') {
                                 starFragmentsEarned += r.amount;
+                            } else if (r.type === 'artifact') {
+                                const locked = stateRef.current.artifacts.filter(a => !a.unlocked && !artifactsFound.has(a.id));
+                                const found = locked[Math.floor(Math.random() * locked.length)];
+                                if (found) {
+                                    artifactsFound.add(found.id);
+                                    setArtifacts(prev => prev.map(a => a.id === found.id ? { ...a, unlocked: true } : a));
+                                    addLog(`${found.emoji} Artefato encontrado: ${found.name}!`, 'achievement');
+                                } else {
+                                    // Coleção completa: o achado vira Mithril
+                                    setResources(res => ({ ...res, mithril: (res.mithril || 0) + 5 * r.amount }));
+                                }
                             } else if (r.type === 'mithril') {
                                 setResources(res => ({ ...res, mithril: (res.mithril || 0) + r.amount }));
                             } else if (r.type === 'item') {
@@ -4062,7 +4089,9 @@ export const useGame = (
                         addLog(`Expedição ${exp.name} concluída! Recompensas recebidas.`, 'success');
                     });
 
-                    // Free heroes
+                    // Free heroes; quem já partiu em outra viagem continua fora
+                    const stillAway = new Set(activeStill.flatMap(e => e.heroIds || []));
+                    heroesToFree = heroesToFree.filter(id => !stillAway.has(id));
                     if (heroesToFree.length > 0) {
                         setHeroes(prev => prev.map(h => {
                             if (heroesToFree.includes(h.id) && h.assignment === 'expedition') {
@@ -4072,7 +4101,7 @@ export const useGame = (
                         }));
                     }
 
-                    setActiveExpeditions(activeStill);
+                    setActiveExpeditions(prev => prev.filter(e => !completedExpeditions.some(d => d.id === e.id && d.startTime === e.startTime)));
                 }
             }
 
@@ -4131,7 +4160,8 @@ export const useGame = (
                             const goldReward = diff * 3;
                             const xpReward = Math.floor(diff * 1.5);
                             setGold(g => g + goldReward);
-                            guildState.setGuild((g: any) => g ? { ...g, xp: g.xp + xpReward } : g);
+                            guildState.gainGuildXp(xpReward);
+                            if (t) guildState.recordVictory(t.owner);
                             addLog(`👑 Vitória Épica no MOBA! Território ${mobaResult.territoryName} conquistado! +${goldReward} Ouro, +${xpReward} XP da Guilda!`, 'achievement');
 
                             if (mobaResult.territoryName.includes('Fortaleza de Ferro')) {
@@ -4165,6 +4195,23 @@ export const useGame = (
                         scrap: (prev.scrap || 0) + liminalYield.backroomsScrap,
                         almondWater: (prev.almondWater || 0) + liminalYield.almondWater
                     }));
+                }
+
+                // Objetivo da semana: 12 tiques de 5 s com alguém em campo valem 1 minuto
+                if (backrooms.backroomsExplorers.some(e => e.status === 'exploring')) exploreTicksRef.current += 1;
+                if (exploreTicksRef.current >= 12) {
+                    exploreTicksRef.current = 0;
+                    guildState.advanceWeeklyTask('explore');
+                }
+
+                // Campeões no apoio juntam sucata; a fração espera o próximo tique
+                if (isBackroomsUnlocked) {
+                    supportScrapRef.current += getRoleBonus(guildState.guild, 'support') / 12;
+                    const scrap = Math.floor(supportScrapRef.current + 1e-9);
+                    if (scrap > 0) {
+                        supportScrapRef.current -= scrap;
+                        backrooms.setBackroomsResources((prev: any) => ({ ...prev, scrap: (prev.scrap || 0) + scrap }));
+                    }
                 }
 
                 // Dimensional Instability overflow to territories
@@ -4255,6 +4302,8 @@ export const useGame = (
         setBackroomsBossHp: backrooms.setBackroomsBossHp,
         foundEntrances: backrooms.foundEntrances,
         setFoundEntrances: backrooms.setFoundEntrances,
+        clanAssault,
+        setClanAssault,
         fakePlayers,
         setFakePlayers,
         gvgWarState,
@@ -4263,6 +4312,7 @@ export const useGame = (
         setCurrentTutorialIndex,
         storyTutorialState: storyTutorial.state,
         hydrateStoryTutorial: storyTutorial.hydrate,
+        officesState: offices.state, hydrateOffices: offices.hydrate, runOfficesOffline: offices.runOffline,
         arenaOpponents, setArenaOpponents, setRaidActive, setOfflineGains,
         classMastery, setClassMastery,
         town, setTown,
@@ -4600,6 +4650,9 @@ export const useGame = (
             backroomsFloorProgress: backrooms.backroomsFloorProgress,
             backroomsBossHp: backrooms.backroomsBossHp,
             foundEntrances: backrooms.foundEntrances,
+            clanAssault,
+            guildDefense,
+            reinforceTerritory,
             containedEntities: backrooms.containedEntities,
             sectorModules: backrooms.sectorModules,
             activeNoclipEvent: backrooms.activeNoclipEvent,
@@ -4643,6 +4696,7 @@ export const useGame = (
             fusionLoops: fusion,
             hybridAvatar,
             expeditionModes,
+            offices,
             logistics,
             ariaMissions,
             liminalMarket,
@@ -4651,7 +4705,7 @@ export const useGame = (
             powerBreakdown,
             recordBossLevel,
         };
-    }, [buildings, gold, items, heroes, souls, resources, divinity, activeEvent, starlight, starlightUpgrades, partyPower, artifacts, petsState, guildState, galaxyState, gameStats, activeHeroes, boss.level, lastDailyReset, voidMatter, voidActive, voidTimer, world, worldBossState, dungeonMastery, classMastery, town, marketTrend, teamMorale, heroBonds, monuments, patronDeity, deityLevel, deityFavor, deityEnergy, runes, roguelike.roguelikeRun, roguelike.emberFragments, roguelike.roguelikeUpgrades, roguelike.startPlanetaryRun, roguelike.preparePlanetaryRun, roguelike.clearPlanetaryExpedition, abandonRoguelikeRun, backrooms.backroomsExplorers, backrooms.backroomsOutpost, backrooms.backroomsResources, backrooms.backroomsLogs, backrooms.backroomsFloor, backrooms.backroomsFloorProgress, backrooms.backroomsBossHp, fakePlayers, currentTutorialIndex, globalSynergies, cosmicDust, riftFragments, diceLuckUntil, activeSynergies, finalIndustryInventory, setIndustryState, dungeonFirstTickBuff, isMiningFrenzy, starForgeDailyUses, lastStarForgeResetDate, arenaAdrenalineActive, hasDonatedHighTierIndustry, unpurifiedRelics, unlockedRiftPerks, voidOvergrowthActive, mechanizedCardsFused, isWorldBossModalActive, autoFeedPets, fusionInputs, fusion.state, powerBreakdown, hybridAvatar, expeditionModes.state, logistics, ariaMissions, liminalMarket, memoGlobalModifiers, unlockedEraAutomations, progression.gates, megFrontier]);
+    }, [clanAssault, guildDefense, reinforceTerritory, buildings, gold, items, heroes, souls, resources, divinity, activeEvent, starlight, starlightUpgrades, partyPower, artifacts, petsState, guildState, galaxyState, gameStats, activeHeroes, boss.level, lastDailyReset, voidMatter, voidActive, voidTimer, world, worldBossState, dungeonMastery, classMastery, town, marketTrend, teamMorale, heroBonds, monuments, patronDeity, deityLevel, deityFavor, deityEnergy, runes, roguelike.roguelikeRun, roguelike.emberFragments, roguelike.roguelikeUpgrades, roguelike.startPlanetaryRun, roguelike.preparePlanetaryRun, roguelike.clearPlanetaryExpedition, abandonRoguelikeRun, backrooms.backroomsExplorers, backrooms.backroomsOutpost, backrooms.backroomsResources, backrooms.backroomsLogs, backrooms.backroomsFloor, backrooms.backroomsFloorProgress, backrooms.backroomsBossHp, fakePlayers, currentTutorialIndex, globalSynergies, cosmicDust, riftFragments, diceLuckUntil, activeSynergies, finalIndustryInventory, setIndustryState, dungeonFirstTickBuff, isMiningFrenzy, starForgeDailyUses, lastStarForgeResetDate, arenaAdrenalineActive, hasDonatedHighTierIndustry, unpurifiedRelics, unlockedRiftPerks, voidOvergrowthActive, mechanizedCardsFused, isWorldBossModalActive, autoFeedPets, fusionInputs, fusion.state, powerBreakdown, hybridAvatar, expeditionModes.state, logistics, offices, ariaMissions, liminalMarket, memoGlobalModifiers, unlockedEraAutomations, progression.gates, megFrontier]);
 
 
     return result;

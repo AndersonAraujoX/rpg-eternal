@@ -14,6 +14,9 @@ import { GUILD_LEADER_CONTRIBUTION, getMegGate, toMegGuildStatus } from '../../e
 import { GuildWarMap } from './GuildWarMap';
 import { GuildWarMobaBattle } from './GuildWarMobaBattle';
 
+import { ClanAssaultBanner } from './ClanAssaultBanner';
+import type { ClanAssault } from '../../engine/clanAssault';
+
 interface GuildWarModalProps {
     onClose: () => void;
     territories: Territory[];
@@ -44,6 +47,10 @@ interface GuildWarModalProps {
     backroomsFloor?: number;
     /** Territórios que já revelaram uma entrada das Backrooms */
     foundEntrances?: string[];
+    /** Clã rival a caminho de um território do jogador */
+    clanAssault?: ClanAssault | null;
+    guildDefense?: number;
+    onReinforce?: () => void;
     onUpgradeTerritoryModule?: (territoryId: string, moduleType: 'radioTower' | 'waterCondenser' | 'guardSoldiers') => void;
     onSummonMobaEntity?: (entityId: any, lane: MobaLane) => void;
     onMobaNoclipFlank?: (lane?: MobaLane) => void;
@@ -72,18 +79,22 @@ export function GuildWarModal({
     containedEntities = [],
     backroomsFloor,
     foundEntrances,
+    clanAssault = null,
+    guildDefense = 0,
+    onReinforce,
     onUpgradeTerritoryModule,
     onSummonMobaEntity,
     onMobaNoclipFlank,
     onMobaAlmondSurge,
     socialBridges
 }: GuildWarModalProps) {
-    const [activeTab, setActiveTab] = useState<'battle' | 'map'>('battle');
+    const [activeTab, setActiveTab] = useState<'battle' | 'map'>(clanAssault && !mobaWarState?.battleActive ? 'map' : 'battle');
     const [selectedTargetTerritoryId, setSelectedTargetTerritoryId] = useState<string>(() => {
         const firstEnemy = territories.find(t => t.owner !== 'player' && t.owner !== 'Ocean');
         return firstEnemy ? firstEnemy.id : (territories[0]?.id || '');
     });
 
+    const assaultTarget = clanAssault ? territories.find(t => t.id === clanAssault.territoryId) : undefined;
     const isLeader = guild !== null && (guild.totalContribution || 0) >= GUILD_LEADER_CONTRIBUTION;
 
     const capturableTerritories = territories.filter(t => t.owner !== 'Ocean');
@@ -199,14 +210,18 @@ export function GuildWarModal({
                     </div>
                 </div>
 
+                {clanAssault && assaultTarget && onReinforce && (
+                    <ClanAssaultBanner assault={clanAssault} territory={assaultTarget} guildDefense={guildDefense} gold={gold} onReinforce={onReinforce} />
+                )}
+
                 {/* Tab Content */}
                 {!isLeader ? (
                     <div className="flex-1 flex flex-col items-center justify-center text-center p-8 bg-stone-950">
                         <Lock className="w-16 h-16 text-stone-300 mb-4" />
                         <h3 className="text-xl font-bold text-stone-100 mb-2">Modo Guerra Bloqueado</h3>
                         <p className="text-stone-400 max-w-md text-sm leading-relaxed">
-                            Somente o <span className="text-stone-200 font-bold">Líder da Guilda</span> pode iniciar batalhas MOBA e conquistas de territórios.
-                            Contribua com <span className="text-yellow-400 font-bold">10.000 Ouro</span> para assumir a liderança!
+                            Só uma guilda com <span className="text-stone-200 font-bold">exército formado</span> pode iniciar batalhas MOBA e conquistar territórios.
+                            {guild ? 'Doe' : 'Funde sua guilda e doe'} <span className="text-yellow-400 font-bold">10.000 Ouro</span> para formar o seu.
                         </p>
                         {guild && (
                             <div className="mt-4 bg-stone-900 border border-stone-700 p-3 rounded text-xs">
@@ -321,6 +336,8 @@ export function GuildWarModal({
                         onUpgradeTerritoryModule={onUpgradeTerritoryModule}
                         megGate={megGate}
                         foundEntrances={foundEntrances}
+                        assaultedId={clanAssault?.territoryId}
+                        guildDefense={guildDefense}
                     />
                 )}
             </div>

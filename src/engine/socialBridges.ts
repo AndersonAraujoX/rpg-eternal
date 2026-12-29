@@ -99,7 +99,7 @@ function calculateCampfireFatigueRecoveryMult(
     );
 }
 
-function calculateGuildContrabandDefenseBonus(
+export function calculateGuildContrabandDefenseBonus(
     liminalDefenseBonus: number | null | undefined,
     ownedTerritoriesCount: number | null | undefined
 ): number {

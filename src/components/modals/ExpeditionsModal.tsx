@@ -11,9 +11,11 @@ interface ExpeditionsModalProps {
     startExpedition: (exp: Expedition, heroIds: string[]) => void;
     assignedPet?: any;
     globalModifiers?: any;
+    /** Posto de trabalho das Expedições */
+    children?: React.ReactNode;
 }
 
-export const ExpeditionsModal: React.FC<ExpeditionsModalProps> = ({ isOpen, onClose, activeExpeditions, heroes, startExpedition, assignedPet, globalModifiers }) => {
+export const ExpeditionsModal: React.FC<ExpeditionsModalProps> = ({ isOpen, onClose, activeExpeditions, heroes, startExpedition, assignedPet, globalModifiers, children }) => {
     const [now, setNow] = React.useState(0);
 
     React.useEffect(() => {
@@ -28,7 +30,7 @@ export const ExpeditionsModal: React.FC<ExpeditionsModalProps> = ({ isOpen, onCl
 
     const handleStart = (exp: Expedition) => {
         const idleHeroes = heroes
-            .filter(h => h.assignment !== 'expedition' && h.assignment !== 'mine' && !h.assignment.includes('combat'))
+            .filter(h => h.assignment !== 'expedition' && h.assignment !== 'mine' && h.assignment !== 'office' && !h.assignment.includes('combat'))
             .sort((a, b) => b.stats.attack - a.stats.attack);
 
         if (idleHeroes.length === 0) {
@@ -42,7 +44,7 @@ export const ExpeditionsModal: React.FC<ExpeditionsModalProps> = ({ isOpen, onCl
 
     return (
         <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4 tabular-nums">
-            <div className="bg-stone-900 border-2 border-stone-700 rounded p-6 max-w-2xl w-full relative">
+            <div className="bg-stone-900 border-2 border-stone-700 rounded p-6 max-w-2xl w-full max-h-[90vh] overflow-y-auto relative">
                 <button
                     onClick={onClose}
                     className="absolute top-4 right-4 text-stone-400 hover:text-stone-100 transition-colors" aria-label="Fechar"><X size={16} aria-hidden /></button>
@@ -76,11 +78,13 @@ export const ExpeditionsModal: React.FC<ExpeditionsModalProps> = ({ isOpen, onCl
                     )}
                 </div>
 
-                <div className="grid gap-4 max-h-[60vh] overflow-y-auto pr-2">
+                {children}
+
+                <div className="grid gap-4">
                     {EXPEDITIONS.map(exp => {
                         const active = activeExpeditions.find(e => e.id === exp.id);
                         const reduction = globalModifiers?.layer6?.expeditionTimeReduction || 0.0;
-                        const effectiveDuration = exp.duration * (1 - reduction);
+                        const effectiveDuration = (active ?? exp).duration * (1 - reduction);
                         const progress = active ? Math.min(100, ((now - (active.startTime || 0)) / (effectiveDuration * 1000)) * 100) : 0;
                         const timeLeft = active ? Math.max(0, (effectiveDuration * 1000) - (now - (active.startTime || 0))) : 0;
 

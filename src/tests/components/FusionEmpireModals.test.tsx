@@ -91,7 +91,7 @@ describe('FusionEmpireModals (AAA Pattern)', () => {
             );
 
             // Assert
-            expect(screen.getByText('Black Market')).toBeInTheDocument();
+            expect(screen.getByText('Mercado Negro')).toBeInTheDocument();
             expect(screen.queryByRole('button', { name: /Bolsa & Excedentes/i })).not.toBeInTheDocument();
         });
 

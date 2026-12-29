@@ -341,7 +341,7 @@ export interface Hero extends Entity {
     unlocked: boolean;
     isDead: boolean;
     element: ElementType;
-    assignment: 'combat' | 'mine' | 'expedition' | 'campfire' | 'none';
+    assignment: 'combat' | 'mine' | 'expedition' | 'campfire' | 'office' | 'none';
     insanity: number;
     level: number;
     xp: number;
@@ -560,9 +560,9 @@ export interface Expedition {
 }
 
 export const EXPEDITIONS: Expedition[] = [
-    { id: 'exp_forest', name: 'Scout the Forest', description: 'Quick patrol.', duration: 300, difficulty: 1, rewards: [{ type: 'gold', min: 100, max: 500 }, { type: 'xp', min: 100, max: 200 }], heroIds: [] },
-    { id: 'exp_cave', name: 'Spelunking', description: 'Search for shiny rocks.', duration: 1800, difficulty: 5, rewards: [{ type: 'gold', min: 1000, max: 2000 }, { type: 'item', min: 1, max: 2 }], heroIds: [] },
-    { id: 'exp_ruins', name: 'Ancient Ruins', description: 'High risk, high reward.', duration: 14400, difficulty: 20, rewards: [{ type: 'gold', min: 5000, max: 10000 }, { type: 'artifact', min: 0, max: 1 }], heroIds: [] } // 4h
+    { id: 'exp_forest', name: 'Patrulha na Floresta', description: 'Uma ronda rápida.', duration: 300, difficulty: 1, rewards: [{ type: 'gold', min: 100, max: 500 }, { type: 'xp', min: 100, max: 200 }], heroIds: [] },
+    { id: 'exp_cave', name: 'Exploração da Caverna', description: 'Em busca de pedras brilhantes.', duration: 1800, difficulty: 5, rewards: [{ type: 'gold', min: 1000, max: 2000 }, { type: 'item', min: 1, max: 2 }], heroIds: [] },
+    { id: 'exp_ruins', name: 'Ruínas Antigas', description: 'Risco alto, recompensa alta.', duration: 14400, difficulty: 20, rewards: [{ type: 'gold', min: 5000, max: 10000 }, { type: 'artifact', min: 0, max: 1 }], heroIds: [] } // 4h
 ];
 
 export interface Tower {
@@ -571,15 +571,43 @@ export interface Tower {
     maxFloor: number;
 }
 
+export type GuildRole = 'attack' | 'defense' | 'support';
+
+export interface GuildChampion {
+    name: string;
+    emoji: string;
+    power: number;
+    role: GuildRole;
+}
+
+export type WeeklyTask = 'war' | 'worldBoss' | 'explore';
+
+export interface GuildWeekly {
+    /** Segunda-feira da semana, AAAA-MM-DD */
+    week: string;
+    progress: Partial<Record<WeeklyTask, number>>;
+    done: boolean;
+}
+
 export interface Guild {
     id: string;
     name: string;
     level: number;
     xp: number;
     maxXp: number;
-    bonus: string; // e.g., "+10% Gold"
     members: number;
-    description: string;
+    /** Técnicas aprendidas dos clãs: id -> nível. Ausente em saves de quando se entrava em um clã. */
+    techniques?: Record<string, number>;
+    /** Pontos de técnica ganhos fora dos níveis */
+    bonusPoints?: number;
+    weekly?: GuildWeekly;
+    /** Lutadores vencidos na Arena, cada um com uma função */
+    champions?: GuildChampion[];
+    /** Batalhas vencidas contra cada clã */
+    clanVictories?: Record<string, number>;
+    /** Só existem em saves antigos; migrateGuild converte em técnica */
+    bonus?: string;
+    description?: string;
     bonusType?: 'physical' | 'magical' | 'crit' | 'gold' | 'xp';
     bonusValue?: number;
     // Phase 3: Monuments
@@ -608,12 +636,6 @@ export interface Building {
     width: number;
     height: number;
 }
-
-export const GUILDS: Guild[] = [
-    { id: 'g1', name: 'Xang', description: '+10% Physical Damage', bonusType: 'physical', bonusValue: 0.1, level: 1, xp: 0, maxXp: 1000, bonus: '+10% Physical Damage', members: 0, monuments: {}, totalContribution: 0 },
-    { id: 'g2', name: 'Zhauw', description: '+10% Magical Damage', bonusType: 'magical', bonusValue: 0.1, level: 1, xp: 0, maxXp: 1000, bonus: '+10% Magical Damage', members: 0, monuments: {}, totalContribution: 0 },
-    { id: 'g3', name: 'Yang', description: '+10% Critical Damage', bonusType: 'crit', bonusValue: 0.1, level: 1, xp: 0, maxXp: 1000, bonus: '+10% Critical Damage', members: 0, monuments: {}, totalContribution: 0 }
-];
 
 export type SeedType = 'moonleaf' | 'starbloom' | 'fireweed';
 
@@ -792,7 +814,10 @@ export interface GameActions {
     craftStarForgedItem: (item: Item, goldCost: number, fragmentCost: number) => void;
 
     // Social/Guild
-    joinGuild: (guildName: string) => void;
+    foundGuild: (guildName: string) => void;
+    renameGuild: (guildName: string) => void;
+    learnTechnique: (techniqueId: string) => void;
+    setChampionRole: (name: string, role: GuildRole) => void;
     contributeGuild: (amount: number) => void;
     claimGuildRecruits?: () => void;
     summonTavernLine: (amount: number) => void;
@@ -811,7 +836,7 @@ export interface GameActions {
     // Crafting & Items
     manualFish: () => void;
     brewPotion: (potionId: string) => void;
-    startExpedition: (exp: Expedition) => void;
+    startExpedition: (exp: Expedition, heroIds?: string[]) => void;
 
     // Settings & State
     setTheme: (theme: string) => void;

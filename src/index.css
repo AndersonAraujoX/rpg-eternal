@@ -402,10 +402,100 @@ button.bg-amber-600:disabled {
   animation: ariaCursorBlink 700ms steps(2, start) infinite;
 }
 
+/* Aria JRPG Dialogue Stage Entry & Emotion Micro-Reactions */
+@keyframes ariaStageEnter {
+  0% {
+    opacity: 0;
+    transform: translateX(-28px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.aria-stage-enter {
+  animation: ariaStageEnter 260ms ease-out;
+}
+
+@keyframes ariaBoxEnter {
+  0% {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.aria-box-enter {
+  animation: ariaBoxEnter 220ms ease-out;
+}
+
+@keyframes ariaReactHappy {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  25% {
+    transform: translateY(-6px);
+  }
+  55% {
+    transform: translateY(0);
+  }
+  75% {
+    transform: translateY(-3px);
+  }
+}
+
+.aria-react-happy {
+  animation: ariaReactHappy 380ms ease-out;
+}
+
+@keyframes ariaReactSerious {
+  0%, 100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-3px);
+  }
+  40% {
+    transform: translateX(3px);
+  }
+  60% {
+    transform: translateX(-2px);
+  }
+  80% {
+    transform: translateX(2px);
+  }
+}
+
+.aria-react-serious {
+  animation: ariaReactSerious 320ms ease-out;
+}
+
+@keyframes ariaReactSurprised {
+  0%, 100% {
+    transform: scale(1) translateY(0);
+  }
+  45% {
+    transform: scale(1.05) translateY(-5px);
+  }
+}
+
+.aria-react-surprised {
+  animation: ariaReactSurprised 320ms ease-out;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .aria-portrait-talking,
   .aria-retro-eq-bar,
-  .aria-retro-cursor {
+  .aria-retro-cursor,
+  .aria-stage-enter,
+  .aria-box-enter,
+  .aria-react-happy,
+  .aria-react-serious,
+  .aria-react-surprised {
     animation: none;
   }
 }

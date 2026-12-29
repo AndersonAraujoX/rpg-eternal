@@ -1,3 +1,4 @@
+import { getBaseClass } from './classes';
 import type { Hero, Building } from './types';
 import type { BackroomsExplorer } from './backrooms';
 import type { Synergy } from './synergies';
@@ -74,7 +75,7 @@ export const checkGlobalSynergies = (state: GlobalSynergyCheckState): GlobalSyne
         state.backroomsExplorers.some(e => e.status === 'exploring');
 
     const hasDarkOrRogueAssassin = state.heroes.some(
-        h => h.unlocked && (h.element === 'dark' || h.class === 'Rogue' || h.class === 'Assassin')
+        h => h.unlocked && (h.element === 'dark' || getBaseClass(h.class) === 'Rogue')
     );
 
     const isExploradoresActive = isExploringBackrooms && hasDarkOrRogueAssassin;

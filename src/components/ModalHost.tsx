@@ -1,5 +1,5 @@
 import { toMegGuildStatus } from '../engine/megAdvisor';
-import { Suspense } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import type { useGame } from '../hooks/useGame';
 import type { useIndustry } from '../hooks/useIndustry';
 import { ModalLoadingFallback } from './common/ModalLoadingFallback';
@@ -8,6 +8,10 @@ import { lazyNamed } from '../utils/lazy';
 import { analyzeCurseBuild } from '../engine/synergies';
 import { SIEGE_SHIELD_ITEM } from '../engine/worldBoss';
 import { resolveCursedCombatProfile } from '../engine/cursedRelics';
+import { isDestinationUnlocked } from '../engine/shortcutGuard';
+import type { OfficeId } from '../engine/offices';
+import { OfficePostPanel } from './OfficePostPanel';
+import { CurseChoices, ExpeditionTargetSelect, MerchantWishlist, OfferingLimits } from './OfficeSettings';
 
 // Lazy-loaded modal components (Code Splitting)
 const ShopModal = lazyNamed(() => import('./modals/ShopModal'), 'ShopModal');
@@ -19,6 +23,7 @@ const InventoryModal = lazyNamed(() => import('./modals/InventoryModal'), 'Inven
 const BestiaryModal = lazyNamed(() => import('./modals/BestiaryModal'), 'BestiaryModal');
 const StatisticsModal = lazyNamed(() => import('./modals/StatisticsModal'), 'StatisticsModal');
 const HelpModal = lazyNamed(() => import('./modals/HelpModal'), 'HelpModal');
+const OfficesModal = lazyNamed(() => import('./modals/OfficesModal'), 'OfficesModal');
 const OfflineModal = lazyNamed(() => import('./modals/OfflineModal'), 'OfflineModal');
 const DailyRewardsModal = lazyNamed(() => import('./modals/DailyRewardsModal'), 'DailyRewardsModal');
 const VictoryModal = lazyNamed(() => import('./modals/VictoryModal'), 'VictoryModal');
@@ -58,6 +63,7 @@ const PortalResetModal = lazyNamed(() => import('./modals/PortalResetModal'), 'P
 const PrestigeTreeModal = lazyNamed(() => import('./modals/PrestigeTreeModal'), 'PrestigeTreeModal');
 const PetSpaceModal = lazyNamed(() => import('./modals/PetSpaceModal'), 'PetSpaceModal');
 const ElementalResonanceModal = lazyNamed(() => import('./modals/ElementalResonanceModal'), 'ElementalResonanceModal');
+const ClassMasteryModal = lazyNamed(() => import('./modals/ClassMasteryModal'), 'ClassMasteryModal');
 const RelicChamberModal = lazyNamed(() => import('./modals/RelicChamberModal'), 'RelicChamberModal');
 const VoidInfusionModal = lazyNamed(() => import('./modals/VoidInfusionModal'), 'VoidInfusionModal');
 
@@ -128,6 +134,8 @@ export interface ModalVisibilityState {
   setShowAlchemy: (v: boolean) => void;
   showExpeditions: boolean;
   setShowExpeditions: (v: boolean) => void;
+  showOffices: boolean;
+  setShowOffices: (v: boolean) => void;
   showGarden: boolean;
   setShowGarden: (v: boolean) => void;
   showBreedingModal: boolean;
@@ -148,6 +156,8 @@ export interface ModalVisibilityState {
   setShowElementalResonance: (v: boolean) => void;
   showRelicChamber: boolean;
   setShowRelicChamber: (v: boolean) => void;
+  showClassMastery: boolean;
+  setShowClassMastery: (v: boolean) => void;
   showVoidInfusion: boolean;
   setShowVoidInfusion: (v: boolean) => void;
   showWorldBoss: boolean;
@@ -190,6 +200,7 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
     recruitExplorer, enlistMegHero, dismissMegHero, sendExplorer, recallExplorer, restExplorer, useAlmondWater,
     upgradeOutpost, craftGear, backroomsUnlockedTechs, researchTech,
     backroomsFloor, isBackroomsUnlocked, backroomsFloorProgress, backroomsBossHp, foundEntrances,
+    clanAssault, guildDefense, reinforceTerritory,
     containedEntities, sectorModules, activeNoclipEvent, dimensionalInstability,
     captureEntity, resolveNoclip, upgradeSectorModule, sealDimensionalRift, unlockExplorerTalent,
     fakePlayers, elementalResonance, elementalEssences, ownedRelics, equippedRelics,
@@ -199,7 +210,7 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
     hasDonatedHighTierIndustry, unpurifiedRelics, unlockedRiftPerks, purifyRelic, convertSeasonalFish,
     mechanizedCardsFused, fuseMechanizedCards, voidOvergrowthActive,
     fusion, marketTrend, hybridAvatar, expeditionModes, logistics, liminalMarket, megFrontier,
-    collectionBonus, socialBridges, unlockedEraAutomations
+    collectionBonus, socialBridges, unlockedEraAutomations, offices
   } = game;
 
   const {
@@ -214,12 +225,43 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
     showRunes, setShowRunes, showAchievements, setShowAchievements, showLog, setShowLog,
     showStarlight, setShowStarlight, showGalaxy, setShowGalaxy, showStarForge, setShowStarForge,
     showLeaderboard, setShowLeaderboard, showFishing, setShowFishing, showAlchemy, setShowAlchemy,
-    showExpeditions, setShowExpeditions, showGarden, setShowGarden, showBreedingModal, setShowBreedingModal,
+    showExpeditions, setShowExpeditions, showGarden, setShowGarden, showOffices, setShowOffices, showBreedingModal, setShowBreedingModal,
     showPetSpace, setShowPetSpace, showGuildWar, setShowGuildWar, showMuseum, setShowMuseum,
     showRoguelike, setShowRoguelike, showBackrooms, setShowBackrooms, showJourney, setShowJourney,
     showElementalResonance, setShowElementalResonance, showRelicChamber, setShowRelicChamber,
+    showClassMastery, setShowClassMastery,
     showVoidInfusion, setShowVoidInfusion, showWorldBoss, setShowWorldBoss
   } = modals;
+
+  const [townView, setTownView] = useState<'overview' | 'pantheon' | 'deities' | 'sanctuary'>('overview');
+  // A Vila só abre direto numa aba quando vem da tela de Ofícios
+  useEffect(() => { if (!showTown) setTownView('overview'); }, [showTown]);
+
+  const getOfficeLocks = (): Partial<Record<OfficeId, string>> => {
+    const access = { bossLevel: recordBossLevel, highestFloor: tower.maxFloor || 1, voidAscensions, buildings, outerSpaceUnlocked: Boolean(outerSpaceUnlocked) };
+    const locks: Partial<Record<OfficeId, string>> = {};
+    (['fishing', 'garden', 'market'] as const).forEach(id => {
+      const { unlocked, reason } = isDestinationUnlocked(id, access);
+      if (!unlocked) locks[id] = reason ?? 'Ainda bloqueado.';
+    });
+    Object.entries({ expeditions: 'expedition_post', altar: 'altar_deities', sanctuary: 'curse_sanctuary', pantheon: 'pantheon' }).forEach(([id, buildingId]) => {
+      const building = buildings.find(b => b.id === buildingId);
+      if (!building || building.level <= 0) locks[id as OfficeId] = `Construa na Vila: ${building?.name ?? 'prédio'}.`;
+    });
+    return locks;
+  };
+
+  const openOfficeScreen = (id: OfficeId) => {
+    setShowOffices(false);
+    if (id === 'fishing') setShowFishing(true);
+    else if (id === 'garden') setShowGarden(true);
+    else if (id === 'expeditions') setShowExpeditions(true);
+    else if (id === 'market') setShowMarket(true);
+    else {
+      setTownView(id === 'altar' ? 'deities' : id);
+      setShowTown(true);
+    }
+  };
 
   return (
     <Suspense fallback={<ModalLoadingFallback />}>
@@ -341,16 +383,33 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
           fishSpecies={fusion.state.fishSpecies}
           items={items}
           convertSeasonalFish={convertSeasonalFish}
-        />
+        >
+          <OfficePostPanel office="fishing" offices={offices} heroes={heroes} />
+        </FishingModal>
       )}
 
       {showAlchemy && <AlchemyModal isOpen={showAlchemy} onClose={() => setShowAlchemy(false)} resources={resources} activePotions={activePotions || []} brewPotion={actions.brewPotion} sedativeStock={Math.floor(industry.inventory['alchemy_sedative'] || 0)} />}
 
-      {showExpeditions && <ExpeditionsModal isOpen={showExpeditions} onClose={() => setShowExpeditions(false)} activeExpeditions={activeExpeditions || []} heroes={heroes} startExpedition={actions.startExpedition} assignedPet={pets.find(p => p.assignment === 'expedition')} globalModifiers={globalModifiers} />}
+      {showOffices && (
+        <OfficesModal
+          isOpen={showOffices}
+          onClose={() => setShowOffices(false)}
+          offices={offices}
+          heroes={heroes}
+          locks={getOfficeLocks()}
+          onOpen={openOfficeScreen}
+          automation={logistics.layerAutomation}
+          onToggleAutomation={logistics.toggleLayerAutomation}
+        />
+      )}
 
-      {showGarden && <GardenModal isOpen={showGarden} onClose={() => setShowGarden(false)} plots={gardenPlots || []} setPlots={setGardenPlots} resources={resources} setResources={setResources} gold={gold} setGold={setGold} gardenSpeedMult={(patronDeity === 'gaya' ? 1.15 + (deityLevel - 1) * 0.05 : 1.0) * (backroomsUnlockedTechs.includes('cult_rotation') ? 1.10 : 1.0) * (globalModifiers?.collection?.gardenSpeedMult || 1.0)} voidOvergrowthActive={voidOvergrowthActive} voidHarvestRuneFragments={globalModifiers?.layer5?.voidHarvestRuneFragments} voidHarvestRareMinerals={globalModifiers?.layer5?.voidHarvestRareMinerals} onHerbHarvested={fusion?.addHerbSpecies} />}
+      {showExpeditions && <ExpeditionsModal isOpen={showExpeditions} onClose={() => setShowExpeditions(false)} activeExpeditions={activeExpeditions || []} heroes={heroes} startExpedition={actions.startExpedition} assignedPet={pets.find(p => p.assignment === 'expedition')} globalModifiers={globalModifiers}><OfficePostPanel office="expeditions" offices={offices} heroes={heroes}><ExpeditionTargetSelect offices={offices} /></OfficePostPanel></ExpeditionsModal>}
 
-      {showMarket && <MarketModal isOpen={showMarket} onClose={() => setShowMarket(false)} stock={marketStock || []} buyItem={buyMarketItem} gold={gold} divinity={divinity} voidMatter={voidMatter} timer={marketTimer} resources={resources} sellOre={sellOre} globalModifiers={globalModifiers} fusionLoops={fusion} marketTrend={marketTrend} industryInventory={industry.inventory} />}
+      {showGarden && <GardenModal isOpen={showGarden} onClose={() => setShowGarden(false)} plots={gardenPlots || []} setPlots={setGardenPlots} resources={resources} setResources={setResources} gold={gold} setGold={setGold} gardenSpeedMult={(patronDeity === 'gaya' ? 1.15 + (deityLevel - 1) * 0.05 : 1.0) * (backroomsUnlockedTechs.includes('cult_rotation') ? 1.10 : 1.0) * (globalModifiers?.collection?.gardenSpeedMult || 1.0)} voidOvergrowthActive={voidOvergrowthActive} voidHarvestRuneFragments={globalModifiers?.layer5?.voidHarvestRuneFragments} voidHarvestRareMinerals={globalModifiers?.layer5?.voidHarvestRareMinerals} onHerbHarvested={fusion?.addHerbSpecies}>
+        <OfficePostPanel office="garden" offices={offices} heroes={heroes} />
+      </GardenModal>}
+
+      {showMarket && <MarketModal isOpen={showMarket} onClose={() => setShowMarket(false)} stock={marketStock || []} buyItem={buyMarketItem} gold={gold} divinity={divinity} voidMatter={voidMatter} timer={marketTimer} resources={resources} sellOre={sellOre} globalModifiers={globalModifiers} fusionLoops={fusion} marketTrend={marketTrend} industryInventory={industry.inventory}><OfficePostPanel office="market" offices={offices} heroes={heroes}><MerchantWishlist offices={offices} /></OfficePostPanel></MarketModal>}
 
       {/* RIFT OVERLAY */}
       {activeRift && (
@@ -409,6 +468,9 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
             guild={guild}
             backroomsFloor={isBackroomsUnlocked ? backroomsFloor : undefined}
             foundEntrances={foundEntrances}
+            clanAssault={clanAssault.assault}
+            guildDefense={guildDefense}
+            onReinforce={reinforceTerritory}
             gold={gold}
             industryInventory={industry.inventory}
             onBombard={handleBombard}
@@ -438,6 +500,7 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
       {showTown && (
         <TownModal
           isOpen={showTown}
+          initialView={townView}
           onClose={() => setShowTown(false)}
           buildings={buildings}
           gold={gold}
@@ -454,6 +517,11 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
           heroes={heroes}
           monuments={monuments}
           enshrineHero={enshrineHero}
+          officePanels={{
+            altar: <OfficePostPanel office="altar" offices={offices} heroes={heroes}><OfferingLimits offices={offices} /></OfficePostPanel>,
+            sanctuary: <OfficePostPanel office="sanctuary" offices={offices} heroes={heroes}><CurseChoices offices={offices} /></OfficePostPanel>,
+            pantheon: <OfficePostPanel office="pantheon" offices={offices} heroes={heroes} />
+          }}
           patronDeity={patronDeity}
           deityLevel={deityLevel}
           deityFavor={deityFavor}
@@ -745,6 +813,16 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
           elementalResonance={elementalResonance}
           elementalEssences={elementalEssences}
           actions={actions}
+        />
+      )}
+
+      {showClassMastery && (
+        <ClassMasteryModal
+          isOpen={showClassMastery}
+          onClose={() => setShowClassMastery(false)}
+          classMastery={classMastery}
+          heroes={heroes}
+          onBuyTalent={actions.buyClassTalent}
         />
       )}
 

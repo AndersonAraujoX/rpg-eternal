@@ -1,3 +1,4 @@
+import { getBaseClass } from './classes';
 import type { Hero, Boss, Pet, ConstellationNode, Talent, Artifact, MonsterCard, Achievement, CombatEvent } from './types';
 import type { Synergy } from './synergies';
 import { checkActiveCombos, type ComboDefinition } from './combos';
@@ -502,7 +503,7 @@ export const processCombatTurn = (
             quantumTriggered = true;
         }
 
-        const isCrit = quantumTriggered || (critRoll < critChance + (h.class === 'Rogue' ? 0.3 : 0) + passiveCritChance);
+        const isCrit = quantumTriggered || (critRoll < critChance + (getBaseClass(h.class) === 'Rogue' ? 0.3 : 0) + passiveCritChance);
         if (isCrit) {
             const passiveCritDmg = h.passiveSkillTree?.modifiers?.critDamageBonus || 0;
             let critMult = 2 + critDmgBonus + passiveCritDmg + curse.critDamageBonus;

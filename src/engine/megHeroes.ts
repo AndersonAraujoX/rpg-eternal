@@ -1,3 +1,4 @@
+import { getBaseClass } from './classes';
 import type { BackroomsClass, BackroomsExplorer } from './backrooms';
 import type { Hero } from './types';
 
@@ -13,13 +14,14 @@ export const MAX_MEG_HEROES = 1 + MEG_HERO_SLOT_TECHS.length;
 /** Heróis aguentam mais que gente comum, mas seguem as mesmas regras em campo. */
 const HERO_VITALITY = 150;
 
-const GUARDS = ['Warrior', 'Paladin', 'Templar', 'Berserker', 'Samurai', 'Viking', 'Dragoon', 'Monk', 'Blacksmith',
-    'Warlord', 'Crusader'];
+const GUARDS = ['Warrior', 'Paladin', 'Templar', 'Berserker', 'Samurai', 'Viking', 'Dragoon', 'Monk', 'Blacksmith'];
 const RESEARCHERS = ['Mage', 'Healer', 'Warlock', 'Sage', 'Necromancer', 'Bard', 'Druid', 'Sorcerer', 'Engineer',
-    'Alchemist', 'Illusionist', 'Archmage', 'Saint', 'Demonologist'];
+    'Alchemist', 'Illusionist'];
 
-export const getMegHeroRole = (heroClass: string): BackroomsClass =>
-    GUARDS.includes(heroClass) ? 'soldier' : RESEARCHERS.includes(heroClass) ? 'scientist' : 'scout';
+export const getMegHeroRole = (heroClass: string): BackroomsClass => {
+    const base = getBaseClass(heroClass);
+    return GUARDS.includes(base) ? 'soldier' : RESEARCHERS.includes(base) ? 'scientist' : 'scout';
+};
 
 export const getMegHeroSlots = (techs: string[] = []): number =>
     1 + MEG_HERO_SLOT_TECHS.filter(t => techs.includes(t)).length;

@@ -4,18 +4,19 @@ import {
     type BackroomsExplorer, type BackroomsResources, type ContainedEntity
 } from './backrooms';
 import { getMegEra, getNextMegEra } from './megEras';
+import { LEADER_CONTRIBUTION } from './guild';
 
 /** Situação da guilda que a M.E.G. enxerga. */
 export interface MegGuildStatus {
     hasGuild: boolean;
     /** Entradas das Backrooms já descobertas em territórios conquistados */
     foundEntrances: number;
-    /** Ouro que ainda falta doar para liderar conquistas; 0 ou ausente quando já é líder */
+    /** Ouro que ainda falta doar para formar o exército; 0 ou ausente quando já está formado */
     missingContribution?: number;
 }
 
-/** Só o líder da guilda ataca territórios. */
-export const GUILD_LEADER_CONTRIBUTION = 10000;
+/** Só uma guilda com exército formado ataca territórios. */
+export const GUILD_LEADER_CONTRIBUTION = LEADER_CONTRIBUTION;
 
 export const toMegGuildStatus = (
     guild: { totalContribution?: number } | null | undefined,
@@ -77,7 +78,7 @@ export const describeMegGate = (gate: MegGate): string => {
     const missing = gate.required - gate.found;
     const conquest = missing === 1 ? 'mais 1 território' : `mais ${missing} territórios`;
     const goal = `para achar a entrada dos andares ${gate.from} a ${gate.to}`;
-    return gate.hasGuild ? `Conquiste ${conquest} ${goal}.` : `Entre em uma guilda e conquiste ${conquest} ${goal}.`;
+    return gate.hasGuild ? `Conquiste ${conquest} ${goal}.` : `Funde sua guilda e conquiste ${conquest} ${goal}.`;
 };
 
 /** Junta à lista os territórios do jogador que ainda não revelaram uma entrada. */
@@ -130,7 +131,7 @@ export function suggestMegNextStep(state: MegAdvisorState): MegSuggestion {
     const missingGold = state.guild.hasGuild ? Math.ceil(state.guild.missingContribution ?? 0) : 0;
     const gateTarget = gate?.hasGuild && missingGold === 0 ? 'guild_war' : 'guild';
     const gateHelp = gate
-        ? describeMegGate(gate) + (missingGold > 0 ? ` Doe mais ${missingGold.toLocaleString('pt-BR')} de ouro à guilda para liderar as conquistas.` : '')
+        ? describeMegGate(gate) + (missingGold > 0 ? ` Doe mais ${missingGold.toLocaleString('pt-BR')} de ouro à guilda para formar o exército.` : '')
         : '';
 
     if (state.dimensionalInstability >= 80) {

@@ -72,7 +72,9 @@ describe('GuildWarMap - Liminal Rifts & M.E.G. Modules (AAA Pattern)', () => {
             expect(screen.getByText('+4')).toBeDefined(); // Fluido/min
             expect(screen.getByText('+2')).toBeDefined(); // Liga Vazio/min
             expect(screen.getByText('+20')).toBeDefined(); // Sucata/min
-            expect(screen.getByText(/Bônus M.E.G./i)).toBeDefined();
+            // A Torre de Rádio nível 1 soma 15% à defesa do território
+            expect(screen.getByText('Bônus somado').nextSibling?.textContent).toBe('+15%');
+            expect(screen.getByText('Poder de Defesa').nextSibling?.textContent).toBe('2.9k');
         });
 
         it('deve acionar onUpgradeTerritoryModule ao aprimorar a Torre de Rádio com recursos suficientes', () => {

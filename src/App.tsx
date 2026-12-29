@@ -1,3 +1,4 @@
+import { countAffordableTalents } from './engine/classMastery';
 import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { BookOpen, Dna, Lock, PawPrint, Users } from 'lucide-react';
@@ -9,11 +10,12 @@ import { BattleArea } from './components/BattleArea';
 import { GameLog } from './components/GameLog';
 import { PetList } from './components/PetList';
 import { TownEventWidget } from './components/TownEventWidget';
-import { NpcTutorialGuide } from './components/NpcTutorialGuide';
 import { NpcGuideTab } from './components/NpcGuideTab';
-import { StoryCutsceneOverlay } from './components/StoryCutsceneOverlay';
+import { AriaDialogueStage, AriaObjectivePill } from './components/AriaDialogueStage';
 import { AriaSidebar } from './components/AriaSidebar';
 import { TUTORIAL_STEPS } from './data/npcTutorial';
+import { storyChapterToScene } from './data/ariaSystemDialogues';
+import { useAriaDialogueSystem } from './hooks/useAriaDialogueSystem';
 import { ModalHost } from './components/ModalHost';
 import './index.css';
 import { WeatherOverlays } from './components/WeatherOverlays';
@@ -45,7 +47,7 @@ function App() {
     backroomsUnlockedTechs, backroomsFloor, backroomsResources, backroomsExplorers,
     currentTutorialIndex, town, mobaWarState, globalModifiers,
     gardenPlots, spaceship, fusion, marketTrend, powerBreakdown, logistics, ariaMissions, liminalMarket,
-    storyTutorial
+    storyTutorial, clanAssault
   } = game;
 
   const [scale, setScale] = useState(1);
@@ -101,6 +103,7 @@ function App() {
   const [showAlchemy, setShowAlchemy] = useState(false);
   const [showExpeditions, setShowExpeditions] = useState(false);
   const [showGarden, setShowGarden] = useState(false);
+  const [showOffices, setShowOffices] = useState(false);
   const [showBreedingModal, setShowBreedingModal] = useState(false); // Phase 46
   const [showPetSpace, setShowPetSpace] = useState(false);
   const [showGuildWar, setShowGuildWar] = useState(false); // Phase 47
@@ -110,6 +113,7 @@ function App() {
   const [showJourney, setShowJourney] = useState(false);
   const [showElementalResonance, setShowElementalResonance] = useState(false);
   const [showRelicChamber, setShowRelicChamber] = useState(false);
+  const [showClassMastery, setShowClassMastery] = useState(false);
   const [showVoidInfusion, setShowVoidInfusion] = useState(false);
   const [bottomTab, setBottomTab] = useState<'heroes' | 'pets' | 'guide'>('heroes');
   const [isAriaSidebarOpen, setIsAriaSidebarOpen] = useState(false);
@@ -212,6 +216,7 @@ function App() {
     else if (destination === 'rifts') setShowRiftModal(true);
     else if (destination === 'arena') setShowArena(true);
     else if (destination === 'relic_chamber') setShowRelicChamber(true);
+    else if (destination === 'class_mastery') setShowClassMastery(true);
     else if (destination === 'pet_space') setShowPetSpace(true);
     else if (destination === 'alchemy') setShowAlchemy(true);
     else if (destination === 'starlight') setShowStarlight(true);
@@ -250,6 +255,7 @@ function App() {
     mobaWarActive: mobaWarState?.battleActive,
     playerTerritoriesCount: (territories || []).filter(t => t.owner === 'player').length,
     territories: territories || [],
+    clanAssault: clanAssault.assault,
     industryUnlocked: modalAccessState.industryUnlocked,
     industryMetrics: industry.metrics,
     industryInventory: industry.inventory,
@@ -262,6 +268,64 @@ function App() {
     liminalMarketState: liminalMarket?.state,
     gardenPlots
   };
+  const fullGameStateRef = useRef(fullGameState);
+  fullGameStateRef.current = fullGameState;
+
+  const ariaDialogue = useAriaDialogueSystem();
+  const activeSystemId: string | null = showTown ? 'town'
+    : showTower ? 'tower'
+    : showTavern ? 'tavern'
+    : showForge ? 'forge'
+    : showMarket ? 'market'
+    : showIndustry ? 'industry'
+    : showBackrooms ? 'backrooms'
+    : showGalaxy ? 'galaxy'
+    : showFishing ? 'fishing'
+    : showGarden ? 'garden'
+    : showAlchemy ? 'alchemy'
+    : showRiftModal ? 'rifts'
+    : showGuild ? 'guild'
+    : showGuildWar ? 'guild_war'
+    : showRelicChamber ? 'relic_chamber'
+    : showPetSpace ? 'pet_space'
+    : showStarlight ? 'starlight'
+    : showPrestigeTree ? 'prestige'
+    : showArena ? 'arena'
+    : showMastery ? 'dungeon'
+    : showWorldBoss ? 'world_boss'
+    : showShop ? 'shop'
+    : showInventory ? 'inventory'
+    : showRunes ? 'runes'
+    : null;
+
+  const hasActiveStoryCutscene = Boolean(storyTutorial?.activeCutscene);
+  useEffect(() => {
+    if (!activeSystemId || hasActiveStoryCutscene) return;
+    ariaDialogue.notifySystemOpen(activeSystemId, fullGameStateRef.current);
+  }, [activeSystemId, hasActiveStoryCutscene, ariaDialogue.notifySystemOpen]);
+
+  const activeAriaScene = storyTutorial?.activeCutscene
+    ? storyChapterToScene(storyTutorial.activeCutscene, storyTutorial.chapters.length)
+    : ariaDialogue.activeSystemScene;
+
+  const activeStoryChapter = storyTutorial?.currentChapter ?? null;
+  const pillProgress = activeStoryChapter
+    ? activeStoryChapter.calculateProgress({
+        gold,
+        souls,
+        buildings,
+        heroes,
+        boss,
+        highestFloor: tower.maxFloor || 1,
+        tower,
+        gameStats: game.gameStats,
+        fusionState: fusion?.state,
+        backroomsUnlockedTechs,
+        backroomsFloor,
+        guild,
+        territories
+      })
+    : null;
 
   const nowMs = Date.now();
   const readyAriaContractsCount = (ariaMissions?.state?.contracts || []).filter(
@@ -288,7 +352,9 @@ function App() {
     garden: readyHarvestPlotsCount,
     town: readyHarvestPlotsCount,
     backrooms: readyLiminalConvoysCount,
-    contraband: readyLiminalConvoysCount
+    contraband: readyLiminalConvoysCount,
+    guild_war: clanAssault.assault !== null,
+    class_mastery: countAffordableTalents(game.classMastery)
   };
 
   // Keyboard Shortcuts
@@ -312,8 +378,9 @@ function App() {
         setShowRunes(false); setShowAchievements(false); setShowStarlight(false); setShowHelp(false);
         setShowLog(false); setShowFishing(false); setShowAlchemy(false); setShowExpeditions(false);
         setShowBackrooms(false); setShowJourney(false); setShowGuildWar(false); setShowRoguelike(false);
-        setShowPetSpace(false); setShowBreedingModal(false); setShowGarden(false); setShowMuseum(false);
+        setShowPetSpace(false); setShowBreedingModal(false); setShowGarden(false); setShowOffices(false); setShowMuseum(false);
         setShowElementalResonance(false); setShowRelicChamber(false); setShowVoidInfusion(false);
+        setShowClassMastery(false);
         setShowTown(false); setShowIndustry(false); setShowCardBattle(false); setShowDailyRewards(false);
         setShowMarket(false); setShowMastery(false); setShowRiftModal(false); setShowPrestigeTree(false);
         setShowDevTools(false); setShowStats(false); setShowGalaxy(false); setShowStarForge(false);
@@ -451,7 +518,7 @@ function App() {
           setShowStarlight={setShowStarlight} setShowGalaxy={setShowGalaxy}
           setShowLeaderboard={setShowLeaderboard} setShowHelp={setShowHelp}
           setShowFishing={setShowFishing} setShowAlchemy={setShowAlchemy}
-          setShowExpeditions={setShowExpeditions} setShowGarden={setShowGarden}
+          setShowExpeditions={setShowExpeditions} setShowGarden={setShowGarden} setShowOffices={setShowOffices}
           setShowRiftModal={setShowRiftModal}
           setShowGuildWar={setShowGuildWar} weather={weather} weatherTimer={weatherTimer}
           setShowMuseum={setShowMuseum} setShowTown={(v) => { if (v) actions.visitTown(); setShowTown(v); }}
@@ -472,6 +539,7 @@ function App() {
           setShowElementalResonance={setShowElementalResonance}
           setShowVoidInfusion={setShowVoidInfusion}
           setShowRelicChamber={setShowRelicChamber}
+          setShowClassMastery={setShowClassMastery}
           setShowMarket={setShowMarket}
           setShowIndustry={setShowIndustry}
           industryUnlocked={modalAccessState.industryUnlocked}
@@ -613,45 +681,55 @@ function App() {
 
       </div>
 
-      {/* BARRA GUIA DA ARIA (COMPLETAMENTE NA PARTE DIREITA NESSA REGIÃO) */}
-      {bottomTab !== 'guide' && !isAriaSidebarOpen && (!storyTutorial?.isStoryComplete || currentTutorialIndex < TUTORIAL_STEPS.length) && (
-        <div 
-          data-testid="right-side-aria-guide-container"
-          className="fixed right-3 sm:right-6 top-1/2 -translate-y-1/2 z-40 w-[350px] sm:w-[380px] max-w-[calc(100vw-1.5rem)] select-none transition-all duration-300 pointer-events-auto"
-        >
-          <NpcTutorialGuide
-            currentTutorialIndex={currentTutorialIndex}
-            storyTutorial={storyTutorial}
-            gameState={{
-              gold,
-              souls,
-              buildings,
-              heroes,
-              boss,
-              highestFloor: tower.maxFloor || 1,
-              tower,
-              gameStats: game.gameStats,
-              fusionState: fusion?.state,
-              backroomsUnlockedTechs,
-              backroomsFloor,
-              guild,
-              territories
-            }}
-            onOpenModal={(targetModal) => {
-              if (targetModal === 'town') { actions.visitTown(); setShowTown(true); }
-              else handleOpenDockModal(targetModal);
-            }}
-            onOpenAriaSidebar={() => setIsAriaSidebarOpen(true)}
-          />
-        </div>
+      {/* INDICADOR COMPACTO DE OBJETIVO DA ARIA (substitui o card fixo) */}
+      {!activeAriaScene && bottomTab !== 'guide' && !isAriaSidebarOpen && (!storyTutorial?.isStoryComplete || currentTutorialIndex < TUTORIAL_STEPS.length) && (
+        <AriaObjectivePill
+          title={activeStoryChapter ? activeStoryChapter.title : (TUTORIAL_STEPS[currentTutorialIndex]?.objectiveDescription || 'Aria · Guia')}
+          progressLabel={pillProgress?.label ?? activeStoryChapter?.objectiveDescription}
+          percentage={pillProgress?.percentage ?? 0}
+          emotion={activeStoryChapter?.emotion ?? 'neutral'}
+          actionLabel={activeStoryChapter?.actionLabel}
+          onSpeak={() => {
+            if (activeStoryChapter) {
+              storyTutorial?.replayChapter(activeStoryChapter.id);
+            } else {
+              const step = TUTORIAL_STEPS[currentTutorialIndex];
+              if (step) {
+                ariaDialogue.triggerCustomScene({
+                  id: `manual_${step.id}`,
+                  mode: 'story',
+                  title: step.npcName,
+                  badge: `Passo ${currentTutorialIndex + 1}/${TUTORIAL_STEPS.length}`,
+                  emotion: 'neutral',
+                  lines: [step.dialogue],
+                  objectiveDescription: step.objectiveDescription,
+                  actionLabel: step.actionLabel,
+                  targetModal: step.targetModal
+                });
+              }
+            }
+          }}
+          onAction={activeStoryChapter?.targetModal ? () => {
+            if (activeStoryChapter.targetModal === 'town') { actions.visitTown(); setShowTown(true); }
+            else handleOpenDockModal(activeStoryChapter.targetModal);
+          } : undefined}
+          onOpenSidebar={() => setIsAriaSidebarOpen(true)}
+        />
       )}
 
-      {/* CENA DA CAMPANHA DE RECONSTRUÇÃO DA ARIA */}
-      <StoryCutsceneOverlay
-        chapter={storyTutorial?.activeCutscene ?? null}
-        totalChapters={storyTutorial?.chapters.length ?? 8}
+      {/* PALCO ANIMADO DE DIÁLOGO RPG RETRÔ DA ARIA (HISTÓRIA + REAÇÃO DE SISTEMAS) */}
+      <AriaDialogueStage
+        scene={activeAriaScene}
         isSoundOn={isSoundOn}
-        onClose={() => storyTutorial?.dismissCutscene()}
+        muteSystemTips={ariaDialogue.muteSystemTips}
+        onToggleMuteSystemTips={ariaDialogue.toggleMuteSystemTips}
+        onClose={() => {
+          if (storyTutorial?.activeCutscene) {
+            storyTutorial.dismissCutscene();
+          } else {
+            ariaDialogue.dismissSystemScene();
+          }
+        }}
         onAction={(targetModal) => {
           if (targetModal === 'town') { actions.visitTown(); setShowTown(true); }
           else handleOpenDockModal(targetModal);
@@ -709,6 +787,7 @@ function App() {
           showAlchemy, setShowAlchemy,
           showExpeditions, setShowExpeditions,
           showGarden, setShowGarden,
+          showOffices, setShowOffices,
           showBreedingModal, setShowBreedingModal,
           showPetSpace, setShowPetSpace,
           showGuildWar, setShowGuildWar,
@@ -718,6 +797,7 @@ function App() {
           showJourney, setShowJourney,
           showElementalResonance, setShowElementalResonance,
           showRelicChamber, setShowRelicChamber,
+          showClassMastery, setShowClassMastery,
           showVoidInfusion, setShowVoidInfusion,
           showWorldBoss, setShowWorldBoss
         }}

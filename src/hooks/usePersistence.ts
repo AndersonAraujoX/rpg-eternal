@@ -14,10 +14,13 @@ import type { DungeonState } from '../engine/dungeon';
 import type { WeatherType } from '../engine/weather';
 import { INITIAL_HEROES, INITIAL_PET_DATA, INITIAL_CONSTELLATIONS, INITIAL_BOSS, INITIAL_TALENTS } from '../engine/initialData';
 import { getTransitionBoss } from '../engine/backrooms';
+import { migrateGuild } from '../engine/guild';
+import { restoreClanAssault, type ClanAssaultState } from '../engine/clanAssault';
 import { migrateFoundEntrances } from '../engine/megAdvisor';
 import { INITIAL_BUILDINGS } from '../data/buildings';
 import { resolvePermanentBonuses } from '../engine/permanentBonuses';
 import { getHeroMaxXp } from '../engine/heroProgression';
+import { mergeEvolvedMastery } from '../engine/classMastery';
 import { resolveSavedAscensions } from '../engine/saveMigration';
 import type { DungeonMastery } from '../engine/types';
 import { INITIAL_GARDEN } from '../engine/garden';
@@ -172,6 +175,8 @@ export interface PersistenceProps {
     setBackroomsBossHp: React.Dispatch<React.SetStateAction<number | null>>;
     foundEntrances: string[];
     setFoundEntrances: React.Dispatch<React.SetStateAction<string[]>>;
+    clanAssault: ClanAssaultState;
+    setClanAssault: (state: ClanAssaultState) => void;
     fakePlayers: FakePlayer[];
     setFakePlayers: React.Dispatch<React.SetStateAction<FakePlayer[]>>;
     gvgWarState: GvGWarState | null;
@@ -180,6 +185,9 @@ export interface PersistenceProps {
     setCurrentTutorialIndex: React.Dispatch<React.SetStateAction<number>>;
     storyTutorialState?: unknown;
     hydrateStoryTutorial?: (saved: unknown) => void;
+    officesState?: unknown;
+    hydrateOffices?: (saved: unknown) => void;
+    runOfficesOffline?: (seconds: number) => void;
     classMastery: Record<string, ClassMastery>;
     setClassMastery: React.Dispatch<React.SetStateAction<Record<string, ClassMastery>>>;
     town: TownState;
@@ -321,6 +329,7 @@ export const usePersistence = (props: PersistenceProps) => {
         setBackroomsFloorProgress,
         setBackroomsBossHp,
         setFoundEntrances,
+        setClanAssault,
         fakePlayers,
         setFakePlayers,
         setGvgWarState,
@@ -328,6 +337,7 @@ export const usePersistence = (props: PersistenceProps) => {
         setCurrentTutorialIndex,
         storyTutorialState,
         hydrateStoryTutorial,
+        hydrateOffices, runOfficesOffline,
         teamMorale,
         setTeamMorale,
         heroBonds,
@@ -501,10 +511,7 @@ export const usePersistence = (props: PersistenceProps) => {
                      setTowerBoss(loadedBoss);
                  }
                 if (state.guild) {
-                    const loadedGuild = { ...state.guild };
-                    if (!loadedGuild.monuments) loadedGuild.monuments = {};
-                    if (loadedGuild.totalContribution === undefined) loadedGuild.totalContribution = 0;
-                    setGuild(loadedGuild);
+                    setGuild(migrateGuild(state.guild));
                 }
                 if (Array.isArray(state.guildQueue) && setGuildQueue) {
                     setGuildQueue(state.guildQueue);
@@ -595,7 +602,9 @@ export const usePersistence = (props: PersistenceProps) => {
                 const passageBoss = getTransitionBoss(state.backroomsFloor);
                 setBackroomsBossHp(passageBoss && state.backroomsBossHp > 0 ? Math.min(passageBoss.maxHp, state.backroomsBossHp) : null);
                 setFoundEntrances(migrateFoundEntrances(state.foundEntrances, state.backroomsFloor));
+                setClanAssault(restoreClanAssault(state.clanAssault));
                 if (typeof state.currentTutorialIndex === 'number') setCurrentTutorialIndex(state.currentTutorialIndex);
+                if (hydrateOffices && state.officesState) hydrateOffices(state.officesState);
                 if (hydrateStoryTutorial && state.storyTutorialState !== undefined) hydrateStoryTutorial(state.storyTutorialState);
 
                 if (state.achievements) {
@@ -613,7 +622,7 @@ export const usePersistence = (props: PersistenceProps) => {
                 if (state.gvgWarState) setGvgWarState(state.gvgWarState);
 
                 // Persistir estados da Vila, Masmorras, Fendas, World Boss e Mercado
-                if (state.classMastery) setClassMastery(state.classMastery);
+                if (state.classMastery) setClassMastery(mergeEvolvedMastery(state.classMastery));
                 if (state.town) setTown(state.town);
                 if (state.townVisited !== undefined) setTownVisited(state.townVisited);
                 if (state.dungeonActive !== undefined) setDungeonActive(state.dungeonActive);
@@ -668,7 +677,8 @@ export const usePersistence = (props: PersistenceProps) => {
                     const starlightOfflineCapacityBonus = hasOfflineUpgrade ? 1.25 : 1.0;
                     // 8 horas + 1 por nível do Armazém
                     const baseMaxOfflineTime = resolvePermanentBonuses({
-                        buildings: INITIAL_BUILDINGS.map(i => ({ ...i, level: (state.buildings ?? []).find((s: Building) => s?.id === i.id)?.level ?? i.level }))
+                        buildings: INITIAL_BUILDINGS.map(i => ({ ...i, level: (state.buildings ?? []).find((s: Building) => s?.id === i.id)?.level ?? i.level })),
+                        guild: state.guild ? migrateGuild(state.guild) : null
                     }).offlineHours * 3600;
                     const maxOfflineTime = baseMaxOfflineTime * starlightOfflineCapacityBonus;
                     const rawSecondsOffline = Math.floor(diff / 1000);
@@ -706,6 +716,7 @@ export const usePersistence = (props: PersistenceProps) => {
                         }
 
                         setOfflineGains(logMsg);
+                        runOfficesOffline?.(secondsOffline);
                     }
                 }
 
@@ -795,10 +806,12 @@ export const usePersistence = (props: PersistenceProps) => {
                 backroomsFloorProgress: p.backroomsFloorProgress,
                 backroomsBossHp: p.backroomsBossHp,
                 foundEntrances: p.foundEntrances,
+                clanAssault: p.clanAssault,
                 fakePlayers: p.fakePlayers,
                 gvgWarState: p.gvgWarState,
                 currentTutorialIndex: p.currentTutorialIndex,
                 storyTutorialState: p.storyTutorialState,
+                officesState: p.officesState,
                 classMastery: p.classMastery,
                 town: p.town,
                 townVisited: p.townVisited,

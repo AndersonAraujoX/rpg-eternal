@@ -1,4 +1,4 @@
-import type { Hero, Boss, Pet, Talent, ConstellationNode, Artifact, Guild, GameStats, Achievement, Building, CardOpponent, LeaderboardEntry, Spaceship, ClassMastery, TownState, MarketTrend, AncientRelic } from './types';
+import type { Hero, Boss, Pet, Talent, ConstellationNode, Artifact, GameStats, Achievement, Building, CardOpponent, LeaderboardEntry, Spaceship, ClassMastery, TownState, MarketTrend, AncientRelic } from './types';
 
 
 export const INITIAL_ACHIEVEMENTS: Achievement[] = [
@@ -168,12 +168,6 @@ export const INITIAL_CLASS_MASTERY: Record<string, ClassMastery> = {
     'Sage': { level: 1, xp: 0, maxXp: 100, points: 0, unlockedTalents: [] },
     'Necromancer': { level: 1, xp: 0, maxXp: 100, points: 0, unlockedTalents: [] },
 };
-
-export const GUILDS: Guild[] = [
-    { id: 'g1', name: 'Xang', description: '+10% de Dano Físico', bonusType: 'physical', bonusValue: 0.1, level: 1, xp: 0, maxXp: 1000, bonus: '+10% de Dano Físico', members: 0, monuments: {}, totalContribution: 0 },
-    { id: 'g2', name: 'Zhauw', description: '+10% de Dano Mágico', bonusType: 'magical', bonusValue: 0.1, level: 1, xp: 0, maxXp: 1000, bonus: '+10% de Dano Mágico', members: 0, monuments: {}, totalContribution: 0 },
-    { id: 'g3', name: 'Yang', description: '+10% de Dano Crítico', bonusType: 'crit', bonusValue: 0.1, level: 1, xp: 0, maxXp: 1000, bonus: '+10% de Dano Crítico', members: 0, monuments: {}, totalContribution: 0 }
-];
 
 export const NPC_DUELISTS: CardOpponent[] = [
     { id: 'npc1', name: 'Treinador Novato', difficulty: 1, avatar: '🧢', deck: ['slime', 'bat', 'rat'] },

@@ -21,6 +21,8 @@ interface GardenModalProps {
     voidHarvestRareMinerals?: boolean;
     onVoidHarvest?: (runeFragment: Rune, rareMaterial: Item) => void;
     onHerbHarvested?: (herbId: string, amount: number) => void;
+    /** Posto de trabalho do Jardim */
+    children?: React.ReactNode;
 }
 
 export const GardenModal: React.FC<GardenModalProps> = ({
@@ -32,6 +34,7 @@ export const GardenModal: React.FC<GardenModalProps> = ({
     voidHarvestRareMinerals = false,
     onVoidHarvest,
     onHerbHarvested,
+    children,
 }) => {
     const [selectedSeed, setSelectedSeed] = useState<SeedType>('moonleaf');
     const [lastVoidReward, setLastVoidReward] = useState<string | null>(null);
@@ -120,7 +123,7 @@ export const GardenModal: React.FC<GardenModalProps> = ({
 
     return (
         <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4 tabular-nums">
-            <div className={`bg-stone-900 border rounded p-6 max-w-4xl w-full relative
+            <div className={`bg-stone-900 border rounded p-6 max-w-4xl w-full max-h-[90vh] overflow-y-auto relative
                 ${voidOvergrowthActive ? 'border-amber-600' : 'border-stone-700'}`}>
                 <button aria-label="Fechar" onClick={onClose} className="absolute top-4 right-4 text-stone-400 hover:text-stone-100"><X size={24} /></button>
 
@@ -153,6 +156,8 @@ export const GardenModal: React.FC<GardenModalProps> = ({
                         <p className="text-stone-200 text-sm font-bold text-center">{lastVoidReward}</p>
                     </div>
                 )}
+
+                {children}
 
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
                     {/* Seed Selector */}

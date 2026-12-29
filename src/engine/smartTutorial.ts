@@ -1,3 +1,4 @@
+import type { ClanAssault } from './clanAssault';
 import type { Territory, Pet, Item } from './types';
 
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -322,6 +323,23 @@ export function detectActiveBottlenecks(gameState: any): BottleneckAlert[] {
 
     const gold = gameState.gold ?? 0;
     const towerFloor = gameState.highestFloor ?? gameState.tower?.maxFloor ?? 1;
+
+    // 0. Clã rival a caminho de um território (Crítico)
+    const assault = gameState.clanAssault as ClanAssault | null | undefined;
+    if (assault) {
+        const target = (Array.isArray(gameState.territories) ? gameState.territories as Territory[] : []).find(t => t.id === assault.territoryId);
+        if (target) {
+            alerts.push({
+                id: 'clan_assault',
+                severity: 'critical',
+                title: 'Território sob ataque',
+                message: `O clã ${assault.clan} marcha contra ${target.name}. Reforce a defesa antes que ele chegue!`,
+                targetModal: 'guild_war',
+                actionLabel: 'Defender',
+                icon: '⚔️'
+            });
+        }
+    }
 
     // 1. Gargalo Elétrico na Indústria (Crítico)
     const industryMetrics = gameState.industryMetrics || gameState.industry?.metrics;

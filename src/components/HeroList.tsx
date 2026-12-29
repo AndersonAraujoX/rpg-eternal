@@ -1,3 +1,4 @@
+import { getBaseClass } from '../engine/classes';
 import React, { useState } from 'react';
 import { Sword, Pickaxe, Shield, Zap, Skull, Flame, Droplets, ShieldAlert } from 'lucide-react';
 import type { Hero, Building } from '../engine/types';
@@ -28,11 +29,11 @@ export const HeroList: React.FC<HeroListProps> = ({ heroes, actions, activeSyner
             if (!def) return false;
 
             // Check Class Set
-            if (def.classSet && def.classSet.includes(hero.class)) return true;
+            if (def.classSet && def.classSet.includes(getBaseClass(hero.class))) return true;
             // Check Elements
             if (def.elements && def.elements.includes(hero.element)) return true;
             // Check Exact Class (Legacy)
-            if (def.classes && def.classes.includes(hero.class)) return true;
+            if (def.classes && def.classes.includes(getBaseClass(hero.class))) return true;
             // Check Generic Count (e.g. 5 heroes)
             if (def.minCount && !def.classSet && !def.classes && !def.elements) return true;
 
