@@ -172,6 +172,12 @@ export const TownModal: React.FC<TownModalProps> = ({
     };
 
     const activeBonuses = getPantheonTotals(monuments, heroes);
+    const hasPantheon = Boolean(buildings.find(b => b.id === 'pantheon' && b.level > 0));
+    const hasAltar = Boolean(buildings.find(b => b.id === 'altar_deities' && b.level > 0));
+    const hasSanctuary = Boolean(buildings.find(b => b.id === 'curse_sanctuary' && b.level > 0));
+    const hasTemple = hasPantheon || hasAltar || hasSanctuary;
+    const isTempleView = viewMode === 'pantheon' || viewMode === 'deities' || viewMode === 'sanctuary';
+    const defaultTempleView: 'pantheon' | 'deities' | 'sanctuary' = hasAltar ? 'deities' : hasPantheon ? 'pantheon' : 'sanctuary';
 
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 transition-colors duration-500 tabular-nums">
@@ -229,30 +235,62 @@ export const TownModal: React.FC<TownModalProps> = ({
                         >
                             Construção
                         </button>
-                        {buildings.find(b => b.id === 'pantheon' && b.level > 0) && (
+                        {hasTemple && (
                             <button
-                                onClick={() => { setViewMode('pantheon'); setClickedBuildingId(null); setSelectedBuildingId(null); }}
-                                className={`flex items-center gap-2 px-4 py-2 rounded font-bold text-xs transition-colors duration-300 ${viewMode === 'pantheon' ? 'bg-amber-600 text-stone-950 font-bold' : 'text-stone-400 hover:text-stone-200 hover:bg-stone-900'}`}
+                                data-testid="town-tab-temple"
+                                onClick={() => {
+                                    if (!isTempleView) setViewMode(defaultTempleView);
+                                    setClickedBuildingId(null);
+                                    setSelectedBuildingId(null);
+                                }}
+                                className={`flex items-center gap-2 px-4 py-2 rounded font-bold text-xs transition-colors duration-300 ${isTempleView ? 'bg-amber-600 text-stone-950 font-bold' : 'text-stone-400 hover:text-stone-200 hover:bg-stone-900'}`}
                             >
-                                Panteão
+                                Templo
                             </button>
                         )}
-                        {buildings.find(b => b.id === 'altar_deities' && b.level > 0) && (
-                            <button
-                                onClick={() => { setViewMode('deities'); setClickedBuildingId(null); setSelectedBuildingId(null); }}
-                                className={`flex items-center gap-2 px-4 py-2 rounded font-bold text-xs transition-colors duration-300 ${viewMode === 'deities' ? 'bg-amber-600 text-stone-950 font-bold' : 'text-stone-400 hover:text-stone-200 hover:bg-stone-900'}`}
-                            >
-                                Altar dos Deuses
-                            </button>
-                        )}
-                        {buildings.find(b => b.id === 'curse_sanctuary' && b.level > 0) && (
-                            <button
-                                onClick={() => { setViewMode('sanctuary'); setClickedBuildingId(null); setSelectedBuildingId(null); }}
-                                className={`flex items-center gap-2 px-4 py-2 rounded font-bold text-xs transition-colors duration-300 ${viewMode === 'sanctuary' ? 'bg-amber-600 text-stone-950 font-bold' : 'text-stone-400 hover:text-stone-200 hover:bg-stone-900'}`}
-                            >
-                                Santuário
-                            </button>
-                        )}
+                    </div>
+                )}
+
+                {/* Faixa de Resumo Sagrado + Sub-abas do Templo */}
+                {isTempleView && (
+                    <div
+                        data-testid="temple-summary-bar"
+                        className="mb-4 px-4 py-2.5 rounded bg-stone-950 border border-stone-700 flex flex-wrap items-center justify-between gap-3 text-xs tabular-nums z-20"
+                    >
+                        <div className="flex flex-wrap gap-1.5">
+                            {hasPantheon && (
+                                <button
+                                    data-testid="temple-subtab-pantheon"
+                                    onClick={() => setViewMode('pantheon')}
+                                    className={`px-3 py-1 rounded font-bold transition-colors ${viewMode === 'pantheon' ? 'bg-amber-600 text-stone-950' : 'bg-stone-800 text-stone-300 hover:bg-stone-700'}`}
+                                >
+                                    Panteão
+                                </button>
+                            )}
+                            {hasAltar && (
+                                <button
+                                    data-testid="temple-subtab-deities"
+                                    onClick={() => setViewMode('deities')}
+                                    className={`px-3 py-1 rounded font-bold transition-colors ${viewMode === 'deities' ? 'bg-amber-600 text-stone-950' : 'bg-stone-800 text-stone-300 hover:bg-stone-700'}`}
+                                >
+                                    Altar dos Deuses
+                                </button>
+                            )}
+                            {hasSanctuary && (
+                                <button
+                                    data-testid="temple-subtab-sanctuary"
+                                    onClick={() => setViewMode('sanctuary')}
+                                    className={`px-3 py-1 rounded font-bold transition-colors ${viewMode === 'sanctuary' ? 'bg-amber-600 text-stone-950' : 'bg-stone-800 text-stone-300 hover:bg-stone-700'}`}
+                                >
+                                    Santuário
+                                </button>
+                            )}
+                        </div>
+                        <div className="flex flex-wrap items-center gap-4 text-[11px] text-stone-300">
+                            <span>Divindade: <strong className="text-stone-100">{patronDeity ? `${patronDeity} Nv. ${deityLevel}` : 'Nenhuma'}</strong></span>
+                            <span>Estátuas: <strong className="text-amber-400">{monuments.filter(Boolean).length}/{monuments.length}</strong></span>
+                            <span>Energia: <strong className="text-emerald-400">{deityEnergy}%</strong></span>
+                        </div>
                     </div>
                 )}
 
