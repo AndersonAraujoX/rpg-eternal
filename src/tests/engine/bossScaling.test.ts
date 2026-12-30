@@ -39,7 +39,8 @@ describe('bossScaling (AAA Pattern)', () => {
             }
         });
 
-        it('should keep Tower HP on its own exponential curve (200 * 1.8^(floor - 1))', () => {
+        it('should keep Tower HP on its own exponential curve (200 * 1.35^(floor - 1))', () => {
+            expect(TOWER_HP_MULTIPLIER).toBe(1.35);
             // Arrange & Act
             const f1 = computeTowerBossStats(1);
             const f10 = computeTowerBossStats(10);

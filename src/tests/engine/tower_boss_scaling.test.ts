@@ -31,7 +31,7 @@ describe('Tower of Eternity Boss HP Scaling', () => {
         expect(result.current.towerBoss.level).toBe(50);
 
         // x1,8 por andar
-        const expectedHp = Math.floor(200 * Math.pow(1.8, 49));
+        const expectedHp = Math.floor(200 * Math.pow(1.35, 49));
         expect(result.current.towerBoss.stats.maxHp).toBe(expectedHp);
         expect(result.current.towerBoss.stats.hp).toBe(expectedHp);
     });

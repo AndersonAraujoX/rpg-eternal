@@ -17,7 +17,7 @@ export const ENEMY_HP_GROWTH_RATE = 0.05;
 export const ENEMY_HP_LEVEL_INTERVAL = 10;
 
 export const TOWER_BASE_HP = 200;
-export const TOWER_HP_MULTIPLIER = 1.8;
+export const TOWER_HP_MULTIPLIER = 1.35;
 
 const sanitizeLevel = (level: number, maxLevel?: number): number => {
     const safe = Number.isFinite(level) ? Math.floor(level) : 1;
@@ -44,7 +44,7 @@ export function computeScaledEnemyHp(
 }
 
 /**
- * Calcula a vida exponencial dos inimigos da Torre da Eternidade (200 * 1.8^(andar - 1)).
+ * Calcula a vida exponencial dos inimigos da Torre da Eternidade (200 * 1.35^(andar - 1)).
  */
 export function computeTowerEnemyHp(floor: number): number {
     const safeFloor = sanitizeLevel(floor, 1000);
@@ -71,7 +71,7 @@ export function computeNormalWorldBossStats(level: number): BossStatsSnapshot {
 }
 
 /**
- * Torre da Eternidade: HP mantém curva exponencial (200 * 1.8^(andar - 1), teto 1000).
+ * Torre da Eternidade: HP mantém curva exponencial (200 * 1.35^(andar - 1), teto 1000).
  * Sem mecânica de ataque/defesa do chefe.
  */
 export function computeTowerBossStats(floor: number): BossStatsSnapshot {
