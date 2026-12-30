@@ -55,7 +55,6 @@ const BreedingModal = lazyNamed(() => import('./modals/BreedingModal'), 'Breedin
 const GuildWarModal = lazyNamed(() => import('./modals/GuildWarModal'), 'GuildWarModal');
 const TownModal = lazyNamed(() => import('./modals/TownModal'), 'TownModal');
 const MuseumModal = lazyNamed(() => import('./modals/MuseumModal'), 'MuseumModal');
-const CampfireModal = lazyNamed(() => import('./modals/CampfireModal'), 'CampfireModal');
 const WorldBossModal = lazyNamed(() => import('./modals/WorldBossModal'), 'WorldBossModal');
 const IndustryModal = lazyNamed(() => import('./modals/IndustryModal'), 'IndustryModal');
 const RoguelikeModal = lazyNamed(() => import('./modals/RoguelikeModal'), 'RoguelikeModal');
@@ -808,14 +807,13 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
             onDefendTerritory={() => actions.startTerritoryDefense?.()}
             onSetMobaStance={(stance) => actions.setMobaStance?.(stance)}
             onUseMobaAbility={(abilityId, options) => actions.useMobaAbility?.(abilityId, options)}
-            onMobaManualStrike={(targetId) => actions.strikeMobaTarget?.(targetId)}
+            onSetMobaLane={(unitId, lane) => actions.setMobaLane?.(unitId, lane)}
             activeHeroes={activeHeroes}
             backroomsResources={backroomsResources}
-            containedEntities={containedEntities.map((e: any) => e.id || e.entityId || e)}
+            containedEntities={containedEntities.map((e: any) => e.entityId || e.id || e)}
             onUpgradeTerritoryModule={actions.upgradeTerritoryModule}
             onSummonMobaEntity={actions.summonMobaEntity}
             onMobaNoclipFlank={actions.mobaNoclipFlank}
-            onMobaAlmondSurge={actions.mobaAlmondSurge}
             socialBridges={socialBridges}
           />
         );
@@ -945,15 +943,6 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
           siegeShieldUntil={worldBossSiegeShieldUntil}
           attackAction={actions.attackWorldBoss}
           claimAction={actions.claimWorldBossReward}
-        />
-      )}
-      {showCampfire && (
-        <CampfireModal
-          isOpen={showCampfire}
-          onClose={() => setShowCampfire(false)}
-          heroes={heroes}
-          onAssign={assignHero}
-          socialBridges={socialBridges}
         />
       )}
       {showDevTools && (

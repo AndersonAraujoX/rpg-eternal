@@ -82,16 +82,17 @@ import {
     simulateGuildWarMobaTick,
     setMobaTacticalStance,
     executeMobaCommanderAbility,
-    executeMobaManualStrike,
+    assignMobaLane,
+    PREP_SECONDS,
     summonLiminalEntity,
     executeNoclipFlank,
-    executeAlmondCurativeSurge,
     canBesiege,
     getSiegeCost,
     getSiegeReward,
     type GuildWarMobaState,
     type MobaTacticalStance,
-    type MobaCommanderAbilities,
+    type MobaAbilityId,
+    type MobaAbilityOptions,
     type MobaLane
 } from '../engine/guildWarMoba';
 import type { IndustryState } from './useIndustry';
@@ -827,13 +828,41 @@ export const useGame = (
     }, []);
 
     // Títulos: a meta cumprida libera o título e o poder acumulado automaticamente
+    const enrichedTitleStats = useMemo(() => {
+        const invValues = Object.values(finalIndustryInventory || {});
+        return {
+            ...gameStats,
+            highestTowerFloor: world.tower.maxFloor || 1,
+            megFloor: backrooms.backroomsFloor,
+            megEntities: backrooms.containedEntities.length,
+            megTechs: backrooms.backroomsUnlockedTechs.length,
+            laplaceHelps: backrooms.laplaceState.helpCount,
+            industryMachines: invValues.filter(v => (v || 0) > 0).length,
+            industryItems: Math.floor(invValues.reduce((sum, v) => sum + Math.max(0, v || 0), 0)),
+            galaxySectors: galaxyState.galaxy.filter(s => s.isOwned).length,
+            starlightTotal: Math.floor(starlight),
+            guildTerritories: galaxyState.territories.filter(t => t.owner === 'player').length
+        };
+    }, [
+        gameStats,
+        world.tower.maxFloor,
+        backrooms.backroomsFloor,
+        backrooms.containedEntities.length,
+        backrooms.backroomsUnlockedTechs.length,
+        backrooms.laplaceState.helpCount,
+        finalIndustryInventory,
+        galaxyState.galaxy,
+        galaxyState.territories,
+        starlight
+    ]);
+
     useEffect(() => {
-        const done = findCompletedAchievements(achievements, gameStats);
+        const done = findCompletedAchievements(achievements, enrichedTitleStats);
         if (done.length === 0) return;
         const ids = new Set(done.map(a => a.id));
         setAchievements(prev => prev.map(a => ids.has(a.id) ? { ...a, isUnlocked: true } : a));
         done.forEach(a => addLog(`Título Conquistado: ${a.name} (${a.rewardText})`, 'achievement'));
-    }, [achievements, gameStats, addLog]);
+    }, [achievements, enrichedTitleStats, addLog]);
 
     const festivalMult = (buff: 'damage' | 'gold' | 'xp') =>
         1 + (activeEvent?.type === 'festival' && activeEvent.buffType === buff ? (activeEvent.buffValue || 0) : 0);
@@ -1970,14 +1999,14 @@ export const useGame = (
                     return;
                 }
                 setGold(g => g - cost);
-                commitMobaWar(initGuildWarMobaBattle(
+                commitMobaWar({ prepLeft: PREP_SECONDS, ...initGuildWarMobaBattle(
                     t,
                     stateRef.current.activeHeroes,
                     stateRef.current.fakePlayers,
                     stateRef.current.guild?.name || 'Sua Guilda',
                     stateRef.current.partyPower,
                     stateRef.current.guild
-                ));
+                ) });
                 addLog(`⚔️ Cerco a ${t.name} iniciado! -${formatNumber(cost)} Ouro em suprimentos.`, 'achievement');
             },
             startTerritoryDefense: () => {
@@ -1987,7 +2016,7 @@ export const useGame = (
                 }
                 const setup = getDefenseSetup();
                 if (!setup) return;
-                commitMobaWar(initGuildWarMobaBattle(
+                commitMobaWar({ prepLeft: PREP_SECONDS, ...initGuildWarMobaBattle(
                     setup.territory,
                     stateRef.current.activeHeroes,
                     stateRef.current.fakePlayers,
@@ -1995,17 +2024,17 @@ export const useGame = (
                     stateRef.current.partyPower,
                     stateRef.current.guild,
                     setup
-                ));
+                ) });
                 addLog(`🛡️ Sua guilda foi defender ${setup.territory.name} do clã ${setup.clan}!`, 'achievement');
             },
             setMobaStance: (stance: MobaTacticalStance) => {
                 if (mobaWarRef.current) commitMobaWar(setMobaTacticalStance(mobaWarRef.current, stance));
             },
-            useMobaAbility: (abilityId: keyof MobaCommanderAbilities, options?: { targetLane?: MobaLane }) => {
+            useMobaAbility: (abilityId: MobaAbilityId, options?: MobaAbilityOptions) => {
                 if (mobaWarRef.current) applyMobaAction(executeMobaCommanderAbility(mobaWarRef.current, abilityId, options));
             },
-            strikeMobaTarget: (targetId: string) => {
-                if (mobaWarRef.current) applyMobaAction(executeMobaManualStrike(mobaWarRef.current, targetId, stateRef.current.partyPower));
+            setMobaLane: (unitId: string, lane: MobaLane) => {
+                if (mobaWarRef.current) applyMobaAction(assignMobaLane(mobaWarRef.current, unitId, lane));
             },
             upgradeTerritoryModule: (territoryId: string, moduleType: 'radioTower' | 'waterCondenser' | 'guardSoldiers') => {
                 const t = stateRef.current.territories.find((x: any) => x.id === territoryId);
@@ -2037,17 +2066,6 @@ export const useGame = (
             },
             mobaNoclipFlank: (lane: MobaLane = 'mid') => {
                 if (mobaWarRef.current) applyMobaAction(executeNoclipFlank(mobaWarRef.current, lane));
-            },
-            mobaAlmondSurge: () => {
-                if (!mobaWarRef.current) return;
-                const cost = 2;
-                if ((backroomsResourcesRef.current.almondWater || 0) < cost) {
-                    addLog(`❌ Água de Amêndoa insuficiente! Requer ${cost} frascos para Cura Liminar.`, 'danger');
-                    return;
-                }
-                if (applyMobaAction(executeAlmondCurativeSurge(mobaWarRef.current))) {
-                    backrooms.setBackroomsResources((r: any) => ({ ...r, almondWater: Math.max(0, r.almondWater - cost) }));
-                }
             },
             unlockOuterSpace: () => {
                 const gate = canOpenGalaxy(accessRef.current);
@@ -3247,9 +3265,8 @@ export const useGame = (
 
             if (shouldSummonTavern(gold, starlightUpgrades)) ACTIONS.summonTavernLine(1);
 
-            // Passive recovery & campfire recovery of fatigue & team morale
-            const campfireCount = stateRef.current.heroes.filter(h => h.assignment === 'campfire').length;
-            const moraleRecovery = 0.1 + (campfireCount * 0.5);
+            // Passive recovery of team morale (campfire/combat fatigue removed)
+            const moraleRecovery = 0.15;
             if (stateRef.current.teamMorale < 100) {
                 setTeamMorale(prev => Math.min(100, prev + moraleRecovery));
             }
@@ -3778,7 +3795,7 @@ export const useGame = (
                         Object.assign(h, gainHeroXp(oldHero, xpGain));
                     }
 
-                    const fatigueDelta = h.assignment === 'combat' || offices.workingIds.current.has(h.id) ? 0.1 : -1;
+                    const fatigueDelta = offices.workingIds.current.has(h.id) ? 0.1 : -1;
                     const prevFatigue = oldHero.fatigue || 0;
                     const newFatigue = Math.max(0, Math.min(100, prevFatigue + fatigueDelta));
                     h.fatigue = newFatigue;

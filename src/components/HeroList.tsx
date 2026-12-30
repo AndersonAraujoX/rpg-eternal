@@ -1,6 +1,6 @@
 import { getBaseClass } from '../engine/classes';
 import React, { useState } from 'react';
-import { Sword, Pickaxe, Shield, Zap, Skull, Flame, Droplets, ShieldAlert } from 'lucide-react';
+import { Sword, Pickaxe, Shield, Zap, Skull, Flame, Droplets } from 'lucide-react';
 import type { Hero, Building } from '../engine/types';
 import type { Synergy } from '../engine/synergies';
 import { SYNERGY_DEFINITIONS } from '../engine/synergies';
@@ -97,9 +97,6 @@ export const HeroList: React.FC<HeroListProps> = ({ heroes, actions, activeSyner
                                     </div>
                                     <div className="flex items-center gap-1">
                                         <span className="text-[10px] text-stone-400">{hero.class} (Nvl {hero.level}{hero.isAwakened ? ', Desperto' : ''})</span>
-                                        {((hero.fatigue || 0) >= 50) && (
-                                            <ShieldAlert size={10} className={(hero.fatigue || 0) >= 80 ? 'text-red-400' : 'text-yellow-400'} />
-                                        )}
                                         {hero.isAwakened && <Zap size={10} className="text-yellow-400" />}
                                         {hero.isMutated && (
                                             <span className="text-[10px] bg-red-950 text-red-400 border border-red-600 px-1 rounded font-bold">

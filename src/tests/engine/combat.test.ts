@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { processCombatTurn } from '../../engine/combat';
+import { processCombatTurn, calculateHeroPower } from '../../engine/combat';
 import type { Hero, Boss } from '../../engine/types';
 import * as weatherModule from '../../engine/weather';
 
@@ -108,6 +108,22 @@ describe('Skill Execution & Mutators', () => {
         // Base atk 10. Healing is separate.
         expect(totalDmg).toBe(10);
         expect(updatedHeroes[0].stats.hp).toBe(100); // Max HP is 100
+    });
+
+    it('calculates identical hero power regardless of fatigue level', () => {
+        // Arrange
+        const freshHero = { ...mockHero('neutral'), fatigue: 0 };
+        const tiredHero = { ...mockHero('neutral'), fatigue: 60 };
+        const exhaustedHero = { ...mockHero('neutral'), fatigue: 100 };
+
+        // Act
+        const freshPower = calculateHeroPower(freshHero);
+        const tiredPower = calculateHeroPower(tiredHero);
+        const exhaustedPower = calculateHeroPower(exhaustedHero);
+
+        // Assert
+        expect(tiredPower).toBe(freshPower);
+        expect(exhaustedPower).toBe(freshPower);
     });
 
     it('mutator: bloodthirst converts heal to damage', () => {

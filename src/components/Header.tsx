@@ -421,17 +421,6 @@ export const Header: React.FC<HeaderProps> = ({
                 badgeKeys: ['class_mastery'],
             });
         }
-        if (setShowCampfire) {
-            buildItems.push({
-                id: 'campfire',
-                label: 'Descansar',
-                title: 'Fogueira',
-                icon: Flame,
-                onClick: () => setShowCampfire(true),
-                destination: 'campfire',
-                badgeKeys: ['campfire'],
-            });
-        }
 
         const empireItems: NavActionItem[] = [];
         if (setShowTown) {
@@ -714,7 +703,6 @@ export const Header: React.FC<HeaderProps> = ({
                             <dl className="divide-y divide-stone-800 [&>div]:flex [&>div]:justify-between [&>div]:py-1">
                                 <div><dt>Vitória</dt><dd className="text-emerald-400">+5%</dd></div>
                                 <div><dt>Queda de herói</dt><dd className="text-red-400">-10%</dd></div>
-                                <div><dt>Fogueira, por herói</dt><dd className="text-emerald-400">+0.5%/s</dd></div>
                                 <div><dt>Dano coletivo</dt><dd className="text-stone-100">{Math.round((0.5 + (teamMorale / 100) * 0.6) * 100)}%</dd></div>
                                 <div><dt>Ganho de XP</dt><dd className="text-stone-100">{Math.round((0.5 + (teamMorale / 100) * 0.7) * 100)}%</dd></div>
                             </dl>

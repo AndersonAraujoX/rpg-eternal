@@ -32,14 +32,7 @@ export const calculateHeroPower = (hero: Hero): number => {
     }
 
     const baseScore = (stats.attack + (stats.magic * 0.5) + (stats.hp * 0.1) + (stats.defense * 0.2)) * 0.5;
-    let power = Math.floor(baseScore * (1 + (stats.speed * 0.05)));
-
-
-    // Phase 80: Fatigue Penalty
-    if (hero.fatigue) {
-        if (hero.fatigue >= 80) power = Math.floor(power * 0.7);
-        else if (hero.fatigue >= 50) power = Math.floor(power * 0.9);
-    }
+    const power = Math.floor(baseScore * (1 + (stats.speed * 0.05)));
 
     return power;
 };
