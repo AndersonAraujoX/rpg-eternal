@@ -4,6 +4,7 @@ import { getBaseClass } from './classes';
 import { getRoleBonus } from './guildChampions';
 import { getArmyBonus, getTechniqueBonus, type TechniqueEffect } from './guild';
 import { calculateTitlePowerSummary } from './titles';
+import { applySoftCap } from './modifiersManager';
 import type {
     Achievement, Artifact, Building, ConstellationNode, GameStats, Guild, Item, MonsterCard, Talent, Territory
 } from './types';
@@ -56,6 +57,8 @@ const num = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v)
 const list = <T>(v: T[] | null | undefined): T[] => (Array.isArray(v) ? v.filter(Boolean) : []);
 
 export const BASE_OFFLINE_HOURS = 8;
+export const PERMANENT_ATTACK_SOFT_CAP_START = 12;
+export const PERMANENT_ATTACK_HARD_CAP = 60;
 
 export function resolvePermanentBonuses(input: PermanentBonusInput): PermanentBonuses {
     const now = input.now ?? Date.now();
@@ -88,15 +91,21 @@ export function resolvePermanentBonuses(input: PermanentBonusInput): PermanentBo
     const titlePower = calculateTitlePowerSummary(input.achievements);
     const phoenix = has('a3');
 
+    const realmAttackBucket = 1 + node('atk_1') * 0.1 + building('barracks') + land('damage') + potion('attack');
+    const titleAttackBucket = 1 + reward('damage') + reward('bossDamage') + Math.max(0, titlePower.totalAttackMult - 1);
+    const guildAttackBucket = 1 + monument('altar_war') * 0.02 + getArmyBonus(guild) + technique('attack') + getRoleBonus(guild, 'attack');
+    const rawAttackMult = realmAttackBucket * titleAttackBucket * guildAttackBucket;
+
+    const realmGoldBucket = 1 + node('gold_1') * 0.15 + node('boss_1') * 0.5 + building('town_hall') + talent('gold') + star('goldDrop') + card('gold') + land('gold');
+    const titleGoldBucket = 1 + reward('gold') + Math.max(0, titlePower.totalGoldMult - 1);
+    const guildGoldBucket = 1 + monument('statue_midas') * 0.05 + technique('gold');
+
     return {
-        attack: (1 + node('atk_1') * 0.1) * (1 + monument('altar_war') * 0.02) * (1 + land('damage')) * (1 + potion('attack'))
-            * (1 + building('barracks')) * (1 + reward('damage') + reward('bossDamage')) * titlePower.totalAttackMult * (1 + getArmyBonus(guild)) * (1 + technique('attack'))
-            * (1 + getRoleBonus(guild, 'attack')),
+        attack: applySoftCap(rawAttackMult, PERMANENT_ATTACK_SOFT_CAP_START, PERMANENT_ATTACK_HARD_CAP),
         hp: (1 + node('hp_1') * 0.1 + node('hp_2') * 0.3) * (1 + monument('fountain_life') * 0.02) * titlePower.totalHpMult * (1 + technique('hp')),
         defense: (1 + card('defense')) * (phoenix ? 1.2 : 1) * (1 + technique('defense')),
         regen: (1 + node('hp_2') * 0.3) * (1 + star('autoReviveSpeed')) * (phoenix ? 2 : 1) * (1 + technique('regen')),
-        gold: (1 + node('gold_1') * 0.15 + node('boss_1') * 0.5) * (1 + monument('statue_midas') * 0.05) * (1 + building('town_hall'))
-            * (1 + talent('gold')) * (1 + star('goldDrop')) * (1 + card('gold')) * (1 + reward('gold')) * titlePower.totalGoldMult * (1 + land('gold')) * (1 + technique('gold')),
+        gold: realmGoldBucket * titleGoldBucket * guildGoldBucket,
         xp: (1 + node('xp_1') * 0.25) * (1 + monument('shrine_wisdom') * 0.03) * (1 + building('library'))
             * (1 + card('xp')) * (1 + land('xp')) * (1 + potion('xp')) * (1 + technique('xp')),
         souls: 1 + star('soulDrop'),

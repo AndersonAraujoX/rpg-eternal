@@ -5,6 +5,8 @@ import { PRESTIGE_NODES } from '../../data/prestige.constants';
 import { calculateDamageMultiplier } from '../../engine/combat';
 import { INITIAL_ACHIEVEMENTS, INITIAL_CONSTELLATIONS, INITIAL_GAME_STATS, INITIAL_TALENTS, RARE_ARTIFACTS } from '../../engine/initialData';
 import {
+    PERMANENT_ATTACK_HARD_CAP,
+    PERMANENT_ATTACK_SOFT_CAP_START,
     createForgedItem, findCompletedAchievements, getForgeCost, getMasteryBonuses, pickLoot, resolvePermanentBonuses, shouldAutoSell
 } from '../../engine/permanentBonuses';
 import type { Boss, Item } from '../../engine/types';
@@ -81,6 +83,44 @@ describe('resolvePermanentBonuses', () => {
     it('ignora valores inválidos', () => {
         const b = resolvePermanentBonuses({ prestigeNodes: { atk_1: Number.NaN, hp_1: -5 }, talents: undefined, guild: null, now: NOW });
         expect(b).toEqual(neutral);
+    });
+
+    it('agrupa bônus da mesma família de forma aditiva em vez de multiplicativa', () => {
+        // Arrange: atk_1 (+20%) e barracks (+30%) pertencem ao mesmo balde Reino
+        const b = resolvePermanentBonuses({
+            prestigeNodes: { atk_1: 2 },
+            buildings: [{
+                id: 'barracks', name: 'Quartel', description: '', level: 3, maxLevel: 10,
+                cost: 100, costScaling: 2, bonus: '+10% Ataque', effectValue: 0.1,
+                currency: 'gold', emoji: '⚔️', width: 1, height: 1
+            }],
+            now: NOW
+        });
+
+        // Assert: 1 + 0.2 + 0.3 = 1.5 (e não 1.2 * 1.3 = 1.56)
+        expect(b.attack).toBeCloseTo(1.5, 5);
+    });
+
+    it('aplica soft-cap e respeita o hard-cap no empilhamento extremo de ataque', () => {
+        // Arrange
+        const b = resolvePermanentBonuses({
+            prestigeNodes: { atk_1: 500 },
+            buildings: [{
+                id: 'barracks', name: 'Quartel', description: '', level: 200, maxLevel: 200,
+                cost: 100, costScaling: 2, bonus: '+10% Ataque', effectValue: 0.1,
+                currency: 'gold', emoji: '⚔️', width: 1, height: 1
+            }],
+            achievements: [{
+                id: 'dmg_test', name: 'Dano', description: '', isUnlocked: true,
+                rewardType: 'damage', rewardValue: 50,
+                condition: { type: 'kills', value: 1 }, rewardText: ''
+            } as any],
+            now: NOW
+        });
+
+        // Assert
+        expect(b.attack).toBeGreaterThan(PERMANENT_ATTACK_SOFT_CAP_START);
+        expect(b.attack).toBeLessThanOrEqual(PERMANENT_ATTACK_HARD_CAP);
     });
 });
 

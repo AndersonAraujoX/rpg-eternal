@@ -20,9 +20,11 @@ import { resolveCursedCombatProfile } from './cursedRelics';
 import { COOKING_RECIPES, applyDishBuff } from './tavernCooking';
 import { CURSED_RELICS_CATALOG } from './cursedRelics';
 import { CATALOG_GENES, createInitialGenome, spliceGeneIntoPet } from './geneHacking';
-import { computeTowerEnemyHp, TOWER_BASE_HP } from './bossScaling';
+import { computeNormalWorldBossStats, computeTowerBossStats, computeTowerEnemyHp, TOWER_BASE_HP, type BossScalingMode } from './bossScaling';
+import { resolvePermanentBonuses, type PermanentBonusInput, type PermanentBonuses } from './permanentBonuses';
+import { calculateDamageMultiplier } from './combat';
 import type { HybridAvatar } from './hybridAvatar';
-import type { Pet } from './types';
+import type { Achievement, Artifact, Boss, ConstellationNode, MonsterCard, Pet, Talent } from './types';
 
 // ─────────────────────────────────────────────
 // Tipos Públicos
@@ -528,5 +530,238 @@ export function simulateProgressionCurve(
         hasDpsExplosion,
         maxJumpRatio,
         limits,
+    };
+}
+
+// ─────────────────────────────────────────────
+// Simulador Ponta a Ponta (Mundo Normal & Torre)
+// ─────────────────────────────────────────────
+
+export interface EndToEndCheckpoint extends ProgressionCheckpoint {
+    /** DPS bruto dos heróis/equipamentos ANTES de permanentBonuses, damageMultiplier e globalModifiers */
+    rawHeroDps: number;
+    souls: number;
+    galaxyDamageMult?: number;
+    permanentInput?: PermanentBonusInput;
+}
+
+export interface EndToEndSimulationResult {
+    floor: number;
+    phase: ProgressionPhase;
+    label: string;
+    mode: BossScalingMode;
+    bossHp: number;
+    rawHeroDps: number;
+    permanentAttackMult: number;
+    legacyDamageMult: number;
+    globalModifierMult: number;
+    totalMultiplier: number;
+    effectiveDps: number;
+    timeToKillSeconds: number;
+    isWall: boolean;
+    isOneShotExplosion: boolean;
+    isHealthy: boolean;
+}
+
+export interface EndToEndSimulationOptions {
+    limits?: Partial<ProgressionCurveLimits>;
+    permanentResolver?: (input: PermanentBonusInput) => PermanentBonuses;
+    damageMultCalculator?: (
+        souls: number,
+        talents: Talent[],
+        constellations: ConstellationNode[],
+        artifacts: Artifact[],
+        boss: Boss,
+        cards: MonsterCard[],
+        achievements?: Achievement[],
+        pets?: Pet[],
+        galaxyDamageMult?: number
+    ) => number;
+    modifierCalculator?: (state: ModifiersState) => GlobalModifiers;
+    bossCalculator?: (floor: number, mode: BossScalingMode) => BossSnapshot;
+}
+
+export interface EndToEndSimulationReport {
+    mode: BossScalingMode;
+    results: EndToEndSimulationResult[];
+    hasImpossibleWall: boolean;
+    hasDpsExplosion: boolean;
+    hasNaNOrInfinity: boolean;
+    isHealthyAll: boolean;
+}
+
+export function computeBossForMode(floor: number, mode: BossScalingMode = 'tower'): BossSnapshot {
+    const safeFloor = Math.max(1, clampFinite(floor, 1, 1000, 1));
+    const stats = mode === 'normal'
+        ? computeNormalWorldBossStats(safeFloor)
+        : computeTowerBossStats(safeFloor);
+
+    return {
+        floor: safeFloor,
+        hp: clampFinite(stats.maxHp, 1, Number.MAX_VALUE, TOWER_BASE_HP),
+        attack: stats.attack,
+        defense: stats.defense,
+        speed: clampFinite(stats.speed, 1, 10_000, 8),
+    };
+}
+
+export const DEFAULT_END_TO_END_CHECKPOINTS: EndToEndCheckpoint[] = DEFAULT_PROGRESSION_CHECKPOINTS.map((cp) => {
+    const presets: Record<number, { rawHeroDps: number; souls: number; galaxyDamageMult: number; permanentInput: PermanentBonusInput }> = {
+        1: { rawHeroDps: 18, souls: 0, galaxyDamageMult: 0, permanentInput: {} },
+        10: {
+            rawHeroDps: 160,
+            souls: 15,
+            galaxyDamageMult: 0,
+            permanentInput: { prestigeNodes: { atk_1: 1 } },
+        },
+        30: {
+            rawHeroDps: 1_200,
+            souls: 60,
+            galaxyDamageMult: 0.1,
+            permanentInput: { prestigeNodes: { atk_1: 3 } },
+        },
+        60: {
+            rawHeroDps: 8_500,
+            souls: 180,
+            galaxyDamageMult: 0.3,
+            permanentInput: { prestigeNodes: { atk_1: 6 } },
+        },
+        100: {
+            rawHeroDps: 55_000,
+            souls: 450,
+            galaxyDamageMult: 0.8,
+            permanentInput: { prestigeNodes: { atk_1: 10 } },
+        },
+        150: {
+            rawHeroDps: 320_000,
+            souls: 1_000,
+            galaxyDamageMult: 1.5,
+            permanentInput: { prestigeNodes: { atk_1: 15 } },
+        },
+        220: {
+            rawHeroDps: 1_800_000,
+            souls: 2_500,
+            galaxyDamageMult: 3.0,
+            permanentInput: { prestigeNodes: { atk_1: 25 } },
+        },
+    };
+    const preset = presets[cp.floor] ?? { rawHeroDps: Math.max(1, cp.heroLevel * 10), souls: 0, galaxyDamageMult: 0, permanentInput: {} };
+    return {
+        ...cp,
+        ...preset,
+    };
+});
+
+export function simulateEndToEndProgression(
+    checkpoints: EndToEndCheckpoint[] = DEFAULT_END_TO_END_CHECKPOINTS,
+    mode: BossScalingMode = 'tower',
+    options: EndToEndSimulationOptions = {}
+): EndToEndSimulationReport {
+    const limits: ProgressionCurveLimits = {
+        ...DEFAULT_CURVE_LIMITS,
+        ...(options.limits ?? {}),
+    };
+    const permanentResolver = options.permanentResolver ?? resolvePermanentBonuses;
+    const damageMultCalculator = options.damageMultCalculator ?? calculateDamageMultiplier;
+    const modifierCalculator = options.modifierCalculator ?? calculateGlobalModifiers;
+    const bossCalculator = options.bossCalculator ?? computeBossForMode;
+
+    const safeCheckpoints = Array.isArray(checkpoints) ? checkpoints : [];
+    const results: EndToEndSimulationResult[] = [];
+
+    let hasImpossibleWall = false;
+    let hasDpsExplosion = false;
+    let hasNaNOrInfinity = false;
+
+    for (const cp of safeCheckpoints) {
+        if (!cp || !Number.isFinite(cp.floor)) {
+            hasNaNOrInfinity = true;
+            continue;
+        }
+
+        const boss = bossCalculator(cp.floor, mode);
+        const permInput = cp.permanentInput ?? {};
+        const perm = permanentResolver(permInput);
+
+        const bossAsBoss = {
+            id: `sim_boss_${cp.floor}`,
+            name: cp.label,
+            type: 'boss',
+            level: boss.floor,
+            isDead: false,
+            stats: { hp: boss.hp, maxHp: boss.hp, mp: 0, maxMp: 0, attack: boss.attack, defense: boss.defense, speed: boss.speed, magic: 0 },
+        } as unknown as Boss;
+
+        const legacyDamageMult = clampFinite(
+            damageMultCalculator(
+                cp.souls,
+                permInput.talents ?? [],
+                permInput.constellations ?? [],
+                permInput.artifacts ?? [],
+                bossAsBoss,
+                permInput.cards ?? [],
+                permInput.achievements ?? [],
+                cp.modifiersState?.pets ?? [],
+                cp.galaxyDamageMult ?? 0
+            ),
+            0.1,
+            Number.MAX_VALUE,
+            1
+        );
+
+        const globalMods = modifierCalculator(cp.modifiersState ?? emptyState());
+        const globalModifierMult = computeEffectiveModifierMultiplier(
+            globalMods,
+            cp.critChance,
+            cp.vitality,
+            limits.maxEffectiveModifierMult
+        );
+
+        const permanentAttackMult = clampFinite(perm.attack, 0.1, Number.MAX_VALUE, 1);
+        const rawHeroDps = clampFinite(cp.rawHeroDps, 0, Number.MAX_VALUE, 0);
+        const totalMultiplier = permanentAttackMult * legacyDamageMult * globalModifierMult;
+        const effectiveDps = rawHeroDps * totalMultiplier;
+        const timeToKillSeconds = effectiveDps > 0 ? boss.hp / effectiveDps : Infinity;
+
+        const isFiniteResult =
+            Number.isFinite(totalMultiplier) &&
+            Number.isFinite(effectiveDps) &&
+            Number.isFinite(timeToKillSeconds) &&
+            effectiveDps > 0;
+
+        const isWall = !isFiniteResult || timeToKillSeconds > limits.maxTimeToKillSeconds;
+        const isOneShotExplosion = isFiniteResult && timeToKillSeconds < limits.minTimeToKillSeconds;
+        const isHealthy = isFiniteResult && !isWall && !isOneShotExplosion;
+
+        if (!isFiniteResult) hasNaNOrInfinity = true;
+        if (isWall) hasImpossibleWall = true;
+        if (isOneShotExplosion) hasDpsExplosion = true;
+
+        results.push({
+            floor: cp.floor,
+            phase: cp.phase,
+            label: cp.label,
+            mode,
+            bossHp: boss.hp,
+            rawHeroDps,
+            permanentAttackMult,
+            legacyDamageMult,
+            globalModifierMult,
+            totalMultiplier,
+            effectiveDps,
+            timeToKillSeconds,
+            isWall,
+            isOneShotExplosion,
+            isHealthy,
+        });
+    }
+
+    return {
+        mode,
+        results,
+        hasImpossibleWall,
+        hasDpsExplosion,
+        hasNaNOrInfinity,
+        isHealthyAll: results.length > 0 && !hasImpossibleWall && !hasDpsExplosion && !hasNaNOrInfinity,
     };
 }
