@@ -1524,6 +1524,7 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
           activeNoclipEvent={activeNoclipEvent}
           dimensionalInstability={dimensionalInstability}
           laplaceState={laplaceState}
+          isSoundOn={game.isSoundOn}
           heroPower={partyPower}
           guildStatus={toMegGuildStatus(guild, foundEntrances)}
           onNavigate={(target) => {

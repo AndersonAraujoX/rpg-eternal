@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
-import { BookOpen, Compass, Lock, MessageSquare, Package, Radio, ShieldCheck, MapPin } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { BookOpen, Compass, Lock, MessageSquare, Package, Radio, ShieldCheck, MapPin, Volume2 } from 'lucide-react';
 import { getLaplacePortrait } from '../../data/laplacePortraits';
+import { createLaplaceVoiceCuePlayer, type LaplaceVoiceCuePlayer } from '../../engine/laplaceVoiceCue';
 import type { BackroomsExplorer } from '../../engine/backrooms';
 import {
     LAPLACE_AIDS,
@@ -31,6 +32,8 @@ export interface LaplaceCampPanelProps {
     laplaceState: LaplaceState;
     onRequestAid: (aidId: LaplaceAidId) => boolean | void;
     now?: number;
+    isSoundOn?: boolean;
+    voicePlayer?: Pick<LaplaceVoiceCuePlayer, 'playCue' | 'stop'>;
 }
 
 const AID_ICONS: Record<LaplaceAidId, React.ReactNode> = {
@@ -47,11 +50,40 @@ export const LaplaceCampPanel: React.FC<LaplaceCampPanelProps> = ({
     laplaceState,
     onRequestAid,
     now,
+    isSoundOn = true,
+    voicePlayer,
 }) => {
     const [lineIndex, setLineIndex] = useState(0);
     const [selectedStoryId, setSelectedStoryId] = useState<string | null>(null);
     const [recentAidId, setRecentAidId] = useState<LaplaceAidId | null>(null);
+    const voicePlayerRef = useRef<Pick<LaplaceVoiceCuePlayer, 'playCue' | 'stop'> | null>(voicePlayer ?? null);
+    if (!voicePlayerRef.current) {
+        voicePlayerRef.current = createLaplaceVoiceCuePlayer();
+    }
     const currentTime = now ?? Date.now();
+
+    useEffect(() => {
+        if (voicePlayer) {
+            voicePlayerRef.current = voicePlayer;
+        }
+    }, [voicePlayer]);
+
+    useEffect(() => {
+        if (!isSoundOn) {
+            voicePlayerRef.current?.stop();
+        }
+    }, [isSoundOn]);
+
+    useEffect(() => {
+        return () => {
+            voicePlayerRef.current?.stop();
+        };
+    }, []);
+
+    const speak = (targetMood: Parameters<LaplaceVoiceCuePlayer['playCue']>[0]) => {
+        if (!isSoundOn) return;
+        voicePlayerRef.current?.playCue(targetMood);
+    };
 
     if (!isLaplaceUnlocked(floor)) {
         return (
@@ -105,6 +137,7 @@ export const LaplaceCampPanel: React.FC<LaplaceCampPanelProps> = ({
     const handleRequestAid = (aidId: LaplaceAidId) => {
         setSelectedStoryId(null);
         setRecentAidId(aidId);
+        speak(aidId === 'chart_route' ? 'surprised' : 'happy');
         onRequestAid(aidId);
     };
 
@@ -176,15 +209,31 @@ export const LaplaceCampPanel: React.FC<LaplaceCampPanelProps> = ({
                         <span className="text-[11px] text-stone-400">
                             {bonuses.subtitle}
                         </span>
-                        <button
-                            type="button"
-                            data-testid="laplace-next-line"
-                            onClick={() => setLineIndex(i => i + 1)}
-                            className="px-2.5 py-1 rounded text-[11px] font-bold bg-stone-800 hover:bg-stone-700 text-stone-200 border border-stone-700 flex items-center gap-1.5 transition-colors"
-                        >
-                            <MessageSquare size={12} aria-hidden />
-                            <span>{activeEntry ? 'Próxima fala' : 'Ouvir relato'}</span>
-                        </button>
+                        <div className="flex items-center gap-1.5">
+                            <button
+                                type="button"
+                                data-testid="laplace-play-voice"
+                                onClick={() => speak(mood)}
+                                disabled={!isSoundOn}
+                                title={isSoundOn ? 'Ouvir voz de Laplace' : 'Som desligado'}
+                                className="px-2 py-1 rounded text-[11px] font-bold bg-stone-800 hover:bg-stone-700 disabled:opacity-40 disabled:cursor-not-allowed text-stone-200 border border-stone-700 flex items-center gap-1 transition-colors"
+                            >
+                                <Volume2 size={12} aria-hidden />
+                                <span>Voz</span>
+                            </button>
+                            <button
+                                type="button"
+                                data-testid="laplace-next-line"
+                                onClick={() => {
+                                    setLineIndex(i => i + 1);
+                                    speak(mood);
+                                }}
+                                className="px-2.5 py-1 rounded text-[11px] font-bold bg-stone-800 hover:bg-stone-700 text-stone-200 border border-stone-700 flex items-center gap-1.5 transition-colors"
+                            >
+                                <MessageSquare size={12} aria-hidden />
+                                <span>{activeEntry ? 'Próxima fala' : 'Ouvir relato'}</span>
+                            </button>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -290,6 +339,7 @@ export const LaplaceCampPanel: React.FC<LaplaceCampPanelProps> = ({
                                 onClick={() => {
                                     setSelectedStoryId(entry.id);
                                     setLineIndex(0);
+                                    speak(entry.mood);
                                 }}
                                 className={`text-left p-2.5 rounded border transition-colors flex flex-col gap-1 ${
                                     isSelected

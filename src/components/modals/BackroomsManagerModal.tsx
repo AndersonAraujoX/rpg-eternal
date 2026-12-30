@@ -76,13 +76,14 @@ interface BackroomsManagerModalProps {
     currentTutorialIndex?: number;
     liminalMarket?: LiminalMarketHook;
     megFrontier?: MegFrontier;
+    isSoundOn?: boolean;
 }
 
 export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
     isOpen, onClose, explorers: roster, heroes = [], outpost, resources, logs, unlockedTechs = [],
     floor, floorProgress, bossHp, containedEntities = [], sectorModules = {},
     activeNoclipEvent = null, dimensionalInstability = 0, laplaceState, heroPower = 50, guildStatus = NO_GUILD, onNavigate,
-    actions, currentTutorialIndex, liminalMarket, megFrontier
+    actions, currentTutorialIndex, liminalMarket, megFrontier, isSoundOn = true
 }) => {
     const [selectedLevelForExp, setSelectedLevelForExp] = useState<Record<string, string>>({});
     const [activeTab, setActiveTab] = useState<'exploradores' | 'entidades' | 'conquista' | 'noclip' | 'instabilidade' | 'techTree' | 'marcos' | 'contrabando' | 'deepDive' | 'laplace'>('exploradores');
@@ -1304,6 +1305,7 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
                                 unlockedTechs={unlockedTechs}
                                 laplaceState={resolvedLaplaceState}
                                 onRequestAid={(aidId) => actions.requestLaplaceAid?.(aidId)}
+                                isSoundOn={isSoundOn}
                             />
                         </div>
                     )}
