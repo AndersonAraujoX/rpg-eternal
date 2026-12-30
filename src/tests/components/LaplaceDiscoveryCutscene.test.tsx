@@ -2,6 +2,7 @@ import React from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { LaplaceDiscoveryCutscene } from '../../components/backrooms/LaplaceDiscoveryCutscene';
+import { getLaplaceDiscoveryCutout } from '../../data/laplacePortraits';
 
 describe('LaplaceDiscoveryCutscene (AAA)', () => {
     it('returns null when closed', () => {
@@ -40,9 +41,10 @@ describe('LaplaceDiscoveryCutscene (AAA)', () => {
         expect(dialog).toHaveAttribute('data-phase', 'static');
         expect(screen.queryByTestId('laplace-cutscene-portrait')).toBeNull();
 
-        // Phase 2 -> flashlight
+        // Phase 2 -> flashlight (scouts enter corridor)
         fireEvent.click(nextBtn);
         expect(dialog).toHaveAttribute('data-phase', 'flashlight');
+        expect(screen.getByTestId('laplace-party-scouts')).toHaveStyle({ opacity: '1' });
         expect(screen.queryByTestId('laplace-cutscene-portrait')).toBeNull();
 
         // Phase 3 -> silhouette (portrait dark silhouette + surprised voice)
@@ -95,5 +97,19 @@ describe('LaplaceDiscoveryCutscene (AAA)', () => {
         expect(voicePlayer.playCue).not.toHaveBeenCalled();
         expect(voicePlayer.stop).toHaveBeenCalled();
         expect(onComplete).toHaveBeenCalledTimes(1);
+    });
+
+    it('resolves transparent cutout assets for all moods with safe fallback', () => {
+        // Arrange & Act
+        const neutral = getLaplaceDiscoveryCutout('neutral');
+        const happy = getLaplaceDiscoveryCutout('happy');
+        const surprised = getLaplaceDiscoveryCutout('surprised');
+        const fallback = getLaplaceDiscoveryCutout('invalid' as any);
+
+        // Assert
+        expect(neutral).toBeTruthy();
+        expect(happy).toBeTruthy();
+        expect(surprised).toBeTruthy();
+        expect(fallback).toBe(neutral);
     });
 });
