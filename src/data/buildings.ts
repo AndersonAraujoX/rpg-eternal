@@ -112,7 +112,7 @@ export const INITIAL_BUILDINGS: Building[] = [
         description: 'Local para gerenciar, evoluir e cuidar dos seus pets.',
         level: 0,
         maxLevel: 1,
-        cost: 15000,
+        cost: 6000,
         costScaling: 1,
         bonus: 'Desbloqueia Criar Pets',
         effectValue: 1,

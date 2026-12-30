@@ -259,13 +259,14 @@ export const FEATURES_LIST: FeatureDefinition[] = [
         name: 'Espaço Pet',
         description: 'Choque ovos, alimente e cruze companheiros leais.',
         icon: '🧬',
-        era: 'backrooms',
-        unlockRequirementText: 'Realizar 1 Ascensão (Divina ou do Vazio)',
+        era: 'town',
+        unlockRequirementText: 'Alcançar Andar 30 na Torre ou realizar 1 Ascensão',
         tab: 'skills',
-        checkUnlocked: (state) => safeNonNegative(state.voidAscensions) >= 1,
+        checkUnlocked: (state) => safeNonNegative(state.highestFloor) >= 30 || safeNonNegative(state.voidAscensions) >= 1,
         getProgress: (state) => {
-            const current = Math.min(1, safeNonNegative(state.voidAscensions));
-            return { current, max: 1, percentage: Math.floor((current / 1) * 100) };
+            if (safeNonNegative(state.voidAscensions) >= 1) return { current: 30, max: 30, percentage: 100 };
+            const current = Math.min(30, safeNonNegative(state.highestFloor));
+            return { current, max: 30, percentage: Math.floor((current / 30) * 100) };
         },
     },
     {
@@ -332,12 +333,13 @@ export const FEATURES_LIST: FeatureDefinition[] = [
         description: 'Infundir equipamentos com Matéria do Vazio para obter atributos corrompidos.',
         icon: '🌌',
         era: 'industry',
-        unlockRequirementText: 'Realizar 3 Ascensões (Divinas ou do Vazio)',
+        unlockRequirementText: 'Realizar 1 Ascensão ou alcançar Andar 120 na Torre',
         tab: 'skills',
-        checkUnlocked: (state) => safeNonNegative(state.voidAscensions) >= 3,
+        checkUnlocked: (state) => safeNonNegative(state.voidAscensions) >= 1 || safeNonNegative(state.highestFloor) >= 120,
         getProgress: (state) => {
-            const current = Math.min(3, safeNonNegative(state.voidAscensions));
-            return { current, max: 3, percentage: Math.floor((current / 3) * 100) };
+            if (safeNonNegative(state.voidAscensions) >= 1) return { current: 120, max: 120, percentage: 100 };
+            const current = Math.min(120, safeNonNegative(state.highestFloor));
+            return { current, max: 120, percentage: Math.floor((current / 120) * 100) };
         },
     },
 
@@ -405,13 +407,13 @@ export const FEATURES_LIST: FeatureDefinition[] = [
         name: 'Câmara de Relíquias',
         description: 'Equipe artefatos antigos que alteram as regras do jogo.',
         icon: '🏺',
-        era: 'galaxy',
-        unlockRequirementText: 'Alcançar Andar 220 na Torre',
+        era: 'town',
+        unlockRequirementText: 'Alcançar Andar 50 na Torre',
         tab: 'system',
-        checkUnlocked: (state) => safeNonNegative(state.highestFloor) >= 220,
+        checkUnlocked: (state) => safeNonNegative(state.highestFloor) >= 50,
         getProgress: (state) => {
-            const current = Math.min(220, safeNonNegative(state.highestFloor));
-            return { current, max: 220, percentage: Math.floor((current / 220) * 100) };
+            const current = Math.min(50, safeNonNegative(state.highestFloor));
+            return { current, max: 50, percentage: Math.floor((current / 50) * 100) };
         },
     },
 ];

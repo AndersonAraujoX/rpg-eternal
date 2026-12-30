@@ -203,7 +203,7 @@ export const isDestinationUnlocked = (
         case 'void_infusion':
             return unlocks.void_infusion
                 ? { unlocked: true }
-                : { unlocked: false, reason: 'Requer 3 Ascensões do Vazio.' };
+                : { unlocked: false, reason: 'Requer 1 Ascensão ou Andar 120 na Torre.' };
         case 'starlight':
             return unlocks.starlight
                 ? { unlocked: true }
@@ -211,7 +211,7 @@ export const isDestinationUnlocked = (
         case 'relic_chamber':
             return unlocks.relic_chamber
                 ? { unlocked: true }
-                : { unlocked: false, reason: 'Requer Andar 220 na Torre.' };
+                : { unlocked: false, reason: 'Requer Andar 50 na Torre.' };
         case 'prestige':
             return (state.voidAscensions ?? 0) > 0
                 ? { unlocked: true }

@@ -22,6 +22,9 @@ import './index.css';
 import { WeatherOverlays } from './components/WeatherOverlays';
 import { BreachAlertBanner } from './components/BreachAlertBanner';
 import { PowerBreakdownPanel } from './components/PowerBreakdownPanel';
+import { UnlockMilestoneToast } from './components/UnlockMilestoneToast';
+import { getUnlocksState } from './engine/features';
+import { detectNewlyUnlockedFeatures, type UnlockMilestoneNotice } from './engine/unlockNotifications';
 import {
   isDestinationUnlocked,
   resolveKeyboardShortcut,
@@ -31,6 +34,8 @@ import {
 function App() {
   const industry = useIndustry();
   const [showWorldBoss, setShowWorldBoss] = useState(false); // Phase 6 — must be before useGame
+  const [unlockNotices, setUnlockNotices] = useState<UnlockMilestoneNotice[]>([]);
+  const prevUnlocksRef = useRef<Record<string, boolean> | null>(null);
   const game = useGame(
     industry.inventory, industry.setIndustryState, showWorldBoss,
     industry.metrics.powerGenerated - industry.metrics.powerConsumed
@@ -380,6 +385,32 @@ function App() {
     guild_war: clanAssault.assault !== null,
     class_mastery: countAffordableTalents(game.classMastery)
   };
+
+  // Notify player visually when a new milestone feature unlocks
+  useEffect(() => {
+    const nextUnlocks = getUnlocksState({
+      bossLevel: recordBossLevel,
+      highestFloor: tower?.maxFloor || 1,
+      voidAscensions,
+      buildings,
+      outerSpaceUnlocked,
+      riftsUnlocked: backroomsUnlockedTechs.includes('rift_tech'),
+      industryUnlocked: buildings.some(b => b.id === 'industry' && b.level > 0),
+    });
+    const newlyUnlocked = detectNewlyUnlockedFeatures(prevUnlocksRef.current, nextUnlocks);
+    prevUnlocksRef.current = nextUnlocks;
+    if (newlyUnlocked.length > 0) {
+      setUnlockNotices(prev => [...prev, ...newlyUnlocked]);
+    }
+  }, [recordBossLevel, tower?.maxFloor, voidAscensions, buildings, outerSpaceUnlocked, backroomsUnlockedTechs]);
+
+  useEffect(() => {
+    if (unlockNotices.length === 0) return;
+    const timeout = setTimeout(() => {
+      setUnlockNotices(prev => prev.slice(1));
+    }, 7000);
+    return () => clearTimeout(timeout);
+  }, [unlockNotices.length]);
 
   // Keyboard Shortcuts
   useEffect(() => {
@@ -766,6 +797,11 @@ function App() {
       />
 
       {/* MODALS RENDER */}
+      <UnlockMilestoneToast
+        notice={unlockNotices[0] ?? null}
+        onDismiss={() => setUnlockNotices(prev => prev.slice(1))}
+        onOpenJourney={() => setShowJourney(true)}
+      />
       <AriaSidebar
         isOpen={isAriaSidebarOpen}
         onToggle={setIsAriaSidebarOpen}

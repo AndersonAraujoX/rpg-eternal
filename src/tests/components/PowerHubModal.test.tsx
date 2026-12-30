@@ -73,8 +73,8 @@ describe('PowerHubModal', () => {
                 onClose={vi.fn()}
                 summary={defaultSummary}
                 lockedTabs={{
-                    void_infusion: 'Requer 3 Ascensões do Vazio.',
-                    relic_chamber: 'Requer Andar 220 na Torre.',
+                    void_infusion: 'Requer 1 Ascensão ou Andar 120 na Torre.',
+                    relic_chamber: 'Requer Andar 50 na Torre.',
                 }}
                 showLockedSystems={false}
                 renderTab={tab => <div>{tab}</div>}

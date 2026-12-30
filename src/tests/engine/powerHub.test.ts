@@ -94,8 +94,8 @@ describe('powerHub', () => {
             expect(locked.forge).toMatch(/20/);
             expect(locked.runes).toMatch(/Santuário de Runas/i);
             expect(locked.elemental_resonance).toMatch(/150/);
-            expect(locked.void_infusion).toMatch(/3 Ascensões/i);
-            expect(locked.relic_chamber).toMatch(/220/);
+            expect(locked.void_infusion).toMatch(/1 Ascensão.*120/i);
+            expect(locked.relic_chamber).toMatch(/50/);
         });
 
         it('unlocks partial progression tabs when requirements are met', () => {
