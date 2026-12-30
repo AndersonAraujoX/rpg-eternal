@@ -32,6 +32,7 @@ interface MarketModalProps {
     industryInventory?: Record<string, number>;
     marketHallLevel?: number;
     unlockedMegTechs?: string[];
+    embedded?: boolean;
     /** Posto de trabalho do Mercado */
     children?: React.ReactNode;
 }
@@ -42,7 +43,7 @@ const CURRENCY_LABELS: Record<MarketItem['currency'], string> = {
 
 export const MarketModal: React.FC<MarketModalProps> = ({
     isOpen, onClose, stock, buyItem, gold, divinity, voidMatter, timer, resources, sellOre, globalModifiers,
-    fusionLoops, marketTrend, industryInventory, marketHallLevel = 0, unlockedMegTechs = [], children
+    fusionLoops, marketTrend, industryInventory, marketHallLevel = 0, unlockedMegTechs = [], embedded = false, children
 }) => {
     const [activeTab, setActiveTab] = useState<'market' | 'exchange' | 'contracts'>('market');
 
@@ -98,9 +99,8 @@ export const MarketModal: React.FC<MarketModalProps> = ({
         return `${m}:${sec.toString().padStart(2, '0')}`;
     };
 
-    return (
-        <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4 tabular-nums">
-            <div className="bg-stone-900 border-2 border-stone-700 rounded w-full max-w-2xl max-h-[85vh] overflow-hidden flex flex-col relative">
+    const content = (
+        <div className={embedded ? "bg-stone-900 border border-stone-700 rounded w-full overflow-hidden flex flex-col relative tabular-nums" : "bg-stone-900 border-2 border-stone-700 rounded w-full max-w-2xl max-h-[85vh] overflow-hidden flex flex-col relative"}>
 
                 {/* Header */}
                 <div className="p-4 border-b border-stone-700 flex justify-between items-center bg-stone-900">
@@ -126,9 +126,11 @@ export const MarketModal: React.FC<MarketModalProps> = ({
                             </div>
                         </div>
                     </div>
-                    <button aria-label="Fechar" onClick={onClose} className="p-1 hover:bg-white rounded transition-colors">
-                        <X className="w-6 h-6 text-stone-400" />
-                    </button>
+                    {!embedded && (
+                        <button aria-label="Fechar" onClick={onClose} className="p-1 hover:bg-stone-800 rounded transition-colors">
+                            <X className="w-6 h-6 text-stone-400" />
+                        </button>
+                    )}
                 </div>
 
                 {/* War Economy Banner — L5-4 */}
@@ -650,7 +652,14 @@ export const MarketModal: React.FC<MarketModalProps> = ({
                     "No refunds. No questions."
                 </div>
 
-            </div>
+        </div>
+    );
+
+    if (embedded) return content;
+
+    return (
+        <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4 tabular-nums">
+            {content}
         </div>
     );
 };

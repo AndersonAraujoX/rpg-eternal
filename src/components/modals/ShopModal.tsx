@@ -9,17 +9,18 @@ interface ShopModalProps {
     talents: Talent[];
     boss: Boss;
     actions: GameActions;
+    embedded?: boolean;
 }
 
-export const ShopModal: React.FC<ShopModalProps> = ({ isOpen, onClose, actions, souls, talents, boss }) => {
+export const ShopModal: React.FC<ShopModalProps> = ({ isOpen, onClose, actions, souls, talents, boss, embedded = false }) => {
     const [buyAmount, setBuyAmount] = React.useState<1 | 10 | 100>(1);
     if (!isOpen) return null;
 
-
-    return (
-        <div className="absolute inset-0 z-40 flex items-center justify-center bg-stone-950">
-            <div className="bg-stone-900 border-2 border-stone-700 w-full max-w-lg p-4 rounded relative">
+    const content = (
+        <div className={embedded ? "bg-stone-900 border border-stone-700 w-full p-4 rounded relative tabular-nums" : "bg-stone-900 border-2 border-stone-700 w-full max-w-lg p-4 rounded relative"}>
+            {!embedded && (
                 <button aria-label="Fechar" onClick={onClose} className="absolute top-2 right-2 text-stone-400 hover:text-stone-100"><X size={16} aria-hidden /></button>
+            )}
                 <h2 className="text-center text-stone-200 text-xl font-bold mb-4 flex items-center justify-center gap-2"><Ghost /> LOJA DE TALENTOS DE ALMA</h2>
 
                 <div className="flex justify-between items-center mb-4 bg-stone-800 p-2 rounded">
@@ -68,7 +69,14 @@ export const ShopModal: React.FC<ShopModalProps> = ({ isOpen, onClose, actions, 
                         <button onClick={actions.triggerRebirth} className="btn-retro bg-red-950 text-red-200 border border-red-500 px-6 py-2 rounded hover:bg-red-800 w-full">RENASCER ( +{Math.floor(boss.level / 5)} Almas )</button>
                     </div>
                 )}
-            </div>
+        </div>
+    );
+
+    if (embedded) return content;
+
+    return (
+        <div className="absolute inset-0 z-40 flex items-center justify-center bg-stone-950">
+            {content}
         </div>
     );
 };

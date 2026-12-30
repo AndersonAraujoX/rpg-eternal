@@ -12,6 +12,7 @@ import { SIEGE_SHIELD_ITEM } from '../engine/worldBoss';
 import { resolveCursedCombatProfile } from '../engine/cursedRelics';
 import { isDestinationUnlocked, type ModalAccessState } from '../engine/shortcutGuard';
 import { computePowerHubSummary, getPowerHubLockedTabs, type PowerTabId } from '../engine/powerHub';
+import { computeEconomyHubSummary, getEconomyHubLockedTabs, type EconomyTabId } from '../engine/economyHub';
 import { getDoctrineEffects } from '../data/prestige.constants';
 import { getStarlightSynergyBonuses } from '../engine/starlight';
 import type { OfficeId } from '../engine/offices';
@@ -51,6 +52,7 @@ const FishingModal = lazyNamed(() => import('./modals/FishingModal'), 'FishingMo
 const AlchemyModal = lazyNamed(() => import('./modals/AlchemyModal'), 'AlchemyModal');
 const ProvisionsHubModal = lazyNamed(() => import('./modals/ProvisionsHubModal'), 'ProvisionsHubModal');
 const PowerHubModal = lazyNamed(() => import('./modals/PowerHubModal'), 'PowerHubModal');
+const EconomyHubModal = lazyNamed(() => import('./modals/EconomyHubModal'), 'EconomyHubModal');
 const GardenModal = lazyNamed(() => import('./modals/GardenModal'), 'GardenModal');
 const DungeonMasteryModal = lazyNamed(() => import('./modals/DungeonMasteryModal'), 'DungeonMasteryModal');
 const MarketModal = lazyNamed(() => import('./modals/MarketModal'), 'MarketModal');
@@ -391,6 +393,30 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
           : showAlchemy ? 'alchemy'
             : null;
 
+  const economyLockedTabs = getEconomyHubLockedTabs(provisionsAccessState);
+  const closeEconomyHub = () => {
+    setShowShop(false);
+    setShowMarket(false);
+  };
+  const selectEconomyTab = (tab: EconomyTabId) => {
+    if (economyLockedTabs[tab]) return;
+    setShowShop(tab === 'shop');
+    setShowMarket(tab === 'market');
+  };
+  const activeEconomyTab: EconomyTabId | null =
+    showShop ? 'shop'
+      : showMarket ? 'market'
+        : null;
+  const economyHubSummary = computeEconomyHubSummary({
+    gold,
+    souls,
+    divinity,
+    voidMatter,
+    stock: marketStock,
+    marketTrend,
+    warEconomyPriceMultiplier: globalModifiers?.market?.warEconomyPriceMultiplier,
+  });
+
   const powerLockedTabs = getPowerHubLockedTabs(provisionsAccessState);
   const closePowerHub = () => {
     setShowForge(false);
@@ -449,8 +475,6 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
       {showHelp && <HelpModal isOpen={showHelp} onClose={() => setShowHelp(false)} />}
       {offlineGains && <OfflineModal offlineGains={offlineGains} onClose={actions.closeOfflineModal} />}
       {showSettings && <SettingsModal isOpen={showSettings} onClose={() => setShowSettings(false)} actions={actions} importString={importString} setImportString={setImportString} autoSellRarity={autoSellRarity} autoSellUnlocked={(starlightUpgrades?.auto_sell || 0) > 0} autoFeedPets={autoFeedPets} theme={theme} />}
-      {showShop && <ShopModal isOpen={true} onClose={() => setShowShop(false)} souls={souls} talents={talents} boss={boss} actions={actions} />}
-
       {showInventory && <InventoryModal isOpen={true} items={items} onClose={() => setShowInventory(false)} />}
       {showTower && <TowerModal isOpen={showTower} onClose={() => setShowTower(false)} tower={tower} freezeImmune={globalModifiers.combat.fusion.freezeImmune} actions={actions} starlight={starlight} />}
       {(showGuild || showExpeditions) && (
@@ -768,7 +792,58 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
         />
       )}
 
-      {showMarket && <MarketModal isOpen={showMarket} onClose={() => setShowMarket(false)} stock={marketStock || []} buyItem={buyMarketItem} gold={gold} divinity={divinity} voidMatter={voidMatter} timer={marketTimer} resources={resources} sellOre={sellOre} globalModifiers={globalModifiers} fusionLoops={fusion} marketTrend={marketTrend} industryInventory={industry.inventory} marketHallLevel={buildings.find(b => b.id === 'market_hall')?.level || 0} unlockedMegTechs={backroomsUnlockedTechs}><OfficePostPanel office="market" offices={offices} heroes={heroes}><MerchantWishlist offices={offices} /></OfficePostPanel></MarketModal>}
+      {/* HUB UNIFICADO: ECONOMIA & COMÉRCIO */}
+      {activeEconomyTab && (
+        <EconomyHubModal
+          isOpen
+          activeTab={activeEconomyTab}
+          onSelectTab={selectEconomyTab}
+          onClose={closeEconomyHub}
+          summary={economyHubSummary}
+          lockedTabs={economyLockedTabs}
+          showLockedSystems={showLockedSystems}
+          renderTab={(tab) => {
+            if (tab === 'shop') {
+              return (
+                <ShopModal
+                  embedded
+                  isOpen
+                  onClose={closeEconomyHub}
+                  souls={souls}
+                  talents={talents}
+                  boss={boss}
+                  actions={actions}
+                />
+              );
+            }
+            return (
+              <MarketModal
+                embedded
+                isOpen
+                onClose={closeEconomyHub}
+                stock={marketStock || []}
+                buyItem={buyMarketItem}
+                gold={gold}
+                divinity={divinity}
+                voidMatter={voidMatter}
+                timer={marketTimer}
+                resources={resources}
+                sellOre={sellOre}
+                globalModifiers={globalModifiers}
+                fusionLoops={fusion}
+                marketTrend={marketTrend}
+                industryInventory={industry.inventory}
+                marketHallLevel={buildings.find(b => b.id === 'market_hall')?.level || 0}
+                unlockedMegTechs={backroomsUnlockedTechs}
+              >
+                <OfficePostPanel office="market" offices={offices} heroes={heroes}>
+                  <MerchantWishlist offices={offices} />
+                </OfficePostPanel>
+              </MarketModal>
+            );
+          }}
+        />
+      )}
 
       {/* RIFT OVERLAY */}
       {activeRift && (
@@ -949,6 +1024,30 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
         : showGarden ? 'garden'
           : showAlchemy ? 'alchemy'
             : null;
+
+  const economyLockedTabs = getEconomyHubLockedTabs(provisionsAccessState);
+  const closeEconomyHub = () => {
+    setShowShop(false);
+    setShowMarket(false);
+  };
+  const selectEconomyTab = (tab: EconomyTabId) => {
+    if (economyLockedTabs[tab]) return;
+    setShowShop(tab === 'shop');
+    setShowMarket(tab === 'market');
+  };
+  const activeEconomyTab: EconomyTabId | null =
+    showShop ? 'shop'
+      : showMarket ? 'market'
+        : null;
+  const economyHubSummary = computeEconomyHubSummary({
+    gold,
+    souls,
+    divinity,
+    voidMatter,
+    stock: marketStock,
+    marketTrend,
+    warEconomyPriceMultiplier: globalModifiers?.market?.warEconomyPriceMultiplier,
+  });
 
   const powerLockedTabs = getPowerHubLockedTabs(provisionsAccessState);
   const closePowerHub = () => {
