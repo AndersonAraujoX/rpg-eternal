@@ -9,6 +9,7 @@ export interface AchievementsModalProps {
     onClose: () => void;
     achievements: Achievement[];
     stats: GameStats;
+    embedded?: boolean;
 }
 
 type TitleFilter = 'all' | 'unlocked' | 'locked';
@@ -41,7 +42,8 @@ export const AchievementsModal: React.FC<AchievementsModalProps> = ({
     isOpen,
     onClose,
     achievements,
-    stats
+    stats,
+    embedded = false
 }) => {
     const [filter, setFilter] = useState<TitleFilter>('all');
 
@@ -69,12 +71,12 @@ export const AchievementsModal: React.FC<AchievementsModalProps> = ({
         ? Math.min(100, Math.floor((summary.unlockedCount / summary.rank.nextRank.minTitles) * 100))
         : 100;
 
-    return (
+    const content = (
         <div
-            data-testid="titles-modal"
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 tabular-nums"
+            data-testid={embedded ? 'titles-modal' : undefined}
+            className={embedded ? 'w-full relative flex flex-col text-stone-100' : 'bg-stone-900 border-2 border-stone-700 w-full max-w-3xl p-5 rounded relative max-h-[85vh] flex flex-col text-stone-100'}
         >
-            <div className="bg-stone-900 border-2 border-stone-700 w-full max-w-3xl p-5 rounded relative max-h-[85vh] flex flex-col text-stone-100">
+            {!embedded && (
                 <button
                     type="button"
                     aria-label="Fechar"
@@ -83,6 +85,7 @@ export const AchievementsModal: React.FC<AchievementsModalProps> = ({
                 >
                     <X size={18} aria-hidden />
                 </button>
+            )}
 
                 <h2 className="text-stone-100 text-xl sm:text-2xl font-bold mb-4 flex items-center justify-center gap-2 border-b border-stone-700 pb-3">
                     <Crown size={24} className="text-amber-400" aria-hidden />
@@ -274,7 +277,17 @@ export const AchievementsModal: React.FC<AchievementsModalProps> = ({
                         })
                     )}
                 </div>
-            </div>
+        </div>
+    );
+
+    if (embedded) return content;
+
+    return (
+        <div
+            data-testid="titles-modal"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 tabular-nums"
+        >
+            {content}
         </div>
     );
 };

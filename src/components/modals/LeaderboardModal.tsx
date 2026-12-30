@@ -17,6 +17,7 @@ interface LeaderboardModalProps {
     playerTowerFloor?: number;
     playerLevel?: number;
     playerGuildName?: string;
+    embedded?: boolean;
 }
 
 const CATEGORY_LABELS: Record<WorldRankCategory, { label: string; suffix: string }> = {
@@ -33,7 +34,8 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
     combatPowerReport,
     playerTowerFloor = 1,
     playerLevel = 1,
-    playerGuildName
+    playerGuildName,
+    embedded = false
 }) => {
     const [category, setCategory] = useState<WorldRankCategory>('power');
     const [onlyMyLeague, setOnlyMyLeague] = useState(false);
@@ -85,10 +87,9 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
         return `Nv. ${value}`;
     };
 
-    return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 tabular-nums">
-            <div className="bg-stone-900 border-2 border-stone-700 rounded w-full max-w-2xl max-h-[86vh] flex flex-col overflow-hidden">
-                {/* Cabeçalho */}
+    const content = (
+        <div className={embedded ? 'w-full flex flex-col overflow-hidden' : 'bg-stone-900 border-2 border-stone-700 rounded w-full max-w-2xl max-h-[86vh] flex flex-col overflow-hidden'}>
+            {!embedded && (
                 <div className="p-4 bg-stone-900 border-b border-stone-700 flex items-center justify-between gap-3">
                     <div className="flex items-center gap-2.5">
                         <div className="p-2 rounded bg-stone-950 border border-stone-700">
@@ -109,6 +110,7 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
                         <X size={18} aria-hidden />
                     </button>
                 </div>
+            )}
 
                 {/* Painel da Liga Atual + Próximo Rival */}
                 <div className="p-4 bg-stone-950 border-b border-stone-700 space-y-3">
@@ -303,7 +305,14 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
                         Posição na Liga {league.name}: <strong className="text-stone-100 text-sm">#{playerRow.leagueRank}</strong>
                     </span>
                 </div>
-            </div>
+        </div>
+    );
+
+    if (embedded) return content;
+
+    return (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 tabular-nums">
+            {content}
         </div>
     );
 };

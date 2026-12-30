@@ -16,9 +16,10 @@ interface MuseumModalProps {
     onDuel: () => void; // Phase 55
     relics?: AncientRelic[];
     collectionBonus?: Partial<CollectionBridgeBonuses>;
+    embedded?: boolean;
 }
 
-export function MuseumModal({ onClose, heroes, pets, cards, items, onDuel, relics = [], collectionBonus }: MuseumModalProps) {
+export function MuseumModal({ onClose, heroes, pets, cards, items, onDuel, relics = [], collectionBonus, embedded = false }: MuseumModalProps) {
     const [activeTab, setActiveTab] = useState<'heroes' | 'pets' | 'cards' | 'artifacts' | 'champions' | 'relics'>('heroes');
 
     // Calculate Progress
@@ -48,10 +49,11 @@ export function MuseumModal({ onClose, heroes, pets, cards, items, onDuel, relic
         );
     };
 
-    return (
-        <div className="fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4 tabular-nums">
-            <div className="bg-stone-900 border border-stone-700 rounded w-full max-w-4xl max-h-[85vh] flex flex-col relative">
+    const content = (
+        <div className={embedded ? 'w-full flex flex-col relative' : 'bg-stone-900 border border-stone-700 rounded w-full max-w-4xl max-h-[85vh] flex flex-col relative'}>
+            {!embedded && (
                 <button aria-label="Fechar" onClick={onClose} className="absolute top-4 right-4 text-stone-400 hover:text-stone-100 z-10"><X className="w-6 h-6" /></button>
+            )}
 
                 {/* Header */}
                 <div className="p-6 border-b border-stone-700">
@@ -266,7 +268,14 @@ export function MuseumModal({ onClose, heroes, pets, cards, items, onDuel, relic
                     )}
 
                 </div>
-            </div>
+        </div>
+    );
+
+    if (embedded) return content;
+
+    return (
+        <div className="fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4 tabular-nums">
+            {content}
         </div>
     );
 }

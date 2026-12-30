@@ -17,6 +17,7 @@ interface StatisticsModalProps {
     towerRecord?: number;
     voidAscensions?: number;
     achievements?: { unlocked: number; total: number };
+    embedded?: boolean;
 }
 
 const count = (value: number | undefined): string => formatNumber(Number.isFinite(value) ? Math.max(0, value as number) : 0);
@@ -25,21 +26,21 @@ const formatShare = (share: number): string => share < 0.01 ? '<1%' : `${Math.ro
 
 export const StatisticsModal: React.FC<StatisticsModalProps> = ({
     isOpen, onClose, stats, partyPower = 0, partyDps = 0, powerBreakdown, team = [],
-    recordBossLevel = 1, towerRecord = 1, voidAscensions = 0, achievements
+    recordBossLevel = 1, towerRecord = 1, voidAscensions = 0, achievements, embedded = false
 }) => {
     if (!isOpen) return null;
 
     const shares = [...(powerBreakdown?.shares ?? [])].sort((a, b) => b.share - a.share);
     const penalties = powerBreakdown?.penalties ?? [];
 
-    return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 tabular-nums">
-            <div
-                role="dialog"
-                aria-modal="true"
-                aria-labelledby="status-title"
-                className="bg-stone-900 border border-stone-700 w-full max-w-3xl max-h-[90vh] rounded flex flex-col overflow-hidden"
-            >
+    const content = (
+        <div
+            role={embedded ? undefined : 'dialog'}
+            aria-modal={embedded ? undefined : 'true'}
+            aria-labelledby="status-title"
+            className={embedded ? 'w-full flex flex-col overflow-hidden' : 'bg-stone-900 border border-stone-700 w-full max-w-3xl max-h-[90vh] rounded flex flex-col overflow-hidden'}
+        >
+            {!embedded && (
                 <header className="flex items-center justify-between gap-4 px-5 py-4 border-b border-stone-700">
                     <div className="min-w-0">
                         <h2 id="status-title" className="text-2xl font-bold text-stone-100">Status</h2>
@@ -49,6 +50,7 @@ export const StatisticsModal: React.FC<StatisticsModalProps> = ({
                         <X size={20} aria-hidden />
                     </button>
                 </header>
+            )}
 
                 <div className="overflow-y-auto custom-scrollbar">
                     <dl className="grid grid-cols-2 sm:grid-cols-4 gap-px bg-stone-700 border-b border-stone-700">
@@ -136,7 +138,14 @@ export const StatisticsModal: React.FC<StatisticsModalProps> = ({
                         ]} />
                     </div>
                 </div>
-            </div>
+        </div>
+    );
+
+    if (embedded) return content;
+
+    return (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 tabular-nums">
+            {content}
         </div>
     );
 };

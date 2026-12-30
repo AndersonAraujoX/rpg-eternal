@@ -6,9 +6,10 @@ interface QuestModalProps {
     quests: Quest[];
     onClose: () => void;
     onClaim: (questId: string) => void;
+    embedded?: boolean;
 }
 
-export const QuestModal: React.FC<QuestModalProps> = ({ quests, onClose, onClaim }) => {
+export const QuestModal: React.FC<QuestModalProps> = ({ quests, onClose, onClaim, embedded = false }) => {
 
     // Sort: Claimable first, then In Progress, then Completed
     const sortedQuests = [...quests].sort((a, b) => {
@@ -19,9 +20,8 @@ export const QuestModal: React.FC<QuestModalProps> = ({ quests, onClose, onClaim
         return 0;
     });
 
-    return (
-        <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4 tabular-nums">
-            <div className="bg-stone-900 border-2 border-stone-700 rounded p-6 max-w-2xl w-full relative">
+    const content = (
+        <div className={embedded ? 'w-full relative' : 'bg-stone-900 border-2 border-stone-700 rounded p-6 max-w-2xl w-full relative'}>
                 {/* Header */}
                 <div className="flex justify-between items-center mb-6 border-b border-stone-700 pb-4">
                     <div className="flex items-center gap-3">
@@ -128,7 +128,14 @@ export const QuestModal: React.FC<QuestModalProps> = ({ quests, onClose, onClaim
                 <div className="mt-6 text-center text-xs text-stone-400 tabular-nums border-t border-stone-700 pt-4">
                     New quests arrive daily at 00:00 UTC
                 </div>
-            </div>
+        </div>
+    );
+
+    if (embedded) return content;
+
+    return (
+        <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4 tabular-nums">
+            {content}
         </div>
     );
 };

@@ -433,17 +433,7 @@ export const Header: React.FC<HeaderProps> = ({
             });
         }
 
-        const empireItems: NavActionItem[] = [
-            {
-                id: 'journey',
-                label: 'Jornada',
-                title: 'Jornada de Destino',
-                icon: Map,
-                onClick: () => setShowJourney(true),
-                destination: 'journey',
-                badgeKeys: ['journey', 'aria'],
-            },
-        ];
+        const empireItems: NavActionItem[] = [];
         if (setShowTown) {
             empireItems.push({
                 id: 'town',
@@ -460,10 +450,11 @@ export const Header: React.FC<HeaderProps> = ({
             empireItems.push({
                 id: 'offices',
                 label: 'Ofícios',
-                title: 'Ofícios da Vila',
+                title: 'Ofícios da Vila (Pesca, Jardim, Taverna & Alquimia)',
                 icon: Briefcase,
                 onClick: () => setShowOffices(true),
                 destination: 'town',
+                badgeKeys: ['offices', 'fishing', 'garden', 'harvest', 'alchemy'],
             });
         }
         empireItems.push({
@@ -497,93 +488,23 @@ export const Header: React.FC<HeaderProps> = ({
                 badgeKeys: ['industry', 'logistics'],
             });
         }
-        if (setShowFishing) {
-            empireItems.push({
-                id: 'fishing',
-                label: 'Pesca',
-                title: 'Doca de Pesca',
-                icon: Anchor,
-                onClick: () => setShowFishing(true),
-                destination: 'fishing',
-                badgeKeys: ['fishing'],
-            });
-        }
-        if (setShowGarden) {
-            empireItems.push({
-                id: 'garden',
-                label: 'Jardim',
-                title: 'Jardim Místico',
-                icon: Leaf,
-                onClick: () => setShowGarden(true),
-                destination: 'garden',
-                badgeKeys: ['garden', 'harvest'],
-            });
-        }
-        empireItems.push({
-            id: 'quests',
-            label: 'Missões',
-            title: 'Missões',
-            icon: Scroll,
-            onClick: () => setShowQuests(true),
-            destination: 'quests',
-            badgeKeys: ['quests'],
-        });
-        if (setShowDailyRewards) {
-            empireItems.push({
-                id: 'daily_rewards',
-                label: 'Diárias',
-                title: 'Recompensas Diárias',
-                icon: Calendar,
-                onClick: () => setShowDailyRewards(true),
-                destination: 'daily_rewards',
-                badgeKeys: ['daily', 'daily_rewards'],
-            });
-        }
-        empireItems.push({
-            id: 'achievements',
-            label: 'Títulos',
-            title: 'Títulos & Poder [A]',
-            icon: Crown,
-            onClick: () => setShowAchievements(true),
-            destination: 'achievements',
-            badgeKeys: ['achievements'],
-        });
-        if (setShowLeaderboard) {
-            empireItems.push({
-                id: 'leaderboard',
-                label: 'Rank',
-                title: 'Rankings',
-                icon: Crown,
-                onClick: () => setShowLeaderboard(true),
-                destination: 'leaderboard',
-            });
-        }
-        if (setShowMuseum) {
-            empireItems.push({
-                id: 'museum',
-                label: 'Museu',
-                title: 'O Museu',
-                icon: BookOpen,
-                onClick: () => setShowMuseum(true),
-                destination: 'museum',
-            });
-        }
         empireItems.push(
             {
-                id: 'stats',
-                label: 'Status',
-                title: 'Status',
-                icon: BarChart2,
-                onClick: () => setShowStats(true),
-                destination: 'stats',
+                id: 'journal',
+                label: 'Diário',
+                title: 'Diário: Missões, Diárias, Títulos & Jornada',
+                icon: Scroll,
+                onClick: () => setShowQuests(true),
+                destination: 'quests',
+                badgeKeys: ['quests', 'daily', 'daily_rewards', 'achievements', 'journey', 'aria'],
             },
             {
-                id: 'bestiary',
-                label: 'Bestiário',
-                title: 'Bestiário [C]',
+                id: 'codex',
+                label: 'Códice',
+                title: 'Códice: Rank, Status, Bestiário & Museu',
                 icon: BookOpen,
-                onClick: () => setShowBestiary(true),
-                destination: 'bestiary',
+                onClick: () => (setShowLeaderboard ? setShowLeaderboard(true) : setShowStats(true)),
+                destination: 'stats',
             }
         );
 

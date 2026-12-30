@@ -11,6 +11,7 @@ interface DailyRewardsModalProps {
     claimLoginReward: () => void;
     claimDailyQuest: (id: string) => void;
     dailyLoginClaimed: boolean;
+    embedded?: boolean;
 }
 
 export const DailyRewardsModal: React.FC<DailyRewardsModalProps> = ({
@@ -19,14 +20,14 @@ export const DailyRewardsModal: React.FC<DailyRewardsModalProps> = ({
     gameStats,
     claimLoginReward,
     claimDailyQuest,
-    dailyLoginClaimed
+    dailyLoginClaimed,
+    embedded = false
 }) => {
     const [activeTab, setActiveTab] = useState<'login' | 'quests'>('login');
     const streak = gameStats.loginStreak || 1;
 
-    return (
-        <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4 tabular-nums">
-            <div className="bg-stone-800 border border-stone-600 rounded max-w-2xl w-full flex flex-col max-h-[80vh]">
+    const content = (
+        <div className={embedded ? 'w-full flex flex-col' : 'bg-stone-800 border border-stone-600 rounded max-w-2xl w-full flex flex-col max-h-[80vh]'}>
                 {/* Cabeçalho */}
                 <div className="flex justify-between items-center p-4 border-b border-stone-700 bg-stone-900 rounded-t">
                     <h2 className="text-xl font-bold flex items-center gap-2 text-stone-200">
@@ -185,7 +186,14 @@ export const DailyRewardsModal: React.FC<DailyRewardsModalProps> = ({
                         </div>
                     )}
                 </div>
-            </div>
+        </div>
+    );
+
+    if (embedded) return content;
+
+    return (
+        <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4 tabular-nums">
+            {content}
         </div>
     );
 };

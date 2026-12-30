@@ -11,18 +11,18 @@ interface BestiaryModalProps {
     monsterKills: Record<string, number>;
     cards: MonsterCard[];
     collectionBonus?: Partial<CollectionBridgeBonuses>;
+    embedded?: boolean;
 }
 
-export const BestiaryModal: React.FC<BestiaryModalProps> = ({ isOpen, onClose, monsterKills, cards, collectionBonus }) => {
+export const BestiaryModal: React.FC<BestiaryModalProps> = ({ isOpen, onClose, monsterKills, cards, collectionBonus, embedded = false }) => {
     if (!isOpen) return null;
 
     const totalKills = Object.values(monsterKills).reduce((a, b) => a + b, 0);
     const discoveredCount = Object.keys(monsterKills).length;
     const completionPercentage = Math.round((discoveredCount / MONSTERS.length) * 100);
 
-    return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 tabular-nums">
-            <div className="bg-stone-900 border-2 border-stone-700 w-full max-w-4xl max-h-[90vh] flex flex-col rounded relative overflow-hidden">
+    const content = (
+        <div className={embedded ? 'w-full flex flex-col relative overflow-hidden' : 'bg-stone-900 border-2 border-stone-700 w-full max-w-4xl max-h-[90vh] flex flex-col rounded relative overflow-hidden'}>
 
                 {/* Cabeçalho */}
                 <div className="bg-stone-900 p-6 border-b border-stone-700 flex justify-between items-center">
@@ -128,7 +128,14 @@ export const BestiaryModal: React.FC<BestiaryModalProps> = ({ isOpen, onClose, m
                         })}
                     </div>
                 </div>
-            </div>
+        </div>
+    );
+
+    if (embedded) return content;
+
+    return (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 tabular-nums">
+            {content}
         </div>
     );
 };

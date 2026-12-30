@@ -3,6 +3,7 @@ import { Suspense, useEffect, useState } from 'react';
 import type { useGame } from '../hooks/useGame';
 import type { useIndustry } from '../hooks/useIndustry';
 import { ModalLoadingFallback } from './common/ModalLoadingFallback';
+import { TabbedHubModal } from './modals/TabbedHubModal';
 import { TownEventWidget } from './TownEventWidget';
 import { lazyNamed } from '../utils/lazy';
 import { analyzeCurseBuild } from '../engine/synergies';
@@ -284,6 +285,48 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
     setShowAlchemy(tab === 'alchemy');
   };
 
+  const closeJournalHub = () => {
+    setShowQuests(false);
+    setShowDailyRewards(false);
+    setShowAchievements(false);
+    setShowJourney(false);
+  };
+
+  const selectJournalTab = (tab: 'quests' | 'daily' | 'achievements' | 'journey') => {
+    setShowQuests(tab === 'quests');
+    setShowDailyRewards(tab === 'daily');
+    setShowAchievements(tab === 'achievements');
+    setShowJourney(tab === 'journey');
+  };
+
+  const activeJournalTab: 'quests' | 'daily' | 'achievements' | 'journey' | null =
+    showQuests ? 'quests'
+      : showDailyRewards ? 'daily'
+        : showAchievements ? 'achievements'
+          : showJourney ? 'journey'
+            : null;
+
+  const closeCodexHub = () => {
+    setShowLeaderboard(false);
+    setShowStats(false);
+    setShowBestiary(false);
+    setShowMuseum(false);
+  };
+
+  const selectCodexTab = (tab: 'leaderboard' | 'stats' | 'bestiary' | 'museum') => {
+    setShowLeaderboard(tab === 'leaderboard');
+    setShowStats(tab === 'stats');
+    setShowBestiary(tab === 'bestiary');
+    setShowMuseum(tab === 'museum');
+  };
+
+  const activeCodexTab: 'leaderboard' | 'stats' | 'bestiary' | 'museum' | null =
+    showLeaderboard ? 'leaderboard'
+      : showStats ? 'stats'
+        : showBestiary ? 'bestiary'
+          : showMuseum ? 'museum'
+            : null;
+
   const activeProvisionsTab: 'tavern' | 'fishing' | 'garden' | 'alchemy' | null =
     showTavern ? 'tavern'
       : showFishing ? 'fishing'
@@ -298,7 +341,6 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
       {showHelp && <HelpModal isOpen={showHelp} onClose={() => setShowHelp(false)} />}
       {offlineGains && <OfflineModal offlineGains={offlineGains} onClose={actions.closeOfflineModal} />}
       {showStars && <StarChartModal isOpen={showStars} onClose={() => setShowStars(false)} divinity={divinity} constellations={constellations} actions={actions} />}
-      {showBestiary && <BestiaryModal isOpen={showBestiary} onClose={() => setShowBestiary(false)} monsterKills={monsterKills} cards={cards} collectionBonus={collectionBonus} />}
       {showSettings && <SettingsModal isOpen={showSettings} onClose={() => setShowSettings(false)} actions={actions} importString={importString} setImportString={setImportString} autoSellRarity={autoSellRarity} autoSellUnlocked={(starlightUpgrades?.auto_sell || 0) > 0} autoFeedPets={autoFeedPets} theme={theme} />}
       {showShop && <ShopModal isOpen={true} onClose={() => setShowShop(false)} souls={souls} talents={talents} boss={boss} actions={actions} />}
 
@@ -337,28 +379,147 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
           megFrontier={megFrontier}
         />
       )}
-      {showQuests && (
-        <QuestModal
-          quests={quests}
-          onClose={() => setShowQuests(false)}
-          onClaim={actions.claimQuest}
+      <RuneModal isOpen={showRunes} onClose={() => setShowRunes(false)} items={items} resources={resources} souls={souls} actions={{ craftRune, socketRune, combineRunes }} runes={runes || []} />
+
+      {/* HUB UNIFICADO: DIÁRIO (MISSÕES, DIÁRIAS, TÍTULOS & JORNADA) */}
+      {activeJournalTab && (
+        <TabbedHubModal
+          isOpen
+          title="Diário de Aventura"
+          subtitle="Missões, recompensas diárias, títulos permanentes e árvore de jornada"
+          testIdPrefix="journal-hub"
+          tabs={[
+            { id: 'quests', label: 'Missões' },
+            { id: 'daily', label: 'Diárias' },
+            { id: 'achievements', label: 'Títulos' },
+            { id: 'journey', label: 'Jornada' }
+          ]}
+          activeTab={activeJournalTab}
+          onSelectTab={selectJournalTab}
+          onClose={closeJournalHub}
+          renderTab={(tab) => {
+            if (tab === 'quests') {
+              return <QuestModal embedded quests={quests} onClose={closeJournalHub} onClaim={actions.claimQuest} />;
+            }
+            if (tab === 'daily') {
+              return (
+                <DailyRewardsModal
+                  embedded
+                  onClose={closeJournalHub}
+                  dailyQuests={dailyQuests || []}
+                  gameStats={gameStats}
+                  claimLoginReward={claimLoginReward || actions.claimLoginReward}
+                  claimDailyQuest={claimDailyQuest || actions.claimDailyQuest}
+                  dailyLoginClaimed={dailyLoginClaimed}
+                />
+              );
+            }
+            if (tab === 'achievements') {
+              return <AchievementsModal embedded isOpen achievements={achievements} stats={gameStats} onClose={closeJournalHub} />;
+            }
+            return (
+              <JourneyModal
+                embedded
+                isOpen
+                onClose={closeJournalHub}
+                state={{
+                  bossLevel: recordBossLevel,
+                  highestFloor: tower.maxFloor || 1,
+                  voidAscensions,
+                  buildings,
+                  outerSpaceUnlocked,
+                  riftsUnlocked: backroomsUnlockedTechs.includes('rift_tech'),
+                  backroomsUnlockedTechs,
+                  backroomsFloor: backroomsFloor || 1,
+                  hasGuild: !!buildings.find(b => b.id === 'guild_hall' && b.level > 0),
+                  mobaWarActive: mobaWarState?.battleActive,
+                  playerTerritoriesCount: (territories || []).filter(t => t.owner === 'player').length,
+                  industryUnlocked: !!buildings.find(b => b.id === 'industry' && b.level > 0)
+                }}
+                onNavigate={(destination) => {
+                  closeJournalHub();
+                  if (destination === 'town') { actions.visitTown(); setShowTown(true); }
+                  else if (destination === 'tower') setShowTower(true);
+                  else if (destination === 'world_boss') setShowWorldBoss(true);
+                  else if (destination === 'guild') setShowGuild(true);
+                  else if (destination === 'guild_war') setShowGuildWar(true);
+                  else if (destination === 'backrooms') setShowBackrooms(true);
+                  else if (destination === 'industry') setShowIndustry(true);
+                  else if (destination === 'galaxy') setShowGalaxy(true);
+                }}
+              />
+            );
+          }}
         />
       )}
-      <RuneModal isOpen={showRunes} onClose={() => setShowRunes(false)} items={items} resources={resources} souls={souls} actions={{ craftRune, socketRune, combineRunes }} runes={runes || []} />
-      {showAchievements && <AchievementsModal isOpen={showAchievements} achievements={achievements} stats={gameStats} onClose={() => setShowAchievements(false)} />}
-      {showStats && (
-        <StatisticsModal
-          isOpen={showStats}
-          onClose={() => setShowStats(false)}
-          stats={gameStats}
-          partyPower={partyPower}
-          partyDps={game.partyDps}
-          powerBreakdown={game.powerBreakdown}
-          team={activeHeroes}
-          recordBossLevel={recordBossLevel}
-          towerRecord={tower.maxFloor}
-          voidAscensions={voidAscensions}
-          achievements={{ unlocked: achievements.filter(a => a.isUnlocked).length, total: achievements.length }}
+
+      {/* HUB UNIFICADO: CÓDICE (RANK, STATUS, BESTIÁRIO & MUSEU) */}
+      {activeCodexTab && (
+        <TabbedHubModal
+          isOpen
+          title="Códice do Reino"
+          subtitle="Classificação mundial, estatísticas, bestiário e museu de coleções"
+          testIdPrefix="codex-hub"
+          tabs={[
+            { id: 'leaderboard', label: 'Rank' },
+            { id: 'stats', label: 'Status' },
+            { id: 'bestiary', label: 'Bestiário' },
+            { id: 'museum', label: 'Museu' }
+          ]}
+          activeTab={activeCodexTab}
+          onSelectTab={selectCodexTab}
+          onClose={closeCodexHub}
+          renderTab={(tab) => {
+            if (tab === 'leaderboard') {
+              return (
+                <LeaderboardModal
+                  embedded
+                  isOpen
+                  onClose={closeCodexHub}
+                  entries={fakePlayers}
+                  currentPower={partyPower}
+                  combatPowerReport={combatPowerReport}
+                  playerTowerFloor={tower?.maxFloor || tower?.floor || 1}
+                  playerLevel={Math.max(1, ...(heroes || []).map(h => h.level || 1))}
+                  playerGuildName={guild?.name}
+                />
+              );
+            }
+            if (tab === 'stats') {
+              return (
+                <StatisticsModal
+                  embedded
+                  isOpen
+                  onClose={closeCodexHub}
+                  stats={gameStats}
+                  partyPower={partyPower}
+                  partyDps={game.partyDps}
+                  powerBreakdown={game.powerBreakdown}
+                  team={activeHeroes}
+                  recordBossLevel={recordBossLevel}
+                  towerRecord={tower.maxFloor}
+                  voidAscensions={voidAscensions}
+                  achievements={{ unlocked: achievements.filter(a => a.isUnlocked).length, total: achievements.length }}
+                />
+              );
+            }
+            if (tab === 'bestiary') {
+              return <BestiaryModal embedded isOpen onClose={closeCodexHub} monsterKills={monsterKills} cards={cards} collectionBonus={collectionBonus} />;
+            }
+            return (
+              <MuseumModal
+                embedded
+                onClose={closeCodexHub}
+                heroes={heroes}
+                pets={pets}
+                cards={cards}
+                items={items}
+                onDuel={() => { closeCodexHub(); setShowCardBattle(true); }}
+                relics={town?.relics || []}
+                collectionBonus={collectionBonus}
+              />
+            );
+          }}
         />
       )}
       {showStarlight && (
@@ -577,6 +738,48 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
     setShowAlchemy(tab === 'alchemy');
   };
 
+  const closeJournalHub = () => {
+    setShowQuests(false);
+    setShowDailyRewards(false);
+    setShowAchievements(false);
+    setShowJourney(false);
+  };
+
+  const selectJournalTab = (tab: 'quests' | 'daily' | 'achievements' | 'journey') => {
+    setShowQuests(tab === 'quests');
+    setShowDailyRewards(tab === 'daily');
+    setShowAchievements(tab === 'achievements');
+    setShowJourney(tab === 'journey');
+  };
+
+  const activeJournalTab: 'quests' | 'daily' | 'achievements' | 'journey' | null =
+    showQuests ? 'quests'
+      : showDailyRewards ? 'daily'
+        : showAchievements ? 'achievements'
+          : showJourney ? 'journey'
+            : null;
+
+  const closeCodexHub = () => {
+    setShowLeaderboard(false);
+    setShowStats(false);
+    setShowBestiary(false);
+    setShowMuseum(false);
+  };
+
+  const selectCodexTab = (tab: 'leaderboard' | 'stats' | 'bestiary' | 'museum') => {
+    setShowLeaderboard(tab === 'leaderboard');
+    setShowStats(tab === 'stats');
+    setShowBestiary(tab === 'bestiary');
+    setShowMuseum(tab === 'museum');
+  };
+
+  const activeCodexTab: 'leaderboard' | 'stats' | 'bestiary' | 'museum' | null =
+    showLeaderboard ? 'leaderboard'
+      : showStats ? 'stats'
+        : showBestiary ? 'bestiary'
+          : showMuseum ? 'museum'
+            : null;
+
   const activeProvisionsTab: 'tavern' | 'fishing' | 'garden' | 'alchemy' | null =
     showTavern ? 'tavern'
       : showFishing ? 'fishing'
@@ -681,21 +884,7 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
           partyPower={partyPower}
         />
       )}
-      {showMuseum && <MuseumModal onClose={() => setShowMuseum(false)} heroes={heroes} pets={pets} cards={cards} items={items} onDuel={() => { setShowMuseum(false); setShowCardBattle(true); }} relics={town?.relics || []} collectionBonus={collectionBonus} />}
       {showCardBattle && <CardBattleModal isOpen={showCardBattle} onClose={() => setShowCardBattle(false)} cards={cards} onWin={winCardBattle} stats={gameStats} industryInventory={industry.inventory} mechanizedCardsFused={mechanizedCardsFused} fuseMechanizedCards={fuseMechanizedCards} collectionBonus={collectionBonus} />}
-
-      {showLeaderboard && (
-        <LeaderboardModal
-          isOpen={showLeaderboard}
-          onClose={() => setShowLeaderboard(false)}
-          entries={fakePlayers}
-          currentPower={partyPower}
-          combatPowerReport={combatPowerReport}
-          playerTowerFloor={tower?.maxFloor || tower?.floor || 1}
-          playerLevel={Math.max(1, ...(heroes || []).map(h => h.level || 1))}
-          playerGuildName={guild?.name}
-        />
-      )}
       {dungeonActive && (
         <DungeonModal
           dungeon={dungeonState}
@@ -725,17 +914,6 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
           event={activeEvent}
           actions={actions}
           onDismiss={() => actions.dismissEvent()}
-        />
-      )}
-
-      {showDailyRewards && (
-        <DailyRewardsModal
-          onClose={() => setShowDailyRewards(false)}
-          dailyQuests={dailyQuests || []}
-          gameStats={gameStats}
-          claimLoginReward={claimLoginReward || actions.claimLoginReward}
-          claimDailyQuest={claimDailyQuest || actions.claimDailyQuest}
-          dailyLoginClaimed={dailyLoginClaimed}
         />
       )}
 
@@ -912,37 +1090,6 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
             sealDimensionalRift,
             unlockExplorerTalent,
             requestLaplaceAid
-          }}
-        />
-      )}
-
-      {showJourney && (
-        <JourneyModal
-          isOpen={showJourney}
-          onClose={() => setShowJourney(false)}
-          state={{
-            bossLevel: recordBossLevel,
-            highestFloor: tower.maxFloor || 1,
-            voidAscensions,
-            buildings,
-            outerSpaceUnlocked,
-            riftsUnlocked: backroomsUnlockedTechs.includes('rift_tech'),
-            backroomsUnlockedTechs,
-            backroomsFloor: backroomsFloor || 1,
-            hasGuild: !!buildings.find(b => b.id === 'guild_hall' && b.level > 0),
-            mobaWarActive: mobaWarState?.battleActive,
-            playerTerritoriesCount: (territories || []).filter(t => t.owner === 'player').length,
-            industryUnlocked: !!buildings.find(b => b.id === 'industry' && b.level > 0)
-          }}
-          onNavigate={(destination) => {
-            if (destination === 'town') { actions.visitTown(); setShowTown(true); }
-            else if (destination === 'tower') setShowTower(true);
-            else if (destination === 'world_boss') setShowWorldBoss(true);
-            else if (destination === 'guild') setShowGuild(true);
-            else if (destination === 'guild_war') setShowGuildWar(true);
-            else if (destination === 'backrooms') setShowBackrooms(true);
-            else if (destination === 'industry') setShowIndustry(true);
-            else if (destination === 'galaxy') setShowGalaxy(true);
           }}
         />
       )}

@@ -79,6 +79,7 @@ describe('Header Hub (AAA Pattern)', () => {
         setShowCampfire: vi.fn(),
         setShowMarket: vi.fn(),
         setShowIndustry: vi.fn(),
+        setShowOffices: vi.fn(),
         ...overrides,
     });
 
@@ -147,13 +148,17 @@ describe('Header Hub (AAA Pattern)', () => {
 
         // Assert
         expect(screen.getByTestId('header-tab-empire')).toHaveAttribute('aria-selected', 'true');
-        expect(screen.getByTestId('header-btn-journey')).toBeEnabled();
         expect(screen.getByTestId('header-btn-town')).toBeEnabled();
+        expect(screen.getByTestId('header-btn-offices')).toBeEnabled();
         expect(screen.getByTestId('header-btn-guild')).toBeEnabled();
         expect(screen.getByTestId('header-btn-market')).toBeEnabled();
         expect(screen.getByTestId('header-btn-industry')).toBeEnabled();
-        expect(screen.getByTestId('header-btn-fishing')).toBeEnabled();
-        expect(screen.getByTestId('header-btn-garden')).toBeEnabled();
+        expect(screen.getByTestId('header-btn-journal')).toBeEnabled();
+        expect(screen.getByTestId('header-btn-codex')).toBeEnabled();
+        expect(screen.queryByTestId('header-btn-fishing')).toBeNull();
+        expect(screen.queryByTestId('header-btn-garden')).toBeNull();
+        expect(screen.queryByTestId('header-btn-museum')).toBeNull();
+        expect(screen.queryByTestId('header-btn-bestiary')).toBeNull();
 
         fireEvent.click(screen.getByTestId('header-btn-market'));
         expect(unlockedProps.setShowMarket).toHaveBeenCalledWith(true);
@@ -198,10 +203,10 @@ describe('Header Hub (AAA Pattern)', () => {
         expect(screen.getByTestId('header-tab-badge-cosmic')).toHaveTextContent('99+');
         expect(screen.getByTestId('header-badge-arena')).toHaveTextContent('1');
 
-        // Act - Switch to Empire and verify garden button badge
+        // Act - Switch to Empire and verify garden badge bubbles into offices button
         fireEvent.click(screen.getByTestId('header-tab-empire'));
         // Assert
-        expect(screen.getByTestId('header-badge-garden')).toHaveTextContent('3');
+        expect(screen.getByTestId('header-badge-offices')).toHaveTextContent('3');
 
         // Act - Switch to Cosmic and verify capped numeric badge on galaxy
         fireEvent.click(screen.getByTestId('header-tab-cosmic'));
@@ -260,7 +265,8 @@ describe('Header Hub (AAA Pattern)', () => {
         expect(screen.queryByTestId('header-tab-badge-empire')).toBeNull();
         expect(screen.queryByTestId('header-btn-market')).toBeNull();
         expect(screen.queryByTestId('header-btn-industry')).toBeNull();
-        expect(screen.getByTestId('header-btn-journey')).toBeEnabled();
+        expect(screen.getByTestId('header-btn-journal')).toBeEnabled();
+        expect(screen.getByTestId('header-btn-codex')).toBeEnabled();
     });
 
     it('should ignore non-positive, false, and NaN badge values cleanly', () => {

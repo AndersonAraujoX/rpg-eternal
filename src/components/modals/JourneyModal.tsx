@@ -15,9 +15,10 @@ interface JourneyModalProps {
     onClose: () => void;
     state: GameStateForUnlocks;
     onNavigate?: (destination: string) => void;
+    embedded?: boolean;
 }
 
-export const JourneyModal: React.FC<JourneyModalProps> = ({ isOpen, onClose, state, onNavigate }) => {
+export const JourneyModal: React.FC<JourneyModalProps> = ({ isOpen, onClose, state, onNavigate, embedded = false }) => {
     const [viewMode, setViewMode] = useState<'tree' | 'catalog'>('tree');
 
     if (!isOpen) return null;
@@ -42,9 +43,8 @@ export const JourneyModal: React.FC<JourneyModalProps> = ({ isOpen, onClose, sta
         onClose();
     };
 
-    return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 transition-colors duration-300 p-2 sm:p-4 tabular-nums">
-            <div className="relative bg-stone-950 border-2 border-stone-700 w-full max-w-6xl h-[92vh] rounded overflow-hidden flex flex-col">
+    const content = (
+        <div className={embedded ? 'relative w-full overflow-hidden flex flex-col' : 'relative bg-stone-950 border-2 border-stone-700 w-full max-w-6xl h-[92vh] rounded overflow-hidden flex flex-col'}>
                 {/* Header Principal */}
                 <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center px-6 sm:px-8 py-5 border-b border-stone-700 bg-stone-900 relative z-10 gap-4">
                     <div className="flex items-center gap-3">
@@ -387,7 +387,14 @@ export const JourneyModal: React.FC<JourneyModalProps> = ({ isOpen, onClose, sta
                         Esquema de Progressão v2.0
                     </span>
                 </div>
-            </div>
+        </div>
+    );
+
+    if (embedded) return content;
+
+    return (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 transition-colors duration-300 p-2 sm:p-4 tabular-nums">
+            {content}
         </div>
     );
 };
