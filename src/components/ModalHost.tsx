@@ -9,7 +9,7 @@ import { lazyNamed } from '../utils/lazy';
 import { analyzeCurseBuild } from '../engine/synergies';
 import { SIEGE_SHIELD_ITEM } from '../engine/worldBoss';
 import { resolveCursedCombatProfile } from '../engine/cursedRelics';
-import { isDestinationUnlocked } from '../engine/shortcutGuard';
+import { isDestinationUnlocked, type ModalAccessState } from '../engine/shortcutGuard';
 import { getStarlightSynergyBonuses } from '../engine/starlight';
 import type { OfficeId } from '../engine/offices';
 import { OfficePostPanel } from './OfficePostPanel';
@@ -187,7 +187,7 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
     dungeonMastery, buyMasteryUpgrade, activeRift, riftTimer, exitRift,
     startRift, selectBlessing, riftState, worldBoss, worldBossDamage, worldBossCanClaim,
     breedPets, territories, buildings, upgradeBuilding,
-    dailyQuests, dailyLoginClaimed, claimLoginReward, claimDailyQuest,
+    dailyQuests, dailyLoginClaimed, claimLoginReward, claimDailyQuest, titleStats,
     winCardBattle, spaceship, upgradeSpaceship, dungeonState, moveDungeon, exitDungeon,
     handleDungeonEvent, descendDungeon, synergies, voidAscensions, activeEvent,
     prestigeNodes, guildQueue, setSouls, setDivinity, setStarlight, setHeroes, setGameSpeed,
@@ -277,7 +277,27 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
     setShowAlchemy(false);
   };
 
+  const provisionsAccessState: ModalAccessState = {
+    bossLevel: recordBossLevel,
+    highestFloor: tower.maxFloor || 1,
+    voidAscensions,
+    buildings: buildings || [],
+    outerSpaceUnlocked: Boolean(outerSpaceUnlocked),
+    backroomsUnlockedTechs,
+    riftsUnlocked: Boolean(backroomsUnlockedTechs?.includes('rift_tech')),
+    industryUnlocked: Boolean(industry.scpFoundation?.unlocked) || (buildings || []).some(b => b.id === 'industry' && b.level > 0)
+  };
+  const provisionsLockedTabs: Partial<Record<'tavern' | 'fishing' | 'garden' | 'alchemy', string>> = {};
+  for (const key of ['fishing', 'garden', 'alchemy'] as const) {
+    const access = isDestinationUnlocked(key, provisionsAccessState);
+    if (!access.unlocked) {
+      provisionsLockedTabs[key] = access.reason || 'Requisitos não atingidos.';
+    }
+  }
+  const canOpenIndustryFromHub = isDestinationUnlocked('industry', provisionsAccessState).unlocked;
+
   const selectProvisionsTab = (tab: 'tavern' | 'fishing' | 'garden' | 'alchemy') => {
+    if (provisionsLockedTabs[tab]) return;
     setShowTavern(tab === 'tavern');
     setShowFishing(tab === 'fishing');
     setShowGarden(tab === 'garden');
@@ -414,7 +434,7 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
               );
             }
             if (tab === 'achievements') {
-              return <AchievementsModal embedded isOpen achievements={achievements} stats={gameStats} onClose={closeJournalHub} />;
+              return <AchievementsModal embedded isOpen achievements={achievements} stats={titleStats || gameStats} onClose={closeJournalHub} />;
             }
             return (
               <JourneyModal
@@ -579,10 +599,11 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
             activeDishesCount: fusion?.state?.dishBuffs?.length || 0,
             sedativeStock: Math.floor(industry.inventory['alchemy_sedative'] || 0)
           }}
-          onOpenIndustry={() => {
+          lockedTabs={provisionsLockedTabs}
+          onOpenIndustry={canOpenIndustryFromHub ? () => {
             closeProvisionsHub();
             setShowIndustry(true);
-          }}
+          } : undefined}
           renderTab={(tab) => {
             if (tab === 'tavern') {
               return (
@@ -730,7 +751,27 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
     setShowAlchemy(false);
   };
 
+  const provisionsAccessState: ModalAccessState = {
+    bossLevel: recordBossLevel,
+    highestFloor: tower.maxFloor || 1,
+    voidAscensions,
+    buildings: buildings || [],
+    outerSpaceUnlocked: Boolean(outerSpaceUnlocked),
+    backroomsUnlockedTechs,
+    riftsUnlocked: Boolean(backroomsUnlockedTechs?.includes('rift_tech')),
+    industryUnlocked: Boolean(industry.scpFoundation?.unlocked) || (buildings || []).some(b => b.id === 'industry' && b.level > 0)
+  };
+  const provisionsLockedTabs: Partial<Record<'tavern' | 'fishing' | 'garden' | 'alchemy', string>> = {};
+  for (const key of ['fishing', 'garden', 'alchemy'] as const) {
+    const access = isDestinationUnlocked(key, provisionsAccessState);
+    if (!access.unlocked) {
+      provisionsLockedTabs[key] = access.reason || 'Requisitos não atingidos.';
+    }
+  }
+  const canOpenIndustryFromHub = isDestinationUnlocked('industry', provisionsAccessState).unlocked;
+
   const selectProvisionsTab = (tab: 'tavern' | 'fishing' | 'garden' | 'alchemy') => {
+    if (provisionsLockedTabs[tab]) return;
     setShowTavern(tab === 'tavern');
     setShowFishing(tab === 'fishing');
     setShowGarden(tab === 'garden');

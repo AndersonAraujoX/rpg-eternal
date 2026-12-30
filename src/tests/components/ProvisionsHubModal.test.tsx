@@ -80,4 +80,49 @@ describe('ProvisionsHubModal', () => {
         // Assert
         expect(container.firstChild).toBeNull();
     });
+
+    it('bloqueia abas e chips de sinergia quando lockedTabs informa o requisito', () => {
+        // Arrange
+        const onSelectTab = vi.fn();
+        render(
+            <ProvisionsHubModal
+                isOpen
+                activeTab="tavern"
+                onSelectTab={onSelectTab}
+                onClose={vi.fn()}
+                summary={{ fishCount: 0, herbsCount: 0, activeDishesCount: 0, sedativeStock: 0 }}
+                lockedTabs={{
+                    fishing: 'Requer Andar 35 na Torre.',
+                    alchemy: 'Requer Andar 50 na Torre.',
+                    garden: 'Requer Andar 65 na Torre.'
+                }}
+                renderTab={() => <div />}
+            />
+        );
+
+        // Assert: abas e chips bloqueados estão desabilitados com motivo no title
+        const fishingTab = screen.getByTestId('hub-tab-fishing') as HTMLButtonElement;
+        const gardenTab = screen.getByTestId('hub-tab-garden') as HTMLButtonElement;
+        const alchemyTab = screen.getByTestId('hub-tab-alchemy') as HTMLButtonElement;
+        expect(fishingTab.disabled).toBe(true);
+        expect(gardenTab.disabled).toBe(true);
+        expect(alchemyTab.disabled).toBe(true);
+        expect(fishingTab.title).toContain('Andar 35');
+        expect(alchemyTab.title).toContain('Andar 50');
+        expect(gardenTab.title).toContain('Andar 65');
+        expect((screen.getByTestId('synergy-chip-fishing') as HTMLButtonElement).disabled).toBe(true);
+        expect((screen.getByTestId('synergy-chip-garden') as HTMLButtonElement).disabled).toBe(true);
+        expect((screen.getByTestId('synergy-chip-alchemy') as HTMLButtonElement).disabled).toBe(true);
+
+        // Act: tentar clicar nas abas/chips bloqueados vs taverna liberada
+        fireEvent.click(fishingTab);
+        fireEvent.click(gardenTab);
+        fireEvent.click(alchemyTab);
+        fireEvent.click(screen.getByTestId('synergy-chip-fishing'));
+        fireEvent.click(screen.getByTestId('hub-tab-tavern'));
+
+        // Assert: apenas taverna foi chamada
+        expect(onSelectTab).toHaveBeenCalledTimes(1);
+        expect(onSelectTab).toHaveBeenCalledWith('tavern');
+    });
 });

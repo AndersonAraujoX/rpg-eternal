@@ -1,5 +1,5 @@
 import React from 'react';
-import { X, Utensils, Fish, Sprout, FlaskConical, Factory } from 'lucide-react';
+import { X, Utensils, Fish, Sprout, FlaskConical, Factory, Lock } from 'lucide-react';
 
 export type ProvisionsTabId = 'tavern' | 'fishing' | 'garden' | 'alchemy';
 
@@ -17,6 +17,7 @@ interface ProvisionsHubModalProps {
     onClose: () => void;
     summary: ProvisionsSummary;
     onOpenIndustry?: () => void;
+    lockedTabs?: Partial<Record<ProvisionsTabId, string>>;
     renderTab: (tab: ProvisionsTabId) => React.ReactNode;
 }
 
@@ -34,9 +35,14 @@ export const ProvisionsHubModal: React.FC<ProvisionsHubModalProps> = ({
     onClose,
     summary,
     onOpenIndustry,
+    lockedTabs,
     renderTab
 }) => {
     if (!isOpen) return null;
+
+    const fishingLock = lockedTabs?.fishing;
+    const gardenLock = lockedTabs?.garden;
+    const alchemyLock = lockedTabs?.alchemy;
 
     return (
         <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-3 tabular-nums">
@@ -66,17 +72,29 @@ export const ProvisionsHubModal: React.FC<ProvisionsHubModalProps> = ({
                     <div className="flex flex-wrap items-center gap-2">
                         <button
                             data-testid="synergy-chip-fishing"
-                            onClick={() => onSelectTab('fishing')}
-                            className="px-2 py-1 rounded border border-stone-700 bg-stone-900 hover:border-amber-600 text-stone-200 transition-colors"
+                            disabled={Boolean(fishingLock)}
+                            title={fishingLock}
+                            onClick={() => { if (!fishingLock) onSelectTab('fishing'); }}
+                            className={`px-2 py-1 rounded border transition-colors ${
+                                fishingLock
+                                    ? 'border-stone-800 bg-stone-950 text-stone-500 cursor-not-allowed'
+                                    : 'border-stone-700 bg-stone-900 hover:border-amber-600 text-stone-200'
+                            }`}
                         >
-                            Peixes: <strong className="text-stone-100">{Math.floor(summary.fishCount)}</strong>
+                            Peixes: <strong className={fishingLock ? 'text-stone-500' : 'text-stone-100'}>{Math.floor(summary.fishCount)}</strong>
                         </button>
                         <button
                             data-testid="synergy-chip-garden"
-                            onClick={() => onSelectTab('garden')}
-                            className="px-2 py-1 rounded border border-stone-700 bg-stone-900 hover:border-amber-600 text-stone-200 transition-colors"
+                            disabled={Boolean(gardenLock)}
+                            title={gardenLock}
+                            onClick={() => { if (!gardenLock) onSelectTab('garden'); }}
+                            className={`px-2 py-1 rounded border transition-colors ${
+                                gardenLock
+                                    ? 'border-stone-800 bg-stone-950 text-stone-500 cursor-not-allowed'
+                                    : 'border-stone-700 bg-stone-900 hover:border-amber-600 text-stone-200'
+                            }`}
                         >
-                            Ervas: <strong className="text-stone-100">{Math.floor(summary.herbsCount)}</strong>
+                            Ervas: <strong className={gardenLock ? 'text-stone-500' : 'text-stone-100'}>{Math.floor(summary.herbsCount)}</strong>
                         </button>
                         <button
                             data-testid="synergy-chip-tavern"
@@ -87,10 +105,16 @@ export const ProvisionsHubModal: React.FC<ProvisionsHubModalProps> = ({
                         </button>
                         <button
                             data-testid="synergy-chip-alchemy"
-                            onClick={() => onSelectTab('alchemy')}
-                            className="px-2 py-1 rounded border border-stone-700 bg-stone-900 hover:border-amber-600 text-stone-200 transition-colors"
+                            disabled={Boolean(alchemyLock)}
+                            title={alchemyLock}
+                            onClick={() => { if (!alchemyLock) onSelectTab('alchemy'); }}
+                            className={`px-2 py-1 rounded border transition-colors ${
+                                alchemyLock
+                                    ? 'border-stone-800 bg-stone-950 text-stone-500 cursor-not-allowed'
+                                    : 'border-stone-700 bg-stone-900 hover:border-amber-600 text-stone-200'
+                            }`}
                         >
-                            Sedativos SCP: <strong className="text-amber-400">{Math.floor(summary.sedativeStock)}</strong>
+                            Sedativos SCP: <strong className={alchemyLock ? 'text-stone-500' : 'text-amber-400'}>{Math.floor(summary.sedativeStock)}</strong>
                         </button>
                     </div>
                     {onOpenIndustry && (
@@ -110,18 +134,24 @@ export const ProvisionsHubModal: React.FC<ProvisionsHubModalProps> = ({
                     {HUB_TABS.map(tab => {
                         const Icon = tab.icon;
                         const active = activeTab === tab.id;
+                        const lockReason = lockedTabs?.[tab.id];
+                        const locked = Boolean(lockReason);
                         return (
                             <button
                                 key={tab.id}
                                 data-testid={`hub-tab-${tab.id}`}
-                                onClick={() => onSelectTab(tab.id)}
+                                disabled={locked}
+                                title={lockReason}
+                                onClick={() => { if (!locked) onSelectTab(tab.id); }}
                                 className={`px-3.5 py-1.5 rounded text-xs font-bold flex items-center gap-1.5 transition-colors ${
-                                    active
-                                        ? 'bg-amber-600 text-stone-950'
-                                        : 'bg-stone-800 text-stone-300 hover:bg-stone-700'
+                                    locked
+                                        ? 'bg-stone-950 text-stone-500 border border-stone-800 cursor-not-allowed'
+                                        : active
+                                            ? 'bg-amber-600 text-stone-950'
+                                            : 'bg-stone-800 text-stone-300 hover:bg-stone-700'
                                 }`}
                             >
-                                <Icon size={14} aria-hidden />
+                                {locked ? <Lock size={13} aria-hidden /> : <Icon size={14} aria-hidden />}
                                 <span>{tab.label}</span>
                             </button>
                         );
