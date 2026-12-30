@@ -244,7 +244,7 @@ export const EternityHubModal: React.FC<EternityHubModalProps> = ({
                     <div className="flex flex-wrap items-center gap-3 text-stone-300">
                         <span>Almas: <strong className="text-amber-400">{formatNumber(souls)}</strong></span>
                         <span>Divindade: <strong className="text-sky-400">{formatNumber(divinity)}</strong></span>
-                        <span>Vazio: <strong className="text-purple-400">{formatNumber(voidMatter)}</strong></span>
+                        <span>Vazio: <strong className="text-stone-100">{formatNumber(voidMatter)}</strong></span>
                         <span>Ascensões: <strong className="text-stone-100">{voidAscensions}</strong></span>
                         <span>Luz Estelar: <strong className="text-yellow-300">{starlight.toFixed(2)}</strong></span>
                     </div>

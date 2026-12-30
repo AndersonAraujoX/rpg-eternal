@@ -86,4 +86,38 @@ describe('PetsHubModal (AAA)', () => {
         expect(summary).toHaveTextContent('Maior nível: Nv. 0');
         expect(screen.getByText(/Sem pets/i)).toBeInTheDocument();
     });
+
+    it('switches hub tabs via header tab buttons, triggers soul feed, auto-feed, and close callback', () => {
+        // Arrange
+        const onSelectTab = vi.fn();
+        const onClose = vi.fn();
+        const onFeedSouls = vi.fn();
+        const onToggleAutoFeed = vi.fn();
+
+        render(
+            <PetsHubModal
+                {...makeBaseProps({
+                    onSelectTab,
+                    onClose,
+                    onFeedSouls,
+                    onToggleAutoFeed,
+                    autoFeedPets: false,
+                })}
+            />
+        );
+
+        // Act
+        fireEvent.click(screen.getByTestId('pets-hub-tab-breeding'));
+        fireEvent.click(screen.getByTestId('pets-hub-tab-genetics'));
+        fireEvent.click(screen.getByRole('button', { name: /100 Almas/i }));
+        fireEvent.click(screen.getByRole('button', { name: /Auto-Feed: OFF/i }));
+        fireEvent.click(screen.getByRole('button', { name: 'Fechar' }));
+
+        // Assert
+        expect(onSelectTab).toHaveBeenCalledWith('breeding');
+        expect(onSelectTab).toHaveBeenCalledWith('genetics');
+        expect(onFeedSouls).toHaveBeenCalledWith('p1');
+        expect(onToggleAutoFeed).toHaveBeenCalledTimes(1);
+        expect(onClose).toHaveBeenCalledTimes(1);
+    });
 });
