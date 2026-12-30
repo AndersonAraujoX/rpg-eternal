@@ -71,7 +71,8 @@ export function useStoryTutorial(ctx: StoryTutorialContext) {
         const { nextIndex, newlyCompleted } = resolveStoryProgress(
             current.currentChapterIndex,
             ctxRef.current.gameState,
-            chapters
+            chapters,
+            new Set(current.seenCutsceneIds)
         );
 
         if (newlyCompleted.length === 0) {
@@ -92,6 +93,7 @@ export function useStoryTutorial(ctx: StoryTutorialContext) {
 
         const nextState: StoryTutorialState = {
             currentChapterIndex: nextIndex,
+            currentChapterId: nextIndex < chapters.length ? chapters[nextIndex].id : null,
             seenCutsceneIds: current.seenCutsceneIds,
             completedChapterIds: Array.from(completedSet)
         };
@@ -120,10 +122,10 @@ export function useStoryTutorial(ctx: StoryTutorialContext) {
     }, [chapters]);
 
     const hydrate = useCallback((saved: unknown) => {
-        const hydrated = hydrateStoryTutorialState(saved, chapters.length);
+        const hydrated = hydrateStoryTutorialState(saved, chapters);
         commit(hydrated);
         setActiveCutscene(null);
-    }, [chapters.length, commit]);
+    }, [chapters, commit]);
 
     const isStoryComplete = state.currentChapterIndex >= chapters.length;
     const currentChapter = !isStoryComplete ? chapters[state.currentChapterIndex] : null;

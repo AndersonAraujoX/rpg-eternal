@@ -105,4 +105,50 @@ describe('useStoryTutorial hook (AAA)', () => {
         expect(result.current.currentChapter?.id).toBe('cap_5b_first_rebirth');
         expect(result.current.activeCutscene).toBeNull();
     });
+
+    it('nunca deve pular o Ato II direto para o Ato III quando cutscenes do Ato II ainda não foram vistas', () => {
+        // Arrange: todas as metas do Ato I e Ato II já cumpridas de uma vez
+        const mocks = createMocks();
+        const gameState = {
+            gold: 200,
+            souls: 15,
+            boss: { level: 15 },
+            heroes: [{ id: 'h1', unlocked: true }, { id: 'h2', unlocked: true }],
+            buildings: [{ id: 'town_hall', level: 1 }, { id: 'barracks', level: 1 }],
+            highestFloor: 10
+        };
+
+        const { result } = renderHook(() =>
+            useStoryTutorial({ gameState, ...mocks })
+        );
+
+        // Act 1: avança do Cap. 1 — deve parar no Cap. 4 (Ato II) porque a cutscene ainda não foi vista
+        act(() => {
+            result.current.checkAndAdvanceStory();
+        });
+        expect(result.current.currentChapter?.id).toBe('cap_4_tower_reveal');
+        expect(result.current.currentChapter?.act).toBe(2);
+        expect(result.current.activeCutscene?.id).toBe('cap_4_tower_reveal');
+
+        // Act 2: dispensa cutscene do Cap. 4 e avança — deve parar no Cap. 5b (ainda Ato II)
+        act(() => {
+            result.current.dismissCutscene();
+        });
+        act(() => {
+            result.current.checkAndAdvanceStory();
+        });
+        expect(result.current.currentChapter?.id).toBe('cap_5b_first_rebirth');
+        expect(result.current.currentChapter?.act).toBe(2);
+        expect(result.current.activeCutscene?.id).toBe('cap_5b_first_rebirth');
+
+        // Act 3: dispensa cutscene do Cap. 5b e avança — só agora entra no Ato III
+        act(() => {
+            result.current.dismissCutscene();
+        });
+        act(() => {
+            result.current.checkAndAdvanceStory();
+        });
+        expect(result.current.currentChapter?.id).toBe('cap_6_liminal_door');
+        expect(result.current.currentChapter?.act).toBe(3);
+    });
 });

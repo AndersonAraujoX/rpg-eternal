@@ -53,6 +53,7 @@ export interface StoryChapter {
 
 export interface StoryTutorialState {
     currentChapterIndex: number;
+    currentChapterId?: string | null;
     seenCutsceneIds: string[];
     completedChapterIds: string[];
 }
@@ -368,29 +369,29 @@ export const STORY_CHAPTERS: StoryChapter[] = [
         dialogueLines: [
             'Antes de descermos além das fundações da Vila, preciso te contar algo que quase nunca digo em voz alta.',
             'Eu... já vi este mundo recomeçar antes. Cada Renascimento transforma o esforço da guilda em Almas (+5% de dano cada) e libera a Árvore de Prestígio.',
-            'Realize 1 Renascimento, junte 5 Almas ou avance até o Andar 10 da Torre para provar que nossa guilda está pronta.'
+            'Realize 1 Renascimento, junte 25 Almas ou avance até o Andar 10 da Torre para provar que nossa guilda está pronta.'
         ],
         dialogue: 'Conheça o ciclo das Almas e do Prestígio antes de explorar o que há sob a Prefeitura.',
-        hint: 'Use a Árvore de Prestígio para planejar seu Renascimento, acumule 5 Almas ou chegue ao Andar 10 da Torre.',
-        objectiveDescription: 'Realize 1 Renascimento, acumule 5 Almas ou alcance o Andar 10 da Torre.',
+        hint: 'Use a Árvore de Prestígio para planejar seu Renascimento, acumule 25 Almas ou chegue ao Andar 10 da Torre.',
+        objectiveDescription: 'Realize 1 Renascimento, acumule 25 Almas ou alcance o Andar 10 da Torre.',
         targetModal: 'prestige',
         actionLabel: 'Abrir Prestígio',
         reward: { gold: 5000, souls: 5 },
         checkCondition: (state) =>
             Boolean(state) &&
             (getAscensions(state) >= 1 ||
-                getSouls(state) >= 5 ||
+                getSouls(state) >= 25 ||
                 getHighestFloor(state) >= 10 ||
                 getBossLevel(state) >= 15),
         calculateProgress: (state) => {
             if (!state) {
-                return { current: 0, max: 5, label: '0 / 5 Almas', percentage: 0 };
+                return { current: 0, max: 25, label: '0 / 25 Almas', percentage: 0 };
             }
             if (getAscensions(state) >= 1 || getHighestFloor(state) >= 10 || getBossLevel(state) >= 15) {
-                return { current: 5, max: 5, label: 'Ciclo Compreendido!', percentage: 100 };
+                return { current: 25, max: 25, label: 'Ciclo Compreendido!', percentage: 100 };
             }
-            const souls = Math.min(5, getSouls(state));
-            return { current: souls, max: 5, label: `${souls} / 5 Almas`, percentage: toPct(souls, 5) };
+            const souls = Math.min(25, getSouls(state));
+            return { current: souls, max: 25, label: `${souls} / 25 Almas`, percentage: toPct(souls, 25) };
         }
     },
 
@@ -992,12 +993,15 @@ export const STORY_CHAPTERS: StoryChapter[] = [
 ];
 
 /**
- * Avança retroativamente todos os capítulos já cumpridos (saves antigos ou saltos de progresso).
+ * Avança retroativamente os capítulos já cumpridos, mas para antes de qualquer
+ * capítulo com cutscene obrigatória ainda não vista (`autoShowCutscene`) quando
+ * `seenCutsceneIds` é fornecido — impedindo pular Atos inteiros.
  */
 export const resolveStoryProgress = (
     currentIndex: number,
     state: any,
-    chapters: ReadonlyArray<StoryChapter> = STORY_CHAPTERS
+    chapters: ReadonlyArray<StoryChapter> = STORY_CHAPTERS,
+    seenCutsceneIds?: ReadonlySet<string>
 ): { nextIndex: number; newlyCompleted: StoryChapter[] } => {
     const safeStart = Number.isFinite(currentIndex)
         ? Math.max(0, Math.min(chapters.length, Math.floor(currentIndex)))
@@ -1007,6 +1011,14 @@ export const resolveStoryProgress = (
 
     while (cursor < chapters.length) {
         const chapter = chapters[cursor];
+        if (
+            seenCutsceneIds &&
+            cursor > safeStart &&
+            chapter.autoShowCutscene &&
+            !seenCutsceneIds.has(chapter.id)
+        ) {
+            break;
+        }
         let done = false;
         try {
             done = Boolean(chapter.checkCondition(state));
@@ -1023,11 +1035,23 @@ export const resolveStoryProgress = (
 
 /**
  * Hidratação defensiva para saves antigos ou parcialmente corrompidos.
+ * Quando a lista de capítulos é fornecida, usa `currentChapterId` e o maior capítulo
+ * concluído em `completedChapterIds` para evitar regressão se um capítulo novo for
+ * inserido no meio da lista.
  */
 export const hydrateStoryTutorialState = (
     saved: unknown,
-    totalChapters: number = STORY_CHAPTERS.length
+    chaptersOrTotal: number | ReadonlyArray<StoryChapter> = STORY_CHAPTERS
 ): StoryTutorialState => {
+    const chapters = Array.isArray(chaptersOrTotal)
+        ? chaptersOrTotal
+        : (typeof chaptersOrTotal === 'number' && chaptersOrTotal >= 0 && chaptersOrTotal <= STORY_CHAPTERS.length
+            ? STORY_CHAPTERS.slice(0, chaptersOrTotal)
+            : null);
+    const totalChapters = Array.isArray(chaptersOrTotal)
+        ? chaptersOrTotal.length
+        : Math.max(0, typeof chaptersOrTotal === 'number' && Number.isFinite(chaptersOrTotal) ? Math.floor(chaptersOrTotal) : 0);
+
     if (!saved || typeof saved !== 'object') {
         return { ...INITIAL_STORY_TUTORIAL_STATE, seenCutsceneIds: [], completedChapterIds: [] };
     }
@@ -1035,7 +1059,6 @@ export const hydrateStoryTutorialState = (
     const rawIdx = typeof raw.currentChapterIndex === 'number' && Number.isFinite(raw.currentChapterIndex)
         ? Math.floor(raw.currentChapterIndex)
         : 0;
-    const currentChapterIndex = Math.max(0, Math.min(Math.max(0, totalChapters), rawIdx));
     const seenCutsceneIds = Array.isArray(raw.seenCutsceneIds)
         ? Array.from(new Set(raw.seenCutsceneIds.filter((id): id is string => typeof id === 'string')))
         : [];
@@ -1043,8 +1066,38 @@ export const hydrateStoryTutorialState = (
         ? Array.from(new Set(raw.completedChapterIds.filter((id): id is string => typeof id === 'string')))
         : [];
 
+    let resolvedIndex = Math.max(0, Math.min(totalChapters, rawIdx));
+
+    if (chapters && chapters.length > 0) {
+        if (typeof raw.currentChapterId === 'string' && raw.currentChapterId.length > 0) {
+            const idIdx = chapters.findIndex(ch => ch.id === raw.currentChapterId);
+            if (idIdx >= 0) {
+                resolvedIndex = idIdx;
+            }
+        }
+
+        if (completedChapterIds.length > 0) {
+            const completedSet = new Set(completedChapterIds);
+            let highestCompletedIdx = -1;
+            for (let i = 0; i < chapters.length; i++) {
+                if (completedSet.has(chapters[i].id)) {
+                    highestCompletedIdx = i;
+                }
+            }
+            if (highestCompletedIdx >= 0) {
+                resolvedIndex = Math.max(resolvedIndex, highestCompletedIdx + 1);
+            }
+        }
+    }
+
+    const currentChapterIndex = Math.max(0, Math.min(totalChapters, resolvedIndex));
+    const currentChapterId = chapters && currentChapterIndex < chapters.length
+        ? chapters[currentChapterIndex].id
+        : null;
+
     return {
         currentChapterIndex,
+        currentChapterId,
         seenCutsceneIds,
         completedChapterIds
     };
