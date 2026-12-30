@@ -3,10 +3,13 @@ import {
     computeScaledEnemyHp,
     computeTowerEnemyHp,
     computeNormalWorldBossStats,
+    computeNormalWorldRewardMult,
     computeTowerBossStats,
     computeBossStats,
     NORMAL_WORLD_BASE_HP,
     NORMAL_WORLD_HP_STEP,
+    NORMAL_WORLD_EARLY_CAP_LEVEL,
+    NORMAL_WORLD_ERA_TIERS,
     TOWER_BASE_HP,
     TOWER_HP_MULTIPLIER,
     ENEMY_HP_GROWTH_RATE,
@@ -24,12 +27,35 @@ describe('bossScaling (AAA Pattern)', () => {
             );
             expect(computeScaledEnemyHp(10)).toBe(1627);
             expect(computeScaledEnemyHp(20)).toBe(3362);
-            expect(computeScaledEnemyHp(50)).toBe(
-                Math.floor((NORMAL_WORLD_BASE_HP + 49 * NORMAL_WORLD_HP_STEP) * Math.pow(1 + ENEMY_HP_GROWTH_RATE, 5))
-            );
-            expect(computeScaledEnemyHp(100)).toBe(
-                Math.floor((NORMAL_WORLD_BASE_HP + 99 * NORMAL_WORLD_HP_STEP) * Math.pow(1 + ENEMY_HP_GROWTH_RATE, 10))
-            );
+
+            // Após o Nv. 20, entra a curva composta por Era (sempre acima da linear antiga e abaixo da Torre)
+            const oldLinear50 = Math.floor((NORMAL_WORLD_BASE_HP + 49 * NORMAL_WORLD_HP_STEP) * Math.pow(1 + ENEMY_HP_GROWTH_RATE, 5));
+            const oldLinear100 = Math.floor((NORMAL_WORLD_BASE_HP + 99 * NORMAL_WORLD_HP_STEP) * Math.pow(1 + ENEMY_HP_GROWTH_RATE, 10));
+            expect(NORMAL_WORLD_EARLY_CAP_LEVEL).toBe(20);
+            expect(NORMAL_WORLD_ERA_TIERS.length).toBeGreaterThanOrEqual(4);
+            expect(computeScaledEnemyHp(30)).toBeGreaterThan(computeScaledEnemyHp(20));
+            expect(computeScaledEnemyHp(50)).toBeGreaterThan(oldLinear50);
+            expect(computeScaledEnemyHp(100)).toBeGreaterThan(oldLinear100);
+            expect(computeScaledEnemyHp(30)).toBeLessThan(computeTowerEnemyHp(30));
+            expect(computeScaledEnemyHp(60)).toBeLessThan(computeTowerEnemyHp(60));
+            expect(computeScaledEnemyHp(100)).toBeLessThan(computeTowerEnemyHp(100));
+            expect(computeScaledEnemyHp(220)).toBeLessThan(computeTowerEnemyHp(220));
+        });
+
+        it('scales reward multiplier proportionally after level 20 and stays safe on edge cases', () => {
+            expect(computeNormalWorldRewardMult(0)).toBe(1);
+            expect(computeNormalWorldRewardMult(-10)).toBe(1);
+            expect(computeNormalWorldRewardMult(Number.NaN)).toBe(1);
+            expect(computeNormalWorldRewardMult(1)).toBe(1);
+            expect(computeNormalWorldRewardMult(20)).toBe(1);
+
+            const r30 = computeNormalWorldRewardMult(30);
+            const r60 = computeNormalWorldRewardMult(60);
+            const r150 = computeNormalWorldRewardMult(150);
+            expect(r30).toBeGreaterThan(1);
+            expect(r60).toBeGreaterThan(r30);
+            expect(r150).toBeGreaterThan(r60);
+            expect(Number.isFinite(r150)).toBe(true);
         });
 
         it('should keep normal world HP strictly monotonically increasing for levels 1..100', () => {

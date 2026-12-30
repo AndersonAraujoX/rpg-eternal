@@ -105,4 +105,15 @@ describe('simulateEndToEndProgression', () => {
         expect(edgeReport.hasDpsExplosion).toBe(true);
         expect(edgeReport.isHealthyAll).toBe(false);
     });
+
+    it('mantém o Mundo Normal saudável (sem 1-shot e sem parede) em todos os 7 marcos', () => {
+        // Arrange & Act
+        const normalReport = simulateEndToEndProgression(DEFAULT_END_TO_END_CHECKPOINTS, 'normal');
+
+        // Assert
+        expect(normalReport.hasNaNOrInfinity).toBe(false);
+        expect(normalReport.hasDpsExplosion).toBe(false);
+        expect(normalReport.hasImpossibleWall).toBe(false);
+        expect(normalReport.isHealthyAll).toBe(true);
+    });
 });
