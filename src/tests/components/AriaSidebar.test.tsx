@@ -8,7 +8,7 @@ import type { AriaMissions } from '../../hooks/useAriaMissions';
 
 describe('AriaSidebar Component (AAA Pattern)', () => {
     describe('Happy Path: Trigger and Drawer Rendering', () => {
-        it('should render collapsed side trigger on the screen with Aria avatar and label', () => {
+        it('should render collapsed side trigger on the screen with Ella avatar and label', () => {
             // Arrange & Act
             render(<AriaSidebar currentTutorialIndex={0} gameState={{ gold: 5000 }} />);
 
@@ -30,8 +30,8 @@ describe('AriaSidebar Component (AAA Pattern)', () => {
             // Assert
             const drawer = screen.getByTestId('aria-sidebar-drawer');
             expect(drawer.classList.contains('translate-x-0')).toBe(true);
-            expect(screen.getByText(/Aria, a Guia/i)).toBeDefined();
-            expect(screen.getByText(/Orientação Estratégica da Aria/i)).toBeDefined();
+            expect(screen.getByText(/Ella, a Guia/i)).toBeDefined();
+            expect(screen.getByText(/Orientação Estratégica da Ella/i)).toBeDefined();
         });
 
         it('should display the active tutorial objective with progress and rewards when step is active', () => {
@@ -52,7 +52,7 @@ describe('AriaSidebar Component (AAA Pattern)', () => {
             expect(screen.getByTestId('aria-primary-action-button')).toBeDefined();
         });
 
-        it('should display upcoming milestone and Aria advice', () => {
+        it('should display upcoming milestone and Ella advice', () => {
             // Arrange: Player on floor 1 (milestone: Town)
             render(
                 <AriaSidebar 
@@ -65,7 +65,7 @@ describe('AriaSidebar Component (AAA Pattern)', () => {
             // Assert
             expect(screen.getByText(/Próximo Modo a Desbloquear/i)).toBeDefined();
             expect(screen.getAllByText(/Vila da Aliança/i).length).toBeGreaterThan(0);
-            expect(screen.getByText(/Conselho da Aria:/i)).toBeDefined();
+            expect(screen.getByText(/Conselho da Ella:/i)).toBeDefined();
         });
 
         it('should display tactical checklist actions', () => {
@@ -218,7 +218,7 @@ describe('AriaSidebar Component (AAA Pattern)', () => {
             render(<AriaSidebar currentTutorialIndex={0} isOpen={true} gameState={undefined} />);
 
             // Assert
-            expect(screen.getByText(/Aria, a Guia/i)).toBeDefined();
+            expect(screen.getByText(/Ella, a Guia/i)).toBeDefined();
             expect(screen.getByTestId('aria-sidebar-drawer')).toBeDefined();
         });
 

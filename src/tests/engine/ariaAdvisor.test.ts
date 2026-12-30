@@ -8,7 +8,7 @@ import {
 } from '../../engine/ariaAdvisor';
 import { evaluateProgressionTree } from '../../engine/progressionTree';
 
-describe('Aria Advisor Engine (AAA Pattern)', () => {
+describe('Ella Advisor Engine (AAA Pattern)', () => {
     describe('Happy Path: Progression Stage & Milestones', () => {
         it('should classify early stage for a brand new player', () => {
             // Arrange
@@ -160,7 +160,7 @@ describe('Aria Advisor Engine (AAA Pattern)', () => {
         });
     });
 
-    describe('Happy Path: Full Aria Advice Package', () => {
+    describe('Happy Path: Full Ella Advice Package', () => {
         it('should generate tutorial directive when tutorial step is active', () => {
             // Arrange
             const state = { gold: 12000, buildings: [] };

@@ -270,4 +270,114 @@ describe('AriaDialogueStage & AriaObjectivePill (AAA)', () => {
         expect(onSpeak).toHaveBeenCalledTimes(1);
         expect(onAction).toHaveBeenCalledTimes(1);
     });
+
+    it('deve aplicar era da cena (ou prop era como fallback) e atualizar emoção por fala', () => {
+        // Arrange
+        const eraScene: AriaDialogueScene = {
+            id: 'cap_era_test',
+            mode: 'story',
+            title: 'Teste de Era',
+            badge: 'Ato I',
+            era: 'ruins',
+            emotion: 'neutral',
+            lines: [
+                'Alerta de perigo nas ruínas!',
+                'Parabéns, conseguimos vencer!'
+            ]
+        };
+        const { player } = createMockVoicePlayer();
+
+        const { rerender } = render(
+            <AriaDialogueStage
+                scene={eraScene}
+                onClose={vi.fn()}
+                voicePlayer={player}
+                autoPlay={false}
+            />
+        );
+
+        // Assert fala 1: era ruins + emoção serious inferida
+        expect(screen.getByTestId('aria-dialogue-stage').getAttribute('data-aria-era')).toBe('ruins');
+        expect(screen.getByTestId('aria-portrait').getAttribute('data-era')).toBe('ruins');
+        expect(screen.getByTestId('aria-portrait').getAttribute('data-emotion')).toBe('serious');
+
+        // Act: avança para fala 2 (happy inferida)
+        fireEvent.click(screen.getByTestId('aria-stage-advance-btn'));
+
+        // Assert fala 2
+        expect(screen.getByTestId('aria-portrait').getAttribute('data-emotion')).toBe('happy');
+
+        // Act: cena sem era usa prop era='cosmic' como fallback
+        const noEraScene: AriaDialogueScene = { ...eraScene, era: undefined };
+        rerender(
+            <AriaDialogueStage
+                scene={noEraScene}
+                era="cosmic"
+                onClose={vi.fn()}
+                voicePlayer={player}
+                autoPlay={false}
+            />
+        );
+
+        // Assert fallback
+        expect(screen.getByTestId('aria-dialogue-stage').getAttribute('data-aria-era')).toBe('cosmic');
+        expect(screen.getByTestId('aria-portrait').getAttribute('data-era')).toBe('cosmic');
+    });
+
+    it('deve trocar a imagem do retrato da era ao falar (mouthOpen=true)', () => {
+        // Arrange
+        const ruinsScene: AriaDialogueScene = {
+            id: 'cap_mouth_test',
+            mode: 'story',
+            title: 'Fala Ruins',
+            era: 'ruins',
+            emotion: 'neutral',
+            lines: ['Seguimos em frente com calma.']
+        };
+        const { player } = createMockVoicePlayer();
+
+        const { rerender } = render(
+            <AriaDialogueStage
+                scene={ruinsScene}
+                onClose={vi.fn()}
+                voicePlayer={player}
+                autoPlay={false}
+            />
+        );
+        const closedSrc = (screen.getByAltText('Ella') as HTMLImageElement).getAttribute('src');
+
+        // Act: inicia reprodução com onBlip({ mouthOpen: true })
+        rerender(
+            <AriaDialogueStage
+                scene={ruinsScene}
+                onClose={vi.fn()}
+                voicePlayer={player}
+                autoPlay={true}
+                isSoundOn={true}
+            />
+        );
+        const openSrc = (screen.getByAltText('Ella') as HTMLImageElement).getAttribute('src');
+
+        // Assert
+        expect(screen.getByTestId('aria-portrait').getAttribute('data-mouth')).toBe('open');
+        expect(openSrc).toBeTruthy();
+        expect(openSrc).not.toBe(closedSrc);
+    });
+
+    it('deve propagar data-aria-era no AriaObjectivePill para o retrato', () => {
+        // Arrange & Act
+        render(
+            <AriaObjectivePill
+                title="Operação M.E.G."
+                era="liminal"
+                emotion="serious"
+                percentage={40}
+                onSpeak={vi.fn()}
+            />
+        );
+
+        // Assert
+        expect(screen.getByTestId('aria-objective-pill').getAttribute('data-aria-era')).toBe('liminal');
+        expect(screen.getByTestId('aria-portrait').getAttribute('data-era')).toBe('liminal');
+    });
 });

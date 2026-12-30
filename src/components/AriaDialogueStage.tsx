@@ -10,13 +10,15 @@ import {
     X
 } from 'lucide-react';
 import type { AriaDialogueScene } from '../data/ariaSystemDialogues';
-import type { AriaEmotion } from '../data/ariaPortraits';
+import { inferAriaEmotion, type AriaEmotion } from '../data/ariaPortraits';
+import { ARIA_ERAS, type AriaEraId } from '../data/ariaEras';
 import { VoicePlayer } from '../engine/voicePlayer';
 import { AriaVoiceCuePlayer } from '../engine/ariaVoiceCue';
 import { AriaPortrait } from './common/AriaPortrait';
 
 export interface AriaDialogueStageProps {
     scene: AriaDialogueScene | null;
+    era?: AriaEraId;
     onClose: () => void;
     onAction?: (targetModal: string) => void;
     voicePlayer?: VoicePlayer;
@@ -38,6 +40,7 @@ const TYPEWRITER_FALLBACK_MS = 24;
 
 export const AriaDialogueStage: React.FC<AriaDialogueStageProps> = ({
     scene,
+    era,
     onClose,
     onAction,
     voicePlayer: injectedVoicePlayer,
@@ -67,6 +70,9 @@ export const AriaDialogueStage: React.FC<AriaDialogueStageProps> = ({
     const currentLine = lines[lineIndex] ?? '';
     const isLastLine = lineIndex >= lines.length - 1;
     const isStory = scene?.mode === 'story';
+    const activeEraId: AriaEraId = scene?.era ?? era ?? 'guild';
+    const eraTheme = ARIA_ERAS[activeEraId];
+    const activeEmotion: AriaEmotion = scene ? inferAriaEmotion(currentLine, scene.emotion) : 'neutral';
 
     const clearFallbackTimer = useCallback(() => {
         if (fallbackTimerRef.current !== null) {
@@ -184,8 +190,8 @@ export const AriaDialogueStage: React.FC<AriaDialogueStageProps> = ({
             completeLineImmediately();
             return;
         }
-        startLinePlayback(currentLine, scene.emotion, true, true);
-    }, [completeLineImmediately, currentLine, isSoundOn, isTyping, scene, startLinePlayback]);
+        startLinePlayback(currentLine, activeEmotion, true, true);
+    }, [activeEmotion, completeLineImmediately, currentLine, isSoundOn, isTyping, scene, startLinePlayback]);
 
     // Reset line index when scene changes
     useEffect(() => {
@@ -200,7 +206,7 @@ export const AriaDialogueStage: React.FC<AriaDialogueStageProps> = ({
             return;
         }
         if (autoPlay) {
-            startLinePlayback(currentLine, scene.emotion, true, lineIndex === 0);
+            startLinePlayback(currentLine, activeEmotion, true, lineIndex === 0);
         } else {
             stopPlayback();
             setVisibleText(currentLine);
@@ -210,7 +216,7 @@ export const AriaDialogueStage: React.FC<AriaDialogueStageProps> = ({
             player.stop();
             cuePlayer.stop();
         };
-    }, [scene?.id, lineIndex, currentLine, scene?.emotion, autoPlay, clearFallbackTimer, cuePlayer, player, startLinePlayback, stopPlayback]);
+    }, [scene?.id, lineIndex, currentLine, activeEmotion, autoPlay, clearFallbackTimer, cuePlayer, player, startLinePlayback, stopPlayback]);
 
     // Keyboard controls: Space/Enter advance, Escape closes
     useEffect(() => {
@@ -238,16 +244,17 @@ export const AriaDialogueStage: React.FC<AriaDialogueStageProps> = ({
 
     if (!scene) return null;
 
-    const reactionClass = getEmotionReactionClass(scene.emotion);
+    const reactionClass = getEmotionReactionClass(activeEmotion);
 
     return (
         <div
             ref={stageRef}
             data-testid="aria-dialogue-stage"
             data-mode={scene.mode}
+            data-aria-era={activeEraId}
             role={isStory ? 'dialog' : 'region'}
             aria-modal={isStory ? true : undefined}
-            aria-label={`Diálogo com Aria: ${scene.title}`}
+            aria-label={`Diálogo com Ella: ${scene.title}`}
             className={`fixed inset-0 z-[80] flex items-end justify-center p-2 sm:p-5 ${
                 isStory ? 'bg-black/60 pointer-events-auto' : 'pointer-events-none'
             }`}
@@ -255,32 +262,36 @@ export const AriaDialogueStage: React.FC<AriaDialogueStageProps> = ({
             <div className="w-full max-w-3xl pointer-events-auto relative mt-12">
                 {/* Big JRPG Bust Popping Out Above the Dialogue Box */}
                 <div
-                    key={`${scene.id}-${lineIndex}-${scene.emotion}`}
+                    key={`${scene.id}-${lineIndex}-${activeEmotion}`}
                     className={`absolute left-3 sm:left-5 -top-14 sm:-top-20 z-10 aria-stage-enter ${reactionClass}`}
                 >
                     <AriaPortrait
                         size="xl"
                         shape="frame"
-                        emotion={scene.emotion}
+                        era={activeEraId}
+                        emotion={activeEmotion}
                         isSpeaking={isTyping}
                         mouthOpen={mouthOpen}
                         showAudioBars={true}
-                        alt="Aria"
+                        alt="Ella"
                         className="!w-24 !h-24 sm:!w-32 sm:!h-32 shadow-2xl"
                     />
                 </div>
 
                 {/* Retro RPG Dialogue Box */}
-                <div className="aria-box-enter bg-stone-900 border-2 border-amber-500 rounded-md shadow-2xl overflow-hidden text-stone-100">
+                <div className={`aria-box-enter border-2 rounded-md shadow-2xl overflow-hidden ${eraTheme.containerClass}`}>
                     {/* Top Bar (offset to clear portrait) */}
-                    <div className="pl-28 sm:pl-40 pr-3 py-2 bg-stone-950 border-b border-stone-700 flex items-center justify-between gap-2 flex-wrap">
+                    <div className={`pl-28 sm:pl-40 pr-3 py-2 border-b flex items-center justify-between gap-2 flex-wrap ${eraTheme.headerClass}`}>
                         <div className="flex items-center gap-2 min-w-0">
                             {scene.badge && (
-                                <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-600/60 whitespace-nowrap">
+                                <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded border whitespace-nowrap ${eraTheme.badgeClass}`}>
                                     {scene.badge}
                                 </span>
                             )}
-                            <span className="text-xs font-bold text-amber-200 truncate">
+                            <span className={`hidden sm:inline text-[10px] font-semibold uppercase tracking-wide px-1.5 py-0.5 rounded border whitespace-nowrap ${eraTheme.badgeClass}`}>
+                                {eraTheme.eraBadge}
+                            </span>
+                            <span className={`text-xs font-bold truncate ${eraTheme.isMonoHeader ? 'font-mono text-emerald-300' : 'text-amber-200'}`}>
                                 {scene.title}
                             </span>
                         </div>
@@ -291,7 +302,7 @@ export const AriaDialogueStage: React.FC<AriaDialogueStageProps> = ({
                                 data-testid="aria-stage-voice-toggle"
                                 onClick={handleToggleVoice}
                                 disabled={!isSoundOn}
-                                aria-label={isTyping ? 'Parar fala da Aria' : 'Ouvir fala da Aria'}
+                                aria-label={isTyping ? 'Parar fala da Ella' : 'Ouvir fala da Ella'}
                                 className={`px-2 py-1 rounded text-[10px] font-bold border flex items-center gap-1 transition-colors ${
                                     !isSoundOn
                                         ? 'bg-stone-800 text-stone-500 border-stone-700 cursor-not-allowed'
@@ -353,7 +364,7 @@ export const AriaDialogueStage: React.FC<AriaDialogueStageProps> = ({
                     >
                         <p
                             data-testid="aria-stage-dialogue-text"
-                            className="text-xs sm:text-sm leading-relaxed text-stone-100"
+                            className={`text-xs sm:text-sm leading-relaxed text-stone-100 ${eraTheme.isMonoHeader ? 'font-mono' : ''}`}
                         >
                             {visibleText}
                             <span
@@ -390,7 +401,7 @@ export const AriaDialogueStage: React.FC<AriaDialogueStageProps> = ({
                             type="button"
                             data-testid="aria-stage-advance-btn"
                             onClick={handleAdvance}
-                            className="px-3 py-1 rounded font-bold bg-amber-600 hover:bg-amber-500 text-stone-950 flex items-center gap-1 transition-colors"
+                            className={`px-3 py-1 rounded font-bold border flex items-center gap-1 transition-colors ${eraTheme.accentButtonClass}`}
                         >
                             <span>
                                 {isTyping
@@ -413,6 +424,7 @@ export interface AriaObjectivePillProps {
     progressLabel?: string;
     percentage?: number;
     emotion?: AriaEmotion;
+    era?: AriaEraId;
     actionLabel?: string;
     onSpeak: () => void;
     onAction?: () => void;
@@ -424,25 +436,30 @@ export const AriaObjectivePill: React.FC<AriaObjectivePillProps> = ({
     progressLabel,
     percentage = 0,
     emotion = 'neutral',
+    era,
     actionLabel,
     onSpeak,
     onAction,
     onOpenSidebar
 }) => {
     const safePct = Math.max(0, Math.min(100, Math.floor(percentage)));
+    const activeEraId: AriaEraId = era ?? 'guild';
+    const eraTheme = ARIA_ERAS[activeEraId];
 
     return (
         <div
             data-testid="aria-objective-pill"
-            className="fixed right-3 bottom-3 z-40 w-[260px] sm:w-[300px] bg-stone-900 border-2 border-amber-600/80 rounded-md shadow-xl p-2.5 text-stone-100 flex flex-col gap-2"
+            data-aria-era={activeEraId}
+            className={`fixed right-3 bottom-3 z-40 w-[260px] sm:w-[300px] border-2 rounded-md shadow-xl p-2.5 flex flex-col gap-2 ${eraTheme.containerClass}`}
         >
             <div className="flex items-center gap-2.5">
                 <AriaPortrait
                     size="sm"
                     shape="circle"
+                    era={activeEraId}
                     emotion={emotion}
                     isSpeaking={false}
-                    alt="Aria"
+                    alt="Ella"
                 />
                 <div className="flex-1 min-w-0">
                     <div className="text-[11px] font-bold text-amber-300 truncate">{title}</div>
@@ -477,7 +494,7 @@ export const AriaObjectivePill: React.FC<AriaObjectivePillProps> = ({
                         type="button"
                         data-testid="aria-pill-action-btn"
                         onClick={onAction}
-                        className="flex-1 px-2 py-1 rounded text-[10px] font-bold bg-amber-600 hover:bg-amber-500 text-stone-950 flex items-center justify-center gap-1 truncate"
+                        className={`flex-1 px-2 py-1 rounded text-[10px] font-bold border flex items-center justify-center gap-1 truncate ${eraTheme.accentButtonClass}`}
                     >
                         <span className="truncate">{actionLabel}</span>
                         <ArrowRight size={10} />

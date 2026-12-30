@@ -6,7 +6,7 @@ import { TUTORIAL_NPC, TUTORIAL_STEPS } from '../../data/npcTutorial';
 import type { VoiceCallbacks, VoicePlayer } from '../../engine/voicePlayer';
 
 describe('NpcGuideTab Component (AAA Pattern)', () => {
-    describe('Árvore de Conquista dos Modos (Novo Fluxo da Aria)', () => {
+    describe('Árvore de Conquista dos Modos (Novo Fluxo da Ella)', () => {
         it('deve renderizar a Árvore de Conquista por padrão com as 3 ramificações (Caminho Feliz)', () => {
             // Arrange
             const currentTutorialIndex = 0;
@@ -48,13 +48,13 @@ describe('NpcGuideTab Component (AAA Pattern)', () => {
             expect(screen.getAllByText('Galáxia').length).toBeGreaterThanOrEqual(1);
         });
 
-        it('deve exibir o painel de conselho detalhado da Aria ao selecionar um modo', () => {
+        it('deve exibir o painel de conselho detalhado da Ella ao selecionar um modo', () => {
             // Arrange
             render(<NpcGuideTab currentTutorialIndex={0} gameState={{ highestFloor: 20 }} />);
 
             // Act - O nó inicial padrão é a Torre Infinita
             expect(screen.getByTestId('aria-focused-mode-inspector')).toBeInTheDocument();
-            expect(screen.getByText(/Como Conquistar este Modo \(Dica da Aria\):/i)).toBeInTheDocument();
+            expect(screen.getByText(/Como Conquistar este Modo \(Dica da Ella\):/i)).toBeInTheDocument();
 
             // Clica no card da Vila
             fireEvent.click(screen.getByTestId('aria-node-town'));
@@ -116,7 +116,7 @@ describe('NpcGuideTab Component (AAA Pattern)', () => {
             expect(screen.getAllByText(TUTORIAL_STEPS[0].objectiveDescription).length).toBeGreaterThanOrEqual(1);
         });
 
-        it('deve alternar a exibição da dica de Aria dentro da aba de Diretrizes', () => {
+        it('deve alternar a exibição da dica de Ella dentro da aba de Diretrizes', () => {
             // Arrange
             render(
                 <NpcGuideTab
@@ -216,7 +216,7 @@ describe('NpcGuideTab Component (AAA Pattern)', () => {
         });
     });
 
-    describe('Continuidade de Voz da Aria (VoicePlayer - AAA)', () => {
+    describe('Continuidade de Voz da Ella (VoicePlayer - AAA)', () => {
         const createMockVoicePlayer = (playImpl?: VoicePlayer['play']) => {
             const play = vi.fn(playImpl ?? (() => true));
             const stop = vi.fn();

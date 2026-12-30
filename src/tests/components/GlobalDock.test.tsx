@@ -285,7 +285,7 @@ describe('GlobalDock Component - 4-Axis Navigation & Badges (AAA Pattern)', () =
         expect(quickActionMock).toHaveBeenCalledWith('quick_sanity');
     });
 
-    it('deve disparar onToggleAria ao clicar no botão de guia da Aria', () => {
+    it('deve disparar onToggleAria ao clicar no botão de guia da Ella', () => {
         // Arrange
         const toggleAriaMock = vi.fn();
         render(

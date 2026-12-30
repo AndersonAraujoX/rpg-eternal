@@ -67,7 +67,7 @@ describe('NpcTutorialGuide Component (AAA Pattern)', () => {
 
             // Assert 2
             expect(screen.getByTestId('npc-hint-box')).toBeDefined();
-            expect(screen.getByText(/Dica da Aria:/i)).toBeDefined();
+            expect(screen.getByText(/Dica da Ella:/i)).toBeDefined();
 
             // Act 3: Click again to hide
             fireEvent.click(toggleButton);

@@ -590,7 +590,7 @@ export const GlobalDock: React.FC<GlobalDockProps> = ({
                         })}
                     </div>
 
-                    {/* Grupos dos 4 Eixos + Aria + Ações Rápidas */}
+                    {/* Grupos dos 4 Eixos + Ella + Ações Rápidas */}
                     <div className="flex items-stretch divide-x divide-stone-700 overflow-x-auto pt-1.5">
                         {visibleAxes.map((axis) => (
                             <section
@@ -640,16 +640,16 @@ export const GlobalDock: React.FC<GlobalDockProps> = ({
                             </section>
                         ))}
 
-                        {/* Guia Aria & Alertas */}
+                        {/* Guia Ella & Alertas */}
                         <div className="flex items-center gap-1 pl-2">
                             <button
                                 data-testid="dock-btn-aria"
                                 onClick={() => onToggleAria?.(!isAriaOpen)}
                                 className={`relative self-stretch px-1.5 py-1 rounded border flex flex-col items-center gap-0.5 transition-colors min-w-[54px] ${isAriaOpen ? ACTIVE : IDLE}`}
-                                title="Conselheira Tática Aria [J]"
+                                title="Conselheira Tática Ella [J]"
                             >
                                 <MessageCircle size={16} aria-hidden />
-                                <span className="text-[10px] font-semibold leading-tight">Aria</span>
+                                <span className="text-[10px] font-semibold leading-tight">Ella</span>
                                 <span className={`text-[10px] leading-tight ${isAriaOpen ? 'text-stone-950' : 'text-stone-400'}`}>Guia [J]</span>
                                 {ariaBadge.active && (
                                     <BadgeIndicator

@@ -15,6 +15,7 @@ import { AriaDialogueStage, AriaObjectivePill } from './components/AriaDialogueS
 import { AriaSidebar } from './components/AriaSidebar';
 import { TUTORIAL_STEPS } from './data/npcTutorial';
 import { storyChapterToScene } from './data/ariaSystemDialogues';
+import { resolveAriaEra } from './data/ariaEras';
 import { useAriaDialogueSystem } from './hooks/useAriaDialogueSystem';
 import { ModalHost } from './components/ModalHost';
 import './index.css';
@@ -309,6 +310,13 @@ function App() {
     : ariaDialogue.activeSystemScene;
 
   const activeStoryChapter = storyTutorial?.currentChapter ?? null;
+  const currentAriaEra = resolveAriaEra({
+    act: activeStoryChapter?.act,
+    chapterIndex: storyTutorial?.isStoryComplete ? Number.POSITIVE_INFINITY : storyTutorial?.state?.currentChapterIndex,
+    outerSpaceUnlocked,
+    hasMeg: buildings.some(b => b.id === 'backrooms_manager' && b.level > 0),
+    hasTown: recordBossLevel >= 10
+  });
   const pillProgress = activeStoryChapter
     ? activeStoryChapter.calculateProgress({
         gold,
@@ -591,7 +599,7 @@ function App() {
               className={bottomTabClass('guide')}
             >
               <BookOpen size={14} aria-hidden />
-              <span>Aria</span>
+              <span>Ella</span>
               {currentTutorialIndex < TUTORIAL_STEPS.length && (
                 <span className="w-2 h-2 rounded-full bg-amber-500 inline-block" />
               )}
@@ -684,9 +692,10 @@ function App() {
       {/* INDICADOR COMPACTO DE OBJETIVO DA ARIA (substitui o card fixo) */}
       {!activeAriaScene && bottomTab !== 'guide' && !isAriaSidebarOpen && (!storyTutorial?.isStoryComplete || currentTutorialIndex < TUTORIAL_STEPS.length) && (
         <AriaObjectivePill
-          title={activeStoryChapter ? activeStoryChapter.title : (TUTORIAL_STEPS[currentTutorialIndex]?.objectiveDescription || 'Aria · Guia')}
+          title={activeStoryChapter ? activeStoryChapter.title : (TUTORIAL_STEPS[currentTutorialIndex]?.objectiveDescription || 'Ella · Guia')}
           progressLabel={pillProgress?.label ?? activeStoryChapter?.objectiveDescription}
           percentage={pillProgress?.percentage ?? 0}
+          era={currentAriaEra.id}
           emotion={activeStoryChapter?.emotion ?? 'neutral'}
           actionLabel={activeStoryChapter?.actionLabel}
           onSpeak={() => {
@@ -700,6 +709,7 @@ function App() {
                   mode: 'story',
                   title: step.npcName,
                   badge: `Passo ${currentTutorialIndex + 1}/${TUTORIAL_STEPS.length}`,
+                  era: currentAriaEra.id,
                   emotion: 'neutral',
                   lines: [step.dialogue],
                   objectiveDescription: step.objectiveDescription,
@@ -720,6 +730,7 @@ function App() {
       {/* PALCO ANIMADO DE DIÁLOGO RPG RETRÔ DA ARIA (HISTÓRIA + REAÇÃO DE SISTEMAS) */}
       <AriaDialogueStage
         scene={activeAriaScene}
+        era={currentAriaEra.id}
         isSoundOn={isSoundOn}
         muteSystemTips={ariaDialogue.muteSystemTips}
         onToggleMuteSystemTips={ariaDialogue.toggleMuteSystemTips}

@@ -51,11 +51,11 @@ Todos os sistemas são organizados em 4 eixos contínuos com indicadores de aç�
    - **Luz Estelar (Starlight)** — automação progressiva de tarefas repetitivas persistente entre Ascensões.
    - **Prestígio & Vazio** — árvore de prestígio, Infusão do Vazio e multiplicadores de longo prazo.
 
-### Aria — Campanha Narrativa & Palco de Diálogo RPG Retrô
+### Ella — Campanha Narrativa & Palco de Diálogo RPG Retrô
 
 - **Campanha em 3 Atos / 8 Capítulos** (`src/data/storyTutorial.ts`): do encontro nas ruínas à reconstrução da Prefeitura (Ato I), descoberta da Torre nos arquivos (Ato II) e escavações que revelam as Backrooms (Ato III).
 - **Palco JRPG Animado** (`src/components/AriaDialogueStage.tsx`):
-  - Busto da Aria saindo sobre a caixa de diálogo retrô no rodapé.
+  - Busto da Ella saindo sobre a caixa de diálogo retrô no rodapé.
   - **Modo História** com foco em cena, objetivo e botão de ação; **Modo Sistema** não-bloqueante ao abrir ou revisitar sistemas.
   - **Retratos com expressões** (`neutral`, `happy`, `serious`, `surprised`) + **quadro de boca aberta** para *lip-sync* sincronizado em tempo real.
   - **Voz Retrô 8-bit** (`src/engine/voicePlayer.ts`): síntese procedural Web Audio API (onda `triangle` + camada chiptune `square` opcional), modulação de tom por emoção e fallback visual de *typewriter* quando o som está desativado.
@@ -65,7 +65,7 @@ Todos os sistemas são organizados em 4 eixos contínuos com indicadores de aç�
 
 ```text
 src/
-├── assets/npc/           # Retratos da Aria (neutro, falando, feliz, séria, surpresa)
+├── assets/npc/           # Retratos da Ella (neutro, falando, feliz, séria, surpresa)
 ├── components/
 │   ├── common/           # AriaPortrait, UiIcon e utilitários compartilhados
 │   ├── modals/           # 62 modais carregados com code-splitting via ModalHost.tsx
@@ -87,7 +87,7 @@ src/
 | Lógica & Estado | TypeScript 5.9, hooks modulares com persistência em `localStorage` |
 | Bundler | Vite 7 com *code-splitting* por modal |
 | Ícones | `lucide-react` |
-| Áudio | Web Audio API (síntese procedural 8-bit para voz da Aria e SFX) |
+| Áudio | Web Audio API (síntese procedural 8-bit para voz da Ella e SFX) |
 | Testes | Vitest 4, `@testing-library/react`, `jsdom`, `@vitest/coverage-v8` |
 
 ### Como Executar
@@ -115,8 +115,8 @@ Definidos em `src/engine/shortcutGuard.ts` (respeitam os requisitos de desbloque
 
 | Tecla | Ação |
 | :--- | :--- |
-| `Esc` | Fechar modais / palco de diálogo / sidebar da Aria |
-| `J` | Abrir/fechar painel lateral da Aria (Guia & Contratos) |
+| `Esc` | Fechar modais / palco de diálogo / sidebar da Ella |
+| `J` | Abrir/fechar painel lateral da Ella (Guia & Contratos) |
 | `S` | Loja |
 | `I` | Inventário |
 | `T` | Taverna |
@@ -128,7 +128,7 @@ Definidos em `src/engine/shortcutGuard.ts` (respeitam os requisitos de desbloque
 | `A` | Conquistas |
 | `B` | Backrooms (Terminal M.E.G.) |
 | `M` | Mercado |
-| `Espaço` / `Enter` | No palco da Aria: completa a fala atual ou avança para a próxima |
+| `Espaço` / `Enter` | No palco da Ella: completa a fala atual ou avança para a próxima |
 
 ---
 
@@ -140,7 +140,7 @@ Definidos em `src/engine/shortcutGuard.ts` (respeitam os requisitos de desbloque
 - **Build & Party:** Tavern (recruiting & cooking buffs), Forge & Runes, Class Mastery, Relic Chamber (including Cursed Relics), Pet Space & Gene-Hacking, Hybrid Avatar, and Alchemy.
 - **Empire & Economy:** Village & Offices, Dynamic Market & Stock Exchange, Industry & Drone Logistics, Fishing, Mystic Garden, and Guilds & MOBA Territory Wars.
 - **Anomalous & Cosmic:** Backrooms (M.E.G. Terminal, Sanity, Black Market & Smuggling), SCP Foundation & Containment Breaches, Modular Space Fleets, Starlight era automation, and Prestige & Void.
-- **Aria Retro Dialogue Stage:** 3-Act / 8-Chapter reconstruction story campaign, expressive portraits (`neutral`, `happy`, `serious`, `surprised`) with real-time lip-sync, procedural 8-bit chiptune voice synthesis (Web Audio API), and smart contextual system tips persisted in `localStorage`.
+- **Ella Retro Dialogue Stage:** 3-Act / 8-Chapter reconstruction story campaign, expressive portraits (`neutral`, `happy`, `serious`, `surprised`) with real-time lip-sync, procedural 8-bit chiptune voice synthesis (Web Audio API), and smart contextual system tips persisted in `localStorage`.
 
 ### Quick Start
 

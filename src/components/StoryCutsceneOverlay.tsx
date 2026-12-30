@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight, FastForward, Square, Volume2, X, ArrowRight } from 'lucide-react';
 import type { StoryChapter, StoryTargetModal } from '../data/storyTutorial';
 import { inferAriaEmotion } from '../data/ariaPortraits';
+import { resolveAriaEra } from '../data/ariaEras';
 import { VoicePlayer } from '../engine/voicePlayer';
 import { AriaPortrait } from './common/AriaPortrait';
 
@@ -39,7 +40,7 @@ export const StoryCutsceneOverlay: React.FC<StoryCutsceneOverlayProps> = ({
             : [];
     const currentLine = lines[lineIndex] ?? '';
     const isLastLine = lineIndex >= lines.length - 1;
-    const activeEmotion = chapter?.emotion ?? inferAriaEmotion(currentLine);
+    const activeEmotion = inferAriaEmotion(currentLine, chapter?.emotion);
 
     const stopVoice = useCallback(() => {
         player.stop();
@@ -118,23 +119,29 @@ export const StoryCutsceneOverlay: React.FC<StoryCutsceneOverlayProps> = ({
         onClose();
     };
 
+    const eraTheme = resolveAriaEra({ act: chapter.act });
+
     return (
         <div
             data-testid="story-cutscene-overlay"
+            data-aria-era={eraTheme.id}
             role="dialog"
             aria-modal="true"
             aria-label={`Cena: ${chapter.title}`}
             className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center bg-black/75 p-3 sm:p-6"
         >
-            <div className="w-full max-w-2xl bg-stone-900 border-2 border-amber-500/80 rounded-lg shadow-2xl overflow-hidden text-stone-100">
+            <div className={`w-full max-w-2xl border-2 rounded-lg overflow-hidden ${eraTheme.containerClass}`}>
                 {/* Header */}
-                <div className="px-4 py-2.5 bg-stone-950 border-b border-stone-700 flex items-center justify-between gap-2">
+                <div className={`px-4 py-2.5 border-b flex items-center justify-between gap-2 ${eraTheme.headerClass}`}>
                     <div className="flex items-center gap-2 min-w-0">
-                        <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-600/60 whitespace-nowrap">
+                        <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded border whitespace-nowrap ${eraTheme.badgeClass}`}>
                             {chapter.actTitle}
                         </span>
                         <span className="text-[10px] font-mono text-stone-400 whitespace-nowrap">
                             Cap. {chapter.chapterNumber}/{totalChapters}
+                        </span>
+                        <span className="hidden sm:inline text-[10px] text-stone-400 whitespace-nowrap">
+                            · {eraTheme.eraBadge}
                         </span>
                     </div>
                     <div className="flex items-center gap-1.5 flex-shrink-0">
@@ -143,7 +150,7 @@ export const StoryCutsceneOverlay: React.FC<StoryCutsceneOverlayProps> = ({
                             onClick={handleToggleVoice}
                             disabled={!isSoundOn}
                             data-testid="cutscene-voice-toggle"
-                            aria-label={isSpeaking ? 'Parar fala da Aria' : 'Ouvir fala da Aria'}
+                            aria-label={isSpeaking ? 'Parar fala da Ella' : 'Ouvir fala da Ella'}
                             className={`px-2 py-1 rounded text-[10px] font-bold border flex items-center gap-1 transition-colors ${
                                 !isSoundOn
                                     ? 'bg-stone-800 text-stone-500 border-stone-700 cursor-not-allowed'
@@ -180,6 +187,7 @@ export const StoryCutsceneOverlay: React.FC<StoryCutsceneOverlayProps> = ({
                     <AriaPortrait
                         size="xl"
                         shape="frame"
+                        era={eraTheme.id}
                         emotion={activeEmotion}
                         isSpeaking={isSpeaking}
                         mouthOpen={mouthOpen}
@@ -190,13 +198,13 @@ export const StoryCutsceneOverlay: React.FC<StoryCutsceneOverlayProps> = ({
 
                     <div className="flex-1 min-w-0 space-y-2">
                         <div>
-                            <h3 className="text-sm font-bold text-amber-300">{chapter.title}</h3>
-                            <p className="text-[11px] text-stone-400">{chapter.npcName} · {chapter.npcRole}</p>
+                            <h3 className={`text-sm font-bold ${eraTheme.isMonoHeader ? 'font-mono text-emerald-300' : 'text-amber-300'}`}>{chapter.title}</h3>
+                            <p className="text-[11px] text-stone-400">{chapter.npcName} · {eraTheme.roleTitle}</p>
                         </div>
 
                         <p
                             data-testid="cutscene-dialogue-text"
-                            className="text-xs sm:text-sm leading-relaxed text-stone-100 bg-stone-950/70 border border-stone-700 rounded p-3 min-h-[72px]"
+                            className={`text-xs sm:text-sm leading-relaxed border rounded p-3 min-h-[72px] ${eraTheme.dialogueBoxClass}`}
                         >
                             "{visibleText}"
                             <span

@@ -353,7 +353,7 @@ export function generateTacticalChecklist(state: any, currentTutorialIndex: numb
 }
 
 /**
- * Gera a fala personalizada e encorajadora da Aria
+ * Gera a fala personalizada e encorajadora da Ella
  */
 export function generateAriaSpeech(
     stage: 'early' | 'mid' | 'advanced' | 'endgame',
@@ -377,7 +377,7 @@ export function generateAriaSpeech(
 }
 
 /**
- * Gera o resumo consolidado dos Próximos Passos orientado pela Aria
+ * Gera o resumo consolidado dos Próximos Passos orientado pela Ella
  */
 export function generateAriaAdvice(state: any, currentTutorialIndex: number = 0): NextStepSummary {
     const safeState = state || {};
@@ -414,7 +414,7 @@ export function generateAriaAdvice(state: any, currentTutorialIndex: number = 0)
             type: 'tutorial',
             title: step.objectiveDescription,
             description: step.dialogue,
-            advice: step.hint || 'Siga as orientações da instrutora Aria para completar este objetivo.',
+            advice: step.hint || 'Siga as orientações da instrutora Ella para completar este objetivo.',
             targetModal: step.targetModal,
             actionLabel: step.actionLabel || 'Verificar Objetivo',
             progress,

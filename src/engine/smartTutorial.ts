@@ -307,8 +307,8 @@ function detectReadyAriaContract(gameState: any): BottleneckAlert | null {
         return {
             id: 'bottleneck_aria_contract_ready',
             severity: 'opportunity',
-            title: 'Contrato da Aria Pronto para Resgate',
-            message: `${readyCount} contrato(s) concluído(s) aguardando resgate de recompensas na barra da Aria.`,
+            title: 'Contrato da Ella Pronto para Resgate',
+            message: `${readyCount} contrato(s) concluído(s) aguardando resgate de recompensas na barra da Ella.`,
             targetModal: 'journey',
             actionLabel: 'Resgatar Contrato',
             icon: '📜'

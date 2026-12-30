@@ -328,7 +328,7 @@ describe('Smart Tutorial & QoL Engine (AAA Pattern)', () => {
             expect(detectActiveBottlenecks(noFuel).find(a => a.id === 'bottleneck_idle_fleet')).toBeUndefined();
         });
 
-        it('deve detectar contrato da Aria concluído e pronto para resgate', () => {
+        it('deve detectar contrato da Ella concluído e pronto para resgate', () => {
             // Arrange
             const state = {
                 ariaMissions: {

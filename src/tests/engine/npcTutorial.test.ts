@@ -3,13 +3,13 @@ import { TUTORIAL_STEPS, TUTORIAL_NPC, TutorialStep } from '../../data/npcTutori
 
 describe('NPC Tutorial Logic & Configuration', () => {
     describe('TUTORIAL_NPC metadata', () => {
-        it('should define the guide NPC Aria with all essential personality fields', () => {
+        it('should define the guide NPC Ella with all essential personality fields', () => {
             // Arrange & Act
             const npc = TUTORIAL_NPC;
 
             // Assert
-            expect(npc.name).toBe('Aria');
-            expect(npc.fullName).toContain('Aria');
+            expect(npc.name).toBe('Ella');
+            expect(npc.fullName).toContain('Ella');
             expect(npc.avatar).toBe('🧝‍♀️');
             expect(npc.title).toBeTruthy();
             expect(npc.greeting).toBeTruthy();

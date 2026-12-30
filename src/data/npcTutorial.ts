@@ -33,12 +33,12 @@ export interface TutorialStep {
 }
 
 export const TUTORIAL_NPC = {
-    name: 'Aria',
-    fullName: 'Aria, a Guia dos Aventureiros',
+    name: 'Ella',
+    fullName: 'Ella, a Guia dos Aventureiros',
     title: 'Instrutora Real da Guilda',
     avatar: '🧝‍♀️',
     image: ariaGuideImg,
-    greeting: 'Saudações, herói! Eu sou Aria, sua instrutora e guia nestas terras desconhecidas.',
+    greeting: 'Saudações, herói! Eu sou Ella, sua instrutora e guia nestas terras desconhecidas.',
     completedBanner: 'Todas as diretrizes do tutorial foram concluídas com êxito! Continue evoluindo sua guilda e dominando as dimensões.',
     tips: [
         'Derrote monstros e chefes na arena para acumular ouro e almas de forma contínua.',
@@ -51,11 +51,11 @@ export const TUTORIAL_NPC = {
 export const TUTORIAL_STEPS: TutorialStep[] = [
     {
         id: 'gold_accumulation',
-        npcName: 'Aria (Guia dos Aventureiros)',
+        npcName: 'Ella (Guia dos Aventureiros)',
         npcAvatar: '🧝‍♀️',
         npcImage: ariaGuideImg,
         npcRole: 'Guia do Reino & Instrutora',
-        dialogue: 'Saudações, explorador! Eu sou Aria, sua guia. Nossos sensores detectaram perturbações quânticas atípicas se abrindo sob a Arena. Precisamos estabelecer o Posto Avançado M.E.G. para rastrear essas anomalias. Reúna 40.000 moedas de ouro para construir a base na Vila!',
+        dialogue: 'Saudações, explorador! Eu sou Ella, sua guia. Nossos sensores detectaram perturbações quânticas atípicas se abrindo sob a Arena. Precisamos estabelecer o Posto Avançado M.E.G. para rastrear essas anomalias. Reúna 40.000 moedas de ouro para construir a base na Vila!',
         hint: 'Derrote monstros e chefes para acumular ouro, ou compre o Posto Avançado M.E.G. na Vila.',
         objectiveDescription: 'Acumule 40.000 de Ouro ou compre o Posto Avançado M.E.G. na Vila.',
         targetModal: 'town',
@@ -82,7 +82,7 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
     },
     {
         id: 'alchemy_distillation',
-        npcName: 'Cientista Dra. Evelyn & Aria',
+        npcName: 'Cientista Dra. Evelyn & Ella',
         npcAvatar: '🔬',
         npcRole: 'Pesquisadora Chefe M.E.G.',
         dialogue: 'Excelente trabalho! A base do Posto M.E.G. foi assentada. Agora precisamos fabricar suprimentos vitais de sobrevivência. Vá ao Terminal M.E.G. (aba de Pesquisa de Tecnologias) e pesquise a "Destilação Alquímica" para refinarmos Água de Amêndoa a partir de amostras liminares!',
@@ -110,7 +110,7 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
     },
     {
         id: 'floor_progress',
-        npcName: 'Aria & Agente Robert',
+        npcName: 'Ella & Agente Robert',
         npcAvatar: '🧭',
         npcRole: 'Coordenação de Campo',
         dialogue: 'Com a Água de Amêndoa purificada, nossa sanidade está protegida. Contrate novos agentes na central do terminal, equipe-os com lanternas e trajes reforçados e ordene que explorem o Setor 1: Catacumbas. Precisamos avançar até o Andar 5!',

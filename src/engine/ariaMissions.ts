@@ -1,6 +1,6 @@
 /**
- * Procedural Mission Engine for Aria Advisor
- * Bridges Aria Tactical Advice, Daily Quests, and Cross-System Game Events.
+ * Procedural Mission Engine for Ella Advisor
+ * Bridges Ella Tactical Advice, Daily Quests, and Cross-System Game Events.
  */
 
 export type MissionDifficulty = 'normal' | 'heroic' | 'mythic';
@@ -90,7 +90,7 @@ export const generateAriaMission = (
     };
 
     if (difficulty === 'mythic') {
-        rewards.loreFragmentTitle = `Crônica Perdida de Aria #${Math.floor(rng() * 100) + 1}`;
+        rewards.loreFragmentTitle = `Crônica Perdida de Ella #${Math.floor(rng() * 100) + 1}`;
     }
 
     return {

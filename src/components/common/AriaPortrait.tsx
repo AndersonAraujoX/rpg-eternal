@@ -43,7 +43,7 @@ export const AriaPortrait: React.FC<AriaPortraitProps> = ({
     shape = 'circle',
     showAudioBars = true,
     customImage,
-    alt = 'Aria',
+    alt = 'Ella',
     fallbackAvatar = 'A',
     className = ''
 }) => {

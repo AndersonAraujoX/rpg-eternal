@@ -454,7 +454,7 @@ export function useAriaMissions(ctx: AriaMissionsContext) {
         contracts.map(c => {
             if (c.id !== id || c.completed) return c;
             const next = updateAriaMissionsProgress([c], c.category, amount)[0] as AriaContract;
-            if (next.completed) ctxRef.current.addLog(`📜 Contrato cumprido: ${c.title}! Resgate a recompensa com a Aria.`, 'success');
+            if (next.completed) ctxRef.current.addLog(`📜 Contrato cumprido: ${c.title}! Resgate a recompensa com a Ella.`, 'success');
             return next;
         }), []);
 
@@ -529,7 +529,7 @@ export function useAriaMissions(ctx: AriaMissionsContext) {
             if (gained > 0) contracts = advance(contracts, active.id, gained);
             if (clock >= active.expiresAtClock && contracts.some(x => x.id === active.id && !x.completed)) {
                 contracts = contracts.filter(x => x.id !== active.id);
-                c.addLog(`⌛ O contrato "${active.title}" expirou. Aria preparará outro se você continuar travado.`, 'info');
+                c.addLog(`⌛ O contrato "${active.title}" expirou. Ella preparará outro se você continuar travado.`, 'info');
             }
         }
 
@@ -544,7 +544,7 @@ export function useAriaMissions(ctx: AriaMissionsContext) {
                 next.contracts = [...contracts, contract];
                 next.issuedCount = s.issuedCount + 1;
                 next.nextOfferClock = clock + OFFER_COOLDOWN_SECONDS;
-                c.addLog(`🧝‍♀️ Aria tem um contrato para você: ${contract.title} (rumo a ${contract.targetName}).`, 'info');
+                c.addLog(`🧝‍♀️ Ella tem um contrato para você: ${contract.title} (rumo a ${contract.targetName}).`, 'info');
             }
         }
         commit(next);

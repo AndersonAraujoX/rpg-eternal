@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { TUTORIAL_STEPS, TUTORIAL_NPC, type TutorialProgressInfo } from '../data/npcTutorial';
 import type { StoryTutorialHook } from '../hooks/useStoryTutorial';
 import { inferAriaEmotion } from '../data/ariaPortraits';
+import { resolveAriaEra } from '../data/ariaEras';
 import { VoicePlayer } from '../engine/voicePlayer';
 import { AriaPortrait } from './common/AriaPortrait';
 import { 
@@ -84,6 +85,13 @@ export const NpcTutorialGuide: React.FC<NpcTutorialGuideProps> = ({
     const stepBadgeLabel = useStory && activeStoryChapter
         ? `Ato ${activeStoryChapter.act} · Cap. ${activeStoryChapter.chapterNumber}/${storyTutorial!.chapters.length}`
         : `Passo ${currentTutorialIndex + 1}/${TUTORIAL_STEPS.length}`;
+    const eraTheme = resolveAriaEra({
+        act: useStory ? activeStoryChapter?.act : undefined,
+        chapterIndex: isCompleted ? Number.POSITIVE_INFINITY : currentTutorialIndex,
+        outerSpaceUnlocked: Boolean(gameState?.outerSpaceUnlocked),
+        hasMeg: Boolean(gameState?.buildings?.some((b: any) => b?.id === 'backrooms_manager' && (b?.level ?? 0) > 0)),
+        hasTown: Boolean((gameState?.boss?.level ?? gameState?.bossLevel ?? 1) >= 10),
+    });
 
     useEffect(() => {
         player.stop();
@@ -173,14 +181,14 @@ export const NpcTutorialGuide: React.FC<NpcTutorialGuideProps> = ({
                                 type="button"
                                 data-testid="toggle-audio-button"
                                 onClick={handleToggleAudio}
-                                aria-label={isPlayingAudio ? 'Parar áudio da Aria' : 'Ouvir fala da Aria'}
+                                aria-label={isPlayingAudio ? 'Parar áudio da Ella' : 'Ouvir fala da Ella'}
                                 aria-pressed={isPlayingAudio}
                                 className={`px-2 py-1 rounded text-[10px] font-bold flex items-center gap-1 transition-colors border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${
                                     isPlayingAudio
                                         ? 'bg-amber-600 text-stone-950 border-amber-600'
                                         : 'bg-stone-800 text-stone-200 border-stone-700 hover:bg-stone-700'
                                 }`}
-                                title={isPlayingAudio ? 'Parar áudio' : 'Ouvir fala da Aria'}
+                                title={isPlayingAudio ? 'Parar áudio' : 'Ouvir fala da Ella'}
                             >
                                 {isPlayingAudio ? <Square size={11} /> : <Volume2 size={12} />}
                                 <span>{isPlayingAudio ? 'Parar' : 'Ouvir'}</span>
@@ -220,7 +228,7 @@ export const NpcTutorialGuide: React.FC<NpcTutorialGuideProps> = ({
                 data-testid="npc-tutorial-minimized"
                 className={`ml-auto flex items-center gap-2.5 bg-stone-900 hover:bg-stone-800 text-stone-200 border-2 border-stone-700 hover:border-amber-600 pl-3 pr-3.5 py-2.5 rounded transition-all cursor-pointer transform hover:-translate-x-1 select-none ${className}`}
                 onClick={() => setIsMinimized(false)}
-                title="Clique para expandir o Guia da Aria"
+                title="Clique para expandir o Guia da Ella"
             >
                 <div className="relative flex-shrink-0">
                     <div className="w-8 h-8 rounded-full overflow-hidden border-2 border-amber-600 bg-stone-900 flex items-center justify-center">
@@ -239,7 +247,7 @@ export const NpcTutorialGuide: React.FC<NpcTutorialGuideProps> = ({
                 </div>
                 <div className="flex flex-col text-left">
                     <span className="text-[11px] font-bold text-stone-200 flex items-center gap-1">
-                        Aria
+                        Ella
                         <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
                     </span>
                     <span className="text-[10px] text-stone-400 font-semibold whitespace-nowrap">
@@ -262,7 +270,8 @@ export const NpcTutorialGuide: React.FC<NpcTutorialGuideProps> = ({
     return (
         <div 
             data-testid="npc-tutorial-guide"
-            className={`bg-stone-900 border-2 border-stone-700 rounded p-3.5 relative overflow-hidden font-sans ${className}`}
+            data-aria-era={eraTheme.id}
+            className={`border-2 rounded p-3.5 relative overflow-hidden font-sans transition-colors ${eraTheme.containerClass} ${className}`}
         >
             {/* Top Bar: NPC Header & Controls */}
             <div className="flex items-center justify-between pb-2 border-b border-stone-700">
@@ -271,6 +280,7 @@ export const NpcTutorialGuide: React.FC<NpcTutorialGuideProps> = ({
                         <AriaPortrait
                             size="md"
                             shape="circle"
+                            era={eraTheme.id}
                             emotion={activeEmotion}
                             isSpeaking={isPlayingAudio}
                             mouthOpen={mouthOpen}
@@ -281,16 +291,19 @@ export const NpcTutorialGuide: React.FC<NpcTutorialGuideProps> = ({
                         <span className="absolute bottom-0 right-0 w-3 h-3 bg-emerald-500 border-2 border-stone-700 rounded-full" title="Online" />
                     </div>
                     <div>
-                        <div className="flex items-center gap-1.5">
-                            <h4 className="text-xs font-bold text-stone-200">
+                        <div className="flex items-center flex-wrap gap-1.5">
+                            <h4 className={`text-xs font-bold ${eraTheme.isMonoHeader ? 'font-mono' : ''}`}>
                                 {currentStep.npcName}
                             </h4>
-                            <span className="text-[10px] bg-stone-900 text-stone-200 px-1.5 py-0.5 rounded tabular-nums font-bold border border-stone-700">
+                            <span className={`text-[10px] px-1.5 py-0.5 rounded tabular-nums font-bold border ${eraTheme.badgeClass}`}>
                                 {stepBadgeLabel}
+                            </span>
+                            <span className={`text-[9px] px-1.5 py-0.5 rounded font-semibold border ${eraTheme.badgeClass}`}>
+                                {eraTheme.eraBadge}
                             </span>
                         </div>
                         <span className="text-[10px] text-stone-400 flex items-center gap-1">
-                            <Compass size={10} className="text-stone-200" /> {npcRole}
+                            <Compass size={10} className="text-stone-300" /> {npcRole}
                         </span>
                     </div>
                 </div>
@@ -301,14 +314,14 @@ export const NpcTutorialGuide: React.FC<NpcTutorialGuideProps> = ({
                             type="button"
                             data-testid="toggle-audio-button"
                             onClick={handleToggleAudio}
-                            aria-label={isPlayingAudio ? 'Parar áudio da Aria' : 'Ouvir fala da Aria'}
+                            aria-label={isPlayingAudio ? 'Parar áudio da Ella' : 'Ouvir fala da Ella'}
                             aria-pressed={isPlayingAudio}
                             className={`px-2 py-1 rounded text-[10px] font-bold flex items-center gap-1 transition-colors border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${
                                 isPlayingAudio
                                     ? 'bg-amber-600 text-stone-950 border-amber-600'
                                     : 'bg-stone-800 text-stone-200 border-stone-700 hover:bg-stone-700'
                             }`}
-                            title={isPlayingAudio ? 'Parar áudio' : 'Ouvir fala da Aria'}
+                            title={isPlayingAudio ? 'Parar áudio' : 'Ouvir fala da Ella'}
                         >
                             {isPlayingAudio ? <Square size={11} /> : <Volume2 size={12} />}
                             <span>{isPlayingAudio ? 'Parar' : 'Ouvir'}</span>
@@ -363,7 +376,7 @@ export const NpcTutorialGuide: React.FC<NpcTutorialGuideProps> = ({
                 >
                     <Lightbulb size={14} className="text-stone-200 flex-shrink-0 mt-0.5" />
                     <div>
-                        <strong className="text-stone-200 block text-[10px] font-bold mb-0.5">Dica da Aria:</strong>
+                        <strong className="text-stone-200 block text-[10px] font-bold mb-0.5">Dica da Ella:</strong>
                         <span>{currentStep.hint}</span>
                     </div>
                 </div>
@@ -456,7 +469,7 @@ export const NpcTutorialGuide: React.FC<NpcTutorialGuideProps> = ({
                         type="button"
                         onClick={onOpenAriaSidebar}
                         className="text-[10px] text-stone-200 hover:text-stone-200 font-bold underline underline-offset-2 flex items-center gap-1 transition-colors ml-auto"
-                        title="Abrir painel completo de Próximos Passos da Aria (J)"
+                        title="Abrir painel completo de Próximos Passos da Ella (J)"
                     >
                         <span>Próximos Passos (J) &rarr;</span>
                     </button>

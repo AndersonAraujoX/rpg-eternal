@@ -3,6 +3,7 @@ import { UiIcon } from './common/UiIcon';
 import { TUTORIAL_STEPS, TUTORIAL_NPC, type TutorialProgressInfo } from '../data/npcTutorial';
 import type { StoryTutorialHook } from '../hooks/useStoryTutorial';
 import { inferAriaEmotion } from '../data/ariaPortraits';
+import { resolveAriaEra } from '../data/ariaEras';
 import { VoicePlayer } from '../engine/voicePlayer';
 import { AriaPortrait } from './common/AriaPortrait';
 import { CheckCircle2, Circle, Lock, Lightbulb, ArrowRight, Sparkles, BookOpen, Compass, Coins, Ghost, Wrench, Milk, Dna, HelpCircle, Layers, ExternalLink, Shield, Swords, ChevronRight, Volume2, Square } from 'lucide-react';
@@ -24,7 +25,7 @@ export interface NpcGuideTabProps {
     voicePlayer?: VoicePlayer;
     /** Toggle global de som do jogo (padrão: true) */
     isSoundOn?: boolean;
-    /** Campanha narrativa de reconstrução da Aria (opcional) */
+    /** Campanha narrativa de reconstrução da Ella (opcional) */
     storyTutorial?: StoryTutorialHook;
 }
 
@@ -121,6 +122,13 @@ export const NpcGuideTab: React.FC<NpcGuideTabProps> = ({
     const activeEmotion = isCompleted
         ? 'happy'
         : inferAriaEmotion(activeVoiceText);
+    const eraTheme = resolveAriaEra({
+        act: storyTutorial?.currentChapter?.act,
+        chapterIndex: storyTutorial?.isStoryComplete ? Number.POSITIVE_INFINITY : storyTutorial?.state?.currentChapterIndex,
+        outerSpaceUnlocked: Boolean(gameState?.outerSpaceUnlocked),
+        hasMeg: Boolean(gameState?.buildings?.some((b: any) => b?.id === 'backrooms_manager' && (b?.level ?? 0) > 0)),
+        hasTown: Boolean((gameState?.boss?.level ?? gameState?.bossLevel ?? 1) >= 10),
+    });
 
     useEffect(() => {
         if (!isSoundOn) {
@@ -190,16 +198,18 @@ export const NpcGuideTab: React.FC<NpcGuideTabProps> = ({
     return (
         <div 
             data-testid="npc-guide-tab"
+            data-aria-era={eraTheme.id}
             className={`flex flex-col gap-4 p-4 text-stone-200 font-sans min-h-full ${className}`}
         >
-            {/* Header Hero Section: Aria Profile */}
-            <div className="bg-stone-900 border border-stone-700 rounded p-4 relative overflow-hidden">
+            {/* Header Hero Section: Ella Profile */}
+            <div className={`border rounded p-4 relative overflow-hidden ${eraTheme.containerClass}`}>
                 <div className="flex flex-col sm:flex-row items-center gap-4 relative z-10">
                     {/* Portrait Frame */}
                     <div className="relative flex-shrink-0">
                         <AriaPortrait
                             size="lg"
                             shape="circle"
+                            era={eraTheme.id}
                             emotion={activeEmotion}
                             isSpeaking={isPlayingAudio}
                             mouthOpen={mouthOpen}
@@ -213,11 +223,14 @@ export const NpcGuideTab: React.FC<NpcGuideTabProps> = ({
                     {/* NPC Details & Greeting */}
                     <div className="flex-1 text-center sm:text-left">
                         <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
-                            <h2 className="text-lg font-bold text-stone-200">
+                            <h2 className={`text-lg font-bold text-stone-200 ${eraTheme.isMonoHeader ? 'font-mono' : ''}`}>
                                 {TUTORIAL_NPC.fullName}
                             </h2>
                             <span className="text-[10px] font-bold bg-stone-900 text-stone-200 border border-stone-700 px-2 py-0.5 rounded">
                                 {TUTORIAL_NPC.title}
+                            </span>
+                            <span className={`text-[10px] font-bold border px-2 py-0.5 rounded ${eraTheme.badgeClass}`}>
+                                {eraTheme.eraBadge}
                             </span>
                         </div>
                         <p className="text-xs text-stone-300 mt-1 leading-relaxed">
@@ -238,8 +251,8 @@ export const NpcGuideTab: React.FC<NpcGuideTabProps> = ({
                                     onClick={handleToggleAudio}
                                     disabled={!isSoundOn}
                                     aria-pressed={isPlayingAudio}
-                                    aria-label={isPlayingAudio ? 'Parar áudio da Aria' : 'Ouvir fala da Aria'}
-                                    title={!isSoundOn ? 'Som desativado' : isPlayingAudio ? 'Parar áudio' : 'Ouvir fala da Aria'}
+                                    aria-label={isPlayingAudio ? 'Parar áudio da Ella' : 'Ouvir fala da Ella'}
+                                    title={!isSoundOn ? 'Som desativado' : isPlayingAudio ? 'Parar áudio' : 'Ouvir fala da Ella'}
                                     className={`px-2 py-0.5 rounded text-[10px] font-bold flex items-center gap-1 transition-colors border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${
                                         !isSoundOn
                                             ? 'bg-stone-900 text-stone-500 border-stone-800 cursor-not-allowed opacity-60'
@@ -312,13 +325,13 @@ export const NpcGuideTab: React.FC<NpcGuideTabProps> = ({
             {/* SECTION 1: ÁRVORE DE CONQUISTA DOS MODOS */}
             {activeSection === 'tree' && (
                 <div className="space-y-6" data-testid="aria-conquest-tree-section">
-                    {/* Aria's Conquest Speech Bubble */}
+                    {/* Ella's Conquest Speech Bubble */}
                     <div className="bg-stone-900 border border-stone-700 rounded p-3.5 flex items-start gap-3">
                         <div className="w-9 h-9 rounded-full bg-stone-900 border border-amber-600 flex items-center justify-center text-lg flex-shrink-0">
                             <BookOpen size={16} aria-hidden />
                         </div>
                         <div className="text-xs leading-relaxed text-stone-100">
-                            <strong className="text-stone-200 font-bold block mb-0.5">Orientações de Desbloqueio da Aria:</strong>
+                            <strong className="text-stone-200 font-bold block mb-0.5">Orientações de Desbloqueio da Ella:</strong>
                             Para liberar cada modo de jogo, siga a sequência do nosso mapa! A <strong className="text-stone-100">Torre Infinita</strong> abre a <strong className="text-stone-100">Vila</strong>. Da Vila, você se divide em dois grandes caminhos: a glória das <strong className="text-stone-100">Guildas & Guerras</strong> à esquerda, e a fronteira das <strong className="text-stone-100">Backrooms, Indústria e Galáxia</strong> à direita!
                         </div>
                     </div>
@@ -437,12 +450,12 @@ export const NpcGuideTab: React.FC<NpcGuideTabProps> = ({
                                 )}
                             </div>
 
-                            {/* Conselho da Aria */}
+                            {/* Conselho da Ella */}
                             <div className="bg-stone-900 border border-stone-700 rounded p-3 text-xs leading-relaxed text-stone-200 flex items-start gap-2.5">
                                 <Lightbulb size={16} className="text-stone-200 flex-shrink-0 mt-0.5" />
                                 <div>
                                     <strong className="block text-[11px] font-bold text-stone-200 mb-0.5">
-                                        Como Conquistar este Modo (Dica da Aria):
+                                        Como Conquistar este Modo (Dica da Ella):
                                     </strong>
                                     <span>{focusedNode.ariaAdvice || focusedNode.unlockRequirementText}</span>
                                     <div className="mt-1.5 text-[11px] text-stone-400 tabular-nums">
@@ -513,7 +526,7 @@ export const NpcGuideTab: React.FC<NpcGuideTabProps> = ({
                                 >
                                     <Lightbulb size={16} className="text-stone-200 flex-shrink-0 mt-0.5" />
                                     <div>
-                                        <strong className="block text-[10px] font-bold text-stone-200 mb-0.5">Dica da Aria:</strong>
+                                        <strong className="block text-[10px] font-bold text-stone-200 mb-0.5">Dica da Ella:</strong>
                                         <span>{currentStep.hint}</span>
                                     </div>
                                 </div>
@@ -709,7 +722,7 @@ export const NpcGuideTab: React.FC<NpcGuideTabProps> = ({
                 <div className="bg-stone-900 border border-stone-700 rounded p-3.5 flex flex-col gap-3">
                     <div className="flex items-center justify-between border-b border-stone-700 pb-2">
                         <h3 className="text-xs font-bold text-stone-200 flex items-center gap-1.5">
-                            <BookOpen size={14} className="text-stone-200" /> Compêndio de Aconselhamento da Aria
+                            <BookOpen size={14} className="text-stone-200" /> Compêndio de Aconselhamento da Ella
                         </h3>
                         <span className="text-[10px] text-stone-400">Dicas Rápidas</span>
                     </div>

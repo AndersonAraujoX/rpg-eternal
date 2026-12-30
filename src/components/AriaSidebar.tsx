@@ -19,7 +19,7 @@ export interface AriaSidebarProps {
     onToggle?: (open: boolean) => void;
     className?: string;
     hideTrigger?: boolean;
-    /** Contratos da Aria; sem esta prop a aba "Contratos" não aparece */
+    /** Contratos da Ella; sem esta prop a aba "Contratos" não aparece */
     ariaMissions?: AriaMissions;
     /** Player de voz injetável para testes ou reuso de instância */
     voicePlayer?: VoicePlayer;
@@ -64,8 +64,8 @@ const AriaContractsPanel: React.FC<{
                     {!nextSystem
                         ? 'Não há contratos a oferecer.'
                         : isStalled
-                            ? 'A Aria está preparando um novo contrato para você.'
-                            : 'Seu avanço está firme. Se você ficar alguns minutos sem vencer chefes ou andares, a Aria oferece um contrato.'}
+                            ? 'A Ella está preparando um novo contrato para você.'
+                            : 'Seu avanço está firme. Se você ficar alguns minutos sem vencer chefes ou andares, a Ella oferece um contrato.'}
                 </p>
             )}
 
@@ -298,7 +298,7 @@ export const AriaSidebar: React.FC<AriaSidebarProps> = ({
     });
 
     return (
-        <aside aria-label="Guia Aria Próximos Passos" className={`aria-sidebar-root ${className}`}>
+        <aside aria-label="Guia Ella Próximos Passos" className={`aria-sidebar-root ${className}`}>
             {/* GATILHO LATERAL FLUTUANTE (FIXED NA LATERAL DIREITA DA TELA) */}
             {!hideTrigger && (
                 <div 
@@ -310,7 +310,7 @@ export const AriaSidebar: React.FC<AriaSidebarProps> = ({
                         onClick={() => setOpenState(true)}
                         data-testid="aria-sidebar-trigger"
                         aria-expanded={isOpen}
-                        aria-label="Abrir Próximos Passos com Aria"
+                        aria-label="Abrir Próximos Passos com Ella"
                         className="group flex items-center gap-2.5 bg-stone-900 hover:bg-stone-800 text-stone-200 border-2 border-r-0 border-stone-700 hover:border-amber-600 pl-3 pr-2.5 py-2.5 rounded-l transition-all duration-300 transform hover:-translate-x-1"
                     >
                         {/* AVATAR COM ANEL PULSANTE */}
@@ -318,7 +318,7 @@ export const AriaSidebar: React.FC<AriaSidebarProps> = ({
                             {!imgError ? (
                                 <img 
                                     src={ariaGuideImg} 
-                                    alt="Aria" 
+                                    alt="Ella" 
                                     onError={() => setImgError(true)} 
                                     className="w-full h-full object-cover" 
                                 />
@@ -333,7 +333,7 @@ export const AriaSidebar: React.FC<AriaSidebarProps> = ({
                         {/* TEXTO DO GATILHO */}
                         <div className="flex flex-col text-left">
                             <span className="text-[11px] font-bold text-stone-200 group-hover:text-stone-200 flex items-center gap-1">
-                                Aria
+                                Ella
                                 <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
                             </span>
                             <span className="text-[10px] text-stone-400 font-semibold whitespace-nowrap">
@@ -363,7 +363,7 @@ export const AriaSidebar: React.FC<AriaSidebarProps> = ({
                 data-aria-era={eraTheme.id}
                 role="dialog"
                 aria-modal="true"
-                aria-label="Próximos Passos com a Aria"
+                aria-label="Próximos Passos com a Ella"
                 className={`fixed right-0 top-0 bottom-0 w-full sm:w-[420px] border-l-2 z-50 flex flex-col transition-transform duration-300 ease-out ${eraTheme.containerClass} ${
                     isOpen ? 'translate-x-0' : 'translate-x-full pointer-events-none'
                 }`}
@@ -378,12 +378,12 @@ export const AriaSidebar: React.FC<AriaSidebarProps> = ({
                             emotion={activeEmotion}
                             isSpeaking={isPlayingAudio}
                             mouthOpen={mouthOpen}
-                            alt="Aria Instrutora"
+                            alt="Ella Instrutora"
                         />
                         <div>
                             <div className="flex items-center gap-2 flex-wrap">
                                 <h2 className={`text-sm font-bold ${eraTheme.isMonoHeader ? 'font-mono' : ''}`}>
-                                    Aria, a Guia
+                                    Ella, a Guia
                                 </h2>
                                 <span className={`text-[10px] px-2 py-0.5 rounded border font-bold ${eraTheme.badgeClass}`}>
                                     {eraTheme.eraBadge}
@@ -406,7 +406,7 @@ export const AriaSidebar: React.FC<AriaSidebarProps> = ({
 
                 {/* ABAS: GUIA / CONTRATOS */}
                 {ariaMissions && (
-                    <div role="tablist" aria-label="Seções da Aria" className="flex border-b border-stone-700 bg-stone-950 flex-shrink-0">
+                    <div role="tablist" aria-label="Seções da Ella" className="flex border-b border-stone-700 bg-stone-950 flex-shrink-0">
                         {(['guide', 'contracts'] as const).map(tab => (
                             <button
                                 key={tab}
@@ -444,7 +444,7 @@ export const AriaSidebar: React.FC<AriaSidebarProps> = ({
                             <div className="flex-1 min-w-0 space-y-1">
                                 <div className="flex items-center justify-between gap-2">
                                     <div className="text-[10px] font-bold text-stone-200 flex items-center gap-1">
-                                        Orientação Estratégica da Aria
+                                        Orientação Estratégica da Ella
                                     </div>
                                     {activeVoiceText && (
                                         <button
@@ -453,8 +453,8 @@ export const AriaSidebar: React.FC<AriaSidebarProps> = ({
                                             onClick={handleToggleAudio}
                                             disabled={!isSoundOn}
                                             aria-pressed={isPlayingAudio}
-                                            aria-label={isPlayingAudio ? 'Parar áudio da Aria' : 'Ouvir fala da Aria'}
-                                            title={!isSoundOn ? 'Som desativado' : isPlayingAudio ? 'Parar áudio' : 'Ouvir fala da Aria'}
+                                            aria-label={isPlayingAudio ? 'Parar áudio da Ella' : 'Ouvir fala da Ella'}
+                                            title={!isSoundOn ? 'Som desativado' : isPlayingAudio ? 'Parar áudio' : 'Ouvir fala da Ella'}
                                             className={`px-2 py-0.5 rounded text-[10px] font-bold flex items-center gap-1 transition-colors border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${
                                                 !isSoundOn
                                                     ? 'bg-stone-900 text-stone-500 border-stone-800 cursor-not-allowed opacity-60'
@@ -645,7 +645,7 @@ export const AriaSidebar: React.FC<AriaSidebarProps> = ({
                             {/* DICA DA ARIA PARA O MODO */}
                             {advice.upcomingMilestone.ariaAdvice && (
                                 <div className="bg-stone-900 border border-stone-700 rounded p-2 text-[11px] text-stone-200 mb-2">
-                                    <span className="font-semibold text-stone-200">Conselho da Aria: </span>
+                                    <span className="font-semibold text-stone-200">Conselho da Ella: </span>
                                     {advice.upcomingMilestone.ariaAdvice}
                                 </div>
                             )}
@@ -775,7 +775,7 @@ export const AriaSidebar: React.FC<AriaSidebarProps> = ({
                 <div className="p-3 border-t border-stone-700 bg-stone-950 flex items-center justify-between text-[10px] text-stone-400 flex-shrink-0">
                     <span className="flex items-center gap-1">
                         <span className="w-2 h-2 rounded-full bg-emerald-500 inline-block" />
-                        Aria Ativa
+                        Ella Ativa
                     </span>
                     <button
                         type="button"
