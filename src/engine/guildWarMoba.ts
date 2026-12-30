@@ -74,13 +74,15 @@ export interface MobaWarLog {
     timestamp: number;
 }
 
-export interface MobaCommanderAbilities {
-    tactical_bombard: { cooldown: number; maxCooldown: number };
-    battle_cry: { cooldown: number; maxCooldown: number; activeUntil: number };
-    emergency_heal: { cooldown: number; maxCooldown: number };
-    summon_entity: { cooldown: number; maxCooldown: number; activeEntityId?: string };
-    noclip_flank: { cooldown: number; maxCooldown: number; inProgress?: boolean; timer?: number; unitId?: string; targetLane?: MobaLane };
-    almond_curative_surge: { cooldown: number; maxCooldown: number };
+export type MobaAbilityId = 'tactical_bombard' | 'battle_cry' | 'emergency_heal' | 'summon_entity' | 'noclip_flank';
+export type MobaEntityId = 'smiler' | 'hound' | 'skin_stealer' | 'partygoer';
+
+export interface MobaAbilityOptions {
+    targetLane?: MobaLane;
+    entityId?: MobaEntityId;
+    /** Quem entra no Túnel Noclip; sem escolha, vai o primeiro herói livre */
+    unitId?: string;
+    isScout?: boolean;
 }
 
 export interface GuildWarMobaState {
@@ -105,7 +107,11 @@ export interface GuildWarMobaState {
     towers: MobaTower[];
     flag: MobaFlag;
     activeStance: MobaTacticalStance;
-    abilities: MobaCommanderAbilities;
+    /** Segundos para distribuir a equipe antes da luta começar */
+    prepLeft?: number;
+    /** Reserva única para todas as habilidades: usar uma é abrir mão de outra */
+    command: number;
+    battleCryUntil: number;
     warLogs: MobaWarLog[];
     tickCount: number;
     battleActive: boolean;
@@ -113,7 +119,6 @@ export interface GuildWarMobaState {
     lastTickTime: number;
     alliedSurgeUntil: number;
     rivalSurgeUntil: number;
-    playerStrikesLeft: number;
 }
 
 // ═══════════════════════════════════════════════════════════════
@@ -156,12 +161,47 @@ const RIVAL_COMPANION_STRENGTH = 0.7;
 const MAX_HP_LOSS_PER_SECOND = 0.12;
 const MIN_RIVAL_POWER = 50;
 /** Quem defende luta em casa. Com este valor, forças iguais dão perto de meio a meio para quem só assiste. */
-const RIVAL_HOME_EDGE = 1.7;
+const RIVAL_HOME_EDGE = 1;
 /** Na defesa a casa é sua: o clã invasor vem com menos vantagem */
-const INVADER_EDGE = 1.5;
+const INVADER_EDGE = 0.9;
 /** A disposição dos rivais varia a cada batalha: por isso existe chance, e não resultado certo */
 const RIVAL_FORM_SPREAD = 0.2;
 export const HERO_RESPAWN_SECONDS = 10;
+
+// Só torres e bandeira pontuam. Abater vale o espaço que abre: 10 segundos com um inimigo a menos.
+export const SCORE_TO_WIN = 2500;
+export const SCORE_TOWER = 500;
+export const SCORE_FLAG = 750;
+export const BATTLE_SECONDS = 120;
+
+export const PREP_SECONDS = 8;
+
+export const COMMAND_MAX = 100;
+export const COMMAND_START = 40;
+export const COMMAND_PER_SECOND = 1.25;
+export const ABILITY_COST: Record<MobaAbilityId, number> = {
+    tactical_bombard: 40, battle_cry: 30, emergency_heal: 40, summon_entity: 60, noclip_flank: 30
+};
+const BATTLE_CRY_MS = 10_000;
+
+/** Até onde a equipe avança na postura de defesa: ao alcance da própria torre */
+const HOLD_LINE = 30;
+const DEFEND_DAMAGE_TAKEN = 0.6;
+const DEFEND_HEAL_PER_SECOND = 0.025;
+const PUSH_TOWER_DAMAGE = 1.5;
+const FLAG_TOWER_DAMAGE = 0.6;
+const FLAG_SPEED = 1.25;
+const FLAG_ATTACK = 1.2;
+const FLAG_WAIT_POSITION = 40;
+const DEFEND_TOWER_ATTACK = 1.5;
+/** Balões do Partygoer: os inimigos da rota dele batem mais fraco */
+const PARTY_CHAOS_DAMAGE = 0.75;
+/** Quem troca de rota sai de perto da própria base */
+const LANE_SWITCH_POSITION = 15;
+const NOCLIP_EXIT_POSITION = 80;
+const NOCLIP_STEALTH_SECONDS = 5;
+/** As entidades reforçam a rota sem decidir a batalha sozinhas */
+const ENTITY_STRENGTH = 0.4;
 
 /** Força de cada membro que luta ao seu lado, em fração da força de um herói. Guilda maior e campeões fortes ajudam mais. */
 export const getCompanionStrength = (guild: Pick<Guild, 'members' | 'champions'> | null | undefined): number => {
@@ -190,10 +230,10 @@ export type SiegeOdds = 'Garantida' | 'Alta' | 'Moderada' | 'Baixa' | 'Suicida';
 /** Leitura da vantagem, calibrada por simulações da batalha com a equipe completa */
 export const getSiegeOdds = (partyPower: number, difficulty: number): SiegeOdds => {
     const ratio = partyPower / Math.max(MIN_RIVAL_POWER, difficulty);
-    if (ratio >= 1.5) return 'Garantida';
-    if (ratio >= 1.15) return 'Alta';
+    if (ratio >= 2.5) return 'Garantida';
+    if (ratio >= 1.25) return 'Alta';
     if (ratio >= 0.85) return 'Moderada';
-    if (ratio >= 0.65) return 'Baixa';
+    if (ratio >= 0.5) return 'Baixa';
     return 'Suicida';
 };
 
@@ -208,8 +248,9 @@ export const canBesiege = (territory: Pick<Territory, 'owner'> | null | undefine
 export const restoreMobaBattle = (saved: unknown): GuildWarMobaState | null => {
     const s = saved as Partial<GuildWarMobaState> | null | undefined;
     const valid = s && s.battleActive === true && typeof s.territoryId === 'string' && Number.isFinite(s.tickCount)
-        && Array.isArray(s.units) && Array.isArray(s.towers) && Array.isArray(s.warLogs) && s.flag && s.abilities;
-    return valid ? (s as GuildWarMobaState) : null;
+        && Array.isArray(s.units) && Array.isArray(s.towers) && Array.isArray(s.warLogs) && s.flag;
+    // Batalha salva antes de existir a reserva de Comando começa com a reserva inicial
+    return valid ? { ...(s as GuildWarMobaState), command: Number.isFinite(s.command) ? s.command! : COMMAND_START, battleCryUntil: s.battleCryUntil ?? 0 } : null;
 };
 
 /**
@@ -217,7 +258,7 @@ export const restoreMobaBattle = (saved: unknown): GuildWarMobaState | null => {
  */
 export const createInitialMobaTowers = (alliedPower: number, rivalPower: number = alliedPower, rivalTowerHp = 1): MobaTower[] => {
     const stats = (power: number) => ({
-        hp: Math.max(1, Math.floor(power * 1.8)), nexusHp: Math.max(1, Math.floor(power * 4.5)), attack: Math.max(1, Math.floor(power * 0.12))
+        hp: Math.max(1, Math.floor(power * 0.9)), nexusHp: Math.max(1, Math.floor(power * 4.5)), attack: Math.max(1, Math.floor(power * 0.12))
     });
     const allied = stats(alliedPower);
     const base = stats(rivalPower);
@@ -364,8 +405,18 @@ export const createInitialMobaUnits = (
         u.attack = Math.max(1, Math.floor(u.attack * style.attack));
         u.speed *= style.speed;
     });
+    pickRivalFormation(units);
 
     return units;
+};
+
+/** Cada batalha o clã reforça uma rota diferente (ou nenhuma): vale olhar antes de distribuir a equipe. */
+const pickRivalFormation = (units: MobaUnit[]): void => {
+    const focus = ([null, 'top', 'mid', 'bot'] as const)[Math.floor(Math.random() * 4)];
+    if (!focus) return;
+    const others = units.filter(u => u.side === 'rival' && u.lane !== focus);
+    const moved = others[Math.floor(Math.random() * others.length)];
+    if (moved) moved.lane = focus;
 };
 
 /**
@@ -476,7 +527,7 @@ export const initGuildWarMobaBattle = (
         },
         {
             id: `log-${Date.now()}-1`,
-            message: `🚩 A Bandeira Sagrada foi invocada no centro da Rota Mid! Capture-a e leve até sua base!`,
+            message: `🚩 Vence quem fizer ${SCORE_TO_WIN} pontos: torre ${SCORE_TOWER}, bandeira na base ${SCORE_FLAG}. Abates só abrem espaço.`,
             type: 'info',
             timestamp: Date.now()
         }
@@ -499,28 +550,44 @@ export const initGuildWarMobaBattle = (
         towers,
         flag,
         activeStance: 'push',
-        abilities: {
-            tactical_bombard: { cooldown: 0, maxCooldown: 15 },
-            battle_cry: { cooldown: 0, maxCooldown: 25, activeUntil: 0 },
-            emergency_heal: { cooldown: 0, maxCooldown: 20 },
-            summon_entity: { cooldown: 0, maxCooldown: 25 },
-            noclip_flank: { cooldown: 0, maxCooldown: 30 },
-            almond_curative_surge: { cooldown: 0, maxCooldown: 20 }
-        },
+        command: COMMAND_START,
+        battleCryUntil: 0,
         warLogs: initialLogs,
         tickCount: 0,
         battleActive: true,
         winner: null,
         lastTickTime: Date.now(),
         alliedSurgeUntil: 0,
-        rivalSurgeUntil: 0,
-        playerStrikesLeft: 3
+        rivalSurgeUntil: 0
     };
 };
 
 // ═══════════════════════════════════════════════════════════════
 // Motor de Simulação em Tempo Real (Tick Principal)
 // ═══════════════════════════════════════════════════════════════
+
+const MOBA_LANES: MobaLane[] = ['mid', 'top', 'bot'];
+
+/** Aliados menos rivais em cada rota, sem contar tropas */
+const getLanePressure = (units: MobaUnit[], lane: MobaLane): number => units.reduce((sum, u) =>
+    u.isDead || u.type === 'minion' || u.lane !== lane ? sum : sum + (u.side === 'allied' ? 1 : -1), 0);
+
+/** O clã reage: quem renasce vai para a rota onde a sua guilda tem mais gente sobrando. */
+const getReinforcementLane = (units: MobaUnit[], current: MobaLane): MobaLane =>
+    MOBA_LANES.reduce((best, lane) => (getLanePressure(units, lane) > getLanePressure(units, best) ? lane : best), current);
+
+/** Juntar todo mundo numa rota só funciona por pouco tempo: de tempos em tempos um rival vem cobrir. */
+const RIVAL_SHIFT_SECONDS = 6;
+const RIVAL_SHIFT_GAP = 3;
+const shiftRival = (units: MobaUnit[]): void => {
+    const byPressure = [...MOBA_LANES].sort((a, b) => getLanePressure(units, b) - getLanePressure(units, a));
+    const [needy, , idle] = byPressure;
+    if (getLanePressure(units, needy) - getLanePressure(units, idle) < RIVAL_SHIFT_GAP) return;
+    const helper = units.find(u => u.side === 'rival' && u.type !== 'minion' && !u.isDead && !u.isCarrier && u.lane === idle);
+    if (!helper) return;
+    helper.lane = needy;
+    helper.position = Math.max(helper.position, 100 - LANE_SWITCH_POSITION);
+};
 
 /**
  * Executa um ciclo da simulação em tempo real.
@@ -534,6 +601,7 @@ export const simulateGuildWarMobaTick = (
     if (!state.battleActive || state.winner !== null) {
         return state;
     }
+    if (state.prepLeft) return { ...state, prepLeft: Math.max(0, state.prepLeft - dt), lastTickTime: Date.now() };
 
     const now = Date.now();
     const newLogs: MobaWarLog[] = [];
@@ -544,38 +612,14 @@ export const simulateGuildWarMobaTick = (
 
     const isAlliedSurge = now < state.alliedSurgeUntil;
     const isRivalSurge = now < state.rivalSurgeUntil;
-    const isBattleCry = now < state.abilities.battle_cry.activeUntil;
+    const isBattleCry = now < state.battleCryUntil;
 
-    // 1. Atualizar Cooldowns de Habilidades do Comandante
-    const updatedAbilities: MobaCommanderAbilities = {
-        tactical_bombard: {
-            ...state.abilities.tactical_bombard,
-            cooldown: Math.max(0, (state.abilities.tactical_bombard?.cooldown || 0) - dt)
-        },
-        battle_cry: {
-            ...state.abilities.battle_cry,
-            cooldown: Math.max(0, (state.abilities.battle_cry?.cooldown || 0) - dt)
-        },
-        emergency_heal: {
-            ...state.abilities.emergency_heal,
-            cooldown: Math.max(0, (state.abilities.emergency_heal?.cooldown || 0) - dt)
-        },
-        summon_entity: {
-            ...(state.abilities.summon_entity || { maxCooldown: 25 }),
-            cooldown: Math.max(0, (state.abilities.summon_entity?.cooldown || 0) - dt)
-        },
-        noclip_flank: {
-            ...(state.abilities.noclip_flank || { maxCooldown: 30 }),
-            cooldown: Math.max(0, (state.abilities.noclip_flank?.cooldown || 0) - dt)
-        },
-        almond_curative_surge: {
-            ...(state.abilities.almond_curative_surge || { maxCooldown: 20 }),
-            cooldown: Math.max(0, (state.abilities.almond_curative_surge?.cooldown || 0) - dt)
-        }
-    };
+    // 1. Recuperar Comando
+    const command = Math.min(COMMAND_MAX, state.command + COMMAND_PER_SECOND * dt);
+    const stance = state.activeStance;
 
     // 2. Clonagem profunda e atualização das torres
-    let towers = state.towers.map(t => ({ ...t }));
+    const towers = state.towers.map(t => ({ ...t }));
 
     const rivalStyle = getClanStyle(state.rivalClan);
 
@@ -591,6 +635,7 @@ export const simulateGuildWarMobaTick = (
                 u.isCarrier = false;
                 u.hp = u.maxHp;
                 u.position = u.side === 'allied' ? 5 : 95;
+                if (u.side === 'rival') u.lane = getReinforcementLane(units, u.lane);
                 newLogs.push({
                     id: `respawn-${u.id}-${now}`,
                     message: `✨ ${u.name} reviveu na base e retornou à batalha!`,
@@ -603,7 +648,9 @@ export const simulateGuildWarMobaTick = (
         if ((u.noclipTimer || 0) > 0) {
             u.noclipTimer = Math.max(0, (u.noclipTimer || 0) - dt);
             if (u.noclipTimer === 0) {
-                u.position = 85; // Reaparece atrás da linha de defesa rival!
+                // Surge colado na torre rival e fica invisível para ela por alguns segundos
+                u.position = NOCLIP_EXIT_POSITION;
+                u.stealthRemaining = NOCLIP_STEALTH_SECONDS;
                 newLogs.push({
                     id: `noclip-emerge-${u.id}-${now}`,
                     message: `🌀 ${u.name} emergiu do Túnel Noclip diretamente atrás das defesas rivais!`,
@@ -625,8 +672,10 @@ export const simulateGuildWarMobaTick = (
         units.push(...wave);
     }
 
+    if (tickCount % RIVAL_SHIFT_SECONDS === 0) shiftRival(units);
+
     // 5. Gestão da Bandeira Sagrada (CTF)
-    let flag = { ...state.flag };
+    const flag = { ...state.flag };
     let alliedSurgeUntil = state.alliedSurgeUntil;
     let rivalSurgeUntil = state.rivalSurgeUntil;
 
@@ -658,7 +707,7 @@ export const simulateGuildWarMobaTick = (
         flag.carrierId = null;
         newLogs.push({
             id: `flag-dropped-${now}`,
-            message: `⚠️ A Bandeira Sagrada caiu na rota ${flag.lane.toUpperCase()}! Recupere-a!`,
+            message: `⚠️ A Bandeira Sagrada caiu na rota ${LANE_NAMES[flag.lane]}! Recupere-a!`,
             type: 'danger',
             timestamp: now
         });
@@ -666,15 +715,20 @@ export const simulateGuildWarMobaTick = (
 
     // Tentar pegar a bandeira (se ela estiver neutra ou caída)
     if (flag.status === 'neutral' || flag.status === 'dropped') {
-        const eligibleUnits = units.filter(u =>
+        // Tropas e entidades não carregam. Leva a bandeira o lado com mais combatentes em volta dela; no empate, a luta decide.
+        const around = units.filter(u =>
             !u.isDead &&
+            u.type !== 'minion' && u.type !== 'liminal_entity' &&
+            !((u.noclipTimer ?? 0) > 0) &&
             u.lane === flag.lane &&
             Math.abs(u.position - flag.position) <= 6
         );
+        const balance = around.reduce((sum, u) => sum + (u.side === 'allied' ? 1 : -1), 0);
+        const eligibleUnits = around.filter(u => (balance > 0 ? u.side === 'allied' : balance < 0 && u.side === 'rival'));
 
         if (eligibleUnits.length > 0) {
-            // Prioriza heróis sobre minions
-            eligibleUnits.sort((a, b) => (b.type === 'hero' ? 1 : 0) - (a.type === 'hero' ? 1 : 0));
+            // Vai o mais inteiro
+            eligibleUnits.sort((a, b) => b.hp / b.maxHp - a.hp / a.maxHp);
             const newCarrier = eligibleUnits[0];
             flag.status = 'carried';
             flag.carrierId = newCarrier.id;
@@ -693,9 +747,26 @@ export const simulateGuildWarMobaTick = (
     }
 
     // 6. Resolução de Movimento e Combate por Rota
+    const chaosLanes = new Set(units.filter(u => !u.isDead && u.specialEffect === 'party_chaos').map(u => u.lane));
+    const isHolding = (u: MobaUnit) => stance === 'defend' && u.type !== 'minion' && u.position <= HOLD_LINE + 3;
+    units.forEach(u => {
+        if (u.side === 'allied' && !u.isDead && isHolding(u)) u.hp = Math.min(u.maxHp, u.hp + Math.ceil(u.maxHp * DEFEND_HEAL_PER_SECOND * dt));
+    });
+    /** Para onde a unidade aliada anda quando a rota está livre */
+    const getGoal = (u: MobaUnit): number => {
+        const rivalHasFlag = flag.status === 'carried' && units.some(c => c.id === flag.carrierId && c.side === 'rival');
+        if (u.specialEffect === 'hunt_carrier' && rivalHasFlag && u.lane === flag.lane) return flag.position;
+        if (u.type === 'minion' || u.type === 'liminal_entity') return 100;
+        if (stance === 'defend') return HOLD_LINE;
+        // Livre, roubada ou nossa: a equipe fica junto dela. Já entregue: espera perto do altar.
+        if (stance === 'flag' && u.lane === flag.lane) return flag.status === 'captured' ? FLAG_WAIT_POSITION : flag.position;
+        return 100;
+    };
     // Tropas caem de uma vez; os demais perdem no máximo uma fração da vida por segundo, mesmo cercados
     const hpFloor = new Map(units.map(u => [u.id, u.type === 'minion' ? 0 : Math.max(0, u.hp - Math.ceil(u.maxHp * MAX_HP_LOSS_PER_SECOND * dt))]));
-    const hurt = (target: MobaUnit, damage: number) => {
+    const hurt = (target: MobaUnit, rawDamage: number) => {
+        const damage = target.side === 'rival' ? rawDamage
+            : rawDamage * (isHolding(target) ? DEFEND_DAMAGE_TAKEN : 1) * (chaosLanes.has(target.lane) ? PARTY_CHAOS_DAMAGE : 1);
         target.hp = Math.min(target.hp, Math.max(hpFloor.get(target.id) ?? 0, target.hp - damage));
     };
     const pickFoe = (foes: MobaUnit[], unit: MobaUnit): MobaUnit | undefined => foes
@@ -725,6 +796,8 @@ export const simulateGuildWarMobaTick = (
             if (isBattleCry) speedMult *= 1.35;
             if (isAlliedSurge) speedMult *= 1.25;
             if (ally.specialEffect === 'hunt_carrier') speedMult *= 1.45; // Hound ultra-veloz
+            const chasingFlag = stance === 'flag' && ally.lane === flag.lane && ally.type !== 'minion';
+            if (chasingFlag) speedMult *= FLAG_SPEED;
             if (ally.isCarrier) speedMult *= 0.85; // Leve penalidade ao carregar a bandeira
 
             const step = ally.speed * speedMult * dt;
@@ -733,14 +806,13 @@ export const simulateGuildWarMobaTick = (
             if (ally.isCarrier) {
                 const nearestEnemy = pickFoe(laneRivals, ally);
                 if (nearestEnemy) {
-                    const atk = isBattleCry ? Math.floor(ally.attack * 1.3) : ally.attack;
+                    const atk = ally.attack * (isBattleCry ? 1.3 : 1) * (chasingFlag ? FLAG_ATTACK : 1);
                     const dmg = Math.max(1, Math.floor(atk * (100 / (100 + nearestEnemy.defense))));
                     hurt(nearestEnemy, dmg);
                     if (nearestEnemy.hp <= 0) {
                         nearestEnemy.isDead = true;
                         nearestEnemy.respawnTimer = HERO_RESPAWN_SECONDS;
                         ally.kills++;
-                        alliedScore += nearestEnemy.type === 'hero' ? 120 : 30;
                     }
                 }
 
@@ -753,7 +825,7 @@ export const simulateGuildWarMobaTick = (
                     flag.carrierId = null;
                     flag.respawnCooldown = 15;
                     ally.isCarrier = false;
-                    alliedScore += 750;
+                    alliedScore += SCORE_FLAG;
                     alliedSurgeUntil = now + 20000; // 20 segundos de Ether Surge
 
                     // Causa 25% de dano direto a todas as torres rivais ativas
@@ -763,14 +835,14 @@ export const simulateGuildWarMobaTick = (
                             t.hp = Math.max(0, t.hp - dmg);
                             if (t.hp <= 0) {
                                 t.destroyed = true;
-                                alliedScore += t.isNexus ? 1500 : 400;
+                                alliedScore += SCORE_TOWER;
                             }
                         }
                     });
 
                     newLogs.push({
                         id: `flag-deliver-ally-${now}`,
-                        message: `🏆 BANDEIRA ENTREGUE NA BASE! +750 Pontos & Sobrecarga de Éter nas torres inimigas!`,
+                        message: `🏆 BANDEIRA ENTREGUE NA BASE! +${SCORE_FLAG} Pontos & Sobrecarga de Éter nas torres inimigas!`,
                         type: 'achievement',
                         timestamp: now
                     });
@@ -778,13 +850,20 @@ export const simulateGuildWarMobaTick = (
                 return;
             }
 
+            // Defender é recuar de verdade: quem está longe da linha volta em vez de ficar lutando
+            const goal = getGoal(ally);
+            if (goal === HOLD_LINE && ally.position > HOLD_LINE + 3) {
+                ally.position = Math.max(HOLD_LINE, ally.position - step);
+                return;
+            }
+
             // Unidade normal: verificar se há colisão com rivais à frente
             const nearestEnemy = pickFoe(laneRivals, ally);
-            const isNearTower = nearestRivalTower && Math.abs(nearestRivalTower.position - ally.position) <= 6;
+            const isNearTower = goal === 100 && nearestRivalTower && Math.abs(nearestRivalTower.position - ally.position) <= 6;
 
             if (nearestEnemy) {
                 // Combate corpo a corpo contra inimigo
-                const atk = isBattleCry ? Math.floor(ally.attack * 1.3) : ally.attack;
+                const atk = ally.attack * (isBattleCry ? 1.3 : 1) * (chasingFlag ? FLAG_ATTACK : 1);
                 const dmg = Math.max(1, Math.floor(atk * (100 / (100 + nearestEnemy.defense))));
                 hurt(nearestEnemy, dmg);
 
@@ -792,7 +871,6 @@ export const simulateGuildWarMobaTick = (
                     nearestEnemy.isDead = true;
                     nearestEnemy.respawnTimer = HERO_RESPAWN_SECONDS;
                     ally.kills++;
-                    alliedScore += nearestEnemy.type === 'hero' ? 120 : 30;
 
                     if (nearestEnemy.isCarrier) {
                         flag.status = 'dropped';
@@ -807,7 +885,7 @@ export const simulateGuildWarMobaTick = (
                     } else if (nearestEnemy.type === 'hero') {
                         newLogs.push({
                             id: `hero-kill-${now}`,
-                            message: `⚔️ ${ally.name} derrotou ${nearestEnemy.name}! +120 pts`,
+                            message: `⚔️ ${ally.name} derrotou ${nearestEnemy.name}!`,
                             type: 'success',
                             timestamp: now
                         });
@@ -815,11 +893,12 @@ export const simulateGuildWarMobaTick = (
                 }
             } else if (isNearTower && nearestRivalTower) {
                 // Atacando a torre inimiga
-                const dmg = Math.max(1, Math.floor(ally.attack * 0.7));
+                const focus = ally.type === 'minion' ? 1 : stance === 'push' ? PUSH_TOWER_DAMAGE : stance === 'flag' ? FLAG_TOWER_DAMAGE : 1;
+                const dmg = Math.max(1, Math.floor(ally.attack * 0.7 * focus));
                 nearestRivalTower.hp = Math.max(0, nearestRivalTower.hp - dmg);
                 if (nearestRivalTower.hp <= 0) {
                     nearestRivalTower.destroyed = true;
-                    alliedScore += nearestRivalTower.isNexus ? 2000 : 500;
+                    alliedScore += SCORE_TOWER;
                     newLogs.push({
                         id: `tower-destroyed-${nearestRivalTower.id}-${now}`,
                         message: `🏰 ${ally.name} e tropas destruíram a ${nearestRivalTower.name}!`,
@@ -828,8 +907,8 @@ export const simulateGuildWarMobaTick = (
                     });
                 }
             } else {
-                // Rota livre: avançar
-                ally.position = Math.min(100, ally.position + step);
+                // Rota livre: seguir para onde a postura manda
+                ally.position += clamp(goal - ally.position, -step, step);
             }
         });
 
@@ -852,7 +931,6 @@ export const simulateGuildWarMobaTick = (
                         nearestEnemy.isDead = true;
                         nearestEnemy.respawnTimer = HERO_RESPAWN_SECONDS;
                         rival.kills++;
-                        rivalScore += nearestEnemy.type === 'hero' ? 120 : 30;
                     }
                 }
 
@@ -864,7 +942,7 @@ export const simulateGuildWarMobaTick = (
                     flag.carrierId = null;
                     flag.respawnCooldown = 15;
                     rival.isCarrier = false;
-                    rivalScore += 750;
+                    rivalScore += SCORE_FLAG;
                     rivalSurgeUntil = now + 20000;
 
                     // Dano em torres aliadas
@@ -874,14 +952,14 @@ export const simulateGuildWarMobaTick = (
                             t.hp = Math.max(0, t.hp - dmg);
                             if (t.hp <= 0) {
                                 t.destroyed = true;
-                                rivalScore += t.isNexus ? 1500 : 400;
+                                rivalScore += SCORE_TOWER;
                             }
                         }
                     });
 
                     newLogs.push({
                         id: `flag-deliver-rival-${now}`,
-                        message: `🚨 A Guilda Rival entregou a Bandeira na base! +750 Pontos para os inimigos!`,
+                        message: `🚨 A Guilda Rival entregou a Bandeira na base! +${SCORE_FLAG} Pontos para os inimigos!`,
                         type: 'danger',
                         timestamp: now
                     });
@@ -901,7 +979,6 @@ export const simulateGuildWarMobaTick = (
                     nearestEnemy.isDead = true;
                     nearestEnemy.respawnTimer = HERO_RESPAWN_SECONDS;
                     rival.kills++;
-                    rivalScore += nearestEnemy.type === 'hero' ? 120 : 30;
 
                     if (nearestEnemy.isCarrier) {
                         flag.status = 'dropped';
@@ -920,7 +997,7 @@ export const simulateGuildWarMobaTick = (
                 nearestAlliedTower.hp = Math.max(0, nearestAlliedTower.hp - dmg);
                 if (nearestAlliedTower.hp <= 0) {
                     nearestAlliedTower.destroyed = true;
-                    rivalScore += nearestAlliedTower.isNexus ? 2000 : 500;
+                    rivalScore += SCORE_TOWER;
                     newLogs.push({
                         id: `allied-tower-lost-${nearestAlliedTower.id}-${now}`,
                         message: `💥 A ${nearestAlliedTower.name} foi destruída pelos invasores!`,
@@ -954,13 +1031,11 @@ export const simulateGuildWarMobaTick = (
                 return Math.abs(u.position - tower.position) <= 12;
             });
             if (targetInRange) {
-                const towerDmg = Math.max(1, Math.floor(tower.attack));
+                const towerDmg = Math.max(1, Math.floor(tower.attack * (isAlliedTower && stance === 'defend' ? DEFEND_TOWER_ATTACK : 1)));
                 hurt(targetInRange, towerDmg);
                 if (targetInRange.hp <= 0) {
                     targetInRange.isDead = true;
                     if (targetInRange.type !== 'minion') targetInRange.respawnTimer = HERO_RESPAWN_SECONDS;
-                    if (isAlliedTower) alliedScore += 40;
-                    else rivalScore += 40;
 
                     if (targetInRange.isCarrier) {
                         flag.status = 'dropped';
@@ -982,7 +1057,7 @@ export const simulateGuildWarMobaTick = (
     const wonText = `O território ${state.territoryName} ${defending ? 'continua seu' : 'foi CONQUISTADO'}!`;
     const lostText = defending ? `O território ${state.territoryName} caiu.` : 'Suas tropas recuaram.';
 
-    if (rivalNexus?.destroyed || alliedScore >= 2500) {
+    if (rivalNexus?.destroyed || alliedScore >= SCORE_TO_WIN) {
         battleActive = false;
         winner = 'allied';
         newLogs.push({
@@ -993,7 +1068,7 @@ export const simulateGuildWarMobaTick = (
             type: 'achievement',
             timestamp: now
         });
-    } else if (alliedNexus?.destroyed || rivalScore >= 2500) {
+    } else if (alliedNexus?.destroyed || rivalScore >= SCORE_TO_WIN) {
         battleActive = false;
         winner = 'rival';
         newLogs.push({
@@ -1004,10 +1079,11 @@ export const simulateGuildWarMobaTick = (
             type: 'danger',
             timestamp: now
         });
-    } else if (tickCount >= 120) {
-        // Limite de tempo de 120 ticks (aprox 2 minutos)
+    } else if (tickCount >= BATTLE_SECONDS) {
+        // Empate em pontos: vence quem ficou com as torres mais inteiras
         battleActive = false;
-        winner = alliedScore >= rivalScore ? 'allied' : 'rival';
+        const standing = (side: MobaSide) => towers.filter(t => t.side === side).reduce((sum, t) => sum + t.hp / t.maxHp, 0);
+        winner = (alliedScore - rivalScore || standing('allied') - standing('rival')) >= 0 ? 'allied' : 'rival';
         newLogs.push({
             id: `time-up-${now}`,
             message: winner === 'allied'
@@ -1025,7 +1101,7 @@ export const simulateGuildWarMobaTick = (
         units,
         towers,
         flag,
-        abilities: updatedAbilities,
+        command,
         warLogs: [...newLogs, ...state.warLogs].slice(0, 40),
         tickCount,
         battleActive,
@@ -1040,55 +1116,40 @@ export const simulateGuildWarMobaTick = (
 // Ações Táticas e Habilidades do Comandante
 // ═══════════════════════════════════════════════════════════════
 
-/**
- * Altera a postura tática da equipe aliada.
- * 'push': Distribui heróis uniformemente pelas 3 rotas para avançar e derrubar torres.
- * 'flag': Concentra heróis na rota Mid para capturar ou defender a bandeira.
- * 'defend': Recua os heróis para perto das torres aliadas para repelir investidas.
- */
-export const setMobaTacticalStance = (
-    state: GuildWarMobaState,
-    stance: MobaTacticalStance
-): GuildWarMobaState => {
-    if (!state.battleActive) return state;
+export const STANCE_INFO: Record<MobaTacticalStance, { label: string; effect: string }> = {
+    push: { label: 'Avançar', effect: '+50% de dano em torres. Todos seguem até a base inimiga.' },
+    flag: { label: 'Bandeira', effect: 'Na rota da bandeira, a equipe corre 25% mais e bate 20% mais forte. −40% de dano em torres.' },
+    defend: { label: 'Defender', effect: 'Segura junto às suas torres: −40% de dano recebido e cura constante. Não ataca torres.' }
+};
 
-    const lanes: MobaLane[] = ['top', 'mid', 'bot'];
-    const units = state.units.map((u, idx) => {
-        if (u.side !== 'allied' || u.isDead) return u;
+/** A postura vale enquanto estiver ativa e nunca muda a rota de ninguém: isso é ordem sua. */
+export const setMobaTacticalStance = (state: GuildWarMobaState, stance: MobaTacticalStance): GuildWarMobaState => {
+    if (!state.battleActive || state.activeStance === stance) return state;
+    const now = Date.now();
+    const log: MobaWarLog = { id: `stance-${now}`, message: `Postura ${STANCE_INFO[stance].label}: ${STANCE_INFO[stance].effect}`, type: 'info', timestamp: now };
+    return { ...state, activeStance: stance, warLogs: [log, ...state.warLogs].slice(0, 40) };
+};
 
-        let targetLane = u.lane;
-        if (stance === 'flag') {
-            targetLane = 'mid';
-        } else if (stance === 'push') {
-            targetLane = lanes[idx % lanes.length];
-        } else if (stance === 'defend') {
-            return {
-                ...u,
-                position: Math.max(15, u.position - 10)
-            };
-        }
+export const LANE_NAMES: Record<MobaLane, string> = { top: 'Superior', mid: 'Central', bot: 'Inferior' };
 
-        return { ...u, lane: targetLane };
-    });
-
-    const stanceLabels = {
-        push: '⚔️ Postura de Ataque: Avanço Total pelas 3 rotas!',
-        flag: '🚩 Postura de Objetivo: Todos os heróis convergindo na Rota Mid pela Bandeira!',
-        defend: '🛡️ Postura de Defesa: Recuar para proteger as torres e o Altar!'
-    };
-
-    const newLog: MobaWarLog = {
-        id: `stance-${Date.now()}`,
-        message: stanceLabels[stance],
-        type: 'info',
-        timestamp: Date.now()
-    };
-
+/** Manda um herói ou membro para outra rota. Vivo, ele recua até perto da base; caído, já renasce nela. */
+export const assignMobaLane = (state: GuildWarMobaState, unitId: string, lane: MobaLane): { updatedState: GuildWarMobaState; success: boolean; message: string } => {
+    const fail = (message: string) => ({ updatedState: state, success: false, message });
+    const unit = state.units.find(u => u.id === unitId && u.side === 'allied' && (u.type === 'hero' || u.type === 'guild_bot'));
+    if (!state.battleActive || !unit) return fail('Ninguém para receber essa ordem.');
+    if (unit.lane === lane) return fail(`${unit.name} já está na rota ${LANE_NAMES[lane]}.`);
+    if (unit.isCarrier) return fail(`${unit.name} está com a bandeira e só para na base.`);
+    if ((unit.noclipTimer ?? 0) > 0) return fail(`${unit.name} está no Túnel Noclip.`);
+    const now = Date.now();
+    const message = `${unit.name} foi para a rota ${LANE_NAMES[lane]}.`;
+    const log: MobaWarLog = { id: `lane-${unitId}-${now}`, message, type: 'info', timestamp: now };
     return {
-        ...state,
-        activeStance: stance,
-        units,
-        warLogs: [newLog, ...state.warLogs].slice(0, 40)
+        updatedState: {
+            ...state,
+            units: state.units.map(u => (u.id === unitId ? { ...u, lane, position: Math.min(u.position, LANE_SWITCH_POSITION) } : u)),
+            warLogs: [log, ...state.warLogs].slice(0, 40)
+        },
+        success: true, message
     };
 };
 
@@ -1097,32 +1158,25 @@ export const setMobaTacticalStance = (
  */
 export const executeMobaCommanderAbility = (
     state: GuildWarMobaState,
-    abilityId: keyof MobaCommanderAbilities,
-    options?: { targetLane?: MobaLane }
+    abilityId: MobaAbilityId,
+    options?: MobaAbilityOptions
 ): { updatedState: GuildWarMobaState; success: boolean; message: string } => {
     if (!state.battleActive) {
         return { updatedState: state, success: false, message: 'A batalha não está ativa.' };
     }
 
-    const ability = state.abilities[abilityId];
-    if (ability.cooldown > 0) {
-        return { updatedState: state, success: false, message: `Habilidade em recarga (${ability.cooldown.toFixed(0)}s).` };
+    if (state.prepLeft) return { updatedState: state, success: false, message: 'Espere a luta começar.' };
+
+    const cost = ABILITY_COST[abilityId];
+    if (state.command < cost) {
+        return { updatedState: state, success: false, message: `Comando insuficiente: precisa de ${cost}.` };
     }
 
     const now = Date.now();
     const newLogs: MobaWarLog[] = [];
-    let units = state.units.map(u => ({ ...u }));
-    let towers = state.towers.map(t => ({ ...t }));
+    const units = state.units.map(u => ({ ...u }));
+    const towers = state.towers.map(t => ({ ...t }));
     let alliedScore = state.alliedScore;
-
-    const updatedAbilities: MobaCommanderAbilities = {
-        ...state.abilities,
-        [abilityId]: {
-            ...ability,
-            cooldown: ability.maxCooldown,
-            ...(abilityId === 'battle_cry' ? { activeUntil: now + 10000 } : {})
-        }
-    };
 
     if (abilityId === 'tactical_bombard') {
         const lane = options?.targetLane || 'mid';
@@ -1135,7 +1189,6 @@ export const executeMobaCommanderAbility = (
                 if (u.hp <= 0) {
                     u.isDead = true;
                     if (u.type !== 'minion') u.respawnTimer = HERO_RESPAWN_SECONDS;
-                    alliedScore += u.type === 'hero' ? 100 : 25;
                 }
             }
         });
@@ -1147,13 +1200,13 @@ export const executeMobaCommanderAbility = (
             rivalTower.hp = Math.max(0, rivalTower.hp - tDmg);
             if (rivalTower.hp <= 0) {
                 rivalTower.destroyed = true;
-                alliedScore += 400;
+                alliedScore += SCORE_TOWER;
             }
         }
 
         newLogs.push({
             id: `bombard-${now}`,
-            message: `☄️ BOMBARDEIO TÁTICO atingiu em cheio a rota ${lane.toUpperCase()}! Inimigos dizimados!`,
+            message: `☄️ BOMBARDEIO TÁTICO atingiu em cheio a rota ${LANE_NAMES[lane]}! Inimigos dizimados!`,
             type: 'achievement',
             timestamp: now
         });
@@ -1167,25 +1220,26 @@ export const executeMobaCommanderAbility = (
     } else if (abilityId === 'emergency_heal') {
         units.forEach(u => {
             if (!u.isDead && u.side === 'allied') {
-                const healAmt = Math.floor(u.maxHp * 0.45);
+                const healAmt = Math.floor(u.maxHp * 0.35);
                 u.hp = Math.min(u.maxHp, u.hp + healAmt);
             }
         });
 
         newLogs.push({
             id: `heal-${now}`,
-            message: `💚 BÊNÇÃO RESTAURADORA curou 45% do HP de todos os heróis e tropas aliadas!`,
+            message: `💚 BÊNÇÃO RESTAURADORA curou 35% do HP de todos os heróis e tropas aliadas!`,
             type: 'success',
             timestamp: now
         });
     } else if (abilityId === 'summon_entity') {
-        const entityKey = (options as any)?.entityId || 'smiler';
+        if (units.some(u => u.type === 'liminal_entity' && !u.isDead)) return { updatedState: state, success: false, message: 'Já há uma entidade lutando por você.' };
+        const entityKey = options?.entityId || 'smiler';
         const targetLane = options?.targetLane || 'mid';
         const entityDefinitions: Record<string, { name: string; avatar: string; specialEffect: 'blind_towers' | 'hunt_carrier' | 'stealth_ambush' | 'party_chaos'; hpMult: number; atkMult: number; speed: number; desc: string }> = {
             smiler: { name: 'Smiler Voraz', avatar: '😈', specialEffect: 'blind_towers', hpMult: 1.6, atkMult: 1.4, speed: 3.8, desc: 'Torres inimigas da rota cegadas!' },
             hound: { name: 'Hound Caçador', avatar: '🐕', specialEffect: 'hunt_carrier', hpMult: 1.3, atkMult: 1.8, speed: 5.2, desc: 'Caçando vorazmente o portador da bandeira!' },
             skin_stealer: { name: 'Skin-Stealer Infiltrador', avatar: '👤', specialEffect: 'stealth_ambush', hpMult: 1.4, atkMult: 1.5, speed: 4.2, desc: 'Avanço invisível atrás das defesas!' },
-            partygoer: { name: 'Partygoer Anômalo', avatar: '🎈', specialEffect: 'party_chaos', hpMult: 1.5, atkMult: 1.3, speed: 3.5, desc: 'Distribuindo balões e corrupção liminar!' }
+            partygoer: { name: 'Partygoer Anômalo', avatar: '🎈', specialEffect: 'party_chaos', hpMult: 1.5, atkMult: 1.3, speed: 3.5, desc: 'Inimigos da rota causam 25% menos dano!' }
         };
         const def = entityDefinitions[entityKey] || entityDefinitions.smiler;
         const benchmarkPower = state.alliedPower ?? state.territoryDifficulty;
@@ -1197,9 +1251,9 @@ export const executeMobaCommanderAbility = (
             type: 'liminal_entity',
             lane: targetLane,
             position: 10,
-            maxHp: Math.floor(benchmarkPower * def.hpMult),
-            hp: Math.floor(benchmarkPower * def.hpMult),
-            attack: Math.floor(benchmarkPower * 0.25 * def.atkMult),
+            maxHp: Math.floor(benchmarkPower * ENTITY_STRENGTH * def.hpMult),
+            hp: Math.floor(benchmarkPower * ENTITY_STRENGTH * def.hpMult),
+            attack: Math.floor(benchmarkPower * ENTITY_STRENGTH * 0.25 * def.atkMult),
             defense: ENTITY_DEFENSE,
             speed: def.speed,
             isDead: false,
@@ -1212,39 +1266,27 @@ export const executeMobaCommanderAbility = (
         units.push(entityUnit);
         newLogs.push({
             id: `summon-entity-${now}`,
-            message: `🧬 ARMA LIMINAR: ${def.name} foi libertado na rota ${targetLane.toUpperCase()}! ${def.desc}`,
+            message: `🧬 ARMA LIMINAR: ${def.name} foi libertado na rota ${LANE_NAMES[targetLane]}! ${def.desc}`,
             type: 'achievement',
             timestamp: now
         });
     } else if (abilityId === 'noclip_flank') {
         const targetLane = options?.targetLane || 'mid';
-        const candidate = units.find(u => !u.isDead && u.side === 'allied' && u.type === 'hero' && !u.isCarrier && !(u.noclipTimer && u.noclipTimer > 0));
+        // Quem já está na rota vai primeiro, para não desfalcar as outras
+        const candidate = [...units].sort((a, b) => Number(b.lane === targetLane) - Number(a.lane === targetLane) || b.hp / b.maxHp - a.hp / a.maxHp).find(u => !u.isDead && u.side === 'allied' && u.type === 'hero' && !u.isCarrier && !(u.noclipTimer && u.noclipTimer > 0) && (!options?.unitId || u.id === options.unitId));
         if (candidate) {
-            const isScout = Boolean((options as any)?.isScout);
+            const isScout = Boolean(options?.isScout);
             candidate.noclipTimer = isScout ? 3 : 6;
             candidate.lane = targetLane;
             newLogs.push({
                 id: `noclip-enter-${candidate.id}-${now}`,
-                message: `🚪 TÚNEL NOCLIP: ${candidate.name} adentrou a fenda dimensional para flanquear a rota ${targetLane.toUpperCase()}!`,
+                message: `🚪 TÚNEL NOCLIP: ${candidate.name} adentrou a fenda dimensional para flanquear a rota ${LANE_NAMES[targetLane]}!`,
                 type: 'achievement',
                 timestamp: now
             });
         } else {
             return { updatedState: state, success: false, message: 'Nenhum herói disponível para flanco Noclip.' };
         }
-    } else if (abilityId === 'almond_curative_surge') {
-        units.forEach(u => {
-            if (!u.isDead && u.side === 'allied') {
-                const healAmt = Math.floor(u.maxHp * 0.5);
-                u.hp = Math.min(u.maxHp, u.hp + healAmt);
-            }
-        });
-        newLogs.push({
-            id: `almond-surge-${now}`,
-            message: `🥛 CURA LIMINAR DE AMÊNDOA: Regenerou 50% de HP de toda a equipe e concedeu foco de sanidade!`,
-            type: 'achievement',
-            timestamp: now
-        });
     }
 
     return {
@@ -1253,7 +1295,8 @@ export const executeMobaCommanderAbility = (
             units,
             towers,
             alliedScore,
-            abilities: updatedAbilities,
+            command: state.command - cost,
+            battleCryUntil: abilityId === 'battle_cry' ? now + BATTLE_CRY_MS : state.battleCryUntil,
             warLogs: [...newLogs, ...state.warLogs].slice(0, 40)
         },
         success: true,
@@ -1266,9 +1309,9 @@ export const executeMobaCommanderAbility = (
  */
 export const summonLiminalEntity = (
     state: GuildWarMobaState,
-    entityId: 'smiler' | 'hound' | 'skin_stealer' | 'partygoer',
+    entityId: MobaEntityId,
     lane: MobaLane = 'mid'
-) => executeMobaCommanderAbility(state, 'summon_entity', { targetLane: lane, entityId } as any);
+) => executeMobaCommanderAbility(state, 'summon_entity', { targetLane: lane, entityId });
 
 /**
  * Ativa o Túnel Noclip para flanco surpresa de herói/batedor
@@ -1276,107 +1319,6 @@ export const summonLiminalEntity = (
 export const executeNoclipFlank = (
     state: GuildWarMobaState,
     lane: MobaLane = 'mid',
-    isScout: boolean = false
-) => executeMobaCommanderAbility(state, 'noclip_flank', { targetLane: lane, isScout } as any);
-
-/**
- * Ativa a Cura Liminar com Água de Amêndoa para todas as tropas aliadas
- */
-export const executeAlmondCurativeSurge = (
-    state: GuildWarMobaState
-) => executeMobaCommanderAbility(state, 'almond_curative_surge');
-
-/**
- * Ataque Manual Potente do Jogador contra uma torre ou campeão rival específico.
- */
-export const executeMobaManualStrike = (
-    state: GuildWarMobaState,
-    targetId: string,
-    partyPower: number
-): { updatedState: GuildWarMobaState; damage: number; success: boolean } => {
-    if (!state.battleActive || state.playerStrikesLeft <= 0) {
-        return { updatedState: state, damage: 0, success: false };
-    }
-
-    const now = Date.now();
-    const newLogs: MobaWarLog[] = [];
-    let alliedScore = state.alliedScore;
-    let towers = state.towers.map(t => ({ ...t }));
-    let units = state.units.map(u => ({ ...u }));
-    let damage = Math.max(1, Math.floor(partyPower * 0.85));
-
-    // Verificar se o alvo é uma torre
-    const targetTower = towers.find(t => t.id === targetId && !t.destroyed && t.side === 'rival');
-    if (targetTower) {
-        targetTower.hp = Math.max(0, targetTower.hp - damage);
-        if (targetTower.hp <= 0) {
-            targetTower.destroyed = true;
-            alliedScore += targetTower.isNexus ? 2000 : 600;
-            newLogs.push({
-                id: `manual-tower-kill-${now}`,
-                message: `🔥 SEU GOLPE DEVASTADOR destruiu a ${targetTower.name}! +600 pts`,
-                type: 'achievement',
-                timestamp: now
-            });
-        } else {
-            alliedScore += 150;
-            newLogs.push({
-                id: `manual-tower-hit-${now}`,
-                message: `⚔️ Golpe manual na ${targetTower.name}! -${damage} HP, +150 pts`,
-                type: 'success',
-                timestamp: now
-            });
-        }
-
-        return {
-            updatedState: {
-                ...state,
-                towers,
-                alliedScore,
-                playerStrikesLeft: state.playerStrikesLeft - 1,
-                warLogs: [...newLogs, ...state.warLogs].slice(0, 40)
-            },
-            damage,
-            success: true
-        };
-    }
-
-    // Verificar se o alvo é uma unidade rival
-    const targetUnit = units.find(u => u.id === targetId && !u.isDead && u.side === 'rival');
-    if (targetUnit) {
-        targetUnit.hp = Math.max(0, targetUnit.hp - damage);
-        if (targetUnit.hp <= 0) {
-            targetUnit.isDead = true;
-            if (targetUnit.type !== 'minion') targetUnit.respawnTimer = HERO_RESPAWN_SECONDS;
-            alliedScore += 200;
-            newLogs.push({
-                id: `manual-unit-kill-${now}`,
-                message: `🔥 SEU GOLPE derrotou instantaneamente ${targetUnit.name}! +200 pts`,
-                type: 'achievement',
-                timestamp: now
-            });
-        } else {
-            alliedScore += 80;
-            newLogs.push({
-                id: `manual-unit-hit-${now}`,
-                message: `⚔️ Ataque focado em ${targetUnit.name}! -${damage} HP`,
-                type: 'success',
-                timestamp: now
-            });
-        }
-
-        return {
-            updatedState: {
-                ...state,
-                units,
-                alliedScore,
-                playerStrikesLeft: state.playerStrikesLeft - 1,
-                warLogs: [...newLogs, ...state.warLogs].slice(0, 40)
-            },
-            damage,
-            success: true
-        };
-    }
-
-    return { updatedState: state, damage: 0, success: false };
-};
+    isScout: boolean = false,
+    unitId?: string
+) => executeMobaCommanderAbility(state, 'noclip_flank', { targetLane: lane, isScout, unitId });

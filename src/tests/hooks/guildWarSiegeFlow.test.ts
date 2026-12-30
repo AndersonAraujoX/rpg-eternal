@@ -51,17 +51,20 @@ describe('cerco no jogo', () => {
         expect(result.current.territories.map((t: Territory) => t.id)).toEqual(['alvo']);
     });
 
-    it('não perde um golpe dado entre dois segundos da batalha', () => {
+    it('dá tempo de distribuir a equipe e não perde uma ordem dada entre dois segundos', () => {
         const { result } = start(10_000);
-        const strikes = result.current.mobaWarState!.playerStrikesLeft;
-        act(() => { result.current.strikeMobaTarget('rival-tower-mid'); vi.advanceTimersByTime(1500); });
+        const hero = result.current.mobaWarState!.units.find((u: { side: string }) => u.side === 'allied')!;
+        const lane = hero.lane === 'top' ? 'bot' : 'top';
+        act(() => { result.current.setMobaLane(hero.id, lane); vi.advanceTimersByTime(3500); });
+        expect(result.current.mobaWarState!.tickCount).toBe(0);
+        expect(result.current.mobaWarState!.units.find((u: { id: string }) => u.id === hero.id)!.lane).toBe(lane);
+        act(() => { vi.advanceTimersByTime(8000); });
         expect(result.current.mobaWarState!.tickCount).toBeGreaterThan(0);
-        expect(result.current.mobaWarState!.playerStrikesLeft).toBe(strikes - 1);
     });
 
     it('termina, e o dono do território bate com o resultado', () => {
         const { result } = start(10_000);
-        for (let i = 0; i < 130 && result.current.mobaWarState?.battleActive; i++) act(() => { vi.advanceTimersByTime(1000); });
+        for (let i = 0; i < 140 && result.current.mobaWarState?.battleActive; i++) act(() => { vi.advanceTimersByTime(1000); });
         const { winner, battleActive } = result.current.mobaWarState!;
         expect(battleActive).toBe(false);
         expect(result.current.territories[0].owner).toBe(winner === 'allied' ? 'player' : 'Xang');
@@ -81,7 +84,7 @@ describe('cerco no jogo', () => {
             return hook;
         };
         const finish = (hook: ReturnType<typeof underAttack>) => {
-            for (let i = 0; i < 130 && hook.result.current.mobaWarState?.battleActive; i++) act(() => { vi.advanceTimersByTime(1000); });
+            for (let i = 0; i < 140 && hook.result.current.mobaWarState?.battleActive; i++) act(() => { vi.advanceTimersByTime(1000); });
             return hook.result.current;
         };
 

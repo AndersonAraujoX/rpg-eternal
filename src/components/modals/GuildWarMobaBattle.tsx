@@ -1,51 +1,74 @@
-import { useState, useRef, useEffect } from 'react';
-import { Sword, Shield, Flag, Zap, Heart, Flame, Activity, Target, Award, Trophy, Skull, Dna, DoorOpen, Milk } from 'lucide-react';
-import type {
-    GuildWarMobaState,
-    MobaTacticalStance,
-    MobaCommanderAbilities,
-    MobaLane
+import { useState } from 'react';
+import { Shield, Flag, Zap, Heart, Flame, Activity, Target, Award, Trophy, Skull, Dna, DoorOpen, type LucideIcon } from 'lucide-react';
+import {
+    ABILITY_COST, BATTLE_SECONDS, COMMAND_MAX, LANE_NAMES, SCORE_FLAG, SCORE_TO_WIN, SCORE_TOWER, STANCE_INFO,
+    type GuildWarMobaState,
+    type MobaAbilityId,
+    type MobaAbilityOptions,
+    type MobaEntityId,
+    type MobaLane,
+    type MobaTacticalStance
 } from '../../engine/guildWarMoba';
 import { formatNumber } from '../../utils';
 
 interface GuildWarMobaBattleProps {
     battleState: GuildWarMobaState;
     onSetStance: (stance: MobaTacticalStance) => void;
-    onUseAbility: (abilityId: keyof MobaCommanderAbilities, options?: { targetLane?: MobaLane; entityId?: any; isScout?: boolean }) => void;
-    onManualStrike: (targetId: string) => void;
+    onSetLane: (unitId: string, lane: MobaLane) => void;
+    onUseAbility: (abilityId: MobaAbilityId, options?: MobaAbilityOptions) => void;
     onReturnToMap: () => void;
-    partyPower: number;
     liminalFluid?: number;
-    containedEntities?: any[];
-    onSummonEntity?: (entityId: any, lane: MobaLane) => void;
+    /** Entidades capturadas pela M.E.G.: só elas podem ser invocadas */
+    containedEntities?: string[];
+    onSummonEntity?: (entityId: MobaEntityId, lane: MobaLane) => void;
+    /** Ausente enquanto a M.E.G. está bloqueada */
     onNoclipFlank?: (lane?: MobaLane) => void;
-    onAlmondSurge?: () => void;
+}
+
+const SUMMON_FLUID = 2;
+const STANCES: MobaTacticalStance[] = ['push', 'flag', 'defend'];
+const ENTITIES: { id: MobaEntityId; name: string; effect: string }[] = [
+    { id: 'smiler', name: 'Smiler', effect: 'cega as torres da rota' },
+    { id: 'hound', name: 'Hound', effect: 'caça quem leva a bandeira' },
+    { id: 'skin_stealer', name: 'Skin-Stealer', effect: 'avança invisível' },
+    { id: 'partygoer', name: 'Partygoer', effect: 'enfraquece os inimigos da rota' }
+];
+
+function CommandButton({ icon: Icon, label, cost, detail, blocked, onClick }: {
+    icon: LucideIcon; label: string; cost: number; detail: string; blocked: boolean; onClick: () => void;
+}) {
+    return (
+        <button
+            type="button"
+            onClick={onClick}
+            disabled={blocked}
+            title={detail}
+            className="p-1.5 rounded border border-stone-700 bg-stone-800 text-stone-200 hover:border-amber-600 disabled:text-stone-500 disabled:hover:border-stone-700 disabled:cursor-not-allowed flex flex-col items-center transition-colors"
+        >
+            <Icon size={16} aria-hidden />
+            <span className="text-[10px] font-bold">{label}</span>
+            <span className="text-[10px] tabular-nums text-stone-400">{cost}</span>
+        </button>
+    );
 }
 
 export function GuildWarMobaBattle({
     battleState,
     onSetStance,
+    onSetLane,
     onUseAbility,
-    onManualStrike,
     onReturnToMap,
-    partyPower,
-    liminalFluid,
+    liminalFluid = 0,
     containedEntities = [],
     onSummonEntity,
-    onNoclipFlank,
-    onAlmondSurge
+    onNoclipFlank
 }: GuildWarMobaBattleProps) {
     const [selectedLane, setSelectedLane] = useState<MobaLane>('mid');
-    const [selectedEntity, setSelectedEntity] = useState<'smiler' | 'hound' | 'skin_stealer' | 'partygoer'>('smiler');
-    const [selectedTargetId, setSelectedTargetId] = useState<string | null>(null);
-    const logContainerRef = useRef<HTMLDivElement>(null);
-
-    // Auto-scroll nos logs
-    useEffect(() => {
-        if (logContainerRef.current) {
-            logContainerRef.current.scrollTop = 0;
-        }
-    }, [battleState.warLogs]);
+    const [chosenEntity, setChosenEntity] = useState<MobaEntityId | null>(null);
+    const available = ENTITIES.filter(e => containedEntities.includes(e.id));
+    const entity = available.find(e => e.id === chosenEntity) ?? available[0];
+    const preparing = (battleState.prepLeft ?? 0) > 0;
+    const cannotPay = (ability: MobaAbilityId) => preparing || battleState.command < ABILITY_COST[ability];
 
     const totalScore = battleState.alliedScore + battleState.rivalScore || 1;
     const alliedScorePct = Math.min(95, Math.max(5, (battleState.alliedScore / totalScore) * 100));
@@ -90,7 +113,7 @@ export function GuildWarMobaBattle({
                             <Target className="w-3.5 h-3.5 text-stone-200" />
                             <span>{battleState.mode === 'defense' ? 'Defesa: ' : ''}{battleState.territoryName}</span>
                             <span className="text-stone-400">|</span>
-                            <span>Tempo: {battleState.tickCount}s</span>
+                            <span>{preparing ? `Começa em ${battleState.prepLeft}s` : `Restam ${Math.max(0, BATTLE_SECONDS - battleState.tickCount)}s`}</span>
                         </div>
 
                         {/* Banner da Bandeira Sagrada (CTF) */}
@@ -115,7 +138,7 @@ export function GuildWarMobaBattle({
                             {battleState.flag.status === 'dropped' && (
                                 <div className="flex items-center gap-1.5 text-stone-200 bg-stone-900 border-stone-700 px-2 py-0.5 rounded">
                                     <Flame className="w-3.5 h-3.5 text-stone-200" />
-                                    <span>Bandeira Caída no {battleState.flag.lane.toUpperCase()} ({battleState.flag.position.toFixed(0)}%)! Resgate rápido!</span>
+                                    <span>Bandeira caída na rota {LANE_NAMES[battleState.flag.lane]} ({battleState.flag.position.toFixed(0)}%)! Resgate rápido!</span>
                                 </div>
                             )}
                             {battleState.flag.status === 'captured' && (
@@ -143,6 +166,10 @@ export function GuildWarMobaBattle({
                     </div>
                 </div>
 
+                <p className="text-center text-[11px] text-stone-400 tabular-nums">
+                    Vence quem fizer {SCORE_TO_WIN.toLocaleString('pt-BR')} pontos: torre {SCORE_TOWER}, bandeira na base {SCORE_FLAG}. Abates não pontuam.
+                </p>
+
                 {/* Barra de Domínio da Arena */}
                 <div className="w-full h-2 bg-red-950 rounded overflow-hidden border border-stone-700">
                     <div
@@ -160,6 +187,7 @@ export function GuildWarMobaBattle({
                         const laneUnits = battleState.units.filter(u => !u.isDead && u.lane === lane.id);
                         const laneTowers = battleState.towers.filter(t => t.lane === lane.id || (t.isNexus && lane.id === 'mid'));
                         const isSelectedLane = selectedLane === lane.id;
+                        const fighters = (side: 'allied' | 'rival') => laneUnits.filter(u => u.side === side && u.type !== 'minion').length;
 
                         const alliedTower = laneTowers.find(t => t.side === 'allied' && !t.isNexus);
                         const rivalTower = laneTowers.find(t => t.side === 'rival' && !t.isNexus);
@@ -171,22 +199,22 @@ export function GuildWarMobaBattle({
                                 key={lane.id}
                                 onClick={() => setSelectedLane(lane.id)}
                                 className={`relative rounded border p-3.5 transition-colors cursor-pointer ${isSelectedLane
-                                    ? 'bg-stone-900 border-stone-700'
-                                    : 'bg-stone-900 border-stone-700 hover:border-stone-700'
+                                    ? 'bg-stone-900 border-amber-600'
+                                    : 'bg-stone-900 border-stone-700 hover:border-stone-500'
                                     }`}
                             >
                                 {/* Nome da Rota & Indicadores */}
                                 <div className="flex justify-between items-center text-xs mb-2">
                                     <div className="flex items-center gap-1.5 font-bold text-stone-300">
-                                        <span>{lane.label}</span>
+                                        <button type="button" aria-pressed={isSelectedLane} onClick={() => setSelectedLane(lane.id)}>{lane.label}</button>
                                         {isSelectedLane && (
                                             <span className="text-[10px] bg-stone-900 text-stone-200 px-1.5 py-0.5 rounded border border-stone-700 tabular-nums">
-                                                Foco Alvo
+                                                Alvo das habilidades
                                             </span>
                                         )}
                                     </div>
                                     <div className="text-[10px] text-stone-400 tabular-nums">
-                                        Aliados: {laneUnits.filter(u => u.side === 'allied').length} | Rivais: {laneUnits.filter(u => u.side === 'rival').length}
+                                        Combatentes: <span className="text-emerald-400 font-bold">{fighters('allied')}</span> contra <span className="text-red-400 font-bold">{fighters('rival')}</span>
                                     </div>
                                 </div>
 
@@ -198,7 +226,6 @@ export function GuildWarMobaBattle({
                                     {/* Base / Nexus Aliado (apenas no Mid, em pos 0%) */}
                                     {alliedNexus && (
                                         <div
-                                            onClick={(e) => { e.stopPropagation(); setSelectedTargetId(alliedNexus.id); }}
                                             className="absolute left-1 z-20 flex flex-col items-center"
                                         >
                                             <div className="text-xl">🏛️</div>
@@ -255,9 +282,7 @@ export function GuildWarMobaBattle({
                                     {/* Torre Rival da Rota (pos ~75%) */}
                                     {rivalTower && (
                                         <div
-                                            onClick={(e) => { e.stopPropagation(); setSelectedTargetId(rivalTower.id); }}
-                                            className={`absolute left-[75%] z-20 flex flex-col items-center transition-colors cursor-pointer ${rivalTower.destroyed ? 'opacity-30' : ''
-                                                } ${selectedTargetId === rivalTower.id ? 'ring-2 ring-red-500 rounded p-0.5' : ''}`}
+                                            className={`absolute left-[75%] z-20 flex flex-col items-center transition-colors ${rivalTower.destroyed ? 'opacity-30' : ''}`}
                                         >
                                             <div className="text-lg">{rivalTower.destroyed ? '🏚️' : '🏰'}</div>
                                             <div className="text-[10px] tabular-nums text-red-400">{rivalTower.destroyed ? 'Caída' : `${Math.round((rivalTower.hp / rivalTower.maxHp) * 100)}%`}</div>
@@ -275,9 +300,7 @@ export function GuildWarMobaBattle({
                                     {/* Base / Nexus Rival (apenas no Mid, em pos 100%) */}
                                     {rivalNexus && (
                                         <div
-                                            onClick={(e) => { e.stopPropagation(); setSelectedTargetId(rivalNexus.id); }}
-                                            className={`absolute right-1 z-20 flex flex-col items-center cursor-pointer ${selectedTargetId === rivalNexus.id ? 'ring-2 ring-red-500 rounded p-0.5' : ''
-                                                }`}
+                                            className="absolute right-1 z-20 flex flex-col items-center"
                                         >
                                             <div className="text-xl">🏯</div>
                                             <div className="text-[10px] font-bold text-red-400">Cidadela</div>
@@ -293,18 +316,12 @@ export function GuildWarMobaBattle({
                                     {/* Unidades em Movimento / Combate na Rota */}
                                     {laneUnits.map((unit, index) => {
                                         const isAlly = unit.side === 'allied';
-                                        const isTarget = selectedTargetId === unit.id;
                                         const hpPct = Math.round((unit.hp / unit.maxHp) * 100);
 
                                         return (
                                             <div
                                                 key={unit.id}
-                                                onClick={(e) => {
-                                                    e.stopPropagation();
-                                                    if (!isAlly) setSelectedTargetId(unit.id);
-                                                }}
-                                                className={`absolute -translate-x-1/2 z-30 flex flex-col items-center transition-all duration-300 ${!isAlly ? 'cursor-pointer' : ''
-                                                    } ${isTarget ? 'scale-125 ring-2 ring-yellow-400 rounded' : ''}`}
+                                                className="absolute -translate-x-1/2 z-30 flex flex-col items-center transition-all duration-300"
                                                 style={{ left: `${unit.position}%`, marginTop: ((index % 3) - 1) * 14 }}
                                             >
                                                 {/* Indicador de Bandeira no Portador */}
@@ -352,259 +369,119 @@ export function GuildWarMobaBattle({
                 </div>
 
                 {/* Painel Lateral: Heróis da Guilda, Habilidades & Logs */}
-                <div className="w-80 bg-stone-900 border-l border-stone-700 flex flex-col shrink-0">
-                    {/* Lista dos Heróis da Party em Tempo Real */}
-                    <div className="p-3 border-b border-stone-700">
-                        <div className="text-[11px] font-bold text-stone-400 mb-2 flex items-center gap-1.5">
-                            <Shield className="w-3.5 h-3.5 text-emerald-400" /> Heróis e Membros da Guilda
-                        </div>
-                        <div className="space-y-1.5 max-h-52 overflow-y-auto pr-1">
-                            {alliedFighters.map(hero => {
-                                const hpPct = Math.round((hero.hp / hero.maxHp) * 100);
-                                return (
-                                    <div
-                                        key={hero.id}
-                                        className="bg-stone-950 border border-stone-700 rounded p-1.5 flex items-center justify-between text-xs"
-                                    >
-                                        <div className="flex items-center gap-2">
-                                            <span className="text-base">{hero.avatar}</span>
-                                            <div>
-                                                <div className="font-bold text-stone-200 text-[11px] flex items-center gap-1">
-                                                    <span>{hero.name}</span>
-                                                    {hero.isCarrier && <Flag size={12} className="text-yellow-400" aria-label="Portador da bandeira" />}
-                                                </div>
-                                                <div className="text-[10px] text-stone-400 tabular-nums">
-                                                    {hero.type === 'guild_bot' ? 'Membro • ' : ''}Rota {hero.lane.toUpperCase()} • {formatNumber(hero.attack)} de ataque
-                                                </div>
-                                            </div>
-                                        </div>
-                                        <div className="text-right">
-                                            {hero.isDead ? (
-                                                <span className="text-[10px] text-red-400 tabular-nums font-bold">
-                                                    Volta em {hero.respawnTimer}s
-                                                </span>
-                                            ) : (
-                                                <div className="space-y-0.5">
-                                                    <span className="text-[10px] tabular-nums text-emerald-400">{hpPct}%</span>
-                                                    <div className="w-12 h-1 bg-stone-800 rounded overflow-hidden">
-                                                        <div
-                                                            className="h-full bg-emerald-500"
-                                                            style={{ width: `${hpPct}%` }}
-                                                        />
-                                                    </div>
-                                                </div>
-                                            )}
-                                        </div>
-                                    </div>
-                                );
-                            })}
-                        </div>
-                    </div>
-
+                <div className="w-80 bg-stone-900 border-l border-stone-700 shrink-0 overflow-y-auto">
                     {/* Posturas Táticas */}
                     <div className="p-3 border-b border-stone-700">
                         <div className="text-[11px] font-bold text-stone-400 mb-2 flex items-center gap-1.5">
                             <Activity className="w-3.5 h-3.5 text-stone-200" /> Comando Tático
                         </div>
                         <div className="grid grid-cols-3 gap-1.5">
-                            {[
-                                { id: 'push' as const, label: 'Avançar' },
-                                { id: 'flag' as const, label: 'Bandeira' },
-                                { id: 'defend' as const, label: 'Defender' }
-                            ].map(stance => (
+                            {STANCES.map(stance => (
                                 <button
-                                    key={stance.id}
-                                    onClick={() => onSetStance(stance.id)}
-                                    className={`py-1.5 px-2 rounded text-xs font-bold transition-colors flex flex-col items-center justify-center gap-0.5 border ${battleState.activeStance === stance.id
+                                    key={stance}
+                                    type="button"
+                                    aria-pressed={battleState.activeStance === stance}
+                                    onClick={() => onSetStance(stance)}
+                                    className={`py-1.5 px-2 rounded text-xs font-bold transition-colors border ${battleState.activeStance === stance
                                         ? 'bg-amber-600 text-stone-950 border-amber-500'
-                                        : 'bg-stone-800 text-stone-400 border-stone-700 hover:text-stone-100 hover:bg-stone-800'
+                                        : 'bg-stone-800 text-stone-400 border-stone-700 hover:text-stone-100'
                                         }`}
                                 >
-                                    <span className="text-[10px]">{stance.label}</span>
+                                    {STANCE_INFO[stance].label}
                                 </button>
                             ))}
                         </div>
+                        <p className="mt-1.5 text-[11px] text-stone-400">{STANCE_INFO[battleState.activeStance].effect}</p>
                     </div>
 
-                    {/* Habilidades do Comandante & Ataque Manual */}
+                    {/* Habilidades: todas gastam a mesma reserva de Comando */}
                     <div className="p-3 border-b border-stone-700 space-y-2">
                         <div className="text-[11px] font-bold text-stone-400 flex items-center justify-between">
-                            <span className="flex items-center gap-1.5"><Zap className="w-3.5 h-3.5 text-yellow-400" /> Habilidades</span>
-                            <span className="text-[10px] text-yellow-400 tabular-nums">Golpes: {battleState.playerStrikesLeft}/3</span>
+                            <span className="flex items-center gap-1.5"><Zap className="w-3.5 h-3.5 text-yellow-400" /> Comando</span>
+                            <span className="text-stone-200 tabular-nums" data-testid="moba-command">{Math.floor(battleState.command)}/{COMMAND_MAX}</span>
+                        </div>
+                        <div className="h-1.5 bg-stone-800 rounded overflow-hidden">
+                            <div className="h-full bg-amber-600" style={{ width: `${(battleState.command / COMMAND_MAX) * 100}%` }} />
                         </div>
                         <div className="grid grid-cols-3 gap-1.5">
-                            {/* Bombardeio */}
-                            <button
-                                onClick={() => onUseAbility('tactical_bombard', { targetLane: selectedLane })}
-                                disabled={battleState.abilities.tactical_bombard.cooldown > 0}
-                                className={`p-1.5 rounded border text-left flex flex-col items-center justify-center transition-colors ${battleState.abilities.tactical_bombard.cooldown === 0
-                                    ? 'bg-red-950 border-red-600 hover:bg-red-950 text-red-200'
-                                    : 'bg-stone-800 border-stone-700 text-stone-500 cursor-not-allowed opacity-60'
-                                    }`}
-                            >
-                                <Flame size={16} aria-hidden />
-                                <span className="text-[10px] font-bold">Bombardeio</span>
-                                <span className="text-[10px] tabular-nums text-stone-400">
-                                    {battleState.abilities.tactical_bombard.cooldown === 0 ? 'Pronto' : `${battleState.abilities.tactical_bombard.cooldown}s`}
-                                </span>
-                            </button>
-
-                            {/* Grito de Guerra */}
-                            <button
-                                onClick={() => onUseAbility('battle_cry')}
-                                disabled={battleState.abilities.battle_cry.cooldown > 0}
-                                className={`p-1.5 rounded border text-left flex flex-col items-center justify-center transition-colors ${battleState.abilities.battle_cry.cooldown === 0
-                                    ? 'bg-stone-900 border-amber-600 hover:bg-stone-800 text-stone-200'
-                                    : 'bg-stone-800 border-stone-700 text-stone-500 cursor-not-allowed opacity-60'
-                                    }`}
-                            >
-                                <Zap size={16} aria-hidden />
-                                <span className="text-[10px] font-bold">Grito Guerra</span>
-                                <span className="text-[10px] tabular-nums text-stone-400">
-                                    {battleState.abilities.battle_cry.cooldown === 0 ? 'Pronto' : `${battleState.abilities.battle_cry.cooldown}s`}
-                                </span>
-                            </button>
-
-                            {/* Cura */}
-                            <button
-                                onClick={() => onUseAbility('emergency_heal')}
-                                disabled={battleState.abilities.emergency_heal.cooldown > 0}
-                                className={`p-1.5 rounded border text-left flex flex-col items-center justify-center transition-colors ${battleState.abilities.emergency_heal.cooldown === 0
-                                    ? 'bg-stone-900 border-emerald-600 hover:bg-stone-800 text-emerald-200'
-                                    : 'bg-stone-800 border-stone-700 text-stone-500 cursor-not-allowed opacity-60'
-                                    }`}
-                            >
-                                <Heart size={16} aria-hidden />
-                                <span className="text-[10px] font-bold">Cura Total</span>
-                                <span className="text-[10px] tabular-nums text-stone-400">
-                                    {battleState.abilities.emergency_heal.cooldown === 0 ? 'Pronto' : `${battleState.abilities.emergency_heal.cooldown}s`}
-                                </span>
-                            </button>
+                            <CommandButton icon={Flame} label="Bombardeio" cost={ABILITY_COST.tactical_bombard} blocked={cannotPay('tactical_bombard')}
+                                detail="Elimina as tropas da rota escolhida e fere campeões e torre" onClick={() => onUseAbility('tactical_bombard', { targetLane: selectedLane })} />
+                            <CommandButton icon={Zap} label="Grito Guerra" cost={ABILITY_COST.battle_cry} blocked={cannotPay('battle_cry')}
+                                detail="+30% de ataque e +35% de velocidade por 10 segundos" onClick={() => onUseAbility('battle_cry')} />
+                            <CommandButton icon={Heart} label="Cura Total" cost={ABILITY_COST.emergency_heal} blocked={cannotPay('emergency_heal')}
+                                detail="Cura 35% da vida de todos os aliados" onClick={() => onUseAbility('emergency_heal')} />
                         </div>
 
-                        {/* Armas Liminares das Backrooms (M.E.G.) */}
-                        <div className="pt-2 border-t border-stone-700 space-y-1.5">
-                            <div className="text-[10px] font-bold text-stone-200 flex items-center justify-between">
-                                <span className="flex items-center gap-1">Armas Liminares M.E.G.</span>
-                                {liminalFluid !== undefined && (
-                                    <span className="text-[10px] text-stone-200 tabular-nums">{liminalFluid} Fluidos</span>
-                                )}
-                            </div>
-
-                            {/* Seletor Rápido de Entidade */}
-                            <div className="grid grid-cols-4 gap-1">
-                                {[
-                                    { id: 'smiler' as const, name: 'Smiler', title: 'Cega torres da rota' },
-                                    { id: 'hound' as const, name: 'Hound', title: 'Caça o portador da bandeira' },
-                                    { id: 'skin_stealer' as const, name: 'Stealer', title: 'Avanço invisível até o Nexus' },
-                                    { id: 'partygoer' as const, name: 'Party', title: 'Caos e bônus de score' }
-                                ].map(ent => (
-                                    <button
-                                        key={ent.id}
-                                        type="button"
-                                        onClick={() => setSelectedEntity(ent.id)}
-                                        className={`py-1 px-1 rounded border text-center transition-colors ${selectedEntity === ent.id
-                                            ? 'bg-stone-900 text-stone-100 border-amber-600'
-                                            : 'bg-stone-800 text-stone-400 border-stone-700 hover:text-stone-100 hover:bg-stone-800'
-                                            }`}
-                                        title={ent.title}
+                        {/* Armas da M.E.G.: só aparecem para quem já as tem */}
+                        {(entity || onNoclipFlank) && (
+                            <div className="pt-2 border-t border-stone-700 space-y-1.5">
+                                <div className="text-[10px] font-bold text-stone-200 flex items-center justify-between">
+                                    <span>Armas Liminares M.E.G.</span>
+                                    {entity && <span className="tabular-nums">{liminalFluid} Fluidos</span>}
+                                </div>
+                                {entity && available.length > 1 && (
+                                    <select
+                                        aria-label="Entidade para invocar"
+                                        value={entity.id}
+                                        onChange={e => setChosenEntity(e.target.value as MobaEntityId)}
+                                        className="w-full bg-stone-950 border border-stone-700 rounded px-2 py-1 text-[11px] text-stone-200 focus:border-amber-600 outline-none"
                                     >
-                                        <div className="text-[10px] font-bold truncate">{ent.name}</div>
-                                    </button>
-                                ))}
+                                        {available.map(e => <option key={e.id} value={e.id}>{e.name}: {e.effect}</option>)}
+                                    </select>
+                                )}
+                                <div className="grid grid-cols-2 gap-1.5">
+                                    {entity && (
+                                        <CommandButton icon={Dna} label="Invocar" cost={ABILITY_COST.summon_entity} blocked={cannotPay('summon_entity') || liminalFluid < SUMMON_FLUID}
+                                            detail={`${entity.name} ${entity.effect}. Gasta ${SUMMON_FLUID} Fluidos`} onClick={() => onSummonEntity?.(entity.id, selectedLane)} />
+                                    )}
+                                    {onNoclipFlank && (
+                                        <CommandButton icon={DoorOpen} label="Túnel Noclip" cost={ABILITY_COST.noclip_flank} blocked={cannotPay('noclip_flank')}
+                                            detail="Um herói surge atrás das defesas da rota escolhida em 6 segundos" onClick={() => onNoclipFlank(selectedLane)} />
+                                    )}
+                                </div>
                             </div>
+                        )}
+                    </div>
 
-                            <div className="grid grid-cols-3 gap-1.5">
-                                {/* Botão Invocar Entidade */}
-                                <button
-                                    type="button"
-                                    data-testid="moba-summon-entity-btn"
-                                    onClick={() => {
-                                        if (onSummonEntity) onSummonEntity(selectedEntity, selectedLane);
-                                        else onUseAbility('summon_entity', { targetLane: selectedLane, entityId: selectedEntity } as any);
-                                    }}
-                                    disabled={(battleState.abilities.summon_entity?.cooldown || 0) > 0 || (liminalFluid !== undefined && liminalFluid < 2)}
-                                    className={`p-1.5 rounded border text-left flex flex-col items-center justify-center transition-colors ${(battleState.abilities.summon_entity?.cooldown || 0) === 0 && (liminalFluid === undefined || liminalFluid >= 2)
-                                        ? 'bg-stone-900 border-stone-700 hover:bg-stone-800 text-stone-200'
-                                        : 'bg-stone-800 border-stone-700 text-stone-500 cursor-not-allowed opacity-60'
-                                        }`}
-                                >
-                                    <Dna size={16} aria-hidden />
-                                    <span className="text-[10px] font-bold">Invocar</span>
-                                    <span className="text-[10px] tabular-nums text-stone-400">
-                                        {(battleState.abilities.summon_entity?.cooldown || 0) === 0 ? 'Pronto' : `${Math.ceil(battleState.abilities.summon_entity?.cooldown || 0)}s`}
-                                    </span>
-                                </button>
-
-                                {/* Botão Flanco Noclip */}
-                                <button
-                                    type="button"
-                                    data-testid="moba-noclip-flank-btn"
-                                    onClick={() => {
-                                        if (onNoclipFlank) onNoclipFlank(selectedLane);
-                                        else onUseAbility('noclip_flank', { targetLane: selectedLane } as any);
-                                    }}
-                                    disabled={(battleState.abilities.noclip_flank?.cooldown || 0) > 0}
-                                    className={`p-1.5 rounded border text-left flex flex-col items-center justify-center transition-colors ${(battleState.abilities.noclip_flank?.cooldown || 0) === 0
-                                        ? 'bg-stone-900 border-stone-700 hover:bg-stone-800 text-stone-200'
-                                        : 'bg-stone-800 border-stone-700 text-stone-500 cursor-not-allowed opacity-60'
-                                        }`}
-                                >
-                                    <DoorOpen size={16} aria-hidden />
-                                    <span className="text-[10px] font-bold">Túnel Noclip</span>
-                                    <span className="text-[10px] tabular-nums text-stone-400">
-                                        {(battleState.abilities.noclip_flank?.cooldown || 0) === 0 ? 'Pronto' : `${Math.ceil(battleState.abilities.noclip_flank?.cooldown || 0)}s`}
-                                    </span>
-                                </button>
-
-                                {/* Botão Cura Liminar */}
-                                <button
-                                    type="button"
-                                    data-testid="moba-almond-surge-btn"
-                                    onClick={() => {
-                                        if (onAlmondSurge) onAlmondSurge();
-                                        else onUseAbility('almond_curative_surge');
-                                    }}
-                                    disabled={(battleState.abilities.almond_curative_surge?.cooldown || 0) > 0}
-                                    className={`p-1.5 rounded border text-left flex flex-col items-center justify-center transition-colors ${(battleState.abilities.almond_curative_surge?.cooldown || 0) === 0
-                                        ? 'bg-stone-900 border-stone-700 hover:bg-stone-800 text-stone-200'
-                                        : 'bg-stone-800 border-stone-700 text-stone-500 cursor-not-allowed opacity-60'
-                                        }`}
-                                >
-                                    <Milk size={16} aria-hidden />
-                                    <span className="text-[10px] font-bold">Cura Amêndoa</span>
-                                    <span className="text-[10px] tabular-nums text-stone-400">
-                                        {(battleState.abilities.almond_curative_surge?.cooldown || 0) === 0 ? 'Pronto' : `${Math.ceil(battleState.abilities.almond_curative_surge?.cooldown || 0)}s`}
-                                    </span>
-                                </button>
-                            </div>
+                    {/* Rota de cada lutador */}
+                    <div className="p-3 border-b border-stone-700">
+                        <div className="text-[11px] font-bold text-stone-400 flex items-center gap-1.5">
+                            <Shield className="w-3.5 h-3.5 text-emerald-400" /> Heróis e Membros da Guilda
                         </div>
-
-                        {/* Botão de Ataque Manual */}
-                        <button
-                            onClick={() => {
-                                const targetId = selectedTargetId || 'rival-tower-' + selectedLane;
-                                onManualStrike(targetId);
-                            }}
-                            disabled={battleState.playerStrikesLeft <= 0}
-                            className={`w-full py-2 px-3 rounded font-bold text-xs flex items-center justify-center gap-2 transition-colors ${battleState.playerStrikesLeft > 0
-                                ? 'bg-red-700 hover:bg-red-600 text-stone-100'
-                                : 'bg-stone-800 text-stone-500 border border-stone-700 cursor-not-allowed'
-                                }`}
-                        >
-                            <Sword className="w-3.5 h-3.5" />
-                            <span>Golpe Manual do Jogador ({formatNumber(partyPower * 0.85)} de dano)</span>
-                        </button>
+                        <p className="text-[10px] text-stone-400 mb-1.5">Quem troca de rota recua até perto da base.</p>
+                        <div className="space-y-1">
+                            {alliedFighters.map(hero => {
+                                const hpPct = Math.round((hero.hp / hero.maxHp) * 100);
+                                return (
+                                    <div key={hero.id} className="bg-stone-950 border border-stone-700 rounded px-1.5 py-1 flex items-center gap-2 text-[11px]">
+                                        <span className="text-base">{hero.avatar}</span>
+                                        <span className="flex-1 min-w-0 truncate font-bold text-stone-200" title={hero.name}>{hero.name}</span>
+                                        {hero.isCarrier && <Flag size={12} className="text-yellow-400 shrink-0" aria-label="Portador da bandeira" />}
+                                        <span className={`text-[10px] tabular-nums shrink-0 ${hero.isDead ? 'text-red-400' : hpPct < 35 ? 'text-yellow-400' : 'text-emerald-400'}`}>
+                                            {hero.isDead ? `Volta em ${Math.ceil(hero.respawnTimer)}s` : `${hpPct}%`}
+                                        </span>
+                                        <select
+                                            aria-label={`Rota de ${hero.name}`}
+                                            value={hero.lane}
+                                            disabled={hero.isCarrier || (hero.noclipTimer ?? 0) > 0}
+                                            onChange={e => onSetLane(hero.id, e.target.value as MobaLane)}
+                                            className="bg-stone-900 border border-stone-700 rounded px-1 py-0.5 text-[11px] text-stone-200 focus:border-amber-600 outline-none disabled:text-stone-500"
+                                        >
+                                            {lanes.map(l => <option key={l.id} value={l.id}>{LANE_NAMES[l.id]}</option>)}
+                                        </select>
+                                    </div>
+                                );
+                            })}
+                        </div>
                     </div>
 
                     {/* War Logs em Tempo Real */}
-                    <div className="flex-1 flex flex-col p-3 overflow-hidden">
+                    <div className="p-3">
                         <div className="text-[11px] font-bold text-stone-400 mb-1.5 flex items-center gap-1.5">
                             <Activity className="w-3.5 h-3.5 text-stone-200" /> Relatório de Batalha
                         </div>
                         <div
-                            ref={logContainerRef}
-                            className="flex-1 overflow-y-auto space-y-1.5 pr-1 tabular-nums text-[11px]"
+                            className="max-h-48 overflow-y-auto space-y-1.5 pr-1 tabular-nums text-[11px]"
                         >
                             {battleState.warLogs.map(log => {
                                 const colorClass = log.type === 'achievement'

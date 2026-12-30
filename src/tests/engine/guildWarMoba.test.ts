@@ -1,12 +1,11 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import {
+    ABILITY_COST,
     initGuildWarMobaBattle,
     simulateGuildWarMobaTick,
     setMobaTacticalStance,
     executeMobaCommanderAbility,
-    executeMobaManualStrike,
-    type GuildWarMobaState,
-    type MobaUnit
+    type GuildWarMobaState
 } from '../../engine/guildWarMoba';
 import type { Hero, Territory } from '../../engine/types';
 import type { FakePlayer } from '../../engine/playerSimulation';
@@ -225,7 +224,7 @@ describe('Guild War MOBA + CTF Engine (AAA Pattern)', () => {
             expect(damagedRival.hp).toBeLessThan(500);
         });
 
-        it('Caminho Feliz: derrotar um campeão inimigo concede pontos e ativa timer de renascimento', () => {
+        it('Caminho Feliz: derrotar um campeão inimigo não dá pontos e ativa timer de renascimento', () => {
             // Arrange: Rival à beira da morte
             const stateWithLethal: GuildWarMobaState = {
                 ...initialBattle,
@@ -279,7 +278,7 @@ describe('Guild War MOBA + CTF Engine (AAA Pattern)', () => {
             expect(deadRival.isDead).toBe(true);
             expect(deadRival.hp).toBe(0);
             expect(killer.kills).toBe(1);
-            expect(result.alliedScore).toBeGreaterThan(100);
+            expect(result.alliedScore).toBe(100);
         });
 
         it('Caso de Borda: se a batalha não estiver ativa, o tick não deve alterar o estado', () => {
@@ -446,32 +445,14 @@ describe('Guild War MOBA + CTF Engine (AAA Pattern)', () => {
     // 4. Posturas Táticas do Jogador (setMobaTacticalStance)
     // ═══════════════════════════════════════════════════════════════
     describe('setMobaTacticalStance', () => {
-        it('Caminho Feliz: postura "flag" deve direcionar todos os heróis aliados vivos para a rota "mid"', () => {
-            // Arrange
+        it('a postura vale sem mexer na rota nem na posição de ninguém', () => {
             const battle = initGuildWarMobaBattle(mockTerritory, mockHeroes, mockBots, 'Táticos', 2000);
-
-            // Act
-            const updated = setMobaTacticalStance(battle, 'flag');
-            const allyHeroes = updated.units.filter(u => u.side === 'allied' && !u.isDead);
-
-            // Assert
-            expect(updated.activeStance).toBe('flag');
-            allyHeroes.forEach(hero => {
-                expect(hero.lane).toBe('mid');
-            });
-        });
-
-        it('Caminho Feliz: postura "push" deve distribuir heróis aliados pelas rotas', () => {
-            // Arrange
-            const battle = initGuildWarMobaBattle(mockTerritory, mockHeroes, mockBots, 'Táticos', 2000);
-
-            // Act
-            const updated = setMobaTacticalStance(battle, 'push');
-
-            // Assert
-            expect(updated.activeStance).toBe('push');
-            const lanesUsed = new Set(updated.units.filter(u => u.side === 'allied').map(u => u.lane));
-            expect(lanesUsed.size).toBeGreaterThanOrEqual(2);
+            for (const stance of ['flag', 'defend'] as const) {
+                const updated = setMobaTacticalStance(battle, stance);
+                expect(updated.activeStance).toBe(stance);
+                expect(updated.units).toEqual(battle.units);
+            }
+            expect(setMobaTacticalStance(battle, 'push')).toBe(battle);
         });
 
         it('Tratamento de Exceção: não altera nada se a batalha já estiver inativa', () => {
@@ -488,9 +469,9 @@ describe('Guild War MOBA + CTF Engine (AAA Pattern)', () => {
     });
 
     // ═══════════════════════════════════════════════════════════════
-    // 5. Habilidades do Comandante & Ataque Manual
+    // 5. Habilidades do Comandante
     // ═══════════════════════════════════════════════════════════════
-    describe('executeMobaCommanderAbility & executeMobaManualStrike', () => {
+    describe('executeMobaCommanderAbility', () => {
         let battle: GuildWarMobaState;
 
         beforeEach(() => {
@@ -508,25 +489,14 @@ describe('Guild War MOBA + CTF Engine (AAA Pattern)', () => {
             // Assert
             expect(outcome.success).toBe(true);
             expect(newTowerHp).toBeLessThan(midTowerHp);
-            expect(outcome.updatedState.abilities.tactical_bombard.cooldown).toBe(15);
+            expect(outcome.updatedState.command).toBe(battle.command - ABILITY_COST.tactical_bombard);
         });
 
-        it('Caso de Borda: habilidade em recarga não pode ser disparada novamente', () => {
-            // Arrange: Habilidade já em cooldown
-            const stateOnCooldown: GuildWarMobaState = {
-                ...battle,
-                abilities: {
-                    ...battle.abilities,
-                    tactical_bombard: { cooldown: 10, maxCooldown: 15 }
-                }
-            };
-
-            // Act
-            const outcome = executeMobaCommanderAbility(stateOnCooldown, 'tactical_bombard');
-
-            // Assert
-            expect(outcome.success).toBe(false);
-            expect(outcome.message).toContain('em recarga');
+        it('Caso de Borda: sem Comando suficiente nenhuma habilidade sai', () => {
+            for (const ability of ['tactical_bombard', 'battle_cry', 'emergency_heal'] as const) {
+                const poor = { ...battle, command: ABILITY_COST[ability] - 1 };
+                expect(executeMobaCommanderAbility(poor, ability)).toMatchObject({ success: false, updatedState: poor });
+            }
         });
 
         it('Caminho Feliz: Cura de Emergência restaura HP de todos os heróis aliados', () => {
@@ -545,35 +515,6 @@ describe('Guild War MOBA + CTF Engine (AAA Pattern)', () => {
             healedAllies.forEach(ally => {
                 expect(ally.hp).toBeGreaterThan(Math.floor(ally.maxHp * 0.2));
             });
-        });
-
-        it('Caminho Feliz: Ataque Manual do Jogador atinge a torre rival e consome 1 carga', () => {
-            // Arrange
-            const initialTowerHp = battle.towers.find(t => t.id === 'rival-tower-top')!.hp;
-
-            // Act
-            const outcome = executeMobaManualStrike(battle, 'rival-tower-top', 3000);
-            const afterTowerHp = outcome.updatedState.towers.find(t => t.id === 'rival-tower-top')!.hp;
-
-            // Assert
-            expect(outcome.success).toBe(true);
-            expect(afterTowerHp).toBeLessThan(initialTowerHp);
-            expect(outcome.updatedState.playerStrikesLeft).toBe(2);
-        });
-
-        it('Tratamento de Erro: Ataque Manual não executa se as cargas se esgotarem', () => {
-            // Arrange: 0 strikes restantes
-            const stateNoStrikes: GuildWarMobaState = {
-                ...battle,
-                playerStrikesLeft: 0
-            };
-
-            // Act
-            const outcome = executeMobaManualStrike(stateNoStrikes, 'rival-tower-top', 3000);
-
-            // Assert
-            expect(outcome.success).toBe(false);
-            expect(outcome.damage).toBe(0);
         });
     });
 

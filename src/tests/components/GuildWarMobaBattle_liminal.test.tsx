@@ -34,6 +34,7 @@ describe('GuildWarMobaBattle - Armas Liminares M.E.G. (AAA Pattern)', () => {
 
     beforeEach(() => {
         baseBattleState = initGuildWarMobaBattle(mockTerritory, mockHeroes, [], 'Guilda M.E.G.', 4000);
+        baseBattleState.command = 100;
     });
 
     describe('Caminho Feliz: Painel de Armas Liminares M.E.G.', () => {
@@ -44,11 +45,11 @@ describe('GuildWarMobaBattle - Armas Liminares M.E.G. (AAA Pattern)', () => {
                     battleState={baseBattleState}
                     onSetStance={vi.fn()}
                     onUseAbility={vi.fn()}
-                    onManualStrike={vi.fn()}
+                    onSetLane={vi.fn()}
                     onReturnToMap={vi.fn()}
-                    partyPower={4000}
                     liminalFluid={8}
                     containedEntities={['smiler', 'hound']}
+                    onNoclipFlank={vi.fn()}
                 />
             );
 
@@ -57,7 +58,6 @@ describe('GuildWarMobaBattle - Armas Liminares M.E.G. (AAA Pattern)', () => {
             expect(screen.getByText(/8 Fluido/i)).toBeDefined();
             expect(screen.getByRole('button', { name: /Invocar/i })).toBeDefined();
             expect(screen.getByRole('button', { name: /Túnel Noclip/i })).toBeDefined();
-            expect(screen.getByRole('button', { name: /Cura Amêndoa/i })).toBeDefined();
         });
 
         it('deve chamar onSummonEntity ao selecionar rota e clicar em Invocar', () => {
@@ -68,11 +68,11 @@ describe('GuildWarMobaBattle - Armas Liminares M.E.G. (AAA Pattern)', () => {
                     battleState={baseBattleState}
                     onSetStance={vi.fn()}
                     onUseAbility={vi.fn()}
-                    onManualStrike={vi.fn()}
+                    onSetLane={vi.fn()}
                     onReturnToMap={vi.fn()}
-                    partyPower={4000}
                     liminalFluid={5}
                     onSummonEntity={onSummonEntity}
+                    containedEntities={['smiler']}
                 />
             );
 
@@ -92,9 +92,8 @@ describe('GuildWarMobaBattle - Armas Liminares M.E.G. (AAA Pattern)', () => {
                     battleState={baseBattleState}
                     onSetStance={vi.fn()}
                     onUseAbility={vi.fn()}
-                    onManualStrike={vi.fn()}
+                    onSetLane={vi.fn()}
                     onReturnToMap={vi.fn()}
-                    partyPower={4000}
                     onNoclipFlank={onNoclipFlank}
                 />
             );
@@ -106,29 +105,6 @@ describe('GuildWarMobaBattle - Armas Liminares M.E.G. (AAA Pattern)', () => {
             // Assert
             expect(onNoclipFlank).toHaveBeenCalled();
         });
-
-        it('deve chamar onAlmondSurge ao clicar no botão Cura Amêndoa', () => {
-            // Arrange
-            const onAlmondSurge = vi.fn();
-            render(
-                <GuildWarMobaBattle
-                    battleState={baseBattleState}
-                    onSetStance={vi.fn()}
-                    onUseAbility={vi.fn()}
-                    onManualStrike={vi.fn()}
-                    onReturnToMap={vi.fn()}
-                    partyPower={4000}
-                    onAlmondSurge={onAlmondSurge}
-                />
-            );
-
-            // Act
-            const almondBtn = screen.getByRole('button', { name: /Cura Amêndoa/i });
-            fireEvent.click(almondBtn);
-
-            // Assert
-            expect(onAlmondSurge).toHaveBeenCalled();
-        });
     });
 
     describe('Casos de Borda (Edge Cases & Unidades em Trânsito)', () => {
@@ -139,10 +115,10 @@ describe('GuildWarMobaBattle - Armas Liminares M.E.G. (AAA Pattern)', () => {
                     battleState={baseBattleState}
                     onSetStance={vi.fn()}
                     onUseAbility={vi.fn()}
-                    onManualStrike={vi.fn()}
+                    onSetLane={vi.fn()}
                     onReturnToMap={vi.fn()}
-                    partyPower={4000}
                     liminalFluid={0}
+                    containedEntities={['smiler']}
                 />
             );
 
@@ -170,9 +146,8 @@ describe('GuildWarMobaBattle - Armas Liminares M.E.G. (AAA Pattern)', () => {
                     battleState={battleWithNoclip}
                     onSetStance={vi.fn()}
                     onUseAbility={vi.fn()}
-                    onManualStrike={vi.fn()}
+                    onSetLane={vi.fn()}
                     onReturnToMap={vi.fn()}
-                    partyPower={4000}
                 />
             );
 
@@ -210,9 +185,8 @@ describe('GuildWarMobaBattle - Armas Liminares M.E.G. (AAA Pattern)', () => {
                     battleState={battleWithEntity}
                     onSetStance={vi.fn()}
                     onUseAbility={vi.fn()}
-                    onManualStrike={vi.fn()}
+                    onSetLane={vi.fn()}
                     onReturnToMap={vi.fn()}
-                    partyPower={4000}
                 />
             );
 
@@ -223,31 +197,11 @@ describe('GuildWarMobaBattle - Armas Liminares M.E.G. (AAA Pattern)', () => {
         });
     });
 
-    describe('Tratamento de Exceções & Fallbacks', () => {
-        it('deve acionar onUseAbility em fallback caso os handlers customizados não sejam fornecidos', () => {
-            // Arrange
-            const onUseAbility = vi.fn();
-            render(
-                <GuildWarMobaBattle
-                    battleState={baseBattleState}
-                    onSetStance={vi.fn()}
-                    onUseAbility={onUseAbility}
-                    onManualStrike={vi.fn()}
-                    onReturnToMap={vi.fn()}
-                    partyPower={4000}
-                    liminalFluid={5}
-                />
-            );
-
-            // Act
-            fireEvent.click(screen.getByRole('button', { name: /Invocar/i }));
-            fireEvent.click(screen.getByRole('button', { name: /Túnel Noclip/i }));
-            fireEvent.click(screen.getByRole('button', { name: /Cura Amêndoa/i }));
-
-            // Assert
-            expect(onUseAbility).toHaveBeenCalledWith('summon_entity', { targetLane: 'mid', entityId: 'smiler' });
-            expect(onUseAbility).toHaveBeenCalledWith('noclip_flank', { targetLane: 'mid' });
-            expect(onUseAbility).toHaveBeenCalledWith('almond_curative_surge');
-        });
+    it('esconde as armas de quem ainda não as tem', () => {
+        render(
+            <GuildWarMobaBattle battleState={baseBattleState} onSetStance={vi.fn()} onSetLane={vi.fn()} onUseAbility={vi.fn()} onReturnToMap={vi.fn()} liminalFluid={9} />
+        );
+        expect(screen.queryByText(/Armas Liminares/i)).toBeNull();
+        expect(screen.queryByRole('button', { name: /Invocar|Noclip/i })).toBeNull();
     });
 });

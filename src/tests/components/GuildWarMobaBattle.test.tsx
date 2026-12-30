@@ -40,7 +40,6 @@ describe('GuildWarMobaBattle Component (AAA Pattern)', () => {
             // Arrange
             const onSetStance = vi.fn();
             const onUseAbility = vi.fn();
-            const onManualStrike = vi.fn();
             const onReturnToMap = vi.fn();
 
             // Act
@@ -49,9 +48,8 @@ describe('GuildWarMobaBattle Component (AAA Pattern)', () => {
                     battleState={baseBattleState}
                     onSetStance={onSetStance}
                     onUseAbility={onUseAbility}
-                    onManualStrike={onManualStrike}
+                    onSetLane={vi.fn()}
                     onReturnToMap={onReturnToMap}
-                    partyPower={3000}
                 />
             );
 
@@ -71,9 +69,8 @@ describe('GuildWarMobaBattle Component (AAA Pattern)', () => {
                     battleState={baseBattleState}
                     onSetStance={vi.fn()}
                     onUseAbility={vi.fn()}
-                    onManualStrike={vi.fn()}
+                    onSetLane={vi.fn()}
                     onReturnToMap={vi.fn()}
-                    partyPower={3000}
                 />
             );
 
@@ -92,9 +89,8 @@ describe('GuildWarMobaBattle Component (AAA Pattern)', () => {
                     battleState={baseBattleState}
                     onSetStance={onSetStance}
                     onUseAbility={vi.fn()}
-                    onManualStrike={vi.fn()}
+                    onSetLane={vi.fn()}
                     onReturnToMap={vi.fn()}
-                    partyPower={3000}
                 />
             );
 
@@ -114,9 +110,8 @@ describe('GuildWarMobaBattle Component (AAA Pattern)', () => {
                     battleState={baseBattleState}
                     onSetStance={vi.fn()}
                     onUseAbility={onUseAbility}
-                    onManualStrike={vi.fn()}
+                    onSetLane={vi.fn()}
                     onReturnToMap={vi.fn()}
-                    partyPower={3000}
                 />
             );
 
@@ -128,26 +123,23 @@ describe('GuildWarMobaBattle Component (AAA Pattern)', () => {
             expect(onUseAbility).toHaveBeenCalledWith('tactical_bombard', expect.any(Object));
         });
 
-        it('deve executar onManualStrike com o alvo selecionado ao clicar no Golpe Manual', () => {
-            // Arrange
-            const onManualStrike = vi.fn();
-            render(
-                <GuildWarMobaBattle
-                    battleState={baseBattleState}
-                    onSetStance={vi.fn()}
-                    onUseAbility={vi.fn()}
-                    onManualStrike={onManualStrike}
-                    onReturnToMap={vi.fn()}
-                    partyPower={3000}
-                />
-            );
+        it('manda cada herói para a rota escolhida', () => {
+            const onSetLane = vi.fn();
+            render(<GuildWarMobaBattle battleState={baseBattleState} onSetStance={vi.fn()} onSetLane={onSetLane} onUseAbility={vi.fn()} onReturnToMap={vi.fn()} />);
+            fireEvent.change(screen.getByRole('combobox', { name: 'Rota de Guerreiro Imperial' }), { target: { value: 'bot' } });
+            expect(onSetLane).toHaveBeenCalledWith(baseBattleState.units.find(u => u.name === 'Guerreiro Imperial')!.id, 'bot');
+        });
 
-            // Act: Clica no botão de Golpe Manual
-            const strikeBtn = screen.getByRole('button', { name: /golpe manual/i });
-            fireEvent.click(strikeBtn);
-
-            // Assert
-            expect(onManualStrike).toHaveBeenCalled();
+        it('trava as habilidades na preparação e sem Comando', () => {
+            const bombardOff = (patch: Partial<GuildWarMobaState>) => {
+                const view = render(<GuildWarMobaBattle battleState={{ ...baseBattleState, ...patch }} onSetStance={vi.fn()} onSetLane={vi.fn()} onUseAbility={vi.fn()} onReturnToMap={vi.fn()} />);
+                const { disabled } = screen.getByRole('button', { name: /bombardeio/i }) as HTMLButtonElement;
+                view.unmount();
+                return disabled;
+            };
+            expect(bombardOff({ command: 100 })).toBe(false);
+            expect(bombardOff({ command: 100, prepLeft: 3 })).toBe(true);
+            expect(bombardOff({ command: 10 })).toBe(true);
         });
     });
 
@@ -169,9 +161,8 @@ describe('GuildWarMobaBattle Component (AAA Pattern)', () => {
                     battleState={victoryState}
                     onSetStance={vi.fn()}
                     onUseAbility={vi.fn()}
-                    onManualStrike={vi.fn()}
+                    onSetLane={vi.fn()}
                     onReturnToMap={onReturnToMap}
-                    partyPower={3000}
                 />
             );
 

@@ -35,19 +35,19 @@ describe('cerco: força dos dois lados', () => {
             const state = initGuildWarMobaBattle(territory(), PARTY, [], 'G', power);
             return state.towers.find(t => t.id === 'rival-tower-mid')!.maxHp;
         };
-        const strongest = 1000 * 1.7 * 1.2 * 1.8;
+        const strongest = 1000 * 1.2 * 0.9;
         expect(rivalHp(100)).toBeLessThanOrEqual(strongest);
         expect(rivalHp(1_000_000)).toBeLessThanOrEqual(strongest);
     });
 
     it('ficar mais forte ajuda no mesmo território', () => {
-        expect(winRate(500, 1000)).toBeLessThan(0.1);
-        expect(winRate(2000, 1000)).toBeGreaterThan(0.9);
+        expect(winRate(500, 1000)).toBeLessThan(0.15);
+        expect(winRate(5000, 1000)).toBeGreaterThan(0.9);
     });
 
     it('bombardear o território ajuda em vez de atrapalhar', () => {
-        expect(winRate(600, 1000)).toBeLessThan(0.2);
-        expect(winRate(600, 300)).toBeGreaterThan(0.9);
+        expect(winRate(600, 1000)).toBeLessThan(0.4);
+        expect(winRate(600, 120)).toBeGreaterThan(0.9);
     });
 
     it('com um herói só, ele disputa a bandeira e a força continua valendo', () => {
@@ -55,7 +55,7 @@ describe('cerco: força dos dois lados', () => {
         const allies = initGuildWarMobaBattle(territory(), solo, [], 'G', 1000).units.filter(u => u.side === 'allied');
         expect(new Set(allies.map(u => u.lane))).toEqual(new Set(['top', 'mid', 'bot']));
         expect(allies.find(u => u.type === 'hero')!.lane).toBe('mid');
-        expect(winRate(2000, 1000, 40, solo)).toBeGreaterThan(0.9);
+        expect(winRate(5000, 1000, 40, solo)).toBeGreaterThan(0.9);
     });
 
     it('heróis mágicos lutam com a Magia', () => {
@@ -92,7 +92,7 @@ describe('cerco: regras e prêmios', () => {
     });
 
     it('a chance mostrada cresce com o poder', () => {
-        expect([500, 700, 1000, 1200, 2000].map(p => getSiegeOdds(p, 1000))).toEqual(['Suicida', 'Baixa', 'Moderada', 'Alta', 'Garantida']);
+        expect([400, 700, 1000, 1300, 3000].map(p => getSiegeOdds(p, 1000))).toEqual(['Suicida', 'Baixa', 'Moderada', 'Alta', 'Garantida']);
     });
 });
 

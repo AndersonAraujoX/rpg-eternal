@@ -5,7 +5,9 @@ import type { SocialBridgesResult } from '../../engine/socialBridges';
 import type {
     GuildWarMobaState,
     MobaTacticalStance,
-    MobaCommanderAbilities,
+    MobaAbilityId,
+    MobaAbilityOptions,
+    MobaEntityId,
     MobaLane
 } from '../../engine/guildWarMoba';
 import { formatNumber } from '../../utils';
@@ -35,8 +37,8 @@ interface GuildWarModalProps {
     /** Leva a equipe para lutar pelo território sob ataque */
     onDefendTerritory?: () => void;
     onSetMobaStance?: (stance: MobaTacticalStance) => void;
-    onUseMobaAbility?: (abilityId: keyof MobaCommanderAbilities, options?: { targetLane?: MobaLane }) => void;
-    onMobaManualStrike?: (targetId: string) => void;
+    onUseMobaAbility?: (abilityId: MobaAbilityId, options?: MobaAbilityOptions) => void;
+    onSetMobaLane?: (unitId: string, lane: MobaLane) => void;
     activeHeroes?: Hero[];
     // Backrooms & Liminal Expansion Integration
     backroomsResources?: { scrap?: number; almondWater?: number; liminalFluid?: number; voidAlloy?: number };
@@ -50,9 +52,8 @@ interface GuildWarModalProps {
     guildDefense?: number;
     onReinforce?: () => void;
     onUpgradeTerritoryModule?: (territoryId: string, moduleType: 'radioTower' | 'waterCondenser' | 'guardSoldiers') => void;
-    onSummonMobaEntity?: (entityId: any, lane: MobaLane) => void;
+    onSummonMobaEntity?: (entityId: MobaEntityId, lane: MobaLane) => void;
     onMobaNoclipFlank?: (lane?: MobaLane) => void;
-    onMobaAlmondSurge?: () => void;
     socialBridges?: Partial<SocialBridgesResult>;
 }
 
@@ -71,7 +72,7 @@ export function GuildWarModal({
     onDefendTerritory,
     onSetMobaStance,
     onUseMobaAbility,
-    onMobaManualStrike,
+    onSetMobaLane,
     activeHeroes = [],
     backroomsResources = {},
     containedEntities = [],
@@ -83,7 +84,6 @@ export function GuildWarModal({
     onUpgradeTerritoryModule,
     onSummonMobaEntity,
     onMobaNoclipFlank,
-    onMobaAlmondSurge,
     socialBridges
 }: GuildWarModalProps) {
     const [activeTab, setActiveTab] = useState<'battle' | 'map'>(clanAssault && !mobaWarState?.battleActive ? 'map' : 'battle');
@@ -242,14 +242,12 @@ export function GuildWarModal({
                             battleState={mobaWarState}
                             onSetStance={(stance) => onSetMobaStance?.(stance)}
                             onUseAbility={(abilityId, options) => onUseMobaAbility?.(abilityId, options)}
-                            onManualStrike={(targetId) => onMobaManualStrike?.(targetId)}
+                            onSetLane={(unitId, lane) => onSetMobaLane?.(unitId, lane)}
                             onReturnToMap={() => { setShowResult(mobaWarState.battleActive); setActiveTab('map'); }}
-                            partyPower={partyPower}
                             liminalFluid={backroomsResources.liminalFluid || 0}
                             containedEntities={containedEntities}
                             onSummonEntity={onSummonMobaEntity}
-                            onNoclipFlank={onMobaNoclipFlank}
-                            onAlmondSurge={onMobaAlmondSurge}
+                            onNoclipFlank={backroomsFloor === undefined ? undefined : onMobaNoclipFlank}
                         />
                     ) : (
                         /* Briefing Room / Standby Screen */
@@ -264,7 +262,7 @@ export function GuildWarModal({
                                     </h3>
                                     <p className="text-xs text-stone-400 max-w-md mx-auto leading-relaxed">
                                         Comande seus heróis ativos e companheiros de guilda em uma batalha de 3 rotas.
-                                        Capture a Bandeira Sagrada no centro do Mid e destrua as torres da fortaleza inimiga!
+                                        Só torres e bandeira pontuam. Veja onde o clã concentrou gente, escolha a rota de cada um e a postura da equipe.
                                     </p>
                                 </div>
 

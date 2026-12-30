@@ -9,8 +9,6 @@ import {
     simulateGuildWarMobaTick,
     summonLiminalEntity,
     executeNoclipFlank,
-    executeAlmondCurativeSurge,
-    executeMobaCommanderAbility
 } from '../../engine/guildWar';
 
 describe('Guild War & Backrooms Liminal Expansion (AAA Pattern)', () => {
@@ -161,7 +159,7 @@ describe('Guild War & Backrooms Liminal Expansion (AAA Pattern)', () => {
     describe('Pilar 2: Invocação de Entidades Liminares no MOBA', () => {
         it('should summon a Smiler into the specified lane with blind_towers special effect', () => {
             // Arrange
-            const battle = initGuildWarMobaBattle(mockTerritory, mockHeroes, []);
+            const battle = { ...initGuildWarMobaBattle(mockTerritory, mockHeroes, []), command: 100 };
 
             // Act
             const result = summonLiminalEntity(battle, 'smiler', 'top');
@@ -173,12 +171,12 @@ describe('Guild War & Backrooms Liminal Expansion (AAA Pattern)', () => {
             expect(smiler?.lane).toBe('top');
             expect(smiler?.specialEffect).toBe('blind_towers');
             expect(smiler?.side).toBe('allied');
-            expect(result.updatedState.abilities.summon_entity.cooldown).toBe(25);
+            expect(result.updatedState.command).toBe(40);
         });
 
         it('should summon a Hound with hunt_carrier effect and high speed', () => {
             // Arrange
-            const battle = initGuildWarMobaBattle(mockTerritory, mockHeroes, []);
+            const battle = { ...initGuildWarMobaBattle(mockTerritory, mockHeroes, []), command: 100 };
 
             // Act
             const result = summonLiminalEntity(battle, 'hound', 'mid');
@@ -193,7 +191,7 @@ describe('Guild War & Backrooms Liminal Expansion (AAA Pattern)', () => {
 
         it('should summon a Skin-Stealer with stealth_ambush and active stealthRemaining', () => {
             // Arrange
-            const battle = initGuildWarMobaBattle(mockTerritory, mockHeroes, []);
+            const battle = { ...initGuildWarMobaBattle(mockTerritory, mockHeroes, []), command: 100 };
 
             // Act
             const result = summonLiminalEntity(battle, 'skin_stealer', 'bot');
@@ -208,7 +206,7 @@ describe('Guild War & Backrooms Liminal Expansion (AAA Pattern)', () => {
 
         it('should blind rival towers when an allied Smiler is present on the lane during tick simulation', () => {
             // Arrange
-            const battle = initGuildWarMobaBattle(mockTerritory, mockHeroes, []);
+            const battle = { ...initGuildWarMobaBattle(mockTerritory, mockHeroes, []), command: 100 };
             // Invocamos o Smiler na rota top
             const afterSummon = summonLiminalEntity(battle, 'smiler', 'top').updatedState;
 
@@ -231,7 +229,7 @@ describe('Guild War & Backrooms Liminal Expansion (AAA Pattern)', () => {
     describe('Pilar 3: O Túnel Noclip (Flanco Dimensional)', () => {
         it('should dispatch an allied hero into the Noclip Tunnel with a travel timer', () => {
             // Arrange
-            const battle = initGuildWarMobaBattle(mockTerritory, mockHeroes, []);
+            const battle = { ...initGuildWarMobaBattle(mockTerritory, mockHeroes, []), command: 100 };
 
             // Act
             const result = executeNoclipFlank(battle, 'mid', false);
@@ -241,12 +239,12 @@ describe('Guild War & Backrooms Liminal Expansion (AAA Pattern)', () => {
             const flaker = result.updatedState.units.find(u => (u.noclipTimer || 0) > 0);
             expect(flaker).toBeDefined();
             expect(flaker?.noclipTimer).toBe(6);
-            expect(result.updatedState.abilities.noclip_flank.cooldown).toBe(30);
+            expect(result.updatedState.command).toBe(70);
         });
 
         it('should grant reduced travel timer (3s) when executed with scout talent', () => {
             // Arrange
-            const battle = initGuildWarMobaBattle(mockTerritory, mockHeroes, []);
+            const battle = { ...initGuildWarMobaBattle(mockTerritory, mockHeroes, []), command: 100 };
 
             // Act
             const result = executeNoclipFlank(battle, 'top', true);
@@ -257,9 +255,9 @@ describe('Guild War & Backrooms Liminal Expansion (AAA Pattern)', () => {
             expect(flaker?.noclipTimer).toBe(3);
         });
 
-        it('should emerge the flanking unit behind rival lines (position 85%) once travel timer elapses', () => {
+        it('should emerge the flanking unit behind rival lines (position 80%) once travel timer elapses', () => {
             // Arrange
-            const battle = initGuildWarMobaBattle(mockTerritory, mockHeroes, []);
+            const battle = { ...initGuildWarMobaBattle(mockTerritory, mockHeroes, []), command: 100 };
             const afterNoclip = executeNoclipFlank(battle, 'mid', true).updatedState;
 
             // Act: simulamos 3 ticks de 1 segundo para o batedor emergir
@@ -268,45 +266,31 @@ describe('Guild War & Backrooms Liminal Expansion (AAA Pattern)', () => {
                 state = simulateGuildWarMobaTick(state, 1);
             }
 
-            // Assert: A unidade deve ter completado o noclip e surgido na posição 85%
+            // Assert: A unidade deve ter completado o noclip e surgido na posição 80%
             const emergedHero = state.units.find(u => u.side === 'allied' && u.type === 'hero' && u.position >= 80);
             expect(emergedHero).toBeDefined();
             expect(emergedHero?.noclipTimer).toBe(0);
         });
     });
 
-    describe('Pilar 4: Cura Liminar com Água de Amêndoa', () => {
-        it('should heal 50% maxHp of all allied units and start ability cooldown', () => {
-            // Arrange
-            const battle = initGuildWarMobaBattle(mockTerritory, mockHeroes, []);
-            // Danificamos os heróis aliados
-            battle.units.forEach(u => {
-                if (u.side === 'allied') u.hp = Math.floor(u.maxHp * 0.2);
-            });
-
-            // Act
-            const result = executeAlmondCurativeSurge(battle);
-
-            // Assert
-            expect(result.success).toBe(true);
-            const ally = result.updatedState.units.find(u => u.side === 'allied');
-            expect(ally?.hp).toBe(Math.floor(ally!.maxHp * 0.7)); // 20% + 50% = 70%
-            expect(result.updatedState.abilities.almond_curative_surge.cooldown).toBe(20);
-        });
-    });
-
     describe('Edge Cases & Tratamento de Exceções', () => {
-        it('should reject ability execution if battle is inactive or ability is on cooldown', () => {
+        it('should reject ability execution if battle is inactive or there is not enough command', () => {
             // Arrange
-            const battle = initGuildWarMobaBattle(mockTerritory, mockHeroes, []);
-            battle.abilities.summon_entity.cooldown = 15;
+            const battle = { ...initGuildWarMobaBattle(mockTerritory, mockHeroes, []), command: 100 };
+            battle.command = 59;
 
             // Act
             const result = summonLiminalEntity(battle, 'smiler');
 
             // Assert
             expect(result.success).toBe(false);
-            expect(result.message).toContain('recarga');
+            expect(result.message).toContain('Comando insuficiente');
+        });
+
+        it('só uma entidade luta por vez', () => {
+            const battle = { ...initGuildWarMobaBattle(mockTerritory, mockHeroes, []), command: 100 };
+            const first = { ...summonLiminalEntity(battle, 'smiler').updatedState, command: 100 };
+            expect(summonLiminalEntity(first, 'hound')).toMatchObject({ success: false, updatedState: first });
         });
 
         it('should return safely if corrupting an Ocean territory', () => {
