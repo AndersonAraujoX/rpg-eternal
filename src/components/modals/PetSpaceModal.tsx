@@ -23,6 +23,8 @@ interface PetSpaceModalProps {
     fusionLoops?: FusionLoops;
     backroomsResources?: BackroomsResources;
     industryInventory?: Record<string, number>;
+    embedded?: boolean;
+    forcedTab?: 'details' | 'genes';
 }
 
 const CONTAINMENT_BADGE_STYLE: Record<GeneClassification, string> = {
@@ -41,11 +43,13 @@ const RARITY_STYLE: Record<string, string> = {
 
 export const PetSpaceModal: React.FC<PetSpaceModalProps> = ({
     isOpen, onClose, pets, gold, souls, autoFeedPets = false, onToggleAutoFeed, onFeedGold, onFeedSouls, onAssignPet, onBreed,
-    fusionLoops, backroomsResources, industryInventory
+    fusionLoops, backroomsResources, industryInventory, embedded = false, forcedTab
 }) => {
     const [selectedId, setSelectedId] = useState<string | null>(null);
-    const [activeTab, setActiveTab] = useState<'details' | 'genes'>('details');
+    const [internalTab, setInternalTab] = useState<'details' | 'genes'>('details');
     if (!isOpen) return null;
+
+    const activeTab = forcedTab ?? internalTab;
 
     const pet = selectedId ? (pets.find(p => p.id === selectedId) ?? pets[0]) : pets[0];
     const genome = pet && fusionLoops ? fusionLoops.state.petGenomes[pet.id] : undefined;
@@ -64,16 +68,17 @@ export const PetSpaceModal: React.FC<PetSpaceModalProps> = ({
         return acc;
     }, {} as Record<string, number>);
 
-    return (
-        <div className="fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4 tabular-nums">
-            <div className="bg-stone-900 border-2 border-stone-700 rounded w-full max-w-2xl overflow-hidden">
+    const content = (
+        <div className={embedded ? 'bg-stone-900 border border-stone-700 rounded w-full overflow-hidden' : 'bg-stone-900 border-2 border-stone-700 rounded w-full max-w-2xl overflow-hidden'}>
                 {/* Header */}
-                <div className="p-4 bg-stone-900 border-b border-stone-700 flex items-center justify-between">
+                <div className="p-3 bg-stone-900 border-b border-stone-700 flex items-center justify-between gap-2">
                     <div className="flex items-center gap-3">
-                        <h2 className="text-xl font-bold text-stone-200 flex items-center gap-2">
-                            <PawPrint className="w-6 h-6" /> Espaço Pet
-                            <span className="text-sm text-stone-400 font-normal">({pets.length} pets)</span>
-                        </h2>
+                        {!embedded && (
+                            <h2 className="text-xl font-bold text-stone-200 flex items-center gap-2">
+                                <PawPrint className="w-6 h-6" /> Espaço Pet
+                                <span className="text-sm text-stone-400 font-normal">({pets.length} pets)</span>
+                            </h2>
+                        )}
                         {onToggleAutoFeed && (
                             <button
                                 onClick={onToggleAutoFeed}
@@ -89,7 +94,9 @@ export const PetSpaceModal: React.FC<PetSpaceModalProps> = ({
                             </button>
                         )}
                     </div>
-                    <button aria-label="Fechar" onClick={onClose} className="text-stone-400 hover:text-stone-100 text-lg font-bold">×</button>
+                    {!embedded && (
+                        <button aria-label="Fechar" onClick={onClose} className="text-stone-400 hover:text-stone-100 text-lg font-bold">×</button>
+                    )}
                 </div>
 
                 <div className="flex overflow-hidden" style={{ maxHeight: '70vh' }}>
@@ -122,30 +129,32 @@ export const PetSpaceModal: React.FC<PetSpaceModalProps> = ({
                     {/* Detail + aggregate */}
                     <div className="flex-1 overflow-y-auto overflow-x-hidden custom-scroll p-4 space-y-4">
                         {/* Internal Section Tabs */}
-                        <div className="flex gap-2 border-b border-stone-700 pb-2">
-                            <button
-                                type="button"
-                                onClick={() => setActiveTab('details')}
-                                className={`px-3 py-1 rounded text-xs font-bold border transition-colors ${
-                                    activeTab === 'details'
-                                        ? 'bg-amber-600 border-amber-500 text-stone-950'
-                                        : 'bg-stone-800 border-stone-700 text-stone-400 hover:text-stone-100'
-                                }`}
-                            >
-                                Detalhes
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => setActiveTab('genes')}
-                                className={`px-3 py-1 rounded text-xs font-bold border transition-colors ${
-                                    activeTab === 'genes'
-                                        ? 'bg-amber-600 border-amber-500 text-stone-950'
-                                        : 'bg-stone-800 border-stone-700 text-stone-400 hover:text-stone-100'
-                                }`}
-                            >
-                                Gene-Hacking
-                            </button>
-                        </div>
+                        {!forcedTab && (
+                            <div className="flex gap-2 border-b border-stone-700 pb-2">
+                                <button
+                                    type="button"
+                                    onClick={() => setInternalTab('details')}
+                                    className={`px-3 py-1 rounded text-xs font-bold border transition-colors ${
+                                        activeTab === 'details'
+                                            ? 'bg-amber-600 border-amber-500 text-stone-950'
+                                            : 'bg-stone-800 border-stone-700 text-stone-400 hover:text-stone-100'
+                                    }`}
+                                >
+                                    Detalhes
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setInternalTab('genes')}
+                                    className={`px-3 py-1 rounded text-xs font-bold border transition-colors ${
+                                        activeTab === 'genes'
+                                            ? 'bg-amber-600 border-amber-500 text-stone-950'
+                                            : 'bg-stone-800 border-stone-700 text-stone-400 hover:text-stone-100'
+                                    }`}
+                                >
+                                    Gene-Hacking
+                                </button>
+                            </div>
+                        )}
 
                         {activeTab === 'genes' ? (
                             <div className="space-y-3">
@@ -305,13 +314,16 @@ export const PetSpaceModal: React.FC<PetSpaceModalProps> = ({
                                             </div>
                                         )}
                                         {/* XP bar */}
-                                        <div className="mt-1.5 h-1.5 bg-stone-700 rounded overflow-hidden w-full">
+                                        <div className="mt-1.5 flex items-center justify-between text-[10px] text-stone-400 tabular-nums">
+                                            <span>{!pet.assignment || pet.assignment === 'combat' ? 'XP em combate' : 'XP acumulado'}</span>
+                                            <span>Nv. {pet.level} · {formatNumber(pet.xp)}/{formatNumber(pet.maxXp)} XP</span>
+                                        </div>
+                                        <div className="mt-0.5 h-1.5 bg-stone-700 rounded overflow-hidden w-full">
                                             <div
                                                 className="h-full bg-amber-600 transition-all"
-                                                style={{ width: `${Math.min(100, (pet.xp / pet.maxXp) * 100)}%` }}
+                                                style={{ width: `${Math.min(100, pet.maxXp > 0 ? (pet.xp / pet.maxXp) * 100 : 0)}%` }}
                                             />
                                         </div>
-                                        <div className="text-[10px] text-stone-400 mt-0.5">{formatNumber(pet.xp)}/{formatNumber(pet.maxXp)} XP</div>
                                     </div>
                                 </div>
 
@@ -432,7 +444,14 @@ export const PetSpaceModal: React.FC<PetSpaceModalProps> = ({
                         )}
                     </div>
                 </div>
-            </div>
+        </div>
+    );
+
+    if (embedded) return content;
+
+    return (
+        <div className="fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4 tabular-nums">
+            {content}
         </div>
     );
 };

@@ -19,9 +19,10 @@ interface BreedingModalProps {
     /** Altar Híbrido; sem a prop, a aba não aparece */
     hybridAvatar?: HybridAvatarSystem;
     megFrontier?: MegFrontier;
+    embedded?: boolean;
 }
 
-export function BreedingModal({ isOpen, onClose, pets, breedPets, gold, hybridAvatar, megFrontier }: BreedingModalProps) {
+export function BreedingModal({ isOpen, onClose, pets, breedPets, gold, hybridAvatar, megFrontier, embedded = false }: BreedingModalProps) {
     const [selected1, setParent1] = useState<Pet | null>(null);
     const [selected2, setParent2] = useState<Pet | null>(null);
     const [activeTab, setActiveTab] = useState<'breeding' | 'altar' | 'chimera'>('breeding');
@@ -73,17 +74,20 @@ export function BreedingModal({ isOpen, onClose, pets, breedPets, gold, hybridAv
 
     const preview = (parent1 && parent2) ? calculateBreedingResult(parent1, parent2) : null;
 
-    return (
-        <div className="fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4 tabular-nums">
-            <div className="bg-stone-900 border border-stone-700 rounded w-full max-w-5xl p-6 relative flex flex-col max-h-[90vh]">
+    const content = (
+        <div className={embedded ? 'bg-stone-900 border border-stone-700 rounded w-full p-5 relative flex flex-col' : 'bg-stone-900 border border-stone-700 rounded w-full max-w-5xl p-6 relative flex flex-col max-h-[90vh]'}>
+            {!embedded && (
                 <button aria-label="Fechar" onClick={onClose} className="absolute top-4 right-4 text-stone-400 hover:text-stone-100"><X className="w-6 h-6" /></button>
+            )}
 
-                <div className="mb-6 border-b border-stone-700 pb-4">
+            <div className="mb-4 border-b border-stone-700 pb-3">
+                {!embedded && (
                     <h2 className="text-3xl font-bold flex items-center gap-3 text-stone-200">
                         <Dna className="w-8 h-8" />
                         Chimera Fusion Lab
                     </h2>
-                    <p className="text-stone-400 text-sm mt-1">Fuse two pets to create a powerful Chimera. <span className="text-red-400 font-bold">WARNING: Parents will be consumed!</span></p>
+                )}
+                <p className="text-stone-400 text-xs mt-1">Fuse two pets to create a powerful Chimera. <span className="text-red-400 font-bold">WARNING: Parents will be consumed!</span></p>
                     {tabs.length > 1 && (
                         <div className="flex gap-2 mt-4">
                             {tabs.map(([id, label]) => (
@@ -274,6 +278,13 @@ export function BreedingModal({ isOpen, onClose, pets, breedPets, gold, hybridAv
                     </div>
                 </div>
             </div>
+    );
+
+    if (embedded) return content;
+
+    return (
+        <div className="fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4 tabular-nums">
+            {content}
         </div>
     );
 }

@@ -640,7 +640,7 @@ function App() {
                   className="m-2 mb-0 px-3 py-2 rounded text-xs font-semibold flex items-center gap-1.5 bg-amber-600 hover:bg-amber-500 border border-amber-500 text-stone-950 transition-colors disabled:bg-stone-800 disabled:border-stone-700 disabled:text-stone-500 disabled:cursor-not-allowed"
                 >
                   {breedingUnlocked ? <Dna size={14} aria-hidden /> : <Lock size={14} aria-hidden />}
-                  {breedingUnlocked ? 'Fusão de Pets e Altar Híbrido' : 'Fusão de Pets: requer o Espaço Pet na Vila'}
+                  {breedingUnlocked ? 'Pets & Genética (Cuidado, Fusão & Gene-Hacking)' : 'Pets & Genética: requer o Espaço Pet na Vila'}
                 </button>
                 <PetList
                   pets={pets}

@@ -382,8 +382,8 @@ export const Header: React.FC<HeaderProps> = ({
         if (setShowPetSpace) {
             buildItems.push({
                 id: 'pet_space',
-                label: 'Espaço Pet',
-                title: 'Espaço Pet & Gene-Hacking',
+                label: 'Pets',
+                title: 'Pets & Genética',
                 icon: PawPrint,
                 onClick: () => setShowPetSpace(true),
                 destination: 'pet_space',
