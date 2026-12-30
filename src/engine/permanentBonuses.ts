@@ -55,6 +55,7 @@ export interface PermanentBonuses {
     startingGold: number;
     startingTowerFloor: number;
     officeYield: number;
+    marketProfit: number;
 }
 
 const num = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? Math.max(0, v) : 0);
@@ -133,7 +134,8 @@ export function resolvePermanentBonuses(input: PermanentBonusInput): PermanentBo
         offlineHours: BASE_OFFLINE_HOURS + building('warehouse') + technique('offlineHours'),
         startingGold: node('fast_gold') * 500,
         startingTowerFloor: 1 + node('fast_tower') * 3,
-        officeYield: 1 + node('fast_office') * 0.1 + num(input.starlightUpgrades?.office_rhythm) * 0.15
+        officeYield: 1 + node('fast_office') * 0.1 + num(input.starlightUpgrades?.office_rhythm) * 0.15,
+        marketProfit: 1 + building('market_hall')
     };
 }
 

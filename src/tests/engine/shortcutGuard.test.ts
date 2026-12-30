@@ -37,7 +37,6 @@ describe('shortcutGuard (AAA Pattern)', () => {
                 'tavern',
                 'inventory',
                 'shop',
-                'market',
                 'journey',
                 'bestiary',
                 'help',
@@ -63,6 +62,19 @@ describe('shortcutGuard (AAA Pattern)', () => {
             expect(isDestinationUnlocked('arena', boss15State)).toEqual({ unlocked: true });
         });
 
+        it('should lock market until market_hall building is built in Town', () => {
+            // Arrange
+            const withMarketState: ModalAccessState = {
+                ...earlyState,
+                buildings: [makeBuilding('market_hall', 1)],
+            };
+
+            // Act & Assert
+            expect(isDestinationUnlocked('market', earlyState).unlocked).toBe(false);
+            expect(isDestinationUnlocked('market', earlyState).reason).toContain('Mercado Central');
+            expect(isDestinationUnlocked('market', withMarketState)).toEqual({ unlocked: true });
+        });
+
         it('should unlock progression-gated destinations when requirements are met', () => {
             // Arrange
             const lateState: ModalAccessState = {
@@ -75,6 +87,7 @@ describe('shortcutGuard (AAA Pattern)', () => {
                     makeBuilding('breeding_center', 1),
                     makeBuilding('rune_sanctuary', 1),
                     makeBuilding('industry', 1),
+                    makeBuilding('market_hall', 1),
                 ],
                 outerSpaceUnlocked: true,
                 riftsUnlocked: true,

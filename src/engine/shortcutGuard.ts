@@ -1,6 +1,6 @@
 import type { Building } from './types';
 import { getUnlocksState } from './features';
-import { hasBuilding as stateHasBuilding, isBackroomsOpen, isGalaxyOpen, isGuildOpen, isIndustryOpen } from './accessRules';
+import { hasBuilding as stateHasBuilding, isBackroomsOpen, isGalaxyOpen, isGuildOpen, isIndustryOpen, isMarketOpen } from './accessRules';
 
 export interface ModalAccessState {
     bossLevel: number;
@@ -35,7 +35,6 @@ const ALWAYS_UNLOCKED = new Set<string>([
     'tavern',
     'inventory',
     'shop',
-    'market',
     'journey',
     'bestiary',
     'help',
@@ -105,6 +104,10 @@ export const isDestinationUnlocked = (
             return unlocks.mystic_garden
                 ? { unlocked: true }
                 : { unlocked: false, reason: 'Requer Andar 65 na Torre.' };
+        case 'market':
+            return isMarketOpen(state)
+                ? { unlocked: true }
+                : { unlocked: false, reason: 'Requer Mercado Central na Vila.' };
         case 'guild':
         case 'guild_war':
             return isGuildOpen(state)

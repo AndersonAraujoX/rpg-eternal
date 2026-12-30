@@ -54,6 +54,7 @@ interface TownModalProps {
     voidAscensions?: number;
     openBackrooms?: () => void;
     openGuild?: () => void;
+    openMarket?: () => void;
     openPetSpace?: () => void;
     /** Postos de trabalho do Altar, do Santuário e do Panteão */
     initialView?: 'overview' | 'pantheon' | 'deities' | 'sanctuary';
@@ -98,6 +99,7 @@ export const TownModal: React.FC<TownModalProps> = ({
     voidAscensions = 0,
     openBackrooms,
     openGuild,
+    openMarket,
     openPetSpace,
     officePanels,
     initialView = 'overview',
@@ -146,6 +148,7 @@ export const TownModal: React.FC<TownModalProps> = ({
         if (id === 'curse_sanctuary') return () => setViewMode('sanctuary');
         if (id === 'backrooms_manager' && openBackrooms) return () => { openBackrooms(); onClose(); };
         if (id === 'guild_hall' && openGuild) return () => { openGuild(); onClose(); };
+        if (id === 'market_hall' && openMarket) return () => { openMarket(); onClose(); };
         if (id === 'breeding_center' && openPetSpace) return () => { openPetSpace(); onClose(); };
         return null;
     };
@@ -696,6 +699,11 @@ export const TownModal: React.FC<TownModalProps> = ({
                                             {building.id === 'forge_workshop' && building.level > 0 && openForge && (
                                                 <button onClick={openForge} className="w-full mb-3 py-4 rounded font-bold text-sm flex items-center justify-center gap-3 transition-colors duration-300 bg-amber-600 hover:bg-amber-500 text-stone-950">
                                                     <Hammer size={18} /> Acessar Forja
+                                                </button>
+                                            )}
+                                            {building.id === 'market_hall' && building.level > 0 && openMarket && (
+                                                <button onClick={openMarket} className="w-full mb-3 py-4 rounded font-bold text-sm flex items-center justify-center gap-3 transition-colors duration-300 bg-amber-600 hover:bg-amber-500 text-stone-950">
+                                                    Acessar Mercado
                                                 </button>
                                             )}
                                             {building.id === 'fishing_dock' && building.level > 0 && openFishing && (

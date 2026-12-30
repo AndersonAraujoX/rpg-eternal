@@ -103,6 +103,7 @@ import { resolveCursedCombatProfile } from '../engine/cursedRelics';
 import { calculateSplicedStats } from '../engine/geneHacking';
 import { getTowerFloorMutator, type TowerMutator } from '../engine/mutators';
 import { getEquippedCursedRelics, useFusionLoops } from './useFusionLoops';
+import { getDiscountedMarketCost } from '../engine/marketLateGame';
 import { useHybridAvatar } from './useHybridAvatar';
 import { useExpeditionModes } from './useExpeditionModes';
 import { useLogistics } from './useLogistics';
@@ -448,6 +449,7 @@ export const useGame = (
     const worldBossState = useWorldBoss(partyPower, gameStats, addLog, handleWorldBossClaimed, backrooms.backroomsFloor, isBackroomsUnlocked);
 
     // ── Ciclos fechados: Cozinha, Relíquias Amaldiçoadas, Anomalias e Economia ──
+    const marketHallLevel = buildings.find(b => b.id === 'market_hall')?.level || 0;
     const fusion = useFusionLoops({
         gold, souls, voidMatter,
         pets: petsState.pets,
@@ -464,6 +466,9 @@ export const useGame = (
         setBackroomsResources: backrooms.setBackroomsResources,
         setIndustryState,
         setCosmicDust,
+        setStarlight,
+        onSoulsEarned: (amount) => setGameStats(prev => ({ ...prev, totalSoulsEarned: (prev.totalSoulsEarned || 0) + amount })),
+        marketHallLevel,
         megTechs: backrooms.backroomsUnlockedTechs,
         addLog
     });
@@ -2668,16 +2673,18 @@ export const useGame = (
             claimQuest: (id: string) => setQuests(p => p.map(q => q.id === id && q.progress >= q.target ? { ...q, isClaimed: true } : q)),
             buyMarketItem: (item: MarketItem) => {
                 const s = stateRef.current;
+                const currentMarketLevel = s.buildings.find(b => b.id === 'market_hall')?.level || 0;
+                const effectiveCost = getDiscountedMarketCost(item.cost, currentMarketLevel);
                 const wallet = { gold: s.gold, divinity: s.divinity, voidMatter: s.voidMatter }[item.currency] ?? 0;
-                if (!s.marketStock.some(i => i.id === item.id) || wallet < item.cost) return;
+                if (!s.marketStock.some(i => i.id === item.id) || wallet < effectiveCost) return;
                 const reward = getMarketReward(item, s.boss.level);
                 if (!reward) {
                     addLog(`${item.name} não está mais à venda.`, 'info');
                     return;
                 }
-                if (item.currency === 'gold') setGold(g => g - item.cost);
-                else if (item.currency === 'divinity') setDivinity(d => d - item.cost);
-                else setVoidMatter(v => v - item.cost);
+                if (item.currency === 'gold') setGold(g => g - effectiveCost);
+                else if (item.currency === 'divinity') setDivinity(d => d - effectiveCost);
+                else setVoidMatter(v => v - effectiveCost);
                 setMarketStock(p => takeFromStock(p, item.id));
 
                 if (reward.gold) setGold(g => g + reward.gold!);

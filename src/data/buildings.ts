@@ -272,6 +272,21 @@ export const INITIAL_BUILDINGS: Building[] = [
         height: 2
     },
     {
+        id: 'market_hall',
+        name: 'Mercado Central',
+        description: 'Desbloqueia o Mercado & Bolsa e amplia dividendos, lucros de venda e contratos cósmicos.',
+        level: 0,
+        maxLevel: 10,
+        cost: 3500,
+        costScaling: 1.9,
+        bonus: '+10% Lucro & Dividendos / Lvl',
+        effectValue: 0.1,
+        currency: 'gold',
+        emoji: '🏪',
+        width: 2,
+        height: 1
+    },
+    {
         id: 'backrooms_manager',
         name: 'Posto Avançado M.E.G.',
         description: 'Construa um laboratório e alojamento nas Backrooms. Permite recrutar exploradores para coletar recursos liminares.',

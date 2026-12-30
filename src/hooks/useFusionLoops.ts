@@ -23,6 +23,10 @@ import {
     sellShares, tickStockMarket, type ListedCompany, type PlayerStockPortfolio
 } from '../engine/marketStockExchange';
 import {
+    ARBITRAGE_CURRENCY_LABELS, MARKET_CONTRACT_RESET_SECONDS,
+    getContractResetSecondsLeft, getMarketBuildingBonuses, validateAndExecuteContract
+} from '../engine/marketLateGame';
+import {
     MAX_FLEET_SIZE, SECTORS, SHIP_BLUEPRINTS, SPACE_ORES, assembleShip, claimMissionCargo,
     DREADNOUGHT_TECH_ID, dispatchFleetMission, getOreMult, getPropulsionMult, getVoidPortalLoot, simulateFleetMissionTick, type MiningMission, type SpaceMiningShip
 } from '../engine/spaceFleet';
@@ -55,6 +59,8 @@ export interface FusionState {
     spaceOres: Record<string, number>;
     /** Doutrina da ascensão atual; vazio antes da primeira escolha */
     doctrine: DoctrineId | '';
+    /** Compras de contratos de arbitragem no ciclo atual */
+    contractPurchases: Record<string, number>;
     /** Segundos online acumulados; ritma brechas, bolsa e dividendos */
     clock: number;
 }
@@ -74,6 +80,7 @@ export const INITIAL_FUSION_STATE: FusionState = {
     missions: [],
     spaceOres: {},
     doctrine: '',
+    contractPurchases: {},
     clock: 0
 };
 
@@ -125,6 +132,9 @@ export interface FusionLoopsContext {
     setBackroomsResources: React.Dispatch<React.SetStateAction<BackroomsResources>>;
     setIndustryState?: React.Dispatch<React.SetStateAction<IndustryState>>;
     setCosmicDust?: React.Dispatch<React.SetStateAction<number>>;
+    setStarlight?: React.Dispatch<React.SetStateAction<number>>;
+    onSoulsEarned?: (amount: number) => void;
+    marketHallLevel?: number;
     /** Pesquisas da M.E.G.; sem a lista, nenhuma nave é travada */
     megTechs?: string[];
     addLog: (message: string, type?: LogEntry['type']) => void;
@@ -422,7 +432,8 @@ export function useFusionLoops(ctx: FusionLoopsContext) {
         const amount = s.spaceOres[oreType] || 0;
         const ore = SPACE_ORES[oreType];
         if (!ore || amount <= 0) return;
-        const total = Math.floor(amount * ore.price * c.surplusSellMultiplier);
+        const { sellPriceMultiplier } = getMarketBuildingBonuses(c.marketHallLevel ?? 0);
+        const total = Math.floor(amount * ore.price * c.surplusSellMultiplier * sellPriceMultiplier);
         patch({ spaceOres: { ...s.spaceOres, [oreType]: 0 } });
         c.setGold(g => g + total);
         c.addLog(`💰 Vendeu ${amount} ${ore.name} por ${total.toLocaleString()} Ouro!`, 'loot');
@@ -442,7 +453,8 @@ export function useFusionLoops(ctx: FusionLoopsContext) {
         const toSell = Math.min(Math.floor(c.industryInventory[itemId] || 0), amount);
         const price = getSurplusPrice(itemId);
         if (toSell <= 0 || price <= 0) return;
-        const total = Math.floor(toSell * price * c.surplusSellMultiplier);
+        const { sellPriceMultiplier } = getMarketBuildingBonuses(c.marketHallLevel ?? 0);
+        const total = Math.floor(toSell * price * c.surplusSellMultiplier * sellPriceMultiplier);
         ctxRef.current = {
             ...c,
             industryInventory: { ...c.industryInventory, [itemId]: c.industryInventory[itemId] - toSell }
@@ -451,6 +463,41 @@ export function useFusionLoops(ctx: FusionLoopsContext) {
         c.setGold(g => g + total);
         c.addLog(`💰 Vendeu ${toSell} ${INDUSTRY_ITEMS.find(i => i.id === itemId)?.name} por ${total.toLocaleString()} Ouro!`, 'loot');
     }, [addIndustryItem]);
+
+    const executeContract = useCallback((contractId: string) => attempt(() => {
+        const s = stateRef.current;
+        const c = ctxRef.current;
+        const currentPurchases = s.contractPurchases[contractId] || 0;
+        const result = validateAndExecuteContract(
+            contractId,
+            c.gold,
+            c.marketHallLevel ?? 0,
+            c.marketTrendType,
+            currentPurchases
+        );
+        c.setGold(g => g - result.goldSpent);
+        ctxRef.current = { ...c, gold: Math.max(0, c.gold - result.goldSpent) };
+        if (result.rewardCurrency === 'souls') {
+            c.setSouls(v => v + result.rewardAmount);
+            c.onSoulsEarned?.(result.rewardAmount);
+        } else if (result.rewardCurrency === 'cosmicDust') {
+            c.setCosmicDust?.(v => v + result.rewardAmount);
+        } else if (result.rewardCurrency === 'starlight') {
+            c.setStarlight?.(v => v + result.rewardAmount);
+        } else if (result.rewardCurrency === 'voidMatter') {
+            c.setVoidMatter(v => v + result.rewardAmount);
+        }
+        patch({
+            contractPurchases: {
+                ...s.contractPurchases,
+                [contractId]: result.nextPurchasesCount,
+            }
+        });
+        c.addLog(
+            `📜 ${result.contract.name}: -${result.goldSpent.toLocaleString()} Ouro → +${result.rewardAmount.toLocaleString()} ${ARBITRAGE_CURRENCY_LABELS[result.rewardCurrency]}.`,
+            'success'
+        );
+    }), [attempt, patch]);
 
     // ── Doutrina de Ascensão ─────────────────────────────────────────────
     const chooseDoctrine = useCallback((id: DoctrineId) => {
@@ -498,8 +545,12 @@ export function useFusionLoops(ctx: FusionLoopsContext) {
         if (clock % STOCK_TICK_SECONDS === 0) {
             next.companies = anchorStockPrices(tickStockMarket(s.companies, c.marketTrendType), c.marketTrendType);
         }
+        if (clock % MARKET_CONTRACT_RESET_SECONDS === 0 && Object.keys(s.contractPurchases).length > 0) {
+            next.contractPurchases = {};
+        }
         if (clock % DIVIDEND_SECONDS === 0) {
-            const paid = distributeDividends(s.portfolio, next.companies, Math.min(100, c.townProsperity));
+            const { dividendMultiplier } = getMarketBuildingBonuses(c.marketHallLevel ?? 0);
+            const paid = distributeDividends(s.portfolio, next.companies, Math.min(100, c.townProsperity), dividendMultiplier);
             if (paid.totalDividendsPaid > 0) {
                 next.portfolio = { ...paid.updatedPortfolio, cash: 0 };
                 c.setGold(g => g + paid.totalDividendsPaid);
@@ -555,6 +606,8 @@ export function useFusionLoops(ctx: FusionLoopsContext) {
         sellSpaceOre,
         consumeSpaceOre,
         sellSurplus,
+        executeContract,
+        contractResetSecondsLeft: getContractResetSecondsLeft(state.clock),
         chooseDoctrine
     };
 }

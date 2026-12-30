@@ -214,15 +214,17 @@ export const sellShares = (
 export const distributeDividends = (
     portfolio: PlayerStockPortfolio,
     companies: ListedCompany[],
-    townProsperity: number = 50
+    townProsperity: number = 50,
+    dividendMultiplier: number = 1
 ): { updatedPortfolio: PlayerStockPortfolio; totalDividendsPaid: number } => {
     let totalDividendsPaid = 0;
     const prosperityBonus = 1 + Math.max(0, townProsperity) / 100;
+    const safeMult = Number.isFinite(dividendMultiplier) && dividendMultiplier > 0 ? dividendMultiplier : 1;
 
     for (const company of companies) {
         const holding = portfolio.holdings[company.id];
         if (holding && holding.shares > 0) {
-            const dividendPerShare = company.currentPrice * company.dividendYield * prosperityBonus;
+            const dividendPerShare = company.currentPrice * company.dividendYield * prosperityBonus * safeMult;
             const payout = Math.floor(holding.shares * dividendPerShare);
             totalDividendsPaid += payout;
         }

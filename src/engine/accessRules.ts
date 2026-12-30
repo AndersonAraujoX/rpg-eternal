@@ -38,6 +38,8 @@ export const isTownOpen = (s: AccessRuleState): boolean => n(s.highestFloor) >= 
 
 export const isGuildOpen = (s: AccessRuleState): boolean => hasBuilding(s, 'guild_hall') || s.hasGuild === true;
 
+export const isMarketOpen = (s: AccessRuleState): boolean => hasBuilding(s, 'market_hall');
+
 export const isBackroomsOpen = (s: AccessRuleState): boolean => hasBuilding(s, 'backrooms_manager');
 
 export const isIndustryOpen = (s: AccessRuleState): boolean => hasBuilding(s, 'industry') || s.industryUnlocked === true;
