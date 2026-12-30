@@ -905,6 +905,7 @@ export interface GameActions {
     manualFish: () => void;
     brewPotion: (potionId: string) => void;
     startExpedition: (exp: Expedition, heroIds?: string[]) => void;
+    startGuildExpedition?: (exp: Expedition) => void;
 
     // Settings & State
     setTheme: (theme: string) => void;
