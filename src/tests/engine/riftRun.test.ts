@@ -1,5 +1,13 @@
 import { describe, it, expect } from 'vitest';
-import { advanceRift, applyRiftBlessing, createRiftParty, getRiftFoe, resolveRiftFloor } from '../../engine/riftRun';
+import {
+    advanceRift,
+    applyRiftBlessing,
+    applyRiftEventChoice,
+    computeRiftFloorRewards,
+    createRiftParty,
+    getRiftFoe,
+    resolveRiftFloor,
+} from '../../engine/riftRun';
 import { INITIAL_HEROES } from '../../engine/initialData';
 import type { Hero, RiftBlessing, RiftState } from '../../engine/types';
 
@@ -68,5 +76,74 @@ describe('combate da Fenda', () => {
 
     it('os inimigos ficam mais fortes a cada andar', () => {
         expect(getRiftFoe(10).attack).toBeGreaterThan(getRiftFoe(1).attack);
+    });
+});
+
+describe('applyRiftEventChoice & computeRiftFloorRewards (AAA)', () => {
+    it('heals alive heroes by 25% capped at maxHp and keeps dead heroes dead', () => {
+        // Arrange
+        const base = party();
+        const aliveHero: Hero = { ...base[0], stats: { ...base[0].stats, hp: 10, maxHp: 100 } };
+        const deadHero: Hero = { ...base[0], id: 'dead-ally', isDead: true, stats: { ...base[0].stats, hp: 0, maxHp: 100 } };
+
+        // Act
+        const res = applyRiftEventChoice([aliveHero, deadHero], { text: 'Beber', effect: 'heal' });
+
+        // Assert
+        expect(res.grantedRelic).toBeNull();
+        expect(res.party[0].stats.hp).toBe(35);
+        expect(res.party[1].isDead).toBe(true);
+        expect(res.party[1].stats.hp).toBe(0);
+    });
+
+    it('grants a temporary relic on gain_relic and clamps HP >= 1 on sacrifice_for_relic', () => {
+        // Arrange
+        const team = party();
+        team[0] = { ...team[0], stats: { ...team[0].stats, hp: 1, maxHp: 100 } };
+
+        // Act
+        const granted = applyRiftEventChoice(team, { text: 'Relíquia', effect: 'gain_relic' }, () => 0);
+        const sacrificed = applyRiftEventChoice(team, { text: 'Sacrificar', effect: 'sacrifice_for_relic' }, () => 0);
+
+        // Assert
+        expect(granted.grantedRelic?.source).toBe('relic');
+        expect(granted.party[0].stats.attack).toBeGreaterThan(team[0].stats.attack);
+        expect(sacrificed.grantedRelic?.source).toBe('relic');
+        expect(sacrificed.party[0].stats.hp).toBeGreaterThanOrEqual(1);
+        expect(sacrificed.party[0].isDead).toBe(false);
+    });
+
+    it('handles pass, null option, and empty party safely without mutating', () => {
+        // Arrange
+        const team = party();
+
+        // Act
+        const passed = applyRiftEventChoice(team, { text: 'Passar', effect: 'pass' });
+        const missing = applyRiftEventChoice(team, null);
+        const empty = applyRiftEventChoice([], { text: 'Relíquia', effect: 'gain_relic' });
+
+        // Assert
+        expect(passed.grantedRelic).toBeNull();
+        expect(missing.grantedRelic).toBeNull();
+        expect(empty.party).toEqual([]);
+        expect(empty.grantedRelic).toBeNull();
+    });
+
+    it('computes main-spine floor rewards and returns zeros for invalid floors', () => {
+        // Arrange & Act
+        const f1 = computeRiftFloorRewards(1);
+        const f10 = computeRiftFloorRewards(10);
+        const zero = computeRiftFloorRewards(0);
+        const neg = computeRiftFloorRewards(-3);
+        const nan = computeRiftFloorRewards(Number.NaN);
+
+        // Assert
+        expect(f1.gold).toBeGreaterThan(0);
+        expect(f1.riftFragments).toBeGreaterThanOrEqual(1);
+        expect(f10.gold).toBeGreaterThan(f1.gold);
+        expect(f10.riftFragments).toBeGreaterThan(f1.riftFragments);
+        expect(zero).toEqual({ gold: 0, riftFragments: 0 });
+        expect(neg).toEqual({ gold: 0, riftFragments: 0 });
+        expect(nan).toEqual({ gold: 0, riftFragments: 0 });
     });
 });

@@ -1,5 +1,12 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { startExpedition, checkExpeditionCompletion, claimExpeditionRewards } from '../../engine/expeditions';
+import {
+    startExpedition,
+    checkExpeditionCompletion,
+    claimExpeditionRewards,
+    getAvailableExpeditionHeroes,
+    getEffectiveExpeditionDuration,
+    getUnifiedExpeditionCatalog
+} from '../../engine/expeditions';
 import type { Expedition, Hero } from '../../engine/types';
 
 describe('expeditions', () => {
@@ -186,6 +193,72 @@ describe('expeditions', () => {
             const rewards = claimExpeditionRewards(exp);
 
             expect(rewards.length).toBe(0);
+        });
+    });
+
+    describe('getAvailableExpeditionHeroes', () => {
+        it('should return unlocked living idle heroes sorted by attack descending', () => {
+            // Arrange
+            const weakIdle: Hero = { ...mockHero1, id: 'h_weak', stats: { ...mockHero1.stats, attack: 10 } };
+            const strongIdle: Hero = { ...mockHero2, id: 'h_strong', stats: { ...mockHero2.stats, attack: 95 } };
+            const busyMine: Hero = { ...mockHero1, id: 'h_mine', assignment: 'mine', stats: { ...mockHero1.stats, attack: 500 } };
+            const busyCombat: Hero = { ...mockHero1, id: 'h_combat', assignment: 'combat', stats: { ...mockHero1.stats, attack: 500 } };
+            const busyExpedition: Hero = { ...mockHero1, id: 'h_exp', assignment: 'expedition', stats: { ...mockHero1.stats, attack: 500 } };
+            const busyOffice: Hero = { ...mockHero1, id: 'h_office', assignment: 'office', stats: { ...mockHero1.stats, attack: 500 } };
+            const deadHero: Hero = { ...mockHero1, id: 'h_dead', isDead: true, stats: { ...mockHero1.stats, attack: 500 } };
+            const lockedHero: Hero = { ...mockHero1, id: 'h_locked', unlocked: false, stats: { ...mockHero1.stats, attack: 500 } };
+
+            // Act
+            const result = getAvailableExpeditionHeroes([weakIdle, busyMine, busyCombat, busyExpedition, busyOffice, deadHero, lockedHero, strongIdle]);
+
+            // Assert
+            expect(result.map(h => h.id)).toEqual(['h_strong', 'h_weak']);
+        });
+
+        it('should return empty array for empty or null-like input', () => {
+            // Arrange / Act / Assert
+            expect(getAvailableExpeditionHeroes([])).toEqual([]);
+            expect(getAvailableExpeditionHeroes(null as unknown as Hero[])).toEqual([]);
+        });
+    });
+
+    describe('getEffectiveExpeditionDuration', () => {
+        it('should apply reduction accurately for happy path', () => {
+            // Arrange & Act
+            const result = getEffectiveExpeditionDuration(300, 0.2);
+
+            // Assert
+            expect(result).toBe(240);
+        });
+
+        it('should clamp negative reduction to 0 and excessive reduction to 0.9 with 10s minimum', () => {
+            // Arrange & Act & Assert
+            expect(getEffectiveExpeditionDuration(300, -0.5)).toBe(300);
+            expect(getEffectiveExpeditionDuration(300, 1.5)).toBe(30);
+            expect(getEffectiveExpeditionDuration(15, 0.9)).toBe(10);
+            expect(getEffectiveExpeditionDuration(Number.NaN, Number.NaN)).toBe(10);
+        });
+    });
+
+    describe('getUnifiedExpeditionCatalog', () => {
+        it('should unlock guild expeditions when player has a guild', () => {
+            // Arrange & Act
+            const catalog = getUnifiedExpeditionCatalog(true);
+
+            // Assert
+            expect(catalog.field.length).toBeGreaterThan(0);
+            expect(catalog.guild.length).toBeGreaterThan(0);
+            expect(catalog.guildLocked).toBe(false);
+        });
+
+        it('should lock guild expeditions when player has no guild', () => {
+            // Arrange & Act
+            const catalog = getUnifiedExpeditionCatalog(false);
+
+            // Assert
+            expect(catalog.field.length).toBeGreaterThan(0);
+            expect(catalog.guild.length).toBeGreaterThan(0);
+            expect(catalog.guildLocked).toBe(true);
         });
     });
 });

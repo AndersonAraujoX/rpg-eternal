@@ -3,11 +3,47 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { GuildModal } from '../../components/modals/GuildModal';
 import { createGuild } from '../../engine/guild';
-import type { GameActions, Guild } from '../../engine/types';
+import type { GameActions, Guild, Hero } from '../../engine/types';
 
-const setup = (guild: Guild | null) => {
-    const actions = { foundGuild: vi.fn(), renameGuild: vi.fn(), learnTechnique: vi.fn(), setChampionRole: vi.fn(), contributeGuild: vi.fn(), upgradeMonument: vi.fn() };
-    render(<GuildModal isOpen onClose={vi.fn()} guild={guild} gold={0} actions={actions as unknown as GameActions} />);
+const makeHero = (id: string, attack: number, assignment: Hero['assignment'] = 'none'): Hero => ({
+    id,
+    name: `Hero ${id}`,
+    class: 'Warrior',
+    emoji: '⚔️',
+    unlocked: true,
+    isDead: false,
+    element: 'Fire',
+    assignment,
+    insanity: 0,
+    level: 1,
+    type: 'hero',
+    stats: { hp: 100, maxHp: 100, mp: 10, maxMp: 10, attack, defense: 10, speed: 10, magic: 5 }
+});
+
+const setup = (
+    guild: Guild | null,
+    extraProps: Partial<React.ComponentProps<typeof GuildModal>> = {}
+) => {
+    const actions = {
+        foundGuild: vi.fn(),
+        renameGuild: vi.fn(),
+        learnTechnique: vi.fn(),
+        setChampionRole: vi.fn(),
+        contributeGuild: vi.fn(),
+        upgradeMonument: vi.fn(),
+        startExpedition: vi.fn(),
+        startGuildExpedition: vi.fn()
+    };
+    render(
+        <GuildModal
+            isOpen
+            onClose={vi.fn()}
+            guild={guild}
+            gold={0}
+            actions={actions as unknown as GameActions}
+            {...extraProps}
+        />
+    );
     return actions;
 };
 
@@ -59,5 +95,61 @@ describe('GuildModal', () => {
         fireEvent.change(screen.getByLabelText('Nome da guilda'), { target: { value: 'Lobos' } });
         fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
         expect(actions.renameGuild).toHaveBeenCalledWith('Lobos');
+    });
+
+    it('permite abrir a aba Expedições diretamente mesmo sem guilda e despachar patrulha de campo', () => {
+        // Arrange
+        const heroes = [makeHero('h1', 40), makeHero('h2', 90), makeHero('h3', 200, 'mine')];
+        const actions = setup(null, { initialTab: 'expeditions', heroes });
+
+        // Act
+        expect(screen.getByText('Central de Expedições')).toBeInTheDocument();
+        expect(screen.getByText('Patrulhas & Campo')).toBeInTheDocument();
+        expect(screen.getAllByText(/Funde uma guilda para liberar expedições de guilda/i).length).toBeGreaterThan(0);
+
+        const sendButtons = screen.getAllByRole('button', { name: 'Enviar Heróis' });
+        fireEvent.click(sendButtons[0]);
+
+        // Assert
+        expect(actions.startExpedition).toHaveBeenCalledTimes(1);
+        expect(actions.startExpedition.mock.calls[0][1]).toEqual(['h2', 'h1']);
+
+        // Act: navigate back to guild overview via inline link
+        fireEvent.click(screen.getAllByRole('button', { name: 'Ir para Sede' })[0]);
+        expect(screen.getByRole('button', { name: 'Fundar guilda' })).toBeInTheDocument();
+    });
+
+    it('permite despachar expedição da guilda com bônus M.E.G. quando há guilda e heróis livres', () => {
+        // Arrange
+        const heroes = [makeHero('h1', 50), makeHero('h2', 120)];
+        const actions = setup(createGuild('Os Corvos'), {
+            heroes,
+            guildExpeditionSpeedup: 0.20
+        });
+
+        // Act
+        fireEvent.click(screen.getByRole('tab', { name: /Expedições/i }));
+        expect(screen.getByText(/Bônus M\.E\.G\. ativo: -20% duração/i)).toBeInTheDocument();
+        fireEvent.click(screen.getAllByRole('button', { name: 'Enviar Esquadrão da Guilda' })[0]);
+
+        // Assert
+        expect(actions.startGuildExpedition).toHaveBeenCalledTimes(1);
+        expect(actions.startGuildExpedition.mock.calls[0][0].heroIds).toEqual(['h2', 'h1']);
+    });
+
+    it('exibe alerta inline e não chama ação quando não há heróis disponíveis', () => {
+        // Arrange
+        const alertSpy = vi.spyOn(window, 'alert').mockImplementation(() => {});
+        const heroes = [makeHero('h1', 50, 'combat')];
+        const actions = setup(createGuild('Os Corvos'), { initialTab: 'expeditions', heroes });
+
+        // Act
+        fireEvent.click(screen.getAllByRole('button', { name: 'Enviar Heróis' })[0]);
+
+        // Assert
+        expect(screen.getByRole('alert')).toHaveTextContent(/Sem heróis disponíveis/i);
+        expect(actions.startExpedition).not.toHaveBeenCalled();
+        expect(alertSpy).not.toHaveBeenCalled();
+        alertSpy.mockRestore();
     });
 });

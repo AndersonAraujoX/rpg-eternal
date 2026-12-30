@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { Zap, TrendingUp, Gem, Clock, X, Layers } from 'lucide-react';
-import type { MonsterCard, RiftState, RiftBlessing } from '../../engine/types';
-import { generateBlessings, getCardDeckRiftSummary } from '../../engine/rifts';
+import type { MonsterCard, RiftState, RiftBlessing, RiftEventOption } from '../../engine/types';
+import { generateBlessings, getCardDeckRiftSummary, getRiftEventForFloor } from '../../engine/rifts';
+import type { PlanetaryExpedition } from '../../engine/roguelike';
 import { formatBridgePercent, type CollectionBridgeBonuses } from '../../engine/collectionBridges';
 import { getRiftFoe } from '../../engine/riftRun';
 import { formatNumber } from '../../utils';
@@ -28,6 +29,10 @@ interface RiftModalProps {
     mechanizedCardsFused?: boolean;
     fuseMechanizedCards?: () => void;
     collectionBonus?: Partial<CollectionBridgeBonuses>;
+    /** Resolve dilemas migrados do antigo RoguelikeModal a cada 3 andares */
+    resolveRiftEvent?: (option: RiftEventOption) => void;
+    /** Contexto opcional quando aberto via expedição planetária da Galáxia */
+    planetaryExpedition?: PlanetaryExpedition | null;
 }
 
 const MENTAL_LABELS = {
@@ -175,9 +180,11 @@ const AbyssalPanel: React.FC<{ modes: ExpeditionModes }> = ({ modes }) => {
 export const RiftModal: React.FC<RiftModalProps> = ({
     isOpen, onClose, riftState, startRift, selectBlessing, exitRift, gameStats, expeditionModes,
     cards, industryInventory, mechanizedCardsFused = false, fuseMechanizedCards, collectionBonus,
+    resolveRiftEvent, planetaryExpedition,
 }) => {
     const [blessingOptions, setBlessingOptions] = useState<RiftBlessing[]>([]);
     const [tab, setTab] = useState<'rift' | 'abyssal'>('rift');
+    const [resolvedEventFloor, setResolvedEventFloor] = useState<number | null>(null);
 
     // Generate blessings when entering a new floor (if active and options empty)
     useEffect(() => {
@@ -197,10 +204,17 @@ export const RiftModal: React.FC<RiftModalProps> = ({
     }, [riftState?.floor]);
 
 
+    useEffect(() => {
+        if (!riftState?.active) {
+            setResolvedEventFloor(null);
+        }
+    }, [riftState?.active]);
+
     if (!isOpen) return null;
 
     const handleStart = () => {
         soundManager.playLevelUp(); // Start sound
+        setResolvedEventFloor(null);
         startRift();
     };
 
@@ -222,6 +236,15 @@ export const RiftModal: React.FC<RiftModalProps> = ({
     const deckSummary = getCardDeckRiftSummary(cards, mechanizedCardsFused);
     const holographicAlloys = Math.floor(industryInventory?.['Holographic_Alloys'] || 0);
     const showDeckPanel = Boolean(cards || collectionBonus || fuseMechanizedCards || mechanizedCardsFused);
+    const floorEvent = riftState?.active ? getRiftEventForFloor(riftState.floor) : null;
+    const showEvent = Boolean(floorEvent && resolveRiftEvent && resolvedEventFloor !== riftState?.floor);
+
+    const handleEventChoice = (option: RiftEventOption) => {
+        if (!resolveRiftEvent || !riftState) return;
+        soundManager.playLevelUp();
+        resolveRiftEvent(option);
+        setResolvedEventFloor(riftState.floor);
+    };
 
     return (
         <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 tabular-nums">
@@ -236,9 +259,23 @@ export const RiftModal: React.FC<RiftModalProps> = ({
                         Temporal Anomalies
                     </h2>
                 </div>
-                <p className="text-stone-400 mb-6 border-b border-stone-700 pb-4">
+                <p className="text-stone-400 mb-4 border-b border-stone-700 pb-4">
                     The fabric of time is weak here. Step into the rift to claim power from other timelines.
                 </p>
+
+                {planetaryExpedition && (
+                    <div
+                        data-testid="rift-planetary-banner"
+                        className="mb-4 p-3 bg-stone-800 border border-amber-600/50 rounded flex flex-wrap items-center justify-between gap-2 text-xs"
+                    >
+                        <span className="font-bold text-amber-400">
+                            Expedição Planetária: {planetaryExpedition.sectorName}
+                        </span>
+                        <span className="text-stone-300 tabular-nums">
+                            Bioma: {planetaryExpedition.biome} · Nível {planetaryExpedition.sectorLevel}
+                        </span>
+                    </div>
+                )}
 
                 {expeditionModes && (
                     <div role="tablist" className="flex gap-2 mb-4">
@@ -367,6 +404,9 @@ export const RiftModal: React.FC<RiftModalProps> = ({
                                     <div className="text-sm text-stone-400">
                                         Inimigo: <span className="text-stone-100">{formatNumber(foe.hp)}</span> de vida, <span className="text-stone-100">{formatNumber(foe.attack)}</span> de ataque
                                     </div>
+                                    <div className="text-xs text-stone-400 tabular-nums">
+                                        Relíquias &amp; Bênçãos: <span className="text-amber-400 font-bold">{riftState.blessings.length}</span>
+                                    </div>
                                 </div>
                                 <button
                                     onClick={handleExit}
@@ -393,7 +433,32 @@ export const RiftModal: React.FC<RiftModalProps> = ({
                                 ))}
                             </ul>
 
-                            {/* BLESSING SELECTION */}
+                            {/* EVENT DILEMMA OR BLESSING SELECTION */}
+                            {showEvent && floorEvent ? (
+                                <div
+                                    data-testid="rift-event-panel"
+                                    className="flex-1 flex flex-col justify-center max-w-2xl mx-auto w-full"
+                                >
+                                    <div className="bg-stone-800 border border-amber-600/60 rounded p-6 space-y-4">
+                                        <div className="text-xs font-bold uppercase tracking-wider text-amber-400">
+                                            Dilema da Fenda · Andar {riftState.floor}
+                                        </div>
+                                        <h3 className="text-2xl font-bold text-stone-100">{floorEvent.title}</h3>
+                                        <p className="text-sm text-stone-300">{floorEvent.description}</p>
+                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2">
+                                            {floorEvent.options.map((opt) => (
+                                                <button
+                                                    key={opt.text}
+                                                    onClick={() => handleEventChoice(opt)}
+                                                    className="p-4 text-left bg-stone-900 hover:bg-stone-700 border border-stone-700 hover:border-amber-500 rounded text-sm font-bold text-stone-100 transition-colors"
+                                                >
+                                                    {opt.text}
+                                                </button>
+                                            ))}
+                                        </div>
+                                    </div>
+                                </div>
+                            ) : (
                             <div className="flex-1 flex flex-col justify-center">
                                 <h3 className="text-xl text-center text-stone-200 mb-4">
                                     Escolha uma bênção para lutar o andar {riftState.floor}
@@ -408,19 +473,26 @@ export const RiftModal: React.FC<RiftModalProps> = ({
                                                 group relative p-6 rounded border transition-colors duration-300 text-left flex flex-col gap-4
                                                 ${blessing.rarity === 'legendary' ? 'bg-orange-900/20 border-orange-500/50 hover:bg-orange-900/30' :
                                                     blessing.rarity === 'rare' ? 'bg-blue-900/20 border-blue-500/50 hover:bg-blue-900/30' :
-                                                        'bg-stone-800 border-stone-700 hover:bg-stone-800'}
+                                                        'bg-stone-800 border-stone-700 hover:bg-stone-700'}
                                             `}
                                         >
                                             <div className="flex justify-between items-start">
                                                 <span className="text-3xl">{blessing.icon}</span>
-                                                <span className={`
-                                                    text-xs font-bold px-2 py-1 rounded
-                                                    ${blessing.rarity === 'legendary' ? 'bg-orange-500/20 text-orange-300' :
-                                                        blessing.rarity === 'rare' ? 'bg-blue-500/20 text-blue-300' :
-                                                            'bg-stone-700 text-stone-400'}
-                                                `}>
-                                                    {blessing.rarity}
-                                                </span>
+                                                <div className="flex items-center gap-1.5">
+                                                    {blessing.source === 'relic' && (
+                                                        <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-amber-600/20 text-amber-300 border border-amber-600/40">
+                                                            Relíquia
+                                                        </span>
+                                                    )}
+                                                    <span className={`
+                                                        text-xs font-bold px-2 py-1 rounded
+                                                        ${blessing.rarity === 'legendary' ? 'bg-orange-500/20 text-orange-300' :
+                                                            blessing.rarity === 'rare' ? 'bg-blue-500/20 text-blue-300' :
+                                                                'bg-stone-700 text-stone-400'}
+                                                    `}>
+                                                        {blessing.rarity}
+                                                    </span>
+                                                </div>
                                             </div>
 
                                             <div>
@@ -439,6 +511,7 @@ export const RiftModal: React.FC<RiftModalProps> = ({
                                     ))}
                                 </div>
                             </div>
+                            )}
 
                         </div>
                     )}

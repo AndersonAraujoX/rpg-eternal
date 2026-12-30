@@ -1,5 +1,13 @@
 import { describe, it, expect } from 'vitest';
-import { CARD_TACTICAL_BLESSINGS, generateBlessings, getCardDeckRiftSummary } from '../../engine/rifts';
+import {
+    CARD_TACTICAL_BLESSINGS,
+    RIFT_EVENTS_POOL,
+    ROGUELIKE_RELIC_BLESSINGS,
+    generateBlessings,
+    getCardDeckRiftSummary,
+    getRiftEventForFloor,
+    pickRandomRelicBlessing,
+} from '../../engine/rifts';
 import type { MonsterCard, Stats } from '../../engine/types';
 
 describe('generateBlessings', () => {
@@ -151,6 +159,76 @@ describe('generateBlessings', () => {
             expect(summary.dominantStat).toBe('defense');
             expect(summary.holographicHpBonusPct).toBe(10);
             expect(summary.deckResonanceLabel).toContain('Defesa');
+        });
+    });
+
+    describe('Migrated Roguelike Relics & Dilemma Events (AAA)', () => {
+        const baseStats: Stats = {
+            hp: 60, maxHp: 100,
+            mp: 20, maxMp: 50,
+            attack: 20, defense: 10,
+            magic: 15, speed: 10
+        };
+
+        it('applies migrated temporary relic stat effects accurately', () => {
+            // Arrange
+            const sword = ROGUELIKE_RELIC_BLESSINGS.find(r => r.id === 'relic_rusty_sword')!;
+            const shield = ROGUELIKE_RELIC_BLESSINGS.find(r => r.id === 'relic_iron_shield')!;
+            const wand = ROGUELIKE_RELIC_BLESSINGS.find(r => r.id === 'relic_magic_wand')!;
+            const ring = ROGUELIKE_RELIC_BLESSINGS.find(r => r.id === 'relic_life_ring')!;
+            const hood = ROGUELIKE_RELIC_BLESSINGS.find(r => r.id === 'relic_ninja_hood')!;
+            const clover = ROGUELIKE_RELIC_BLESSINGS.find(r => r.id === 'relic_clover')!;
+            const feather = ROGUELIKE_RELIC_BLESSINGS.find(r => r.id === 'relic_phoenix_feather')!;
+
+            // Act
+            const afterSword = sword.effect(baseStats);
+            const afterShield = shield.effect(baseStats);
+            const afterWand = wand.effect(baseStats);
+            const afterRing = ring.effect(baseStats);
+            const afterHood = hood.effect(baseStats);
+            const afterClover = clover.effect(baseStats);
+            const afterFeather = feather.effect(baseStats);
+
+            // Assert
+            expect(ROGUELIKE_RELIC_BLESSINGS.every(r => r.source === 'relic')).toBe(true);
+            expect(afterSword.attack).toBe(28);
+            expect(afterShield.defense).toBe(16);
+            expect(afterWand.magic).toBe(18);
+            expect(afterWand.maxMp).toBe(60);
+            expect(afterWand.mp).toBe(30);
+            expect(afterRing.maxHp).toBe(120);
+            expect(afterRing.hp).toBe(84);
+            expect(afterHood.speed).toBe(12);
+            expect(afterClover.attack).toBe(24);
+            expect(afterClover.speed).toBe(11);
+            expect(afterFeather.maxHp).toBe(135);
+            expect(afterFeather.hp).toBe(135);
+        });
+
+        it('returns dilemma events only on positive multiples of 3 and cycles deterministically', () => {
+            // Arrange & Act & Assert
+            expect(getRiftEventForFloor(0)).toBeNull();
+            expect(getRiftEventForFloor(-3)).toBeNull();
+            expect(getRiftEventForFloor(Number.NaN)).toBeNull();
+            expect(getRiftEventForFloor(1)).toBeNull();
+            expect(getRiftEventForFloor(2)).toBeNull();
+            expect(getRiftEventForFloor(4)).toBeNull();
+            expect(getRiftEventForFloor(3)?.id).toBe(RIFT_EVENTS_POOL[0].id);
+            expect(getRiftEventForFloor(6)?.id).toBe(RIFT_EVENTS_POOL[1].id);
+            expect(getRiftEventForFloor(9)?.id).toBe(RIFT_EVENTS_POOL[2].id);
+            expect(getRiftEventForFloor(12)?.id).toBe(RIFT_EVENTS_POOL[0].id);
+        });
+
+        it('clamps pickRandomRelicBlessing safely for out-of-range or NaN random values', () => {
+            // Arrange & Act
+            const low = pickRandomRelicBlessing(() => -5);
+            const high = pickRandomRelicBlessing(() => 1.9);
+            const nan = pickRandomRelicBlessing(() => Number.NaN);
+
+            // Assert
+            expect(low.id).toBe(ROGUELIKE_RELIC_BLESSINGS[0].id);
+            expect(high.id).toBe(ROGUELIKE_RELIC_BLESSINGS[ROGUELIKE_RELIC_BLESSINGS.length - 1].id);
+            expect(nan.id).toBe(ROGUELIKE_RELIC_BLESSINGS[0].id);
         });
     });
 });

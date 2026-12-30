@@ -198,13 +198,13 @@ export const FEATURES_LIST: FeatureDefinition[] = [
     {
         id: 'rifts',
         name: 'Fendas Temporais (Rifts)',
-        description: 'Modo roguelike desafiador com bênçãos dinâmicas.',
+        description: 'Portal roguelike unificado com bênçãos dinâmicas, relíquias temporárias e dilemas.',
         icon: '🌀',
-        unlockRequirementText: 'Alcançar Andar 120 na Torre ou Pesquisa M.E.G.',
+        unlockRequirementText: 'Alcançar Andar 120 na Torre, Pesquisa M.E.G. ou Espaço Sideral',
         tab: 'combat',
-        checkUnlocked: (state) => state.highestFloor >= 120 || state.riftsUnlocked === true,
+        checkUnlocked: (state) => state.highestFloor >= 120 || state.riftsUnlocked === true || state.outerSpaceUnlocked === true,
         getProgress: (state) => {
-            if (state.riftsUnlocked) return { current: 1, max: 1, percentage: 100 };
+            if (state.riftsUnlocked || state.outerSpaceUnlocked) return { current: 120, max: 120, percentage: 100 };
             const current = Math.min(120, state.highestFloor);
             return { current, max: 120, percentage: Math.floor((current / 120) * 100) };
         }
@@ -298,22 +298,6 @@ export const FEATURES_LIST: FeatureDefinition[] = [
         getProgress: (state) => {
             const current = Math.min(220, state.highestFloor);
             return { current, max: 220, percentage: Math.floor((current / 220) * 100) };
-        }
-    },
-    {
-        id: 'roguelike_mode',
-        name: 'Modo Roguelike',
-        description: 'Suba andares em uma masmorra gerada proceduralmente com relíquias temporárias.',
-        icon: '🌀',
-        unlockRequirementText: 'Atingir Nível de Chefe 15',
-        tab: 'combat',
-        checkUnlocked: (state) => state.bossLevel >= 15 || state.outerSpaceUnlocked,
-        getProgress: (state) => {
-            if (state.outerSpaceUnlocked) {
-                return { current: 15, max: 15, percentage: 100 };
-            }
-            const current = Math.min(15, state.bossLevel);
-            return { current, max: 15, percentage: Math.floor((current / 15) * 100) };
         }
     },
     {

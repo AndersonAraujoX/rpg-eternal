@@ -775,6 +775,21 @@ export interface RiftBlessing {
     rarity: 'common' | 'rare' | 'legendary';
     effect: (stats: Stats) => Stats;
     icon: string;
+    source?: 'rift' | 'card' | 'relic';
+}
+
+export type RiftEventEffect = 'heal' | 'gain_relic' | 'sacrifice_for_relic' | 'pass';
+
+export interface RiftEventOption {
+    text: string;
+    effect: RiftEventEffect;
+}
+
+export interface RiftEvent {
+    id: string;
+    title: string;
+    description: string;
+    options: RiftEventOption[];
 }
 
 export interface RiftState {
@@ -910,6 +925,7 @@ export interface GameActions {
     exitRift: (success: boolean) => void;
     startRift: () => void;
     selectBlessing: (blessing: RiftBlessing) => void;
+    resolveRiftEvent?: (option: RiftEventOption) => void;
 
     // Phase 3
     upgradeMonument: (id: string) => void;

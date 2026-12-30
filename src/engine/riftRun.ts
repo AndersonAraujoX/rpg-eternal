@@ -1,4 +1,5 @@
-import type { Hero, RiftBlessing, RiftState } from './types';
+import type { Hero, RiftBlessing, RiftEventOption, RiftState } from './types';
+import { pickRandomRelicBlessing } from './rifts';
 
 /** Entre um andar e outro, quem está de pé recupera parte da vida. */
 export const RIFT_FLOOR_RECOVERY = 0.15;
@@ -87,5 +88,82 @@ export function advanceRift(state: RiftState, blessing: RiftBlessing, random: ()
             tempHeroes: result.party,
             maxFloor: Math.max(state.maxFloor || 1, floor)
         }
+    };
+}
+
+export interface RiftEventResolution {
+    party: Hero[];
+    grantedRelic: RiftBlessing | null;
+    summary: string;
+}
+
+/** Aplica a escolha de um evento/dilema da Fenda sobre a equipe temporária. */
+export function applyRiftEventChoice(
+    party: Hero[],
+    option: RiftEventOption | null | undefined,
+    random: () => number = Math.random
+): RiftEventResolution {
+    const safeParty = Array.isArray(party) ? party : [];
+    if (!option || safeParty.length === 0) {
+        return {
+            party: safeParty.map(h => ({ ...h, stats: { ...h.stats } })),
+            grantedRelic: null,
+            summary: 'Nenhuma alteração ocorreu.',
+        };
+    }
+
+    switch (option.effect) {
+        case 'heal': {
+            const next = safeParty.map(h => {
+                if (h.isDead) return { ...h, stats: { ...h.stats } };
+                const heal = Math.ceil(h.stats.maxHp * 0.25);
+                return { ...h, stats: { ...h.stats, hp: Math.min(h.stats.maxHp, h.stats.hp + heal) } };
+            });
+            return {
+                party: next,
+                grantedRelic: null,
+                summary: 'A equipe recuperou 25% da vida máxima.',
+            };
+        }
+        case 'gain_relic': {
+            const relic = pickRandomRelicBlessing(random);
+            return {
+                party: applyRiftBlessing(safeParty, relic),
+                grantedRelic: relic,
+                summary: `Relíquia obtida: ${relic.icon} ${relic.name}.`,
+            };
+        }
+        case 'sacrifice_for_relic': {
+            const weakened = safeParty.map(h => {
+                if (h.isDead) return { ...h, stats: { ...h.stats } };
+                const nextHp = Math.max(1, Math.floor(h.stats.hp * 0.8));
+                return { ...h, stats: { ...h.stats, hp: nextHp } };
+            });
+            const relic = pickRandomRelicBlessing(random);
+            return {
+                party: applyRiftBlessing(weakened, relic),
+                grantedRelic: relic,
+                summary: `Sacrifício aceito (-20% HP): ${relic.icon} ${relic.name}.`,
+            };
+        }
+        case 'pass':
+        default:
+            return {
+                party: safeParty.map(h => ({ ...h, stats: { ...h.stats } })),
+                grantedRelic: null,
+                summary: 'A equipe seguiu em frente sem aceitar o dilema.',
+            };
+    }
+}
+
+/** Recompensas conectadas à espinha principal ao vencer um andar da Fenda. */
+export function computeRiftFloorRewards(clearedFloor: number): { gold: number; riftFragments: number } {
+    if (!Number.isFinite(clearedFloor) || clearedFloor < 1) {
+        return { gold: 0, riftFragments: 0 };
+    }
+    const f = Math.floor(clearedFloor);
+    return {
+        gold: Math.floor(250 * Math.pow(1.22, f)),
+        riftFragments: Math.max(1, Math.floor(1 + f * 0.5)),
     };
 }

@@ -1,6 +1,6 @@
 import { useState, useCallback, useEffect, useMemo, useRef } from 'react';
-import type { Tower, Hero, RiftState, LogEntry, RiftBlessing, Formation, Boss } from '../engine/types';
-import { advanceRift, createRiftParty } from '../engine/riftRun';
+import type { Tower, Hero, RiftState, LogEntry, RiftBlessing, RiftEventOption, Formation, Boss } from '../engine/types';
+import { advanceRift, applyRiftEventChoice, createRiftParty } from '../engine/riftRun';
 import { generateDungeon, type DungeonState } from '../engine/dungeon';
 import type { WeatherType } from '../engine/weather';
 import { INITIAL_BOSS } from '../engine/initialData';
@@ -255,6 +255,21 @@ export const useWorld = (
         return state.floor;
     }, [addLog, exitRift]);
 
+    /** Resolve um evento/dilema entre andares da Fenda sobre a equipe temporária. */
+    const resolveRiftEvent = useCallback((option: RiftEventOption) => {
+        const current = riftStateRef.current;
+        if (!current.active || !current.tempHeroes?.length) return;
+        const resolution = applyRiftEventChoice(current.tempHeroes, option);
+        const next: RiftState = {
+            ...current,
+            tempHeroes: resolution.party,
+            blessings: resolution.grantedRelic ? [...current.blessings, resolution.grantedRelic] : current.blessings,
+        };
+        riftStateRef.current = next;
+        setRiftState(next);
+        addLog(resolution.summary, resolution.grantedRelic ? 'achievement' : 'info');
+    }, [addLog]);
+
     const [weather, setWeather] = useState<WeatherType>('Clear');
     const [weatherTimer, setWeatherTimer] = useState(300);
     const [formations, setFormations] = useState<Formation[]>([]);
@@ -287,13 +302,13 @@ export const useWorld = (
         weatherTimer, setWeatherTimer,
         formations, setFormations,
         enterDungeon, exitDungeon, moveDungeon, descendDungeon, addDungeonKey,
-        enterRift, exitRift, startRift, selectBlessing,
+        enterRift, exitRift, startRift, selectBlessing, resolveRiftEvent,
         saveFormation, loadFormation, deleteFormation
     }), [
         tower, towerBoss, dungeonActive, dungeonTimer, activeRift, riftState, riftTimer,
         dungeonState, maxDungeonDepth, weather, weatherTimer, formations,
         enterDungeon, exitDungeon, moveDungeon, descendDungeon, addDungeonKey,
-        enterRift, exitRift, startRift, selectBlessing,
+        enterRift, exitRift, startRift, selectBlessing, resolveRiftEvent,
         saveFormation, loadFormation, deleteFormation
     ]);
 

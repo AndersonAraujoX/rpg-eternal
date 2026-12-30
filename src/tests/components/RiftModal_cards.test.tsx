@@ -85,4 +85,56 @@ describe('RiftModal absorbed card synergy (AAA)', () => {
         // Assert - badge active
         expect(screen.getByTestId('rift-holo-active')).toHaveTextContent('HP +10% Ativo');
     });
+
+    it('renders planetary expedition banner and resolves floor 3 dilemma before blessings', () => {
+        // Arrange
+        const resolveRiftEvent = vi.fn();
+        const activeFloor3State = {
+            active: true,
+            floor: 3,
+            blessings: [],
+            tempHeroes: [
+                {
+                    id: 'h1',
+                    name: 'Guerreiro',
+                    emoji: '🛡️',
+                    isDead: false,
+                    stats: { hp: 80, maxHp: 100, mp: 10, maxMp: 10, attack: 15, defense: 10, magic: 5, speed: 8 },
+                } as any,
+            ],
+            maxFloor: 3,
+        };
+
+        // Act
+        render(
+            <RiftModal
+                isOpen
+                onClose={vi.fn()}
+                riftState={activeFloor3State}
+                startRift={vi.fn()}
+                selectBlessing={vi.fn()}
+                exitRift={vi.fn()}
+                gameStats={{}}
+                resolveRiftEvent={resolveRiftEvent}
+                planetaryExpedition={{
+                    sectorId: 'sec-1',
+                    sectorName: 'Kepler-42',
+                    biome: 'nebula',
+                    sectorLevel: 45,
+                }}
+            />
+        );
+
+        // Assert - banner and dilemma panel visible
+        expect(screen.getByTestId('rift-planetary-banner')).toHaveTextContent('Kepler-42');
+        expect(screen.getByTestId('rift-event-panel')).toHaveTextContent('Fonte Misteriosa');
+
+        // Act - choose an option
+        fireEvent.click(screen.getByRole('button', { name: /Beber da água/i }));
+
+        // Assert - event resolved and transitioned to blessing selection
+        expect(resolveRiftEvent).toHaveBeenCalledWith(expect.objectContaining({ effect: 'heal' }));
+        expect(screen.queryByTestId('rift-event-panel')).toBeNull();
+        expect(screen.getByText(/Escolha uma bênção para lutar o andar 3/i)).toBeInTheDocument();
+    });
 });

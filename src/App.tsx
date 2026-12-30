@@ -108,7 +108,6 @@ function App() {
   const [showPetSpace, setShowPetSpace] = useState(false);
   const [showGuildWar, setShowGuildWar] = useState(false); // Phase 47
   const [showMuseum, setShowMuseum] = useState(false); // Phase 49
-  const [showRoguelike, setShowRoguelike] = useState(false);
   const [showBackrooms, setShowBackrooms] = useState(false);
   const [showJourney, setShowJourney] = useState(false);
   const [showElementalResonance, setShowElementalResonance] = useState(false);
@@ -402,7 +401,7 @@ function App() {
         setShowGuild(false); setShowVoid(false); setShowArena(false); setShowQuests(false);
         setShowRunes(false); setShowAchievements(false); setShowStarlight(false); setShowHelp(false);
         setShowLog(false); setShowFishing(false); setShowAlchemy(false); setShowExpeditions(false);
-        setShowBackrooms(false); setShowJourney(false); setShowGuildWar(false); setShowRoguelike(false);
+        setShowBackrooms(false); setShowJourney(false); setShowGuildWar(false);
         setShowPetSpace(false); setShowBreedingModal(false); setShowGarden(false); setShowOffices(false); setShowMuseum(false);
         setShowElementalResonance(false); setShowRelicChamber(false); setShowVoidInfusion(false);
         setShowClassMastery(false);
@@ -558,7 +557,6 @@ function App() {
            voidAscensions={voidAscensions}
           buildings={buildings}
           teamMorale={teamMorale}
-          setShowRoguelike={setShowRoguelike}
           setShowBackrooms={setShowBackrooms}
           setShowJourney={setShowJourney}
           setShowElementalResonance={setShowElementalResonance}
@@ -824,7 +822,6 @@ function App() {
           showPetSpace, setShowPetSpace,
           showGuildWar, setShowGuildWar,
           showMuseum, setShowMuseum,
-          showRoguelike, setShowRoguelike,
           showBackrooms, setShowBackrooms,
           showJourney, setShowJourney,
           showElementalResonance, setShowElementalResonance,

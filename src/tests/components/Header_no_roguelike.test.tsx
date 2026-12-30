@@ -59,7 +59,6 @@ describe('Header Hub (AAA Pattern)', () => {
         setShowStarlight: vi.fn(),
         setShowGalaxy: vi.fn(),
         setShowBackrooms: vi.fn(),
-        setShowRoguelike: vi.fn(),
         setShowTown: vi.fn(),
         setShowFishing: vi.fn(),
         setShowAlchemy: vi.fn(),

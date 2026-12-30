@@ -58,6 +58,7 @@ import { PRESTIGE_NODES, getPrestigeNodeCost, getDoctrineEffects, type DoctrineI
 import { MONSTERS } from '../engine/bestiary';
 import { useRoguelike } from './useRoguelike';
 import { getPlanetaryRunRewards } from '../engine/roguelike';
+import { computeRiftFloorRewards } from '../engine/riftRun';
 import { useBackrooms } from './useBackrooms';
 import { BACKROOMS_RESEARCHES } from '../engine/backrooms';
 import { getResearchBlock } from '../engine/megContainment';
@@ -2783,9 +2784,17 @@ export const useGame = (
             },
             startRift: () => world.startRift(stateRef.current.heroes),
             selectBlessing: (b: RiftBlessing) => {
+                const prevFloor = world.riftState?.floor ?? 1;
                 const reached = world.selectBlessing(b);
+                if (reached > prevFloor) {
+                    const rewards = computeRiftFloorRewards(prevFloor);
+                    setGold(g => g + rewards.gold);
+                    setRiftFragments(rf => rf + rewards.riftFragments);
+                    addLog(`Recompensa da Fenda (Andar ${prevFloor}): +${rewards.gold} Ouro · +${rewards.riftFragments} Frag. de Fenda.`, 'reward');
+                }
                 setGameStats(s => reached > (s.highestRiftFloor || 0) ? { ...s, highestRiftFloor: reached } : s);
             },
+            resolveRiftEvent: world.resolveRiftEvent,
             saveFormation: (n: string) => world.saveFormation(n, activeHeroes.map(h => h.id)),
             loadFormation: (id: string) => {
                 const formation = world.loadFormation(id);
@@ -3206,7 +3215,7 @@ export const useGame = (
             }
         };
         return baseActions as any as GameActions;
-    }, [petsState.setPets, guildState.setGuild, guildState.foundGuild, guildState.renameGuild, guildState.learnTechnique, guildState.recordVictory, guildState.recruitFighters, guildState.setChampionRole, guildState.contributeGuild, guildState.upgradeMonument, galaxyState.setTerritories, galaxyState.setSpaceship, galaxyState.setGalaxy, galaxyState.attackSector, galaxyState.upgradeSpaceship, world.setTower, world.setTowerBoss, world.setWeather, world.setWeatherTimer, world.enterDungeon, world.descendDungeon, world.exitDungeon, world.moveDungeon, world.enterRift, world.exitRift, world.startRift, world.selectBlessing, world.saveFormation, world.loadFormation, world.deleteFormation, world.setDungeonActive, voidGuardian.startChallenge, worldBossState.attackWorldBoss, worldBossState.claimReward, backrooms.researchTech, backrooms.setBackroomsResources, addLog, setIsSoundOn, setGameSpeed, setHeroes, setGold, setSouls, setTalents, setDivinity, setConstellations, setArtifacts, setClassMastery, setStarlightUpgrades, setStarlight, setPrestigeNodes, setTownVisited, setTown, setMarketStock, setArenaOpponents, setArenaRank, setGlory, setGuildQueue, setFakePlayers, setCurrentTutorialIndex, setActiveEvent, setDailyLoginClaimed, setDailyQuests, setLastDailyReset, setVoidActive, setVoidTimer, setRaidActive, setRaidTimer, setMonuments, setDungeonMastery, setTheme, setAutoSellRarity, setOfflineGains, ownedRelics, equippedRelics, elementalResonance, elementalEssences, voidMatter, finalIndustryInventory, setIndustryState, setLastStarForgeResetDate, setStarForgeDailyUses, mechanizedCardsFused, isWorldBossModalActive, backrooms.backroomsUnlockedTechs]);
+    }, [petsState.setPets, guildState.setGuild, guildState.foundGuild, guildState.renameGuild, guildState.learnTechnique, guildState.recordVictory, guildState.recruitFighters, guildState.setChampionRole, guildState.contributeGuild, guildState.upgradeMonument, galaxyState.setTerritories, galaxyState.setSpaceship, galaxyState.setGalaxy, galaxyState.attackSector, galaxyState.upgradeSpaceship, world.setTower, world.setTowerBoss, world.setWeather, world.setWeatherTimer, world.enterDungeon, world.descendDungeon, world.exitDungeon, world.moveDungeon, world.enterRift, world.exitRift, world.startRift, world.selectBlessing, world.resolveRiftEvent, world.saveFormation, world.loadFormation, world.deleteFormation, world.setDungeonActive, voidGuardian.startChallenge, worldBossState.attackWorldBoss, worldBossState.claimReward, backrooms.researchTech, backrooms.setBackroomsResources, addLog, setIsSoundOn, setGameSpeed, setHeroes, setGold, setSouls, setTalents, setDivinity, setConstellations, setArtifacts, setClassMastery, setStarlightUpgrades, setStarlight, setPrestigeNodes, setTownVisited, setTown, setMarketStock, setArenaOpponents, setArenaRank, setGlory, setGuildQueue, setFakePlayers, setCurrentTutorialIndex, setActiveEvent, setDailyLoginClaimed, setDailyQuests, setLastDailyReset, setVoidActive, setVoidTimer, setRaidActive, setRaidTimer, setMonuments, setDungeonMastery, setTheme, setAutoSellRarity, setOfflineGains, ownedRelics, equippedRelics, elementalResonance, elementalEssences, voidMatter, finalIndustryInventory, setIndustryState, setLastStarForgeResetDate, setStarForgeDailyUses, mechanizedCardsFused, isWorldBossModalActive, backrooms.backroomsUnlockedTechs]);
     useEffect(() => { officeActionsRef.current = ACTIONS; }, [ACTIONS]);
 
     // CORE LOOP: o relógio é único e nunca reinicia; o corpo do tick é renovado a cada render,

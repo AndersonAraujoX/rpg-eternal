@@ -1,14 +1,17 @@
-import React, { useState } from 'react';
-import { Building, Coins, ArrowUp, Lock, Users, Sword, X } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Building, Coins, ArrowUp, Lock, Users, Sword, X, Map } from 'lucide-react';
 import { GuildNameForm } from './GuildNameForm';
 import { GuildChampions } from './GuildChampions';
 import { GuildWeeklyGoal } from './GuildWeeklyGoal';
 import { GuildTechniques } from './GuildTechniques';
-import type { Guild, GameActions } from '../../engine/types';
+import { ExpeditionsPanel, type ExpeditionsAssignedPet } from './ExpeditionsModal';
+import type { Expedition, Guild, GameActions, Hero } from '../../engine/types';
 import { ARMY_BONUS_CAP, MONUMENT_DEFINITIONS, getArmyBonus, getMonumentCost, getMonumentValue, isGuildLeader } from '../../engine/guild';
 import { formatNumber } from '../../utils';
 
 interface GuildQueueEntry { name: string; emoji: string; power: number; }
+
+export type GuildModalTab = 'overview' | 'expeditions';
 
 interface GuildModalProps {
     isOpen: boolean;
@@ -17,10 +20,39 @@ interface GuildModalProps {
     gold: number;
     actions: GameActions;
     guildQueue?: GuildQueueEntry[];
+    initialTab?: GuildModalTab;
+    activeExpeditions?: Expedition[];
+    heroes?: Hero[];
+    assignedPet?: ExpeditionsAssignedPet;
+    globalModifiers?: { layer6?: { expeditionTimeReduction?: number } };
+    guildExpeditionSpeedup?: number;
+    expeditionsOfficePanel?: React.ReactNode;
 }
 
-export const GuildModal: React.FC<GuildModalProps> = ({ isOpen, onClose, guild, gold, actions, guildQueue = [] }) => {
+export const GuildModal: React.FC<GuildModalProps> = ({
+    isOpen,
+    onClose,
+    guild,
+    gold,
+    actions,
+    guildQueue = [],
+    initialTab = 'overview',
+    activeExpeditions = [],
+    heroes = [],
+    assignedPet,
+    globalModifiers,
+    guildExpeditionSpeedup = 0,
+    expeditionsOfficePanel
+}) => {
     const [renaming, setRenaming] = useState(false);
+    const [activeTab, setActiveTab] = useState<GuildModalTab>(initialTab);
+
+    useEffect(() => {
+        if (isOpen) {
+            setActiveTab(initialTab);
+        }
+    }, [isOpen, initialTab]);
+
     if (!isOpen) return null;
     const isLeader = isGuildLeader(guild);
 
@@ -28,15 +60,67 @@ export const GuildModal: React.FC<GuildModalProps> = ({ isOpen, onClose, guild, 
         <div className="absolute inset-0 z-40 flex items-center justify-center bg-stone-950">
             <div className="bg-stone-900 border-2 border-emerald-600 w-full max-w-4xl max-h-[90vh] overflow-y-auto p-6 rounded relative">
                 <button aria-label="Fechar" onClick={onClose} className="absolute top-4 right-4 text-stone-400 hover:text-stone-100"><X size={16} aria-hidden /></button>
-                <h2 className="text-stone-100 text-3xl font-bold mb-6 flex items-center justify-center gap-2 border-b border-stone-700 pb-2">
+                <h2 className="text-stone-100 text-3xl font-bold mb-4 flex items-center justify-center gap-2 border-b border-stone-700 pb-2">
                     <Building size={32} /> GUILDA
                     {guildQueue.length > 0 && (
-                        <span className="ml-2 bg-amber-600 text-stone-950 text-sm px-2 py-0.5 rounded font-bold">
+                        <span className="ml-2 bg-amber-600 text-stone-950 text-sm px-2 py-0.5 rounded font-bold tabular-nums">
                             {guildQueue.length} recrutas esperando
                         </span>
                     )}
                 </h2>
 
+                <div role="tablist" aria-label="Seções da Guilda" className="flex gap-2 mb-6 border-b border-stone-800 pb-3">
+                    <button
+                        type="button"
+                        role="tab"
+                        aria-selected={activeTab === 'overview'}
+                        onClick={() => setActiveTab('overview')}
+                        className={`px-4 py-2 rounded text-sm font-bold flex items-center gap-2 border transition-colors ${
+                            activeTab === 'overview'
+                                ? 'bg-stone-800 border-emerald-500 text-stone-100'
+                                : 'bg-stone-950 border-stone-700 text-stone-400 hover:text-stone-200'
+                        }`}
+                    >
+                        <Building size={15} aria-hidden />
+                        Sede da Guilda
+                    </button>
+                    <button
+                        type="button"
+                        role="tab"
+                        aria-selected={activeTab === 'expeditions'}
+                        onClick={() => setActiveTab('expeditions')}
+                        className={`px-4 py-2 rounded text-sm font-bold flex items-center gap-2 border transition-colors tabular-nums ${
+                            activeTab === 'expeditions'
+                                ? 'bg-stone-800 border-amber-500 text-stone-100'
+                                : 'bg-stone-950 border-stone-700 text-stone-400 hover:text-stone-200'
+                        }`}
+                    >
+                        <Map size={15} aria-hidden />
+                        Expedições
+                        {activeExpeditions.length > 0 && (
+                            <span className="bg-amber-600 text-stone-950 text-[11px] font-bold px-1.5 py-0.5 rounded">
+                                {activeExpeditions.length}
+                            </span>
+                        )}
+                    </button>
+                </div>
+
+                {activeTab === 'expeditions' ? (
+                    <ExpeditionsPanel
+                        activeExpeditions={activeExpeditions}
+                        heroes={heroes}
+                        startExpedition={actions.startExpedition}
+                        startGuildExpedition={actions.startGuildExpedition}
+                        hasGuild={Boolean(guild)}
+                        onGoToGuildOverview={() => setActiveTab('overview')}
+                        assignedPet={assignedPet}
+                        globalModifiers={globalModifiers}
+                        guildExpeditionSpeedup={guildExpeditionSpeedup}
+                    >
+                        {expeditionsOfficePanel}
+                    </ExpeditionsPanel>
+                ) : (
+                <>
                 {!guild ? (
                     <div className="max-w-sm mx-auto space-y-4">
                         <p className="text-stone-300 text-sm">
@@ -234,6 +318,8 @@ export const GuildModal: React.FC<GuildModalProps> = ({ isOpen, onClose, guild, 
                             ))}
                         </div>
                     </div>
+                )}
+                </>
                 )}
             </div>
         </div>

@@ -31,7 +31,7 @@ Aqui estão hospedados os painéis e modais detalhados de cada subsistema de RPG
 | **`VoidInfusionModal`** | Forja especial de infusão de matéria do abismo. |
 | **`BackroomsManagerModal`** | Interface de exploração e pesquisa científica das Backrooms. |
 | **`RuneModal`** | Santuário para criação e fusão de runas mágicas. |
-| **`RoguelikeModal`** | Painel de controle de nós e batalhas do modo de expedição roguelike. |
+| **`RiftModal`** | Portal roguelike unificado de Fendas Temporais, relíquias temporárias, dilemas e Expedição Abissal. |
 | **`TownModal`** | Prefeitura para melhoria de edifícios e seleção do Deus Padroeiro do Panteão. |
 
 ## 🛠️ Exemplo de Uso (Renderização de Modal)

@@ -46,7 +46,6 @@ const StarForgeModal = lazyNamed(() => import('./modals/StarForgeModal'), 'StarF
 const FishingModal = lazyNamed(() => import('./modals/FishingModal'), 'FishingModal');
 const AlchemyModal = lazyNamed(() => import('./modals/AlchemyModal'), 'AlchemyModal');
 const ProvisionsHubModal = lazyNamed(() => import('./modals/ProvisionsHubModal'), 'ProvisionsHubModal');
-const ExpeditionsModal = lazyNamed(() => import('./modals/ExpeditionsModal'), 'ExpeditionsModal');
 const GardenModal = lazyNamed(() => import('./modals/GardenModal'), 'GardenModal');
 const DungeonMasteryModal = lazyNamed(() => import('./modals/DungeonMasteryModal'), 'DungeonMasteryModal');
 const MarketModal = lazyNamed(() => import('./modals/MarketModal'), 'MarketModal');
@@ -57,7 +56,6 @@ const TownModal = lazyNamed(() => import('./modals/TownModal'), 'TownModal');
 const MuseumModal = lazyNamed(() => import('./modals/MuseumModal'), 'MuseumModal');
 const WorldBossModal = lazyNamed(() => import('./modals/WorldBossModal'), 'WorldBossModal');
 const IndustryModal = lazyNamed(() => import('./modals/IndustryModal'), 'IndustryModal');
-const RoguelikeModal = lazyNamed(() => import('./modals/RoguelikeModal'), 'RoguelikeModal');
 const BackroomsManagerModal = lazyNamed(() => import('./modals/BackroomsManagerModal'), 'BackroomsManagerModal');
 const DevToolsModal = lazyNamed(() => import('./modals/DevToolsModal'), 'DevToolsModal');
 const PortalResetModal = lazyNamed(() => import('./modals/PortalResetModal'), 'PortalResetModal');
@@ -145,8 +143,6 @@ export interface ModalVisibilityState {
   setShowGuildWar: (v: boolean) => void;
   showMuseum: boolean;
   setShowMuseum: (v: boolean) => void;
-  showRoguelike: boolean;
-  setShowRoguelike: (v: boolean) => void;
   showBackrooms: boolean;
   setShowBackrooms: (v: boolean) => void;
   showJourney: boolean;
@@ -193,10 +189,8 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
     portalConfig, setPortalConfig, monuments, enshrineHero,
     patronDeity, deityLevel, deityFavor, deityEnergy, pledgeDeity, offerToDeity,
     runes, craftRune, socketRune, combineRunes, invokeWeather,
-    roguelikeRun, emberFragments, roguelikeUpgrades, startRoguelikeRun, startPlanetaryRun,
-    preparePlanetaryRun, clearPlanetaryExpedition, selectRoguelikeNode,
-    performRoguelikeCombatAction, resolveRoguelikeRest, resolveRoguelikeEventOption,
-    buyRoguelikeUpgrade, abandonRoguelikeRun,
+    roguelikeRun,
+    preparePlanetaryRun, clearPlanetaryExpedition,
     backroomsExplorers, backroomsOutpost, backroomsResources, backroomsLogs,
     recruitExplorer, enlistMegHero, dismissMegHero, sendExplorer, recallExplorer, restExplorer, useAlmondWater,
     upgradeOutpost, craftGear, backroomsUnlockedTechs, researchTech,
@@ -231,7 +225,7 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
     showLeaderboard, setShowLeaderboard, showFishing, setShowFishing, showAlchemy, setShowAlchemy,
     showExpeditions, setShowExpeditions, showGarden, setShowGarden, showOffices, setShowOffices, showBreedingModal, setShowBreedingModal,
     showPetSpace, setShowPetSpace, showGuildWar, setShowGuildWar, showMuseum, setShowMuseum,
-    showRoguelike, setShowRoguelike, showBackrooms, setShowBackrooms, showJourney, setShowJourney,
+    showBackrooms, setShowBackrooms, showJourney, setShowJourney,
     showElementalResonance, setShowElementalResonance, showRelicChamber, setShowRelicChamber,
     showClassMastery, setShowClassMastery,
     showVoidInfusion, setShowVoidInfusion, showWorldBoss, setShowWorldBoss
@@ -380,7 +374,27 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
       )}
       {showInventory && <InventoryModal isOpen={true} items={items} onClose={() => setShowInventory(false)} />}
       {showTower && <TowerModal isOpen={showTower} onClose={() => setShowTower(false)} tower={tower} freezeImmune={globalModifiers.combat.fusion.freezeImmune} actions={actions} starlight={starlight} />}
-      {showGuild && <GuildModal isOpen={showGuild} onClose={() => setShowGuild(false)} guild={guild} gold={gold} actions={actions} guildQueue={guildQueue} />}
+      {(showGuild || showExpeditions) && (
+        <GuildModal
+          isOpen={showGuild || showExpeditions}
+          onClose={() => { setShowGuild(false); setShowExpeditions(false); }}
+          guild={guild}
+          gold={gold}
+          actions={actions}
+          guildQueue={guildQueue}
+          initialTab={showExpeditions && !showGuild ? 'expeditions' : 'overview'}
+          activeExpeditions={activeExpeditions || []}
+          heroes={heroes}
+          assignedPet={pets.find(p => p.assignment === 'expedition')}
+          globalModifiers={globalModifiers}
+          guildExpeditionSpeedup={backroomsFloor >= 72 && (backroomsFloor > 1 || backroomsUnlockedTechs.includes('meg_outpost')) ? 0.20 : 0}
+          expeditionsOfficePanel={
+            <OfficePostPanel office="expeditions" offices={offices} heroes={heroes}>
+              <ExpeditionTargetSelect offices={offices} />
+            </OfficePostPanel>
+          }
+        />
+      )}
       {showVoid && <VoidModal isOpen={showVoid} onClose={() => setShowVoid(false)} voidMatter={voidMatter} actions={actions} voidAscensions={voidAscensions} voidActive={voidActive} voidTimer={voidTimer} />}
       {showArena && (
         <ArenaModal
@@ -570,7 +584,7 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
           onPreparePlanetaryRun={(sector) => {
             preparePlanetaryRun(sector.id, sector.name, sector.type as any, sector.level);
             setShowGalaxy(false);
-            setShowRoguelike(true);
+            setShowRiftModal(true);
           }}
           fusionLoops={fusion}
           industryInventory={industry.inventory}
@@ -693,8 +707,6 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
         />
       )}
 
-      {showExpeditions && <ExpeditionsModal isOpen={showExpeditions} onClose={() => setShowExpeditions(false)} activeExpeditions={activeExpeditions || []} heroes={heroes} startExpedition={actions.startExpedition} assignedPet={pets.find(p => p.assignment === 'expedition')} globalModifiers={globalModifiers}><OfficePostPanel office="expeditions" offices={offices} heroes={heroes}><ExpeditionTargetSelect offices={offices} /></OfficePostPanel></ExpeditionsModal>}
-
       {showMarket && <MarketModal isOpen={showMarket} onClose={() => setShowMarket(false)} stock={marketStock || []} buyItem={buyMarketItem} gold={gold} divinity={divinity} voidMatter={voidMatter} timer={marketTimer} resources={resources} sellOre={sellOre} globalModifiers={globalModifiers} fusionLoops={fusion} marketTrend={marketTrend} industryInventory={industry.inventory} marketHallLevel={buildings.find(b => b.id === 'market_hall')?.level || 0} unlockedMegTechs={backroomsUnlockedTechs}><OfficePostPanel office="market" offices={offices} heroes={heroes}><MerchantWishlist offices={offices} /></OfficePostPanel></MarketModal>}
 
       {/* RIFT OVERLAY */}
@@ -716,7 +728,12 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
       {showRiftModal && (
         <RiftModal
           isOpen={showRiftModal}
-          onClose={() => setShowRiftModal(false)}
+          onClose={() => {
+            if (roguelikeRun.planetaryExpedition) {
+              clearPlanetaryExpedition();
+            }
+            setShowRiftModal(false);
+          }}
           riftState={riftState}
           startRift={startRift}
           selectBlessing={selectBlessing}
@@ -728,6 +745,8 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
           mechanizedCardsFused={mechanizedCardsFused}
           fuseMechanizedCards={fuseMechanizedCards}
           collectionBonus={collectionBonus}
+          resolveRiftEvent={actions.resolveRiftEvent}
+          planetaryExpedition={roguelikeRun.planetaryExpedition}
         />
       )}
       {showBreedingModal && <BreedingModal isOpen={true} onClose={() => setShowBreedingModal(false)} pets={pets} breedPets={breedPets} gold={gold} hybridAvatar={hybridAvatar} megFrontier={megFrontier} />}
@@ -1039,43 +1058,6 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
           souls={souls}
           prestigeNodes={prestigeNodes}
           onBuyNode={actions.buyPrestigeNode}
-        />
-      )}
-
-      {showRoguelike && (
-        <RoguelikeModal
-          isOpen={showRoguelike}
-          onClose={() => {
-            if (roguelikeRun.status === 'none') {
-              clearPlanetaryExpedition();
-            }
-            setShowRoguelike(false);
-          }}
-          run={roguelikeRun}
-          emberFragments={emberFragments}
-          upgrades={roguelikeUpgrades}
-          actions={{
-            startRoguelikeRun: (classType) => {
-              if (roguelikeRun.planetaryExpedition) {
-                startPlanetaryRun(
-                  classType,
-                  roguelikeRun.planetaryExpedition.sectorId,
-                  roguelikeRun.planetaryExpedition.sectorName,
-                  roguelikeRun.planetaryExpedition.biome,
-                  roguelikeRun.planetaryExpedition.sectorLevel,
-                  galaxy
-                );
-              } else {
-                startRoguelikeRun(classType);
-              }
-            },
-            selectRoguelikeNode,
-            performRoguelikeCombatAction,
-            resolveRoguelikeRest,
-            resolveRoguelikeEventOption,
-            buyRoguelikeUpgrade,
-            abandonRoguelikeRun
-          }}
         />
       )}
 

@@ -199,7 +199,6 @@ interface HeaderProps {
     setShowVoidInfusion?: (v: boolean) => void;
     setShowRelicChamber?: (v: boolean) => void;
     setShowClassMastery?: (v: boolean) => void;
-    setShowRoguelike?: (v: boolean) => void;
     setShowBackrooms?: (v: boolean) => void;
     riftsUnlocked?: boolean;
     /** Mapa opcional de ações pendentes para destacar abas e botões correspondentes. */
