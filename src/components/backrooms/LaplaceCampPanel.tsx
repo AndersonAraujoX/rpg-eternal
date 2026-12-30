@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { BookOpen, Compass, Lock, MessageSquare, Package, Radio, ShieldCheck, MapPin, Volume2 } from 'lucide-react';
+import { BookOpen, Compass, Film, Lock, MessageSquare, Package, Radio, ShieldCheck, MapPin, Volume2 } from 'lucide-react';
 import { getLaplacePortrait } from '../../data/laplacePortraits';
 import { createLaplaceVoiceCuePlayer, type LaplaceVoiceCuePlayer } from '../../engine/laplaceVoiceCue';
+import { LaplaceDiscoveryCutscene } from './LaplaceDiscoveryCutscene';
 import type { BackroomsExplorer } from '../../engine/backrooms';
 import {
     LAPLACE_AIDS,
@@ -34,6 +35,7 @@ export interface LaplaceCampPanelProps {
     now?: number;
     isSoundOn?: boolean;
     voicePlayer?: Pick<LaplaceVoiceCuePlayer, 'playCue' | 'stop'>;
+    onReplayDiscovery?: () => void;
 }
 
 const AID_ICONS: Record<LaplaceAidId, React.ReactNode> = {
@@ -52,10 +54,12 @@ export const LaplaceCampPanel: React.FC<LaplaceCampPanelProps> = ({
     now,
     isSoundOn = true,
     voicePlayer,
+    onReplayDiscovery,
 }) => {
     const [lineIndex, setLineIndex] = useState(0);
     const [selectedStoryId, setSelectedStoryId] = useState<string | null>(null);
     const [recentAidId, setRecentAidId] = useState<LaplaceAidId | null>(null);
+    const [showLocalDiscovery, setShowLocalDiscovery] = useState(false);
     const voicePlayerRef = useRef<Pick<LaplaceVoiceCuePlayer, 'playCue' | 'stop'> | null>(voicePlayer ?? null);
     if (!voicePlayerRef.current) {
         voicePlayerRef.current = createLaplaceVoiceCuePlayer();
@@ -209,7 +213,20 @@ export const LaplaceCampPanel: React.FC<LaplaceCampPanelProps> = ({
                         <span className="text-[11px] text-stone-400">
                             {bonuses.subtitle}
                         </span>
-                        <div className="flex items-center gap-1.5">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                            <button
+                                type="button"
+                                data-testid="laplace-replay-discovery"
+                                onClick={() => {
+                                    if (onReplayDiscovery) onReplayDiscovery();
+                                    else setShowLocalDiscovery(true);
+                                }}
+                                title="Rever cena de encontro com Laplace"
+                                className="px-2 py-1 rounded text-[11px] font-bold bg-stone-800 hover:bg-stone-700 text-stone-300 border border-stone-700 flex items-center gap-1 transition-colors"
+                            >
+                                <Film size={12} aria-hidden />
+                                <span>Rever encontro</span>
+                            </button>
                             <button
                                 type="button"
                                 data-testid="laplace-play-voice"
@@ -370,6 +387,15 @@ export const LaplaceCampPanel: React.FC<LaplaceCampPanelProps> = ({
                     })}
                 </div>
             </div>
+
+            {!onReplayDiscovery && showLocalDiscovery && (
+                <LaplaceDiscoveryCutscene
+                    isOpen={showLocalDiscovery}
+                    isSoundOn={isSoundOn}
+                    voicePlayer={voicePlayer}
+                    onComplete={() => setShowLocalDiscovery(false)}
+                />
+            )}
         </div>
     );
 };

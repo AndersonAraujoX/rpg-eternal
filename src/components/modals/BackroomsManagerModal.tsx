@@ -19,6 +19,11 @@ import { DeepDivePanel } from '../frontier/FrontierPanels';
 import type { MegFrontier } from '../../hooks/useMegFrontier';
 import { BackroomsMilestones } from '../backrooms/BackroomsMilestones';
 import { LaplaceCampPanel } from '../backrooms/LaplaceCampPanel';
+import { LaplaceDiscoveryCutscene } from '../backrooms/LaplaceDiscoveryCutscene';
+import {
+    markLaplaceDiscoverySeen,
+    shouldAutoShowLaplaceDiscovery,
+} from '../../engine/laplaceDiscovery';
 import laplaceLeaderImg from '../../assets/npc/laplace_meg_leader.webp';
 import {
     LAPLACE_UNLOCK_FLOOR,
@@ -90,6 +95,13 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
     const resolvedLaplaceState = laplaceState ?? createInitialLaplaceState();
     const laplaceOpen = isLaplaceUnlocked(floor);
     const laplaceStage = getLaplaceStage(floor);
+    const [showLaplaceDiscovery, setShowLaplaceDiscovery] = useState(false);
+
+    useEffect(() => {
+        if (isOpen && shouldAutoShowLaplaceDiscovery(floor)) {
+            setShowLaplaceDiscovery(true);
+        }
+    }, [isOpen, floor]);
     const [bidAmounts, setBidAmounts] = useState<Record<string, string>>({});
     const [marketFeedback, setMarketFeedback] = useState<string | null>(null);
     const [enableCrt, setEnableCrt] = useState<boolean>(true);
@@ -1306,6 +1318,7 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
                                 laplaceState={resolvedLaplaceState}
                                 onRequestAid={(aidId) => actions.requestLaplaceAid?.(aidId)}
                                 isSoundOn={isSoundOn}
+                                onReplayDiscovery={() => setShowLaplaceDiscovery(true)}
                             />
                         </div>
                     )}
@@ -1515,6 +1528,18 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
                     </button>
                 </div>
             </div>
+
+            {showLaplaceDiscovery && (
+                <LaplaceDiscoveryCutscene
+                    isOpen={showLaplaceDiscovery}
+                    isSoundOn={isSoundOn}
+                    onComplete={() => {
+                        markLaplaceDiscoverySeen();
+                        setShowLaplaceDiscovery(false);
+                        setActiveTab('laplace');
+                    }}
+                />
+            )}
         </div>
     );
 };
