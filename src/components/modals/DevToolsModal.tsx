@@ -16,6 +16,8 @@ interface DevToolsModalProps {
     setGameSpeed: (speed: number) => void;
     gameSpeed: number;
     setOuterSpaceUnlocked: React.Dispatch<React.SetStateAction<boolean>>;
+    showLockedSystems?: boolean;
+    onToggleShowLockedSystems?: () => void;
 }
 
 export const DevToolsModal: React.FC<DevToolsModalProps> = ({
@@ -31,7 +33,9 @@ export const DevToolsModal: React.FC<DevToolsModalProps> = ({
     setBuildings,
     setGameSpeed,
     gameSpeed,
-    setOuterSpaceUnlocked
+    setOuterSpaceUnlocked,
+    showLockedSystems = false,
+    onToggleShowLockedSystems
 }) => {
     if (!isOpen) return null;
 
@@ -192,6 +196,21 @@ export const DevToolsModal: React.FC<DevToolsModalProps> = ({
                             <button onClick={() => setOuterSpaceUnlocked(true)} className="bg-stone-800 hover:bg-stone-700 p-3 rounded border border-stone-700 text-xs transition-colors">
                                 Unlock Galaxy & Roguelike
                             </button>
+                            {onToggleShowLockedSystems && (
+                                <button
+                                    type="button"
+                                    data-testid="dev-toggle-show-locked"
+                                    aria-pressed={showLockedSystems}
+                                    onClick={onToggleShowLockedSystems}
+                                    className={`p-3 rounded border text-xs font-bold transition-colors ${
+                                        showLockedSystems
+                                            ? 'bg-amber-600 text-stone-950 border-amber-500'
+                                            : 'bg-stone-800 hover:bg-stone-700 text-stone-200 border-stone-700'
+                                    }`}
+                                >
+                                    Sistemas Bloqueados: {showLockedSystems ? 'ON' : 'OFF'}
+                                </button>
+                            )}
                         </div>
                     </section>
 

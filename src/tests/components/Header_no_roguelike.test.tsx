@@ -114,6 +114,7 @@ describe('Header Hub (AAA Pattern)', () => {
                 makeBuilding('breeding_center', 1),
                 makeBuilding('rune_sanctuary', 1),
                 makeBuilding('industry', 1),
+                makeBuilding('market_hall', 1),
             ],
         });
 
@@ -214,13 +215,44 @@ describe('Header Hub (AAA Pattern)', () => {
         expect(screen.getByTestId('header-badge-galaxy')).toHaveTextContent('99+');
     });
 
-    it('should show clear locked tooltip and block clicks via shortcutGuard', () => {
+    it('should hide locked buttons by default when showLockedSystems is false', () => {
         // Arrange
         const props = createBaseProps({
             boss: { level: 1 } as any,
             tower: { floor: 1, maxFloor: 1, active: false } as any,
             voidAscensions: 0,
             outerSpaceUnlocked: false,
+            buildings: [],
+        });
+
+        // Act
+        render(<Header {...props} />);
+
+        // Assert - Combate locked buttons are hidden
+        expect(screen.getByTestId('header-btn-tower')).toBeEnabled();
+        expect(screen.queryByTestId('header-btn-arena')).toBeNull();
+        expect(screen.queryByTestId('header-btn-world_boss')).toBeNull();
+
+        // Assert - Build locked buttons are hidden
+        fireEvent.click(screen.getByTestId('header-tab-build'));
+        expect(screen.getByTestId('header-btn-tavern')).toBeEnabled();
+        expect(screen.queryByTestId('header-btn-runes')).toBeNull();
+        expect(screen.queryByTestId('header-btn-alchemy')).toBeNull();
+
+        // Assert - Cosmic locked buttons are hidden
+        fireEvent.click(screen.getByTestId('header-tab-cosmic'));
+        expect(screen.queryByTestId('header-btn-backrooms')).toBeNull();
+        expect(screen.queryByTestId('header-btn-galaxy')).toBeNull();
+    });
+
+    it('should show clear locked tooltip and block clicks via shortcutGuard when showLockedSystems is true', () => {
+        // Arrange
+        const props = createBaseProps({
+            boss: { level: 1 } as any,
+            tower: { floor: 1, maxFloor: 1, active: false } as any,
+            voidAscensions: 0,
+            outerSpaceUnlocked: false,
+            showLockedSystems: true,
             buildings: [],
             pendingBadges: {
                 world_boss: 2,

@@ -172,9 +172,11 @@ export interface ModalHostProps {
   modals: ModalVisibilityState;
   importString: string;
   setImportString: (v: string) => void;
+  showLockedSystems?: boolean;
+  onToggleShowLockedSystems?: () => void;
 }
 
-export function ModalHost({ game, industry, modals, importString, setImportString }: ModalHostProps) {
+export function ModalHost({ game, industry, modals, importString, setImportString, showLockedSystems = false, onToggleShowLockedSystems }: ModalHostProps) {
   const {
     heroes, boss, logs, gameSpeed, souls, gold, divinity, pets, offlineGains,
     talents, cards, constellations, dungeonActive, resources, items,
@@ -600,6 +602,7 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
             sedativeStock: Math.floor(industry.inventory['alchemy_sedative'] || 0)
           }}
           lockedTabs={provisionsLockedTabs}
+          showLockedSystems={showLockedSystems}
           onOpenIndustry={canOpenIndustryFromHub ? () => {
             closeProvisionsHub();
             setShowIndustry(true);
@@ -696,7 +699,7 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
 
       {showExpeditions && <ExpeditionsModal isOpen={showExpeditions} onClose={() => setShowExpeditions(false)} activeExpeditions={activeExpeditions || []} heroes={heroes} startExpedition={actions.startExpedition} assignedPet={pets.find(p => p.assignment === 'expedition')} globalModifiers={globalModifiers}><OfficePostPanel office="expeditions" offices={offices} heroes={heroes}><ExpeditionTargetSelect offices={offices} /></OfficePostPanel></ExpeditionsModal>}
 
-      {showMarket && <MarketModal isOpen={showMarket} onClose={() => setShowMarket(false)} stock={marketStock || []} buyItem={buyMarketItem} gold={gold} divinity={divinity} voidMatter={voidMatter} timer={marketTimer} resources={resources} sellOre={sellOre} globalModifiers={globalModifiers} fusionLoops={fusion} marketTrend={marketTrend} industryInventory={industry.inventory}><OfficePostPanel office="market" offices={offices} heroes={heroes}><MerchantWishlist offices={offices} /></OfficePostPanel></MarketModal>}
+      {showMarket && <MarketModal isOpen={showMarket} onClose={() => setShowMarket(false)} stock={marketStock || []} buyItem={buyMarketItem} gold={gold} divinity={divinity} voidMatter={voidMatter} timer={marketTimer} resources={resources} sellOre={sellOre} globalModifiers={globalModifiers} fusionLoops={fusion} marketTrend={marketTrend} industryInventory={industry.inventory} marketHallLevel={buildings.find(b => b.id === 'market_hall')?.level || 0}><OfficePostPanel office="market" offices={offices} heroes={heroes}><MerchantWishlist offices={offices} /></OfficePostPanel></MarketModal>}
 
       {/* RIFT OVERLAY */}
       {activeRift && (
@@ -900,6 +903,7 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
           resources={resources}
           openBackrooms={() => { setShowBackrooms(true); setShowTown(false); }}
           openGuild={() => { setShowGuild(true); setShowTown(false); }}
+          openMarket={() => { setShowMarket(true); setShowTown(false); }}
           openPetSpace={() => { setShowPetSpace(true); setShowTown(false); }}
           setBuildings={setBuildings}
           bossLevel={recordBossLevel}
@@ -1001,6 +1005,8 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
           setGameSpeed={setGameSpeed}
           gameSpeed={gameSpeed}
           setOuterSpaceUnlocked={setOuterSpaceUnlocked}
+          showLockedSystems={showLockedSystems}
+          onToggleShowLockedSystems={onToggleShowLockedSystems}
         />
       )}
 

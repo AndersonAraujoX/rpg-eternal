@@ -81,26 +81,51 @@ describe('ProvisionsHubModal', () => {
         expect(container.firstChild).toBeNull();
     });
 
-    it('bloqueia abas e chips de sinergia quando lockedTabs informa o requisito', () => {
+    it('oculta abas e chips bloqueados no modo normal e exibe com cadeado no modo dev', () => {
         // Arrange
         const onSelectTab = vi.fn();
-        render(
+        const lockedTabs = {
+            fishing: 'Requer Andar 35 na Torre.',
+            alchemy: 'Requer Andar 50 na Torre.',
+            garden: 'Requer Andar 65 na Torre.'
+        };
+        const { rerender } = render(
             <ProvisionsHubModal
                 isOpen
                 activeTab="tavern"
                 onSelectTab={onSelectTab}
                 onClose={vi.fn()}
                 summary={{ fishCount: 0, herbsCount: 0, activeDishesCount: 0, sedativeStock: 0 }}
-                lockedTabs={{
-                    fishing: 'Requer Andar 35 na Torre.',
-                    alchemy: 'Requer Andar 50 na Torre.',
-                    garden: 'Requer Andar 65 na Torre.'
-                }}
+                lockedTabs={lockedTabs}
+                showLockedSystems={false}
                 renderTab={() => <div />}
             />
         );
 
-        // Assert: abas e chips bloqueados estão desabilitados com motivo no title
+        // Assert modo normal: abas e chips bloqueados não aparecem
+        expect(screen.getByTestId('hub-tab-tavern')).toBeInTheDocument();
+        expect(screen.queryByTestId('hub-tab-fishing')).toBeNull();
+        expect(screen.queryByTestId('hub-tab-garden')).toBeNull();
+        expect(screen.queryByTestId('hub-tab-alchemy')).toBeNull();
+        expect(screen.queryByTestId('synergy-chip-fishing')).toBeNull();
+        expect(screen.queryByTestId('synergy-chip-garden')).toBeNull();
+        expect(screen.queryByTestId('synergy-chip-alchemy')).toBeNull();
+
+        // Act: ativar modo dev
+        rerender(
+            <ProvisionsHubModal
+                isOpen
+                activeTab="tavern"
+                onSelectTab={onSelectTab}
+                onClose={vi.fn()}
+                summary={{ fishCount: 0, herbsCount: 0, activeDishesCount: 0, sedativeStock: 0 }}
+                lockedTabs={lockedTabs}
+                showLockedSystems={true}
+                renderTab={() => <div />}
+            />
+        );
+
+        // Assert modo dev: abas e chips bloqueados estão desabilitados com motivo no title
         const fishingTab = screen.getByTestId('hub-tab-fishing') as HTMLButtonElement;
         const gardenTab = screen.getByTestId('hub-tab-garden') as HTMLButtonElement;
         const alchemyTab = screen.getByTestId('hub-tab-alchemy') as HTMLButtonElement;

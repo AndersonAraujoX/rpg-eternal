@@ -120,6 +120,24 @@ function App() {
   const [isAriaSidebarOpen, setIsAriaSidebarOpen] = useState(false);
 
   const [importString, setImportString] = useState('');
+  const [showLockedSystems, setShowLockedSystems] = useState<boolean>(() => {
+    try {
+      return typeof window !== 'undefined' && window.localStorage?.getItem('eternal_rpg_dev_show_locked') === '1';
+    } catch {
+      return false;
+    }
+  });
+  const toggleShowLockedSystems = () => {
+    setShowLockedSystems(prev => {
+      const next = !prev;
+      try {
+        window.localStorage?.setItem('eternal_rpg_dev_show_locked', next ? '1' : '0');
+      } catch {
+        // Ignore storage errors
+      }
+      return next;
+    });
+  };
 
   // Industry Tick Loop
   // A ref mantém o intervalo vivo: recriá-lo a cada render adiaria o tick indefinidamente.
@@ -551,6 +569,7 @@ function App() {
           setShowMarket={setShowMarket}
           setShowIndustry={setShowIndustry}
           industryUnlocked={modalAccessState.industryUnlocked}
+          showLockedSystems={showLockedSystems}
           recordBossLevel={recordBossLevel}
           pendingBadges={pendingBadges}
         />
@@ -765,6 +784,8 @@ function App() {
         industry={industry}
         importString={importString}
         setImportString={setImportString}
+        showLockedSystems={showLockedSystems}
+        onToggleShowLockedSystems={toggleShowLockedSystems}
         modals={{
           showShop, setShowShop,
           showTown, setShowTown,

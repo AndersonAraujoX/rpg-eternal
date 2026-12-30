@@ -210,6 +210,8 @@ interface HeaderProps {
     setShowIndustry?: (v: boolean) => void;
     /** Prop opcional indicando se a Indústria já está desbloqueada. */
     industryUnlocked?: boolean;
+    /** Modo Dev: exibe botões bloqueados com cadeado e motivo (padrão: false, ocultos). */
+    showLockedSystems?: boolean;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -248,6 +250,7 @@ export const Header: React.FC<HeaderProps> = ({
     setShowMarket,
     setShowIndustry,
     industryUnlocked,
+    showLockedSystems = false,
     recordBossLevel,
 }) => {
     const [activeTab, setActiveTab] = React.useState<HeaderTabId>('combat');
@@ -650,6 +653,9 @@ export const Header: React.FC<HeaderProps> = ({
             ? isDestinationUnlocked(item.destination, accessState)
             : { unlocked: true };
         const isLocked = !access.unlocked;
+        if (isLocked && !showLockedSystems) {
+            return null;
+        }
         const tooltip = isLocked
             ? `Bloqueado: ${access.reason || 'Requisitos não atingidos.'}`
             : item.title;
