@@ -610,6 +610,12 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
                   playerTerritoriesCount: (territories || []).filter(t => t.owner === 'player').length,
                   industryUnlocked: !!buildings.find(b => b.id === 'industry' && b.level > 0)
                 }}
+                flowMetrics={{
+                  scrap: backroomsResources?.scrap,
+                  steelPlates: industry.inventory?.['steel_plate'],
+                  industryPowerDeficit: industry.metrics.powerGenerated < industry.metrics.powerConsumed,
+                  starlight,
+                }}
                 onNavigate={(destination) => {
                   closeJournalHub();
                   if (destination === 'town') { actions.visitTown(); setShowTown(true); }
@@ -620,6 +626,7 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
                   else if (destination === 'backrooms') setShowBackrooms(true);
                   else if (destination === 'industry') setShowIndustry(true);
                   else if (destination === 'galaxy') setShowGalaxy(true);
+                  else if (destination === 'starlight') setShowStarlight(true);
                 }}
               />
             );

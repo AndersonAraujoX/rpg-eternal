@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { UiIcon } from '../common/UiIcon';
+import { EmpireFlowPanel } from '../EmpireFlowPanel';
 import { X, Lock, CheckCircle2, Trophy, Sparkles, Map, ArrowRight, ArrowDown, Shield, Swords, Layers, ExternalLink, HelpCircle } from 'lucide-react';
 import {
     FEATURES_LIST,
@@ -16,9 +17,15 @@ interface JourneyModalProps {
     state: GameStateForUnlocks;
     onNavigate?: (destination: string) => void;
     embedded?: boolean;
+    flowMetrics?: {
+        scrap?: number;
+        steelPlates?: number;
+        industryPowerDeficit?: boolean;
+        starlight?: number;
+    };
 }
 
-export const JourneyModal: React.FC<JourneyModalProps> = ({ isOpen, onClose, state, onNavigate, embedded = false }) => {
+export const JourneyModal: React.FC<JourneyModalProps> = ({ isOpen, onClose, state, onNavigate, embedded = false, flowMetrics }) => {
     const [viewMode, setViewMode] = useState<'tree' | 'catalog'>('tree');
 
     if (!isOpen) return null;
@@ -125,6 +132,11 @@ export const JourneyModal: React.FC<JourneyModalProps> = ({ isOpen, onClose, sta
                 <div className="flex-1 overflow-y-auto px-4 sm:px-8 py-6 relative z-10 custom-scrollbar space-y-8">
                     {viewMode === 'tree' ? (
                         <>
+                            <EmpireFlowPanel
+                                input={{ ...state, ...flowMetrics }}
+                                onNavigate={onNavigate ? handleNavigate : undefined}
+                            />
+
                             {/* ========================================================================= */}
                             {/* 1. LINHA SUPERIOR (FLUXO PRINCIPAL) */}
                             {/* ========================================================================= */}
