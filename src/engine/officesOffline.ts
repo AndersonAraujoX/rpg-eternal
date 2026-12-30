@@ -29,6 +29,8 @@ export interface OfflineInput {
     gardenPlots: GardenPlot[];
     gardenSpeedMult: number;
     passiveFishing: boolean;
+    passiveForge?: boolean;
+    passiveGarden?: boolean;
     activeExpeditions: Expedition[];
     /** Fração do tempo de viagem que o mascote economiza */
     petTripReduction: number;
@@ -109,9 +111,10 @@ export const simulateOfflineOffices = (input: OfflineInput, random: () => number
         }
 
         // Forja
-        if (workers.forge) {
+        const forgeRate = getOresPerMinute(workers.forge, input.offices.settings.forgeOre, Boolean(input.passiveForge));
+        if (forgeRate > 0) {
             const ore = input.offices.settings.forgeOre;
-            const oreTotal = posts.forge.progress + (getOresPerMinute(workers.forge, ore) * boosts.forge.mult * step) / 60;
+            const oreTotal = posts.forge.progress + (forgeRate * boosts.forge.mult * step) / 60;
             const mined = Math.floor(oreTotal);
             posts.forge = { ...posts.forge, progress: oreTotal - mined, produced: posts.forge.produced + mined };
             if (mined > 0) out.oresMined[ore] += mined;
@@ -147,7 +150,7 @@ export const simulateOfflineOffices = (input: OfflineInput, random: () => number
         // Jardim: sem jardineiro, os canteiros crescem pelo relógio ao voltar
         if (workers.garden) {
             let plots = tickGarden(
-                boostGrowth(out.gardenPlots, step, getGardenBonus(workers.garden) * boosts.garden.mult), time, input.gardenSpeedMult
+                boostGrowth(out.gardenPlots, step, getGardenBonus(workers.garden, Boolean(input.passiveGarden)) * boosts.garden.mult), time, input.gardenSpeedMult
             );
             for (let action = 0; action < step; action++) {
                 const res = tendGarden(plots, herbStock, gold);

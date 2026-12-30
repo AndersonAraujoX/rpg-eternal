@@ -1,4 +1,10 @@
 import type { StarlightUpgrade } from './types';
+import { isEraAutomationUnlocked, type EraAutomationId } from './eraAutomation';
+
+export const COMFORT_UNLOCK_THRESHOLDS = {
+    autoSellFloor: 50,
+    autoEquipFloor: 80,
+} as const;
 
 export const STARLIGHT_UPGRADES: StarlightUpgrade[] = [
     {
@@ -35,7 +41,7 @@ export const STARLIGHT_UPGRADES: StarlightUpgrade[] = [
         id: 'auto_equip',
         name: 'Protocolo de Saque',
         description: 'Cada saque de chefe sorteia dois itens e guarda o de maior valor.',
-        cost: 50,
+        cost: 20,
         maxLevel: 1,
         effectType: 'auto_equip',
         effectValue: 1,
@@ -45,7 +51,7 @@ export const STARLIGHT_UPGRADES: StarlightUpgrade[] = [
         id: 'auto_sell',
         name: 'Reciclador',
         description: 'Vende sozinho os itens da raridade escolhida nas Configurações.',
-        cost: 25,
+        cost: 10,
         maxLevel: 1,
         effectType: 'auto_sell',
         effectValue: 1,
@@ -55,7 +61,7 @@ export const STARLIGHT_UPGRADES: StarlightUpgrade[] = [
         id: 'bot_offline_capacity',
         name: 'Reserva de Carga Estelar',
         description: '+25% no tempo máximo de coleta com o jogo fechado.',
-        cost: 20,
+        cost: 12,
         maxLevel: 1,
         effectType: 'offline_cargo_capacity',
         effectValue: 0.25,
@@ -140,4 +146,40 @@ export const getStarlightSynergyBonuses = (upgrades?: Record<string, number>): S
         convergenceSoulsMult: 1 + convergence * 0.10,
         convergencePowerMult: 1 + convergence * 0.05,
     };
+};
+
+export interface ComfortUnlockState {
+    starlightUpgrades?: Record<string, number> | null;
+    highestFloor?: number;
+    industryUnlocked?: boolean;
+    unlockedEraAutomations?: ReadonlyArray<EraAutomationId> | null;
+}
+
+/**
+ * Antecipação de conforto: permite liberar auto-venda e auto-equip antes do Andar 180
+ * ao avançar na Torre, entrar na Indústria ou adquirir o upgrade em Luz Estelar.
+ */
+export const isComfortUpgradeUnlocked = (
+    upgradeId: 'auto_sell' | 'auto_equip',
+    state: ComfortUnlockState | null | undefined
+): boolean => {
+    if (!state || typeof state !== 'object') return false;
+    const floor = typeof state.highestFloor === 'number' && Number.isFinite(state.highestFloor)
+        ? state.highestFloor
+        : 0;
+    const hasUpgrade = getLevel(state.starlightUpgrades ?? undefined, upgradeId) > 0;
+    if (hasUpgrade) return true;
+
+    if (upgradeId === 'auto_sell') {
+        return (
+            state.industryUnlocked === true ||
+            floor >= COMFORT_UNLOCK_THRESHOLDS.autoSellFloor ||
+            isEraAutomationUnlocked(state.unlockedEraAutomations, 'forge_passive')
+        );
+    }
+
+    return (
+        floor >= COMFORT_UNLOCK_THRESHOLDS.autoEquipFloor ||
+        isEraAutomationUnlocked(state.unlockedEraAutomations, 'cooking_renew')
+    );
 };

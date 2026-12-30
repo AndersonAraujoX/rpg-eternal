@@ -513,6 +513,8 @@ export const useGame = (
         heroes, gold, gardenPlots, gardenSpeedMult,
         herbSpecies: fusion.state.herbSpecies,
         passiveFishing: isEraAutomationUnlocked(unlockedEraAutomations, 'fishing_passive'),
+        passiveForge: isEraAutomationUnlocked(unlockedEraAutomations, 'forge_passive'),
+        passiveGarden: isEraAutomationUnlocked(unlockedEraAutomations, 'garden_harvest'),
         resources, activePotions,
         brewPotion: (id) => townEconomyRef.current?.brewPotion(id) ?? false,
         addSedatives: (amount) => setIndustryState?.(prev => ({

@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
+    COMFORT_AUTOMATION_FLOOR,
     ERA_AUTOMATION_DEFINITIONS,
     evaluateUnlockedEraAutomations,
     getEraAutomationStatuses,
+    getRetiredManualLayers,
     hydrateUnlockedEraAutomations,
     isEraAutomationUnlocked,
     type EraAutomationId,
@@ -16,16 +18,18 @@ import {
 } from '../../engine/layerAutomation';
 
 describe('ERA_AUTOMATION_DEFINITIONS', () => {
-    it('define todas as 7 automações progressivas com persistência no Rebirth', () => {
+    it('define todas as 9 automações progressivas com persistência no Rebirth', () => {
         // Arrange
         const expectedIds: EraAutomationId[] = [
             'tower_basic',
             'garden_harvest',
             'fishing_passive',
+            'forge_passive',
             'cooking_renew',
             'surplus_boom_sell',
             'fleet_dispatch',
-            'logistics_priority'
+            'logistics_priority',
+            'industry_macro_collect'
         ];
 
         // Act
@@ -54,11 +58,12 @@ describe('evaluateUnlockedEraAutomations', () => {
 
         // Assert
         expect(afterTown).toEqual(['tower_basic']);
-        expect(afterIndustry).toEqual(['tower_basic', 'garden_harvest', 'fishing_passive']);
+        expect(afterIndustry).toEqual(['tower_basic', 'garden_harvest', 'fishing_passive', 'forge_passive']);
         expect(afterStarlight).toEqual([
             'tower_basic',
             'garden_harvest',
             'fishing_passive',
+            'forge_passive',
             'cooking_renew',
             'surplus_boom_sell'
         ]);
@@ -66,10 +71,12 @@ describe('evaluateUnlockedEraAutomations', () => {
             'tower_basic',
             'garden_harvest',
             'fishing_passive',
+            'forge_passive',
             'cooking_renew',
             'surplus_boom_sell',
             'fleet_dispatch',
-            'logistics_priority'
+            'logistics_priority',
+            'industry_macro_collect'
         ]);
     });
 
@@ -85,10 +92,46 @@ describe('evaluateUnlockedEraAutomations', () => {
         // Act & Assert
         expect(evaluateUnlockedEraAutomations(floorState)).toEqual(['tower_basic']);
         expect(evaluateUnlockedEraAutomations(bossState)).toEqual(['tower_basic']);
-        expect(evaluateUnlockedEraAutomations(industryState)).toEqual(['garden_harvest', 'fishing_passive']);
+        expect(evaluateUnlockedEraAutomations(industryState)).toEqual(['garden_harvest', 'fishing_passive', 'forge_passive']);
         expect(evaluateUnlockedEraAutomations(starlightCurrencyState)).toEqual(['cooking_renew', 'surplus_boom_sell']);
         expect(evaluateUnlockedEraAutomations(starlightUpgradeState)).toEqual(['cooking_renew', 'surplus_boom_sell']);
-        expect(evaluateUnlockedEraAutomations(outerSpaceState)).toEqual(['fleet_dispatch', 'logistics_priority']);
+        expect(evaluateUnlockedEraAutomations(outerSpaceState)).toEqual(['fleet_dispatch', 'logistics_priority', 'industry_macro_collect']);
+    });
+
+    it('antecipa automações de conforto (starlight) no Andar 80 ou Chefe 80 antes do Andar 180', () => {
+        // Arrange
+        const floorComfortState: EraProgressionState = { highestFloor: COMFORT_AUTOMATION_FLOOR };
+        const bossComfortState: EraProgressionState = { bossLevel: COMFORT_AUTOMATION_FLOOR };
+
+        // Act
+        const fromFloor = evaluateUnlockedEraAutomations(floorComfortState);
+        const fromBoss = evaluateUnlockedEraAutomations(bossComfortState);
+
+        // Assert
+        expect(fromFloor).toContain('cooking_renew');
+        expect(fromFloor).toContain('surplus_boom_sell');
+        expect(fromBoss).toContain('cooking_renew');
+        expect(fromBoss).toContain('surplus_boom_sell');
+    });
+
+    it('resume corretamente camadas manuais aposentadas via getRetiredManualLayers', () => {
+        // Arrange & Act & Assert
+        expect(getRetiredManualLayers(null)).toEqual({
+            townOfficesPassive: false,
+            industryMacroManaged: false
+        });
+        expect(getRetiredManualLayers(['fishing_passive', 'garden_harvest'])).toEqual({
+            townOfficesPassive: false,
+            industryMacroManaged: false
+        });
+        expect(getRetiredManualLayers(['fishing_passive', 'garden_harvest', 'forge_passive'])).toEqual({
+            townOfficesPassive: true,
+            industryMacroManaged: false
+        });
+        expect(getRetiredManualLayers(['fishing_passive', 'garden_harvest', 'forge_passive', 'industry_macro_collect'])).toEqual({
+            townOfficesPassive: true,
+            industryMacroManaged: true
+        });
     });
 
     it('mantém monotonicidade estrita após Rebirth mesmo com estado totalmente zerado', () => {
@@ -97,10 +140,12 @@ describe('evaluateUnlockedEraAutomations', () => {
             'tower_basic',
             'garden_harvest',
             'fishing_passive',
+            'forge_passive',
             'cooking_renew',
             'surplus_boom_sell',
             'fleet_dispatch',
-            'logistics_priority'
+            'logistics_priority',
+            'industry_macro_collect'
         ];
         const postRebirthState: EraProgressionState = {
             highestFloor: 1,

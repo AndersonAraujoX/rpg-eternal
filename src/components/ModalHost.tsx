@@ -14,7 +14,7 @@ import { isDestinationUnlocked, type ModalAccessState } from '../engine/shortcut
 import { computePowerHubSummary, getPowerHubLockedTabs, type PowerTabId } from '../engine/powerHub';
 import { computeEconomyHubSummary, getEconomyHubLockedTabs, type EconomyTabId } from '../engine/economyHub';
 import { getDoctrineEffects } from '../data/prestige.constants';
-import { getStarlightSynergyBonuses } from '../engine/starlight';
+import { getStarlightSynergyBonuses, isComfortUpgradeUnlocked } from '../engine/starlight';
 import type { OfficeId } from '../engine/offices';
 import { OfficePostPanel } from './OfficePostPanel';
 import { AlchemyPotionSelect, CurseChoices, ExpeditionTargetSelect, ForgeOreSelect, MerchantWishlist, OfferingLimits } from './OfficeSettings';
@@ -516,7 +516,7 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
       {showLog && <LogModal isOpen={showLog} onClose={() => setShowLog(false)} logs={logs} />}
       {showHelp && <HelpModal isOpen={showHelp} onClose={() => setShowHelp(false)} />}
       {offlineGains && <OfflineModal offlineGains={offlineGains} onClose={actions.closeOfflineModal} />}
-      {showSettings && <SettingsModal isOpen={showSettings} onClose={() => setShowSettings(false)} actions={actions} importString={importString} setImportString={setImportString} autoSellRarity={autoSellRarity} autoSellUnlocked={(starlightUpgrades?.auto_sell || 0) > 0} autoFeedPets={autoFeedPets} theme={theme} />}
+      {showSettings && <SettingsModal isOpen={showSettings} onClose={() => setShowSettings(false)} actions={actions} importString={importString} setImportString={setImportString} autoSellRarity={autoSellRarity} autoSellUnlocked={isComfortUpgradeUnlocked('auto_sell', { starlightUpgrades, highestFloor: tower.maxFloor || 1, industryUnlocked: Boolean(industry.scpFoundation?.unlocked) || (buildings || []).some(b => b.id === 'industry' && b.level > 0), unlockedEraAutomations })} autoFeedPets={autoFeedPets} theme={theme} />}
       {showInventory && <InventoryModal isOpen={true} items={items} onClose={() => setShowInventory(false)} />}
       {showTower && <TowerModal isOpen={showTower} onClose={() => setShowTower(false)} tower={tower} freezeImmune={globalModifiers.combat.fusion.freezeImmune} actions={actions} starlight={starlight} />}
       {(showGuild || showExpeditions) && (

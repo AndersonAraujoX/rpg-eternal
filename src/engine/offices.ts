@@ -16,6 +16,16 @@ export const FORGE_ORES_PER_MINUTE: Record<ForgeOreType, number> = {
     mithril: 0.5
 };
 
+/** Taxa passiva básica da Forja quando a Era Industrial aposenta o microgerenciamento da Vila. */
+export const ERA_FORGE_ORES_PER_MINUTE: Record<ForgeOreType, number> = {
+    copper: 2,
+    iron: 1,
+    mithril: 0.25
+};
+
+/** Bônus passivo do Jardim quando a Era Industrial aposenta o microgerenciamento da Vila. */
+export const ERA_GARDEN_SPEED_BONUS = 0.25;
+
 export const POTIONS_PER_MINUTE = 0.25;
 
 export interface OfficeDefinition {
@@ -264,8 +274,8 @@ export const getOfficeEfficiency = (hero: Pick<Hero, 'class' | 'level'>, office:
     return (tier >= 0 ? IDEAL_MULT : 1) * (1 + mastery * 0.01);
 };
 
-export const getOresPerMinute = (worker: Hero | null, ore: ForgeOreType): number =>
-    worker ? FORGE_ORES_PER_MINUTE[ore] * getOfficeEfficiency(worker, 'forge') : 0;
+export const getOresPerMinute = (worker: Hero | null, ore: ForgeOreType, eraUnlocked = false): number =>
+    worker ? FORGE_ORES_PER_MINUTE[ore] * getOfficeEfficiency(worker, 'forge') : eraUnlocked ? ERA_FORGE_ORES_PER_MINUTE[ore] : 0;
 
 export const getPotionsPerMinute = (worker: Hero | null): number =>
     worker ? POTIONS_PER_MINUTE * getOfficeEfficiency(worker, 'alchemy') : 0;
@@ -292,8 +302,8 @@ export const getFishPerMinute = (worker: Hero | null, eraUnlocked: boolean): num
     worker ? FISH_PER_MINUTE * getOfficeEfficiency(worker, 'fishing') : eraUnlocked ? ERA_FISH_PER_MINUTE : 0;
 
 /** Quanto o jardineiro acelera o crescimento: 0,25 = +25%. */
-export const getGardenBonus = (worker: Hero | null): number =>
-    worker ? GARDEN_SPEED_BONUS * getOfficeEfficiency(worker, 'garden') : 0;
+export const getGardenBonus = (worker: Hero | null, eraUnlocked = false): number =>
+    worker ? GARDEN_SPEED_BONUS * getOfficeEfficiency(worker, 'garden') : eraUnlocked ? ERA_GARDEN_SPEED_BONUS : 0;
 
 export const isOnDuty = (hero: Hero | undefined): hero is Hero =>
     Boolean(hero && hero.unlocked && !hero.isDead && hero.assignment === 'office');

@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
+    COMFORT_UNLOCK_THRESHOLDS,
     STARLIGHT_UPGRADES,
     getStarlightSynergyBonuses,
     getStarlightUpgradeCost,
+    isComfortUpgradeUnlocked,
 } from '../../engine/starlight';
 import { getDoctrineEffects } from '../../data/prestige.constants';
 
@@ -60,5 +62,20 @@ describe('starlight upgrades & doctrine harmony (AAA)', () => {
         expect(rawAnomalous.breachFrequency).toBe(2);
         expect(reducedAnomalous.breachFrequency).toBeCloseTo(1.5);
         expect(getDoctrineEffects(null, 0.5).heroBaseMult).toBe(1);
+    });
+
+    it('deve antecipar automações de conforto (auto_sell e auto_equip) antes do Andar 180', () => {
+        // Arrange & Act & Assert
+        expect(isComfortUpgradeUnlocked('auto_sell', null)).toBe(false);
+        expect(isComfortUpgradeUnlocked('auto_sell', { highestFloor: 20, industryUnlocked: false })).toBe(false);
+        expect(isComfortUpgradeUnlocked('auto_sell', { industryUnlocked: true })).toBe(true);
+        expect(isComfortUpgradeUnlocked('auto_sell', { highestFloor: COMFORT_UNLOCK_THRESHOLDS.autoSellFloor })).toBe(true);
+        expect(isComfortUpgradeUnlocked('auto_sell', { unlockedEraAutomations: ['forge_passive'] })).toBe(true);
+        expect(isComfortUpgradeUnlocked('auto_sell', { starlightUpgrades: { auto_sell: 1 } })).toBe(true);
+
+        expect(isComfortUpgradeUnlocked('auto_equip', { highestFloor: 50 })).toBe(false);
+        expect(isComfortUpgradeUnlocked('auto_equip', { highestFloor: COMFORT_UNLOCK_THRESHOLDS.autoEquipFloor })).toBe(true);
+        expect(isComfortUpgradeUnlocked('auto_equip', { unlockedEraAutomations: ['cooking_renew'] })).toBe(true);
+        expect(isComfortUpgradeUnlocked('auto_equip', { starlightUpgrades: { auto_equip: 1 } })).toBe(true);
     });
 });

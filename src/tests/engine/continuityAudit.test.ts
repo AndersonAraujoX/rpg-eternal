@@ -372,12 +372,13 @@ describe('Continuity Audit — End-to-End Integration (Onda 3)', () => {
 
             // Assert
             expect(hydrated).toEqual(['tower_basic'] satisfies EraAutomationId[]);
-            expect(afterIndustry).toEqual(['tower_basic', 'garden_harvest', 'fishing_passive']);
+            expect(afterIndustry).toEqual(['tower_basic', 'garden_harvest', 'fishing_passive', 'forge_passive']);
             expect(afterEmptyRebirth).toEqual(afterIndustry);
             expect(afterStarlight).toEqual([
                 'tower_basic',
                 'garden_harvest',
                 'fishing_passive',
+                'forge_passive',
                 'cooking_renew',
                 'surplus_boom_sell',
             ]);

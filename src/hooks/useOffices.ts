@@ -25,6 +25,10 @@ export interface OfficesContext {
     herbSpecies: Record<string, number>;
     /** Era Industrial: pesca devagar mesmo sem herói */
     passiveFishing: boolean;
+    /** Era Industrial: minera devagar na Forja mesmo sem herói */
+    passiveForge?: boolean;
+    /** Era Industrial: acelera o Jardim mesmo sem herói */
+    passiveGarden?: boolean;
     resources: Resources;
     activePotions: { id: string; endTime: number }[];
     brewPotion: (id: string) => boolean | void;
@@ -217,9 +221,10 @@ export const useOffices = (ctx: OfficesContext) => {
         workingIds.current = new Set([forge, fishing, alchemy, garden, expeditions, market, altar, sanctuary, pantheon].map(p => p.worker?.id).filter((id): id is string => Boolean(id)));
 
         let forgePost = forge.post;
-        if (forge.worker) {
+        const forgeRate = getOresPerMinute(forge.worker, current.settings.forgeOre, Boolean(c.passiveForge));
+        if (forgeRate > 0) {
             const ore = current.settings.forgeOre;
-            const total = forgePost.progress + (getOresPerMinute(forge.worker, ore) * boosts.forge.mult * seconds) / 60;
+            const total = forgePost.progress + (forgeRate * boosts.forge.mult * seconds) / 60;
             const mined = Math.floor(total);
             forgePost = { ...forgePost, progress: total - mined, produced: forgePost.produced + mined };
             if (mined > 0) {
@@ -277,7 +282,7 @@ export const useOffices = (ctx: OfficesContext) => {
 
         let gardenPost = garden.post;
         // Os canteiros crescem com a tela do Jardim fechada
-        const grown = tickGarden(boostGrowth(c.gardenPlots, seconds, getGardenBonus(garden.worker) * boosts.garden.mult), now, c.gardenSpeedMult);
+        const grown = tickGarden(boostGrowth(c.gardenPlots, seconds, getGardenBonus(garden.worker, Boolean(c.passiveGarden)) * boosts.garden.mult), now, c.gardenSpeedMult);
         let plots = grown.some((p, i) => p !== c.gardenPlots[i]) ? grown : c.gardenPlots;
         if (garden.worker) {
             const res = tendGarden(plots, c.herbSpecies, c.gold);
@@ -386,7 +391,7 @@ export const useOffices = (ctx: OfficesContext) => {
         return plots;
     }, [commit]);
 
-    const { heroes, gold, gardenPlots, passiveFishing, activeExpeditions, marketTrendType, resources, activePotions, fed, souls, divinity, monuments, patronDeity, deityLevel } = ctx;
+    const { heroes, gold, gardenPlots, passiveFishing, passiveForge = false, passiveGarden = false, activeExpeditions, marketTrendType, resources, activePotions, fed, souls, divinity, monuments, patronDeity, deityLevel } = ctx;
     const views = useMemo((): Record<OfficeId, OfficeView> => {
         const boosts = getOfficeBoosts({ heroes, monuments, patronDeity, deityLevel, guardian: refreshPost(state.pantheon, heroes).worker });
         const { settings } = state;
@@ -424,10 +429,10 @@ export const useOffices = (ctx: OfficesContext) => {
                 : null;
         const num = (v: number) => v.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
         const labels: Record<OfficeId, () => string> = {
-            forge: () => `${num(getOresPerMinute(worker, settings.forgeOre) * mult)} ${ORE_LABELS[settings.forgeOre]}/min`,
+            forge: () => `${num(getOresPerMinute(worker, settings.forgeOre, passiveForge) * mult)} ${ORE_LABELS[settings.forgeOre]}/min`,
             fishing: () => `${num(rate)} peixe(s) por minuto`,
             alchemy: () => `${num(getPotionsPerMinute(worker) * mult * 60)} poção(ões)/hora`,
-            garden: () => `Crescimento +${Math.round(getGardenBonus(worker) * mult * 100)}%`,
+            garden: () => `Crescimento +${Math.round(getGardenBonus(worker, passiveGarden) * mult * 100)}%`,
             expeditions: () => `Viagem ${Math.round(getBoostedTravelBonus(worker, mult) * 100)}% mais rápida`,
             market: () => `Vende ${Math.round(getSellBonus(worker) * mult * 100)}% mais caro`,
             altar: () => `${num(getOfferingsPerMinute(worker) * mult * 60)} oferenda(s) por hora`,
@@ -437,7 +442,7 @@ export const useOffices = (ctx: OfficesContext) => {
         const rateLabel = worker || (id === 'fishing' && rate > 0) ? labels[id]() : 'Parado';
         return [id, { post, worker, rateLabel, warning, note, boosts: sources }];
         })) as Record<OfficeId, OfficeView>;
-    }, [state, heroes, gold, gardenPlots, passiveFishing, activeExpeditions, marketTrendType, resources, activePotions, fed, souls, divinity, monuments, patronDeity, deityLevel]);
+    }, [state, heroes, gold, gardenPlots, passiveFishing, passiveForge, passiveGarden, activeExpeditions, marketTrendType, resources, activePotions, fed, souls, divinity, monuments, patronDeity, deityLevel]);
 
     return useMemo(
         () => ({ state, views, hydrate, assign, release, updateSettings, runOffline: setPendingOffline, tick, workingIds }),

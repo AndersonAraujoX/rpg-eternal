@@ -10,10 +10,15 @@ export type EraAutomationId =
     | 'tower_basic'
     | 'garden_harvest'
     | 'fishing_passive'
+    | 'forge_passive'
     | 'cooking_renew'
     | 'surplus_boom_sell'
     | 'fleet_dispatch'
-    | 'logistics_priority';
+    | 'logistics_priority'
+    | 'industry_macro_collect';
+
+/** Andar ou nível de chefe que antecipa as automações de conforto antes do pico de fadiga (Andar 180). */
+export const COMFORT_AUTOMATION_FLOOR = 80;
 
 export interface EraAutomationDefinition {
     readonly id: EraAutomationId;
@@ -77,6 +82,14 @@ export const ERA_AUTOMATION_DEFINITIONS: readonly EraAutomationDefinition[] = [
         persistentOnRebirth: true
     },
     {
+        id: 'forge_passive',
+        era: 'industry',
+        eraLabel: 'Indústria',
+        label: 'Forja Básica Passiva',
+        description: 'Minera e abastece minérios básicos continuamente sem precisar de herói alocado.',
+        persistentOnRebirth: true
+    },
+    {
         id: 'cooking_renew',
         era: 'starlight',
         eraLabel: 'Starlight',
@@ -106,6 +119,14 @@ export const ERA_AUTOMATION_DEFINITIONS: readonly EraAutomationDefinition[] = [
         eraLabel: 'Galáxia',
         label: 'Prioridade Logística',
         description: 'Rebalanceia rotas e drones logísticos priorizando gargalos.',
+        persistentOnRebirth: true
+    },
+    {
+        id: 'industry_macro_collect',
+        era: 'galaxy',
+        eraLabel: 'Galáxia',
+        label: 'Macro-Gestão Industrial',
+        description: 'Mantém a Indústria em auto-coleta básica e operação contínua ao alcançar a Galáxia.',
         persistentOnRebirth: true
     }
 ];
@@ -140,6 +161,8 @@ const isEraEntered = (state: EraProgressionState, era: EraId): boolean => {
         case 'starlight':
             return (
                 state.starlightUnlocked === true ||
+                (typeof state.highestFloor === 'number' && Number.isFinite(state.highestFloor) && state.highestFloor >= COMFORT_AUTOMATION_FLOOR) ||
+                (typeof state.bossLevel === 'number' && Number.isFinite(state.bossLevel) && state.bossLevel >= COMFORT_AUTOMATION_FLOOR) ||
                 (typeof state.starlight === 'number' && Number.isFinite(state.starlight) && state.starlight > 0) ||
                 (typeof state.totalStarlight === 'number' && Number.isFinite(state.totalStarlight) && state.totalStarlight > 0) ||
                 (typeof state.voidAscensions === 'number' && Number.isFinite(state.voidAscensions) && state.voidAscensions > 0) ||
@@ -213,3 +236,23 @@ export const getEraAutomationStatuses = (
         unlocked: unlockedSet.has(definition.id)
     }));
 };
+
+export interface RetiredManualLayers {
+    /** Verdadeiro quando Ofícios da Vila (Pesca, Jardim e Forja básica) operam 100% passivos. */
+    townOfficesPassive: boolean;
+    /** Verdadeiro quando a Indústria já opera em macro-gestão / auto-coleta básica. */
+    industryMacroManaged: boolean;
+}
+
+/**
+ * Resume quais camadas manuais da Era anterior já foram aposentadas.
+ */
+export const getRetiredManualLayers = (
+    unlocked: ReadonlyArray<EraAutomationId> | null | undefined
+): RetiredManualLayers => ({
+    townOfficesPassive:
+        isEraAutomationUnlocked(unlocked, 'fishing_passive') &&
+        isEraAutomationUnlocked(unlocked, 'garden_harvest') &&
+        isEraAutomationUnlocked(unlocked, 'forge_passive'),
+    industryMacroManaged: isEraAutomationUnlocked(unlocked, 'industry_macro_collect')
+});

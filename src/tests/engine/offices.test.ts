@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
     ERA_FISH_PER_MINUTE, boostGrowth, createOfficesState, getAssignBlock, getFishPerMinute, getOfficeEfficiency,
-    getBoostedTravelBonus, getOfficeBoosts, getOfferingsPerMinute, getOresPerMinute, getPotionsPerMinute, getSellBonus, getTravelBonus, hydrateOffices, isIdealFor, isSellersMarket, pickExpeditionTeam, pickNeededSeed,
+    getBoostedTravelBonus, getGardenBonus, getOfficeBoosts, getOfferingsPerMinute, getOresPerMinute, getPotionsPerMinute, getSellBonus, getTravelBonus, hydrateOffices, isIdealFor, isSellersMarket, pickExpeditionTeam, pickNeededSeed,
     pickCurse, pickOffering, pickPatient, pickPurchase, refreshPost, shouldBrewOfficePotion, tendGarden
 } from '../../engine/offices';
 import { INITIAL_GARDEN, tickGarden } from '../../engine/garden';
@@ -210,6 +210,11 @@ describe('Forja e Alquimia nos Ofícios (AAA)', () => {
 
         // Act & Assert
         expect(getOresPerMinute(null, 'copper')).toBe(0);
+        expect(getOresPerMinute(null, 'copper', true)).toBe(2);
+        expect(getOresPerMinute(null, 'iron', true)).toBe(1);
+        expect(getOresPerMinute(null, 'mithril', true)).toBe(0.25);
+        expect(getGardenBonus(null)).toBe(0);
+        expect(getGardenBonus(null, true)).toBe(0.25);
         expect(getOresPerMinute(smith, 'copper')).toBe(8);
         expect(getOresPerMinute(warrior, 'copper')).toBe(4);
         expect(getOresPerMinute(smith, 'iron')).toBe(4);
