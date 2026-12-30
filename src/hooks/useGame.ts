@@ -64,7 +64,15 @@ import { BACKROOMS_RESEARCHES } from '../engine/backrooms';
 import { getResearchBlock } from '../engine/megContainment';
 import { toMegGuildStatus } from '../engine/megAdvisor';
 import { getUnlocksState } from '../engine/features';
-import { checkGlobalSynergies } from '../engine/globalSynergies';
+import {
+    aggregateProtocolEffects,
+    checkGlobalSynergies,
+    getProtocolSlotLimit,
+    hydrateEquippedProtocols,
+    resolveActiveProtocols,
+    toggleSynergyProtocolSlot,
+    type GlobalSynergyId
+} from '../engine/globalSynergies';
 import { buildPowerFactors, calculateGlobalModifiers, calculatePowerBreakdown, calcOfflineRiftFragments, COSMIC_DUST_PER_REACTION_TICK, DICE_LUCK_BUFF_DURATION_MS, type DamageSources, type PowerBreakdown, type PowerFactor } from '../engine/modifiersManager';
 import { calculateCombatPower } from '../engine/powerCalculator';
 import { getLeaguePassiveMultipliers } from '../engine/worldRank';
@@ -961,7 +969,23 @@ export const useGame = (
         ...h, stats: { ...h.stats, attack: Math.floor(h.stats.attack * permanentAttackMult * (1 + galaxyBuffs.damageMult)) }
     }))), [activeHeroesWithBonusStats, permanentAttackMult, galaxyBuffs.damageMult]);
 
-    const globalSynergies = useMemo(() => {
+    const [equippedProtocolIds, setEquippedProtocolIds] = useState<GlobalSynergyId[]>(() => {
+        try {
+            const raw = localStorage.getItem('eternal_rpg_synergy_protocols');
+            if (!raw) return [];
+            return hydrateEquippedProtocols(JSON.parse(raw));
+        } catch {
+            return [];
+        }
+    });
+
+    const protocolSlotLimit = useMemo(() => getProtocolSlotLimit({
+        highestFloor: world.tower.maxFloor || 1,
+        voidAscensions,
+        outerSpaceUnlocked: Boolean(outerSpaceUnlocked),
+    }), [world.tower.maxFloor, voidAscensions, outerSpaceUnlocked]);
+
+    const availableProtocols = useMemo(() => {
         const unlocks = getUnlocksState({
             bossLevel: recordBossLevel,
             highestFloor: world.tower.maxFloor || 1,
@@ -977,7 +1001,11 @@ export const useGame = (
             heroes,
             backroomsExplorers: backrooms.backroomsExplorers,
             buildings,
-            riftsActive: world.riftState.active
+            riftsActive: world.riftState.active,
+            activeDishCount: fusion?.state?.dishBuffs?.length || 0,
+            voidAscensions,
+            arenaUnlocked: (world.tower.maxFloor || 1) >= 15 || recordBossLevel >= 15,
+            equippedRelicsCount: (equippedRelics?.filter(Boolean).length || 0) + (fusion?.state?.equippedCursedRelicIds?.length || 0),
         });
     }, [
         activeSynergies,
@@ -989,8 +1017,45 @@ export const useGame = (
         backrooms.backroomsUnlockedTechs,
         backrooms.backroomsExplorers,
         world.riftState.active,
-        heroes
+        heroes,
+        fusion?.state?.dishBuffs?.length,
+        fusion?.state?.equippedCursedRelicIds?.length,
+        equippedRelics,
     ]);
+
+    const globalSynergies = useMemo(
+        () => resolveActiveProtocols(availableProtocols, equippedProtocolIds, protocolSlotLimit),
+        [availableProtocols, equippedProtocolIds, protocolSlotLimit]
+    );
+
+    const protocolEffects = useMemo(
+        () => aggregateProtocolEffects(globalSynergies),
+        [globalSynergies]
+    );
+
+    const isProtocolSwapLocked = Boolean(world.riftState.active || world.dungeonActive);
+
+    const toggleSynergyProtocol = useCallback((protocolId: GlobalSynergyId) => {
+        const eligibleIds = availableProtocols.map(p => p.id);
+        const result = toggleSynergyProtocolSlot(
+            globalSynergies.map(p => p.id),
+            protocolId,
+            eligibleIds,
+            protocolSlotLimit,
+            isProtocolSwapLocked
+        );
+        if (!result.changed) {
+            if (result.error) addLog(result.error, 'warning');
+            return result;
+        }
+        setEquippedProtocolIds(result.nextEquipped);
+        try {
+            localStorage.setItem('eternal_rpg_synergy_protocols', JSON.stringify(result.nextEquipped));
+        } catch {
+            // ignore storage quota errors
+        }
+        return result;
+    }, [availableProtocols, globalSynergies, protocolSlotLimit, isProtocolSwapLocked, addLog]);
 
     const getMonumentMultipliers = useCallback(() => {
         const statues = getPantheonTotals(monuments, heroes);
@@ -4609,6 +4674,12 @@ export const useGame = (
             galaxy: galaxyState.galaxy,
             synergies: activeSynergies,
             globalSynergies,
+            availableProtocols,
+            equippedProtocolIds: globalSynergies.map(p => p.id),
+            protocolSlotLimit,
+            protocolEffects,
+            isProtocolSwapLocked,
+            toggleSynergyProtocol,
             buildings,
 
             voidGuardian,

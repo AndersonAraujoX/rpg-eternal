@@ -9,6 +9,13 @@ import { resolveCombatModePresentation } from '../engine/combatModeLabels';
 /** Valores longos da Torre não cabem na barra; abaixo de 1 milhão mostra o número inteiro */
 const formatBossHp = (hp: number): string => (hp >= 1_000_000 ? formatNumber(hp) : hp.toLocaleString());
 
+import type {
+    AggregatedProtocolEffects,
+    GlobalSynergy,
+    GlobalSynergyId,
+    ToggleProtocolResult,
+} from '../engine/globalSynergies';
+
 interface BattleAreaProps {
     boss: Boss;
     dungeonActive: boolean;
@@ -19,7 +26,12 @@ interface BattleAreaProps {
     artifacts: Artifact[];
     heroes: Hero[];
     synergies?: Synergy[];
-    globalSynergies?: any[];
+    globalSynergies?: GlobalSynergy[];
+    availableProtocols?: GlobalSynergy[];
+    protocolSlotLimit?: number;
+    protocolEffects?: AggregatedProtocolEffects;
+    isProtocolSwapLocked?: boolean;
+    onToggleProtocol?: (id: GlobalSynergyId) => ToggleProtocolResult | void;
     partyDps?: number;
     partyPower?: number;
     combatEvents?: CombatEvent[];
@@ -72,7 +84,7 @@ interface Particle {
     age: number;
 }
 
-export const BattleArea: React.FC<BattleAreaProps> = ({ boss, dungeonActive, dungeonTimer, ultimateCharge, pets, artifacts, actions, heroes = [], partyDps = 0, partyPower = 0, combatEvents = [], suggestions = [], synergies = [], globalSynergies = [], tower, voidActive = false, bossTimer = 60 }) => {
+export const BattleArea: React.FC<BattleAreaProps> = ({ boss, dungeonActive, dungeonTimer, ultimateCharge, pets, artifacts, actions, heroes = [], partyDps = 0, partyPower = 0, combatEvents = [], suggestions = [], synergies = [], globalSynergies = [], availableProtocols, protocolSlotLimit, protocolEffects, isProtocolSwapLocked = false, onToggleProtocol, tower, voidActive = false, bossTimer = 60 }) => {
     const [particles, setParticles] = React.useState<Particle[]>([]);
     const [showSynergyTracker, setShowSynergyTracker] = React.useState(false);
     const [shake, setShake] = React.useState(false);
@@ -281,6 +293,17 @@ export const BattleArea: React.FC<BattleAreaProps> = ({ boss, dungeonActive, dun
                     >
                         Info
                     </button>
+                    {protocolEffects && protocolEffects.summaryBadges.length > 0 && (
+                        <button
+                            type="button"
+                            data-testid="hud-protocol-impact"
+                            onClick={() => setShowSynergyTracker(!showSynergyTracker)}
+                            className="text-[11px] font-semibold text-emerald-400 bg-stone-950 border border-stone-700 hover:border-amber-600 px-2 py-1 rounded tabular-nums transition-colors"
+                            title="Abrir Protocolos de Sinergia"
+                        >
+                            {protocolEffects.summaryBadges.slice(0, 2).join(' • ')}
+                        </button>
+                    )}
                     {synergies?.some(s => ['burn', 'freeze', 'steam', 'overload'].includes(s.type)) && (
                         <div className="text-xs font-semibold text-orange-400 bg-stone-950 border border-stone-700 px-2 py-1 rounded">
                             Reação ativa
@@ -292,6 +315,11 @@ export const BattleArea: React.FC<BattleAreaProps> = ({ boss, dungeonActive, dun
                     <SynergyTracker
                         activeSynergies={synergies || []}
                         globalSynergies={globalSynergies || []}
+                        availableProtocols={availableProtocols}
+                        protocolSlotLimit={protocolSlotLimit}
+                        protocolEffects={protocolEffects}
+                        isProtocolSwapLocked={isProtocolSwapLocked}
+                        onToggleProtocol={onToggleProtocol}
                         suggestions={suggestions || []}
                         onClose={() => setShowSynergyTracker(false)}
                         className="bottom-12 right-0"
