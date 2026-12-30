@@ -38,7 +38,6 @@ describe('shortcutGuard (AAA Pattern)', () => {
                 'inventory',
                 'shop',
                 'market',
-                'arena',
                 'journey',
                 'bestiary',
                 'help',
@@ -50,6 +49,18 @@ describe('shortcutGuard (AAA Pattern)', () => {
             for (const dest of alwaysOpen) {
                 expect(isDestinationUnlocked(dest, earlyState)).toEqual({ unlocked: true });
             }
+        });
+
+        it('should unlock arena only at Tower floor 15 or Boss level 15', () => {
+            // Arrange
+            const floor15State: ModalAccessState = { ...earlyState, highestFloor: 15, bossLevel: 1 };
+            const boss15State: ModalAccessState = { ...earlyState, highestFloor: 1, bossLevel: 15 };
+
+            // Act & Assert
+            expect(isDestinationUnlocked('arena', earlyState).unlocked).toBe(false);
+            expect(isDestinationUnlocked('arena', earlyState).reason).toContain('Andar 15');
+            expect(isDestinationUnlocked('arena', floor15State)).toEqual({ unlocked: true });
+            expect(isDestinationUnlocked('arena', boss15State)).toEqual({ unlocked: true });
         });
 
         it('should unlock progression-gated destinations when requirements are met', () => {

@@ -28,13 +28,14 @@ export type ResolvedKeyboardShortcut =
     | { action: 'escape' | 'aria' }
     | { action: 'toggle'; destination: string };
 
+export const ARENA_UNLOCK_LEVEL = 15;
+
 const ALWAYS_UNLOCKED = new Set<string>([
     'tower',
     'tavern',
     'inventory',
     'shop',
     'market',
-    'arena',
     'journey',
     'bestiary',
     'help',
@@ -76,6 +77,10 @@ export const isDestinationUnlocked = (
     });
 
     switch (key) {
+        case 'arena':
+            return (state.highestFloor ?? 1) >= ARENA_UNLOCK_LEVEL || (state.bossLevel ?? 0) >= ARENA_UNLOCK_LEVEL
+                ? { unlocked: true }
+                : { unlocked: false, reason: `Requer Andar ${ARENA_UNLOCK_LEVEL} na Torre ou Chefe Nível ${ARENA_UNLOCK_LEVEL}.` };
         case 'town':
             return unlocks.town
                 ? { unlocked: true }
