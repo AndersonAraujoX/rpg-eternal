@@ -23,6 +23,7 @@ interface GardenModalProps {
     onHerbHarvested?: (herbId: string, amount: number) => void;
     /** Posto de trabalho do Jardim */
     children?: React.ReactNode;
+    embedded?: boolean;
 }
 
 export const GardenModal: React.FC<GardenModalProps> = ({
@@ -35,6 +36,7 @@ export const GardenModal: React.FC<GardenModalProps> = ({
     onVoidHarvest,
     onHerbHarvested,
     children,
+    embedded = false,
 }) => {
     const [selectedSeed, setSelectedSeed] = useState<SeedType>('moonleaf');
     const [lastVoidReward, setLastVoidReward] = useState<string | null>(null);
@@ -121,11 +123,11 @@ export const GardenModal: React.FC<GardenModalProps> = ({
         }
     };
 
-    return (
-        <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4 tabular-nums">
-            <div className={`bg-stone-900 border rounded p-6 max-w-4xl w-full max-h-[90vh] overflow-y-auto relative
-                ${voidOvergrowthActive ? 'border-amber-600' : 'border-stone-700'}`}>
+    const content = (
+        <div className={embedded ? 'w-full relative' : `bg-stone-900 border rounded p-6 max-w-4xl w-full max-h-[90vh] overflow-y-auto relative ${voidOvergrowthActive ? 'border-amber-600' : 'border-stone-700'}`}>
+            {!embedded && (
                 <button aria-label="Fechar" onClick={onClose} className="absolute top-4 right-4 text-stone-400 hover:text-stone-100"><X size={24} /></button>
+            )}
 
                 <h2 className={`text-2xl font-bold text-stone-100 mb-4 flex items-center gap-2
                     ${voidOvergrowthActive
@@ -272,7 +274,14 @@ export const GardenModal: React.FC<GardenModalProps> = ({
                         })}
                     </div>
                 </div>
-            </div>
+        </div>
+    );
+
+    if (embedded) return content;
+
+    return (
+        <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4 tabular-nums">
+            {content}
         </div>
     );
 };

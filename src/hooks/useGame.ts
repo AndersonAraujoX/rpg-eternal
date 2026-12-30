@@ -1036,17 +1036,20 @@ export const useGame = (
             heroes: activeHeroesWithBonusStats,
             pets: petsState.pets,
             equippedRelics,
+            souls,
             permanentAttackMult,
             galaxyDamageMult: galaxyBuffs.damageMult,
             monumentMultipliers: getMonumentMultipliers()
         });
-    }, [heroes, activeHeroesWithBonusStats, petsState.pets, equippedRelics, permanentAttackMult, galaxyBuffs.damageMult, getMonumentMultipliers]);
+    }, [heroes, activeHeroesWithBonusStats, petsState.pets, equippedRelics, souls, permanentAttackMult, galaxyBuffs.damageMult, getMonumentMultipliers]);
 
     const calculatedPartyPower = combatPowerReport.totalPower;
     const worldLeagueBuffs = useMemo(
         () => getLeaguePassiveMultipliers(calculatedPartyPower),
         [calculatedPartyPower]
     );
+    const worldLeagueBuffsRef = useRef(worldLeagueBuffs);
+    worldLeagueBuffsRef.current = worldLeagueBuffs;
 
 
     const artifactMultipliers = useMemo(() => {
@@ -3229,9 +3232,9 @@ export const useGame = (
             const steamEngineMult = backrooms.backroomsUnlockedTechs.includes('steam_engine') ? 1.15 : 1.0;
             const cleanFusionMult = backrooms.backroomsUnlockedTechs.includes('clean_fusion') ? 1.20 : 1.0;
             const resonanceGoldMult = 1 + (elementalResonance.neutral || 0) * 0.015;
-            const finalGoldMult = permanentBonuses.gold * festivalMult('gold') * (1 + (galaxyState.galaxyBuffs.goldMult || 0)) * dicePerfectWinMult * monumentMults.gold * steamEngineMult * cleanFusionMult * resonanceGoldMult * (1 + globalMods.combat.fusion.bossGoldBonus);
+            const finalGoldMult = permanentBonuses.gold * festivalMult('gold') * (1 + (galaxyState.galaxyBuffs.goldMult || 0)) * dicePerfectWinMult * monumentMults.gold * steamEngineMult * cleanFusionMult * resonanceGoldMult * (1 + globalMods.combat.fusion.bossGoldBonus) * worldLeagueBuffsRef.current.goldMult;
             const resonanceXpMult = 1 + (elementalResonance.neutral || 0) * 0.015;
-            const finalXpMult = permanentBonuses.xp * festivalMult('xp') * (1 + (galaxyState.galaxyBuffs.xpMult || 0)) * cleanFusionMult * resonanceXpMult;
+            const finalXpMult = permanentBonuses.xp * festivalMult('xp') * (1 + (galaxyState.galaxyBuffs.xpMult || 0)) * cleanFusionMult * resonanceXpMult * worldLeagueBuffsRef.current.xpMult;
             const moraleXpMult = 0.5 + (teamMorale / 100) * 0.7;
 
             const windmillsMult = backrooms.backroomsUnlockedTechs.includes('windmills') ? 1.05 : 1.0;
@@ -3339,7 +3342,7 @@ export const useGame = (
             const entropyDmgMult = 1 + voidDamageCount * 0.20;
             const legacyMult = calculateDamageMultiplier(souls, talents, constellations, artifacts, targetBoss, cards, achievements, pets, galaxyDamageMult);
             const { avatar } = globalMods.combat;
-            const totalDmgMult = legacyMult * artifactMultipliers.damage * moraleDamageMult * monumentMults.attack * fireResMult * entropyDmgMult * (1 + avatar.attackBonus) * permanentAttackMult;
+            const totalDmgMult = legacyMult * artifactMultipliers.damage * moraleDamageMult * monumentMults.attack * fireResMult * entropyDmgMult * (1 + avatar.attackBonus) * permanentAttackMult * worldLeagueBuffsRef.current.damageMult;
             
             // Cópias: os bônus abaixo são somados no próprio objeto
             const synergiesForCombat = activeSynergies.map(s => ({ ...s }));

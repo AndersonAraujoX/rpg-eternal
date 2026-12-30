@@ -43,12 +43,13 @@ interface TavernModalProps {
     backroomsFloor?: number;
     isBackroomsUnlocked?: boolean;
     fusionLoops?: FusionLoops;
+    embedded?: boolean;
 }
 
 export function TavernModal({
     heroes, gold, tavernPurchases, summonTavern, onClose, setGold,
     heroPity = 0, petPity = 0, onDiceWin, onDicePerfectWin,
-    backroomsFloor = 1, isBackroomsUnlocked = false, fusionLoops
+    backroomsFloor = 1, isBackroomsUnlocked = false, fusionLoops, embedded = false
 }: TavernModalProps) {
     const [activeTab, setActiveTab] = useState<'tavern' | 'kitchen'>('tavern');
 
@@ -77,10 +78,11 @@ export function TavernModal({
     const fishIds = Object.keys(FISH_SPECIES) as FishSpecies[];
     const herbEntries = Object.entries(HERB_DISPLAY_MAP);
 
-    return (
-        <div className="fixed inset-0 bg-black/80 flex items-center justify-center p-4 z-50 tabular-nums">
-            <div className="bg-stone-900 p-6 rounded max-w-lg w-full border border-stone-700 relative flex flex-col gap-4 max-h-[90vh] overflow-y-auto">
+    const content = (
+        <div className={embedded ? 'w-full relative flex flex-col gap-4' : 'bg-stone-900 p-6 rounded max-w-lg w-full border border-stone-700 relative flex flex-col gap-4 max-h-[90vh] overflow-y-auto'}>
+            {!embedded && (
                 <button aria-label="Fechar" onClick={onClose} className="absolute top-2 right-2 text-stone-400 hover:text-stone-100"><X size={20} /></button>
+            )}
 
                 <h2 className="text-2xl font-bold text-stone-100 flex items-center gap-2"><Coins /> A Taverna</h2>
 
@@ -272,7 +274,14 @@ export function TavernModal({
                         )}
                     </div>
                 )}
-            </div>
+        </div>
+    );
+
+    if (embedded) return content;
+
+    return (
+        <div className="fixed inset-0 bg-black/80 flex items-center justify-center p-4 z-50 tabular-nums">
+            {content}
         </div>
     );
 }

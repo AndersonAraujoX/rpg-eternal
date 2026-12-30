@@ -10,9 +10,11 @@ interface AlchemyModalProps {
     activePotions: { id: string, name: string, effect: Potion['effect'], value: number, endTime: number }[];
     brewPotion: (id: string) => void;
     sedativeStock?: number;
+    children?: React.ReactNode;
+    embedded?: boolean;
 }
 
-export const AlchemyModal: React.FC<AlchemyModalProps> = ({ isOpen, onClose, resources, activePotions, brewPotion, sedativeStock = 0 }) => {
+export const AlchemyModal: React.FC<AlchemyModalProps> = ({ isOpen, onClose, resources, activePotions, brewPotion, sedativeStock = 0, children, embedded = false }) => {
     const [now, setNow] = React.useState(0);
 
     React.useEffect(() => {
@@ -29,12 +31,13 @@ export const AlchemyModal: React.FC<AlchemyModalProps> = ({ isOpen, onClose, res
         return p.cost.every(c => (resources[c.type] || 0) >= c.amount);
     };
 
-    return (
-        <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4 tabular-nums">
-            <div className="bg-stone-900 border-2 border-stone-700 rounded p-6 max-w-2xl w-full relative">
+    const content = (
+        <div className={embedded ? 'w-full relative' : 'bg-stone-900 border-2 border-stone-700 rounded p-6 max-w-2xl w-full max-h-[90vh] overflow-y-auto relative'}>
+            {!embedded && (
                 <button
                     onClick={onClose}
                     className="absolute top-4 right-4 text-stone-400 hover:text-stone-100 transition-colors" aria-label="Fechar"><X size={16} aria-hidden /></button>
+            )}
 
                 <div className="flex items-center gap-3 mb-6 border-b border-stone-700 pb-4">
                     <div className="p-3 bg-stone-900 rounded border border-stone-700">
@@ -101,7 +104,15 @@ export const AlchemyModal: React.FC<AlchemyModalProps> = ({ isOpen, onClose, res
                         </div>
                     ))}
                 </div>
-            </div>
+                {children}
+        </div>
+    );
+
+    if (embedded) return content;
+
+    return (
+        <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4 tabular-nums">
+            {content}
         </div>
     );
 };

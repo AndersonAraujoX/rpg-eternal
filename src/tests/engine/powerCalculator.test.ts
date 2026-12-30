@@ -1,5 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { calculateCombatPower } from '../../engine/powerCalculator';
+import {
+    POWER_SOULS_HARD_CAP,
+    POWER_SOULS_SOFT_CAP_START,
+    calculateCombatPower
+} from '../../engine/powerCalculator';
 import type { Hero, Pet } from '../../engine/types';
 
 const makeHero = (overrides: Record<string, unknown> = {}): Partial<Hero> => ({
@@ -104,5 +108,26 @@ describe('calculateCombatPower', () => {
         expect(Number.isFinite(report.totalPower)).toBe(true);
         expect(report.totalPower).toBeGreaterThanOrEqual(0);
         expect(report.globalMultiplier).toBe(1);
+    });
+
+    it('inclui bônus de Almas (+5%/alma) com soft-cap e sanitiza negativos/NaN', () => {
+        // Arrange
+        const hero = makeHero();
+
+        // Act
+        const base = calculateCombatPower({ heroes: [hero], souls: 0 });
+        const with20Souls = calculateCombatPower({ heroes: [hero], souls: 20 });
+        const extreme = calculateCombatPower({ heroes: [hero], souls: 10_000 });
+        const invalid = calculateCombatPower({ heroes: [hero], souls: -10 });
+        const nanSouls = calculateCombatPower({ heroes: [hero], souls: Number.NaN });
+
+        // Assert
+        expect(base.soulBonusMult).toBe(1);
+        expect(with20Souls.soulBonusMult).toBeCloseTo(2.0, 5);
+        expect(with20Souls.totalPower).toBeGreaterThan(base.totalPower);
+        expect(extreme.soulBonusMult).toBeGreaterThan(POWER_SOULS_SOFT_CAP_START);
+        expect(extreme.soulBonusMult).toBeLessThanOrEqual(POWER_SOULS_HARD_CAP);
+        expect(invalid.soulBonusMult).toBe(1);
+        expect(nanSouls.soulBonusMult).toBe(1);
     });
 });

@@ -15,9 +15,11 @@ interface FishingModalProps {
     convertSeasonalFish?: () => void;
     /** Posto de trabalho da Doca */
     children?: React.ReactNode;
+    /** Quando true, renderiza sem backdrop/modal externo (uso dentro do ProvisionsHubModal) */
+    embedded?: boolean;
 }
 
-export const FishingModal: React.FC<FishingModalProps> = ({ isOpen, onClose, fishCount, legendaryCount, onCast, fishSpecies, items = [], convertSeasonalFish, children }) => {
+export const FishingModal: React.FC<FishingModalProps> = ({ isOpen, onClose, fishCount, legendaryCount, onCast, fishSpecies, items = [], convertSeasonalFish, children, embedded = false }) => {
     const [animate, setAnimate] = useState(false);
 
     if (!isOpen) return null;
@@ -30,12 +32,13 @@ export const FishingModal: React.FC<FishingModalProps> = ({ isOpen, onClose, fis
         soundManager.playHit();
     };
 
-    return (
-        <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4 tabular-nums">
-            <div className="bg-stone-900 border-2 border-stone-700 rounded p-6 max-w-md w-full max-h-[90vh] overflow-y-auto relative">
+    const content = (
+        <div className={embedded ? 'w-full max-w-lg mx-auto relative' : 'bg-stone-900 border-2 border-stone-700 rounded p-6 max-w-md w-full max-h-[90vh] overflow-y-auto relative'}>
+            {!embedded && (
                 <button
                     onClick={onClose}
                     className="absolute top-4 right-4 text-stone-400 hover:text-stone-100 transition-colors" aria-label="Fechar"><X size={16} aria-hidden /></button>
+            )}
 
                 <div className="text-center mb-8">
                     <div className="w-20 h-20 mx-auto bg-stone-900 rounded-full flex items-center justify-center border-2 border-stone-700 mb-4 relative overflow-hidden">
@@ -106,7 +109,14 @@ export const FishingModal: React.FC<FishingModalProps> = ({ isOpen, onClose, fis
                         </div>
                     );
                 })()}
-            </div>
+        </div>
+    );
+
+    if (embedded) return content;
+
+    return (
+        <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4 tabular-nums">
+            {content}
         </div>
     );
 };

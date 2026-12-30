@@ -1,4 +1,8 @@
+import { applySoftCap } from './modifiersManager';
 import type { Hero, Pet } from './types';
+
+export const POWER_SOULS_SOFT_CAP_START = 4;
+export const POWER_SOULS_HARD_CAP = 25;
 
 export type PowerPillarId = 'offense' | 'survivability' | 'critSpeed' | 'pets' | 'relicsAndMultipliers';
 
@@ -20,6 +24,7 @@ export interface CombatPowerInput {
     heroes: readonly Partial<Hero>[];
     pets?: readonly Partial<Pet>[];
     equippedRelics?: readonly string[];
+    souls?: number;
     permanentAttackMult?: number;
     galaxyDamageMult?: number;
     monumentMultipliers?: MonumentPowerMultipliers;
@@ -30,6 +35,7 @@ export interface CombatPowerReport {
     baseHeroPower: number;
     petsPower: number;
     relicBonusMult: number;
+    soulBonusMult: number;
     globalMultiplier: number;
     pillars: PowerPillar[];
 }
@@ -118,9 +124,11 @@ export function calculateCombatPower(input: CombatPowerInput): CombatPowerReport
         }, 0);
 
     const relicBonusMult = 1 + equippedRelics.length * 0.08;
+    const rawSoulMult = 1 + safeNonNegative(input.souls, 0) * 0.05;
+    const soulBonusMult = applySoftCap(rawSoulMult, POWER_SOULS_SOFT_CAP_START, POWER_SOULS_HARD_CAP);
     const permMult = safeMult(input.permanentAttackMult, 1);
     const galaxyMult = safeMult(1 + safeNonNegative(input.galaxyDamageMult, 0), 1);
-    const globalMultiplier = permMult * galaxyMult * relicBonusMult;
+    const globalMultiplier = permMult * galaxyMult * relicBonusMult * soulBonusMult;
 
     const baseHeroPower = Math.floor(offense + survivability + critSpeed);
     const rawSubtotal = offense + survivability + critSpeed + petsPower;
@@ -147,6 +155,7 @@ export function calculateCombatPower(input: CombatPowerInput): CombatPowerReport
         baseHeroPower,
         petsPower: petsVal,
         relicBonusMult,
+        soulBonusMult,
         globalMultiplier,
         pillars
     };

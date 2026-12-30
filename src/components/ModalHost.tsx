@@ -9,6 +9,7 @@ import { analyzeCurseBuild } from '../engine/synergies';
 import { SIEGE_SHIELD_ITEM } from '../engine/worldBoss';
 import { resolveCursedCombatProfile } from '../engine/cursedRelics';
 import { isDestinationUnlocked } from '../engine/shortcutGuard';
+import { getStarlightSynergyBonuses } from '../engine/starlight';
 import type { OfficeId } from '../engine/offices';
 import { OfficePostPanel } from './OfficePostPanel';
 import { AlchemyPotionSelect, CurseChoices, ExpeditionTargetSelect, ForgeOreSelect, MerchantWishlist, OfferingLimits } from './OfficeSettings';
@@ -43,6 +44,7 @@ const DungeonModal = lazyNamed(() => import('./modals/DungeonModal'), 'DungeonMo
 const StarForgeModal = lazyNamed(() => import('./modals/StarForgeModal'), 'StarForgeModal');
 const FishingModal = lazyNamed(() => import('./modals/FishingModal'), 'FishingModal');
 const AlchemyModal = lazyNamed(() => import('./modals/AlchemyModal'), 'AlchemyModal');
+const ProvisionsHubModal = lazyNamed(() => import('./modals/ProvisionsHubModal'), 'ProvisionsHubModal');
 const ExpeditionsModal = lazyNamed(() => import('./modals/ExpeditionsModal'), 'ExpeditionsModal');
 const GardenModal = lazyNamed(() => import('./modals/GardenModal'), 'GardenModal');
 const DungeonMasteryModal = lazyNamed(() => import('./modals/DungeonMasteryModal'), 'DungeonMasteryModal');
@@ -268,6 +270,27 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
     }
   };
 
+  const closeProvisionsHub = () => {
+    setShowTavern(false);
+    setShowFishing(false);
+    setShowGarden(false);
+    setShowAlchemy(false);
+  };
+
+  const selectProvisionsTab = (tab: 'tavern' | 'fishing' | 'garden' | 'alchemy') => {
+    setShowTavern(tab === 'tavern');
+    setShowFishing(tab === 'fishing');
+    setShowGarden(tab === 'garden');
+    setShowAlchemy(tab === 'alchemy');
+  };
+
+  const activeProvisionsTab: 'tavern' | 'fishing' | 'garden' | 'alchemy' | null =
+    showTavern ? 'tavern'
+      : showFishing ? 'fishing'
+        : showGarden ? 'garden'
+          : showAlchemy ? 'alchemy'
+            : null;
+
   return (
     <Suspense fallback={<ModalLoadingFallback />}>
       {victory && <VictoryModal isOpen={victory} playTime={gameStats.playTime} ascensions={voidAscensions} onContinue={() => actions.setVictory(false)} />}
@@ -278,7 +301,6 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
       {showBestiary && <BestiaryModal isOpen={showBestiary} onClose={() => setShowBestiary(false)} monsterKills={monsterKills} cards={cards} collectionBonus={collectionBonus} />}
       {showSettings && <SettingsModal isOpen={showSettings} onClose={() => setShowSettings(false)} actions={actions} importString={importString} setImportString={setImportString} autoSellRarity={autoSellRarity} autoSellUnlocked={(starlightUpgrades?.auto_sell || 0) > 0} autoFeedPets={autoFeedPets} theme={theme} />}
       {showShop && <ShopModal isOpen={true} onClose={() => setShowShop(false)} souls={souls} talents={talents} boss={boss} actions={actions} />}
-      {showTavern && <TavernModal heroes={heroes} gold={gold} tavernPurchases={gameStats.tavernPurchases || 0} heroPity={gameStats.heroPity || 0} petPity={gameStats.petPity || 0} summonTavern={actions.summonTavernLine} onClose={() => setShowTavern(false)} setGold={setGold} onDiceWin={(actions as any).onDiceWin} onDicePerfectWin={(actions as any).onDicePerfectWin} backroomsFloor={backroomsFloor} isBackroomsUnlocked={isBackroomsUnlocked} fusionLoops={fusion} />}
 
       {showForge && (
         <ForgeModal
@@ -384,26 +406,98 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
         />
       )}
 
-      {/* PHASE 41 Modals */}
-      {showFishing && (
-        <FishingModal
-          isOpen={showFishing}
-          onClose={() => setShowFishing(false)}
-          fishCount={resources.fish || 0}
-          legendaryCount={gameStats.legendaryFishCount || 0}
-          onCast={() => actions.manualFish?.()}
-          fishSpecies={fusion.state.fishSpecies}
-          items={items}
-          convertSeasonalFish={convertSeasonalFish}
-        >
-          <OfficePostPanel office="fishing" offices={offices} heroes={heroes} />
-        </FishingModal>
-      )}
-
-      {showAlchemy && (
-        <AlchemyModal isOpen={showAlchemy} onClose={() => setShowAlchemy(false)} resources={resources} activePotions={activePotions || []} brewPotion={actions.brewPotion} sedativeStock={Math.floor(industry.inventory['alchemy_sedative'] || 0)}>
-          <OfficePostPanel office="alchemy" offices={offices} heroes={heroes}><AlchemyPotionSelect offices={offices} /></OfficePostPanel>
-        </AlchemyModal>
+      {/* HUB UNIFICADO: TAVERNA, PESCA, JARDIM & ALQUIMIA */}
+      {activeProvisionsTab && (
+        <ProvisionsHubModal
+          isOpen
+          activeTab={activeProvisionsTab}
+          onSelectTab={selectProvisionsTab}
+          onClose={closeProvisionsHub}
+          summary={{
+            fishCount: resources.fish || 0,
+            herbsCount: resources.herbs || 0,
+            activeDishesCount: fusion?.state?.dishBuffs?.length || 0,
+            sedativeStock: Math.floor(industry.inventory['alchemy_sedative'] || 0)
+          }}
+          onOpenIndustry={() => {
+            closeProvisionsHub();
+            setShowIndustry(true);
+          }}
+          renderTab={(tab) => {
+            if (tab === 'tavern') {
+              return (
+                <TavernModal
+                  embedded
+                  heroes={heroes}
+                  gold={gold}
+                  tavernPurchases={gameStats.tavernPurchases || 0}
+                  heroPity={gameStats.heroPity || 0}
+                  petPity={gameStats.petPity || 0}
+                  summonTavern={actions.summonTavernLine}
+                  onClose={closeProvisionsHub}
+                  setGold={setGold}
+                  onDiceWin={(actions as any).onDiceWin}
+                  onDicePerfectWin={(actions as any).onDicePerfectWin}
+                  backroomsFloor={backroomsFloor}
+                  isBackroomsUnlocked={isBackroomsUnlocked}
+                  fusionLoops={fusion}
+                />
+              );
+            }
+            if (tab === 'fishing') {
+              return (
+                <FishingModal
+                  embedded
+                  isOpen
+                  onClose={closeProvisionsHub}
+                  fishCount={resources.fish || 0}
+                  legendaryCount={gameStats.legendaryFishCount || 0}
+                  onCast={() => actions.manualFish?.()}
+                  fishSpecies={fusion.state.fishSpecies}
+                  items={items}
+                  convertSeasonalFish={convertSeasonalFish}
+                >
+                  <OfficePostPanel office="fishing" offices={offices} heroes={heroes} />
+                </FishingModal>
+              );
+            }
+            if (tab === 'garden') {
+              return (
+                <GardenModal
+                  embedded
+                  isOpen
+                  onClose={closeProvisionsHub}
+                  plots={gardenPlots || []}
+                  setPlots={setGardenPlots}
+                  resources={resources}
+                  setResources={setResources}
+                  gold={gold}
+                  setGold={setGold}
+                  gardenSpeedMult={(patronDeity === 'gaya' ? 1.15 + (deityLevel - 1) * 0.05 : 1.0) * (backroomsUnlockedTechs.includes('cult_rotation') ? 1.10 : 1.0) * (globalModifiers?.collection?.gardenSpeedMult || 1.0)}
+                  voidOvergrowthActive={voidOvergrowthActive}
+                  voidHarvestRuneFragments={globalModifiers?.layer5?.voidHarvestRuneFragments}
+                  voidHarvestRareMinerals={globalModifiers?.layer5?.voidHarvestRareMinerals}
+                  onHerbHarvested={fusion?.addHerbSpecies}
+                >
+                  <OfficePostPanel office="garden" offices={offices} heroes={heroes} />
+                </GardenModal>
+              );
+            }
+            return (
+              <AlchemyModal
+                embedded
+                isOpen
+                onClose={closeProvisionsHub}
+                resources={resources}
+                activePotions={activePotions || []}
+                brewPotion={actions.brewPotion}
+                sedativeStock={Math.floor(industry.inventory['alchemy_sedative'] || 0)}
+              >
+                <OfficePostPanel office="alchemy" offices={offices} heroes={heroes}><AlchemyPotionSelect offices={offices} /></OfficePostPanel>
+              </AlchemyModal>
+            );
+          }}
+        />
       )}
 
       {showOffices && (
@@ -420,10 +514,6 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
       )}
 
       {showExpeditions && <ExpeditionsModal isOpen={showExpeditions} onClose={() => setShowExpeditions(false)} activeExpeditions={activeExpeditions || []} heroes={heroes} startExpedition={actions.startExpedition} assignedPet={pets.find(p => p.assignment === 'expedition')} globalModifiers={globalModifiers}><OfficePostPanel office="expeditions" offices={offices} heroes={heroes}><ExpeditionTargetSelect offices={offices} /></OfficePostPanel></ExpeditionsModal>}
-
-      {showGarden && <GardenModal isOpen={showGarden} onClose={() => setShowGarden(false)} plots={gardenPlots || []} setPlots={setGardenPlots} resources={resources} setResources={setResources} gold={gold} setGold={setGold} gardenSpeedMult={(patronDeity === 'gaya' ? 1.15 + (deityLevel - 1) * 0.05 : 1.0) * (backroomsUnlockedTechs.includes('cult_rotation') ? 1.10 : 1.0) * (globalModifiers?.collection?.gardenSpeedMult || 1.0)} voidOvergrowthActive={voidOvergrowthActive} voidHarvestRuneFragments={globalModifiers?.layer5?.voidHarvestRuneFragments} voidHarvestRareMinerals={globalModifiers?.layer5?.voidHarvestRareMinerals} onHerbHarvested={fusion?.addHerbSpecies}>
-        <OfficePostPanel office="garden" offices={offices} heroes={heroes} />
-      </GardenModal>}
 
       {showMarket && <MarketModal isOpen={showMarket} onClose={() => setShowMarket(false)} stock={marketStock || []} buyItem={buyMarketItem} gold={gold} divinity={divinity} voidMatter={voidMatter} timer={marketTimer} resources={resources} sellOre={sellOre} globalModifiers={globalModifiers} fusionLoops={fusion} marketTrend={marketTrend} industryInventory={industry.inventory}><OfficePostPanel office="market" offices={offices} heroes={heroes}><MerchantWishlist offices={offices} /></OfficePostPanel></MarketModal>}
 
@@ -473,7 +563,28 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
             actions.bombardTerritory(id, multiplier, weaponName);
           }
         };
-        return (
+        const closeProvisionsHub = () => {
+    setShowTavern(false);
+    setShowFishing(false);
+    setShowGarden(false);
+    setShowAlchemy(false);
+  };
+
+  const selectProvisionsTab = (tab: 'tavern' | 'fishing' | 'garden' | 'alchemy') => {
+    setShowTavern(tab === 'tavern');
+    setShowFishing(tab === 'fishing');
+    setShowGarden(tab === 'garden');
+    setShowAlchemy(tab === 'alchemy');
+  };
+
+  const activeProvisionsTab: 'tavern' | 'fishing' | 'garden' | 'alchemy' | null =
+    showTavern ? 'tavern'
+      : showFishing ? 'fishing'
+        : showGarden ? 'garden'
+          : showAlchemy ? 'alchemy'
+            : null;
+
+  return (
           <GuildWarModal
             onClose={() => setShowGuildWar(false)}
             territories={territories}
@@ -693,6 +804,9 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
           message={portalConfig?.message}
           warning={portalConfig?.warning}
           soulsGained={portalConfig?.soulsGained}
+          currentSouls={souls}
+          voidAscensions={voidAscensions}
+          extraBuildingSlots={getStarlightSynergyBonuses(starlightUpgrades).extraPreservationSlots}
           rewardText={portalConfig?.rewardText}
           onConfirm={portalConfig?.onConfirm || (() => { })}
           onCancel={() => setPortalConfig(null)}
