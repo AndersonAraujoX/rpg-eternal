@@ -26,7 +26,7 @@ export const BACKROOMS_FLOORS = 100;
 export const INDUSTRY_GATE_TECHS: readonly string[] = ['dimensional_science_pack', 'tech_automation_1', 'alchemical_distill'];
 export const GALAXY_GATE_TECHS: readonly string[] = ['space_warp', 'space_tech'];
 
-const n = (v: unknown): number => (typeof v === 'number' && !Number.isNaN(v) ? Math.max(0, v) : 0);
+const n = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? Math.max(0, v) : 0);
 
 export const hasBuilding = (state: AccessRuleState, id: string): boolean =>
     Array.isArray(state.buildings) && state.buildings.some(b => Boolean(b) && b.id === id && n(b.level) > 0);

@@ -87,5 +87,50 @@ describe('empireFlow (AAA)', () => {
         expect(diagnoseEmpireFlow(null).bottleneck.nodeId).toBe('town');
         expect(diagnoseEmpireFlow(undefined).nodes).toHaveLength(5);
         expect(diagnoseEmpireFlow({ highestFloor: Number.NaN, scrap: -10 }).bottleneck.nodeId).toBe('town');
+        expect(
+            diagnoseEmpireFlow({
+                highestFloor: Number.POSITIVE_INFINITY,
+                bossLevel: -5,
+                starlight: Number.POSITIVE_INFINITY,
+            }).bottleneck.nodeId
+        ).toBe('town');
+    });
+
+    it('differentiates Industry research-needed vs ready-to-build and Galaxy push states', () => {
+        // Arrange
+        const industryNeedsResearch = diagnoseEmpireFlow({
+            highestFloor: 35,
+            bossLevel: 35,
+            buildings: [b('backrooms_manager')],
+            backroomsUnlockedTechs: [],
+        });
+        const industryReadyToBuild = diagnoseEmpireFlow({
+            highestFloor: 50,
+            bossLevel: 40,
+            buildings: [b('backrooms_manager')],
+            backroomsUnlockedTechs: [],
+        });
+        const galaxyNeedsResearch = diagnoseEmpireFlow({
+            highestFloor: 80,
+            bossLevel: 80,
+            buildings: [b('backrooms_manager'), b('industry')],
+            scrap: 50,
+        });
+        const galaxyReadyToPush = diagnoseEmpireFlow({
+            highestFloor: 110,
+            bossLevel: 100,
+            buildings: [b('backrooms_manager'), b('industry')],
+            scrap: 50,
+        });
+
+        // Assert
+        expect(industryNeedsResearch.bottleneck.nodeId).toBe('industry');
+        expect(industryNeedsResearch.bottleneck.targetDestination).toBe('backrooms');
+        expect(industryReadyToBuild.bottleneck.nodeId).toBe('industry');
+        expect(industryReadyToBuild.bottleneck.targetDestination).toBe('town');
+        expect(galaxyNeedsResearch.bottleneck.nodeId).toBe('galaxy');
+        expect(galaxyNeedsResearch.bottleneck.targetDestination).toBe('backrooms');
+        expect(galaxyReadyToPush.bottleneck.nodeId).toBe('galaxy');
+        expect(galaxyReadyToPush.bottleneck.targetDestination).toBe('galaxy');
     });
 });

@@ -116,6 +116,7 @@ export function resolveHudMilestone(
 
     if (isLaplaceUnlocked(backroomsFloor)) {
         const mood = resolveLaplaceMood({
+            floor: backroomsFloor,
             dimensionalInstability: instability,
             explorers,
         });
@@ -136,7 +137,7 @@ export function resolveHudMilestone(
             if (readyAid) {
                 laplaceObjective = {
                     advisor: 'laplace',
-                    title: `Apoio pronto: ${LAPLACE_AIDS[readyAid].name}`,
+                    title: `Apoio pronto: ${LAPLACE_AIDS[readyAid].title}`,
                     detail: LAPLACE_AIDS[readyAid].description,
                     targetModal: 'backrooms',
                     actionLabel: 'Usar Apoio',
