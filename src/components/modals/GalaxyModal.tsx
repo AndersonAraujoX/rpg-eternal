@@ -4,6 +4,7 @@ import type { GalaxySector, Spaceship } from '../../engine/types';
 import type { FusionLoops } from '../../hooks/useFusionLoops';
 import { DREADNOUGHT_TECH_ID, MAX_FLEET_SIZE, SECTORS, SHIP_BLUEPRINTS, SPACE_ORES } from '../../engine/spaceFleet';
 import { isSectorVisible } from '../../engine/galaxy';
+import { computeCosmicCycleSummary, type CosmicCycleSummary } from '../../engine/cosmicCycle';
 import { ArmadaPanel } from '../frontier/FrontierPanels';
 import type { MegFrontier } from '../../hooks/useMegFrontier';
 
@@ -25,11 +26,14 @@ interface GalaxyModalProps {
     /** Pesquisas da M.E.G.; sem a lista, nada fica oculto nem travado */
     megTechs?: string[];
     megFrontier?: MegFrontier;
+    cosmicCycle?: CosmicCycleSummary;
+    onOpenStarForge?: () => void;
 }
 
 export const GalaxyModal: React.FC<GalaxyModalProps> = ({
     isOpen, onClose, galaxy, onConquer, partyPower, starlightUpgrades, spaceship, onUpgradeShip,
-    towerFloor, voidAscensions, onAscend, onPreparePlanetaryRun, fusionLoops, industryInventory, megTechs, megFrontier
+    towerFloor, voidAscensions, onAscend, onPreparePlanetaryRun, fusionLoops, industryInventory, megTechs, megFrontier,
+    cosmicCycle, onOpenStarForge
 }) => {
     const [selectedSector, setSelectedSector] = useState<GalaxySector | null>(null);
     const [view, setView] = useState<'map' | 'hangar' | 'fleet' | 'armada' | 'void'>('map');
@@ -55,6 +59,12 @@ export const GalaxyModal: React.FC<GalaxyModalProps> = ({
     const mapX = toMap;
     const mapY = toMap;
     const visibleSectors = megTechs ? galaxy.filter(s => isSectorVisible(s, megTechs)) : galaxy;
+    const cycleSummary = cosmicCycle ?? computeCosmicCycleSummary({
+        galaxy,
+        megTechs,
+        ships: fleetShips,
+        missions: fleetMissions
+    });
 
     const getDistance = (s: GalaxySector) => Math.sqrt(s.x * s.x + s.y * s.y);
     const maxRange = spaceship.parts.engine * 25;
@@ -138,6 +148,33 @@ export const GalaxyModal: React.FC<GalaxyModalProps> = ({
                     <button aria-label="Fechar" onClick={onClose} className="text-stone-400 hover:text-stone-100 transition-colors">
                         <X size={24} />
                     </button>
+                </div>
+
+                {/* Barra de Buffs Globais & Sinergia Cósmica */}
+                <div
+                    data-testid="galaxy-buffs-bar"
+                    className="px-4 py-2 bg-stone-950 border-b border-stone-700 flex flex-wrap items-center justify-between gap-2 text-[11px] tabular-nums"
+                >
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-stone-300">
+                        <span>Setores: <strong className="text-stone-100">{cycleSummary.sectorsOwned}/{cycleSummary.totalSectors}</strong></span>
+                        <span>Dano: <strong className="text-emerald-400">+{Math.round(cycleSummary.buffs.damageBonus * 100)}%</strong></span>
+                        <span>Ouro: <strong className="text-amber-400">+{Math.round(cycleSummary.buffs.goldBonus * 100)}%</strong></span>
+                        <span>XP: <strong className="text-sky-400">+{Math.round(cycleSummary.buffs.xpBonus * 100)}%</strong></span>
+                        <span>Mineração: <strong className="text-stone-100">+{Math.round(cycleSummary.buffs.miningSpeedBonus * 100)}%</strong></span>
+                        <span className="text-stone-400">
+                            Forja: <strong className="text-stone-200">+{cycleSummary.starForgeSynergy.galaxyQualityBonus} Qual.</strong> /{' '}
+                            <strong className="text-stone-200">+{Math.round(cycleSummary.starForgeSynergy.fleetPerfectBonus * 100)}% Perf.</strong>
+                        </span>
+                    </div>
+                    {onOpenStarForge && (
+                        <button
+                            data-testid="open-star-forge-btn"
+                            onClick={onOpenStarForge}
+                            className="px-3 py-1 rounded border border-amber-600 bg-amber-600 hover:bg-amber-500 text-stone-950 font-bold text-[11px] transition-colors"
+                        >
+                            Forja Estelar
+                        </button>
+                    )}
                 </div>
 
                 {/* CONTENT */}

@@ -428,6 +428,15 @@ export function useFusionLoops(ctx: FusionLoopsContext) {
         c.addLog(`💰 Vendeu ${amount} ${ore.name} por ${total.toLocaleString()} Ouro!`, 'loot');
     }, [patch]);
 
+    const consumeSpaceOre = useCallback((oreType: string, amount: number): boolean => {
+        const s = stateRef.current;
+        const needed = Math.floor(amount);
+        const current = Math.floor(s.spaceOres[oreType] || 0);
+        if (!oreType || needed <= 0 || current < needed) return false;
+        patch({ spaceOres: { ...s.spaceOres, [oreType]: current - needed } });
+        return true;
+    }, [patch]);
+
     const sellSurplus = useCallback((itemId: string, amount: number) => {
         const c = ctxRef.current;
         const toSell = Math.min(Math.floor(c.industryInventory[itemId] || 0), amount);
@@ -544,6 +553,7 @@ export function useFusionLoops(ctx: FusionLoopsContext) {
         dispatchShip,
         claimMission,
         sellSpaceOre,
+        consumeSpaceOre,
         sellSurplus,
         chooseDoctrine
     };

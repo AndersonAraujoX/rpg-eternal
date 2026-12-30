@@ -11,7 +11,7 @@ import { resolveCursedCombatProfile } from '../engine/cursedRelics';
 import { isDestinationUnlocked } from '../engine/shortcutGuard';
 import type { OfficeId } from '../engine/offices';
 import { OfficePostPanel } from './OfficePostPanel';
-import { CurseChoices, ExpeditionTargetSelect, MerchantWishlist, OfferingLimits } from './OfficeSettings';
+import { AlchemyPotionSelect, CurseChoices, ExpeditionTargetSelect, ForgeOreSelect, MerchantWishlist, OfferingLimits } from './OfficeSettings';
 
 // Lazy-loaded modal components (Code Splitting)
 const ShopModal = lazyNamed(() => import('./modals/ShopModal'), 'ShopModal');
@@ -201,10 +201,12 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
     upgradeOutpost, craftGear, backroomsUnlockedTechs, researchTech,
     backroomsFloor, isBackroomsUnlocked, backroomsFloorProgress, backroomsBossHp, foundEntrances,
     clanAssault, guildDefense, reinforceTerritory,
-    containedEntities, sectorModules, activeNoclipEvent, dimensionalInstability,
-    captureEntity, resolveNoclip, upgradeSectorModule, sealDimensionalRift, unlockExplorerTalent,
+    containedEntities, sectorModules, activeNoclipEvent, dimensionalInstability, laplaceState,
+    captureEntity, resolveNoclip, upgradeSectorModule, sealDimensionalRift, unlockExplorerTalent, requestLaplaceAid,
     fakePlayers, elementalResonance, elementalEssences, ownedRelics, equippedRelics,
     combatPowerReport,
+    cosmicCycle,
+    refineSpaceOre,
      currentTutorialIndex, town,
     mobaWarState, activeHeroes, globalModifiers, sellOre,
     isMiningFrenzy, setIsMiningFrenzy, starForgeDailyUses,
@@ -241,7 +243,7 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
   const getOfficeLocks = (): Partial<Record<OfficeId, string>> => {
     const access = { bossLevel: recordBossLevel, highestFloor: tower.maxFloor || 1, voidAscensions, buildings, outerSpaceUnlocked: Boolean(outerSpaceUnlocked) };
     const locks: Partial<Record<OfficeId, string>> = {};
-    (['fishing', 'garden', 'market'] as const).forEach(id => {
+    (['forge', 'fishing', 'alchemy', 'garden', 'market'] as const).forEach(id => {
       const { unlocked, reason } = isDestinationUnlocked(id, access);
       if (!unlocked) locks[id] = reason ?? 'Ainda bloqueado.';
     });
@@ -254,7 +256,9 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
 
   const openOfficeScreen = (id: OfficeId) => {
     setShowOffices(false);
-    if (id === 'fishing') setShowFishing(true);
+    if (id === 'forge') setShowForge(true);
+    else if (id === 'fishing') setShowFishing(true);
+    else if (id === 'alchemy') setShowAlchemy(true);
     else if (id === 'garden') setShowGarden(true);
     else if (id === 'expeditions') setShowExpeditions(true);
     else if (id === 'market') setShowMarket(true);
@@ -288,7 +292,9 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
           isBackroomsUnlocked={isBackroomsUnlocked}
           isMiningFrenzy={isMiningFrenzy}
           setIsMiningFrenzy={setIsMiningFrenzy}
-        />
+        >
+          <OfficePostPanel office="forge" offices={offices} heroes={heroes}><ForgeOreSelect offices={offices} /></OfficePostPanel>
+        </ForgeModal>
       )}
       {showInventory && <InventoryModal isOpen={true} items={items} onClose={() => setShowInventory(false)} />}
       {showTower && <TowerModal isOpen={showTower} onClose={() => setShowTower(false)} tower={tower} freezeImmune={globalModifiers.combat.fusion.freezeImmune} actions={actions} starlight={starlight} />}
@@ -370,6 +376,11 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
           industryInventory={industry.inventory}
           megTechs={backroomsUnlockedTechs}
           megFrontier={megFrontier}
+          cosmicCycle={cosmicCycle}
+          onOpenStarForge={() => {
+            setShowGalaxy(false);
+            setShowStarForge(true);
+          }}
         />
       )}
 
@@ -389,7 +400,11 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
         </FishingModal>
       )}
 
-      {showAlchemy && <AlchemyModal isOpen={showAlchemy} onClose={() => setShowAlchemy(false)} resources={resources} activePotions={activePotions || []} brewPotion={actions.brewPotion} sedativeStock={Math.floor(industry.inventory['alchemy_sedative'] || 0)} />}
+      {showAlchemy && (
+        <AlchemyModal isOpen={showAlchemy} onClose={() => setShowAlchemy(false)} resources={resources} activePotions={activePotions || []} brewPotion={actions.brewPotion} sedativeStock={Math.floor(industry.inventory['alchemy_sedative'] || 0)}>
+          <OfficePostPanel office="alchemy" offices={offices} heroes={heroes}><AlchemyPotionSelect offices={offices} /></OfficePostPanel>
+        </AlchemyModal>
+      )}
 
       {showOffices && (
         <OfficesModal
@@ -622,8 +637,11 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
           onCraft={actions.craftStarForgedItem}
           dailyUsesRemaining={Math.max(0, 5 + (globalModifiers?.industry?.starForgeExtraAttempts || 0) - starForgeDailyUses)}
           maxDailyUses={5 + (globalModifiers?.industry?.starForgeExtraAttempts || 0)}
-          perfectModChanceBonus={globalModifiers?.industry?.starForgePerfectModChance || 0}
+          perfectModChanceBonus={(globalModifiers?.industry?.starForgePerfectModChance || 0) + (cosmicCycle?.starForgeSynergy.fleetPerfectBonus || 0)}
           classMastery={classMastery}
+          cosmicCycle={cosmicCycle}
+          spaceOres={fusion.state.spaceOres}
+          onRefineSpaceOre={refineSpaceOre}
         />
       )}
       {showWorldBoss && (
@@ -751,6 +769,7 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
           sectorModules={sectorModules}
           activeNoclipEvent={activeNoclipEvent}
           dimensionalInstability={dimensionalInstability}
+          laplaceState={laplaceState}
           heroPower={partyPower}
           guildStatus={toMegGuildStatus(guild, foundEntrances)}
           onNavigate={(target) => {
@@ -777,7 +796,8 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
             resolveNoclip,
             upgradeSectorModule,
             sealDimensionalRift,
-            unlockExplorerTalent
+            unlockExplorerTalent,
+            requestLaplaceAid
           }}
         />
       )}

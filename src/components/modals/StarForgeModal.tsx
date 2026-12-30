@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { X, Hammer, Star, Flame, Swords, Shield } from 'lucide-react';
 import type { Item, HeroClass } from '../../engine/types';
 import { generateAffixes } from '../../engine/starForge';
+import { SPACE_ORE_REFINE_RECIPES, type CosmicCycleSummary } from '../../engine/cosmicCycle';
 import { soundManager } from '../../engine/sound';
 
 interface StarForgeModalProps {
@@ -15,12 +16,18 @@ interface StarForgeModalProps {
     perfectModChanceBonus?: number;
     onUseDailyAttempt?: () => void;
     classMastery?: Record<string, import('../../engine/types').ClassMastery>;
+    cosmicCycle?: CosmicCycleSummary;
+    spaceOres?: Record<string, number>;
+    onRefineSpaceOre?: (oreId: string) => void;
 }
 
 const FORGE_COST = 5000; // Gold
 const STAR_COST = 5;    // Fragments
 
-export const StarForgeModal: React.FC<StarForgeModalProps> = ({ isOpen, onClose, starFragments, gold, onCraft, dailyUsesRemaining, maxDailyUses, perfectModChanceBonus = 0, onUseDailyAttempt, classMastery }) => {
+export const StarForgeModal: React.FC<StarForgeModalProps> = ({
+    isOpen, onClose, starFragments, gold, onCraft, dailyUsesRemaining, maxDailyUses,
+    perfectModChanceBonus = 0, onUseDailyAttempt, classMastery, cosmicCycle, spaceOres, onRefineSpaceOre
+}) => {
     const [view, setView] = useState<'select' | 'forging' | 'result'>('select');
     const [selectedType, setSelectedType] = useState<Item['type']>('weapon');
     const [selectedClass, setSelectedClass] = useState<string>('');
@@ -86,7 +93,8 @@ export const StarForgeModal: React.FC<StarForgeModalProps> = ({ isOpen, onClose,
 
     const finishCrafting = (finalQualityRaw: number) => {
         // Finalize
-        const finalQuality = Math.min(100, Math.floor(finalQualityRaw));
+        const galaxyQualityBonus = cosmicCycle?.starForgeSynergy.galaxyQualityBonus ?? 0;
+        const finalQuality = Math.min(100, Math.floor(finalQualityRaw) + galaxyQualityBonus);
         const masteryLevel = selectedClass ? (classMastery?.[selectedClass]?.level || 1) : 1;
         const hasMasteryBonus = masteryLevel >= 3;
         
@@ -194,6 +202,45 @@ export const StarForgeModal: React.FC<StarForgeModalProps> = ({ isOpen, onClose,
                                         {perfectModChanceBonus > 0 && (
                                             <span className="text-stone-200 text-xs ml-2">+{Math.round(perfectModChanceBonus * 100)}% Mod Perfeito</span>
                                         )}
+                                    </div>
+                                </div>
+                            )}
+
+                            {cosmicCycle && (
+                                <div
+                                    data-testid="star-forge-cosmic-synergy"
+                                    className="mb-5 px-3 py-2 rounded border border-stone-700 bg-stone-950 flex flex-wrap items-center justify-center gap-4 text-[11px] tabular-nums text-stone-300"
+                                >
+                                    <span>Galáxia: <strong className="text-amber-400">+{cosmicCycle.starForgeSynergy.galaxyQualityBonus} Qualidade</strong></span>
+                                    <span>Frota: <strong className="text-emerald-400">+{Math.round(cosmicCycle.starForgeSynergy.fleetPerfectBonus * 100)}% Perfeito</strong></span>
+                                </div>
+                            )}
+
+                            {onRefineSpaceOre && (
+                                <div
+                                    data-testid="star-forge-ore-refining"
+                                    className="mb-6 p-3 rounded border border-stone-700 bg-stone-950 space-y-2"
+                                >
+                                    <div className="text-[11px] font-bold text-stone-300 text-center">
+                                        Refinar Minérios da Frota em Fragmentos Estelares
+                                    </div>
+                                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                                        {SPACE_ORE_REFINE_RECIPES.map(recipe => {
+                                            const stock = Math.floor(spaceOres?.[recipe.oreId] ?? 0);
+                                            const canRefine = stock >= recipe.oreCost;
+                                            return (
+                                                <button
+                                                    key={recipe.oreId}
+                                                    data-testid={`refine-ore-${recipe.oreId}`}
+                                                    onClick={() => onRefineSpaceOre(recipe.oreId)}
+                                                    disabled={!canRefine}
+                                                    className="px-2.5 py-2 rounded border border-stone-700 bg-stone-900 hover:bg-stone-800 hover:border-amber-600 text-[11px] tabular-nums transition-colors disabled:opacity-40 disabled:cursor-not-allowed flex flex-col items-center gap-0.5"
+                                                >
+                                                    <span className="font-bold text-stone-200">{recipe.oreName}</span>
+                                                    <span className="text-stone-400">{stock}/{recipe.oreCost} → +{recipe.starFragmentsGain} Frag.</span>
+                                                </button>
+                                            );
+                                        })}
                                     </div>
                                 </div>
                             )}
