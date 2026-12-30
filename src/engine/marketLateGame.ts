@@ -23,6 +23,8 @@ export interface ArbitrageContract {
     name: string;
     description: string;
     requiredMarketLevel: number;
+    requiredMegTech?: string;
+    requiredMegTechName?: string;
     baseGoldCost: number;
     rewardCurrency: ArbitrageCurrency;
     baseReward: number;
@@ -33,6 +35,7 @@ export interface ArbitrageOffer {
     contract: ArbitrageContract;
     unlocked: boolean;
     requiredLevel: number;
+    missingMegTechName?: string;
     goldCost: number;
     rewardAmount: number;
     costTrendMod: number;
@@ -71,6 +74,8 @@ export const ARBITRAGE_CONTRACTS: readonly ArbitrageContract[] = [
         name: 'Importação de Poeira Cósmica',
         description: 'Lotes orbitais de poeira estelar para a Forja Estelar e tecnologias avançadas.',
         requiredMarketLevel: 3,
+        requiredMegTech: 'cosmic_radar',
+        requiredMegTechName: 'Radar Cósmico Transdimensional',
         baseGoldCost: 1_500_000,
         rewardCurrency: 'cosmicDust',
         baseReward: 40,
@@ -81,6 +86,8 @@ export const ARBITRAGE_CONTRACTS: readonly ArbitrageContract[] = [
         name: 'Contrato da Forja Estelar',
         description: 'Adquire Luz Estelar em leilões interdimensionais de alto valor.',
         requiredMarketLevel: 3,
+        requiredMegTech: 'space_warp',
+        requiredMegTechName: 'Estudos de Dobra Espacial',
         baseGoldCost: 5_000_000,
         rewardCurrency: 'starlight',
         baseReward: 25,
@@ -91,6 +98,8 @@ export const ARBITRAGE_CONTRACTS: readonly ArbitrageContract[] = [
         name: 'Contrabando do Vazio',
         description: 'Operação de alto risco que canaliza ouro em Matéria do Vazio condensada.',
         requiredMarketLevel: 5,
+        requiredMegTech: 'stellar_void_portal',
+        requiredMegTechName: 'Portal do Vazio Estelar',
         baseGoldCost: 25_000_000,
         rewardCurrency: 'voidMatter',
         baseReward: 5,
@@ -139,7 +148,8 @@ export const getArbitrageOffer = (
     contract: ArbitrageContract,
     marketHallLevel: number,
     marketTrend?: MarketTrendType,
-    purchasesCount: number = 0
+    purchasesCount: number = 0,
+    unlockedMegTechs?: readonly string[]
 ): ArbitrageOffer => {
     const bonuses = getMarketBuildingBonuses(marketHallLevel);
     const purchases = Math.floor(safeNonNegative(purchasesCount));
@@ -155,10 +165,16 @@ export const getArbitrageOffer = (
         Math.floor(contract.baseReward * bonuses.contractRewardMultiplier * rewardTrendMod)
     );
 
+    const hasMegTech =
+        !contract.requiredMegTech ||
+        unlockedMegTechs === undefined ||
+        unlockedMegTechs.includes(contract.requiredMegTech);
+
     return {
         contract,
-        unlocked: bonuses.level >= contract.requiredMarketLevel,
+        unlocked: bonuses.level >= contract.requiredMarketLevel && hasMegTech,
         requiredLevel: contract.requiredMarketLevel,
+        missingMegTechName: hasMegTech ? undefined : contract.requiredMegTechName,
         goldCost,
         rewardAmount,
         costTrendMod,
@@ -172,16 +188,20 @@ export const validateAndExecuteContract = (
     gold: number,
     marketHallLevel: number,
     marketTrend?: MarketTrendType,
-    purchasesCount: number = 0
+    purchasesCount: number = 0,
+    unlockedMegTechs?: readonly string[]
 ): ArbitrageExecutionResult => {
     const contract = ARBITRAGE_CONTRACTS.find(c => c.id === contractId);
     if (!contract) {
         throw new Error(`Contrato de arbitragem desconhecido: ${contractId}`);
     }
 
-    const offer = getArbitrageOffer(contract, marketHallLevel, marketTrend, purchasesCount);
+    const offer = getArbitrageOffer(contract, marketHallLevel, marketTrend, purchasesCount, unlockedMegTechs);
     if (!offer.unlocked) {
-        throw new Error(`Requer Mercado Central Nível ${offer.requiredLevel}.`);
+        if (marketHallLevel < offer.requiredLevel) {
+            throw new Error(`Requer Mercado Central Nível ${offer.requiredLevel}.`);
+        }
+        throw new Error(`Requer tecnologia M.E.G.: ${offer.missingMegTechName}.`);
     }
 
     const safeGold = safeNonNegative(gold);

@@ -6,6 +6,7 @@ import type { FusionLoops } from '../../hooks/useFusionLoops';
 import { getTrendEconomyEffects } from '../../engine/marketDynamics';
 import { SPACE_ORES } from '../../engine/spaceFleet';
 import { INDUSTRY_ITEMS, getSurplusPrice } from '../../engine/industry';
+import { getLockedMarketCatalog } from '../../engine/market';
 import {
     ARBITRAGE_CONTRACTS, ARBITRAGE_CURRENCY_LABELS,
     calculateMaxAffordableShares, getArbitrageOffer,
@@ -30,6 +31,7 @@ interface MarketModalProps {
     marketTrend?: MarketTrend;
     industryInventory?: Record<string, number>;
     marketHallLevel?: number;
+    unlockedMegTechs?: string[];
     /** Posto de trabalho do Mercado */
     children?: React.ReactNode;
 }
@@ -40,11 +42,13 @@ const CURRENCY_LABELS: Record<MarketItem['currency'], string> = {
 
 export const MarketModal: React.FC<MarketModalProps> = ({
     isOpen, onClose, stock, buyItem, gold, divinity, voidMatter, timer, resources, sellOre, globalModifiers,
-    fusionLoops, marketTrend, industryInventory, marketHallLevel = 0, children
+    fusionLoops, marketTrend, industryInventory, marketHallLevel = 0, unlockedMegTechs = [], children
 }) => {
     const [activeTab, setActiveTab] = useState<'market' | 'exchange' | 'contracts'>('market');
 
     if (!isOpen) return null;
+
+    const lockedCatalogItems = getLockedMarketCatalog(unlockedMegTechs);
 
     const marketBonuses = getMarketBuildingBonuses(marketHallLevel);
     const discountPct = Math.round(marketBonuses.purchaseDiscount * 100);
@@ -223,6 +227,36 @@ export const MarketModal: React.FC<MarketModalProps> = ({
                         })
                     )}
                 </div>
+
+                {/* Locked M.E.G. Goods Preview */}
+                {lockedCatalogItems.length > 0 && (
+                    <div className="px-4 pb-4" data-testid="market-meg-locked-section">
+                        <div className="border border-stone-800 bg-stone-950 rounded p-3">
+                            <div className="flex items-center gap-1.5 text-xs font-bold text-stone-300 mb-2">
+                                <Lock className="w-3.5 h-3.5 text-stone-400" />
+                                <span>Mercadorias Bloqueadas (Tecnologias M.E.G.)</span>
+                            </div>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                {lockedCatalogItems.map(entry => (
+                                    <div
+                                        key={entry.id}
+                                        data-testid={`market-locked-${entry.id}`}
+                                        className="p-2 rounded border border-stone-800 bg-stone-900 flex items-center gap-2.5"
+                                    >
+                                        <span className="text-lg opacity-50">{entry.emoji}</span>
+                                        <div className="min-w-0">
+                                            <div className="text-xs font-semibold text-stone-300 truncate">{entry.name}</div>
+                                            <div className="text-[10px] text-stone-500 truncate">{entry.description}</div>
+                                            <div className="text-[10px] text-amber-400 font-semibold mt-0.5 truncate">
+                                                M.E.G.: {entry.requiredMegTechName}
+                                            </div>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    </div>
+                )}
 
                 {/* Sell Raw Ores Section */}
                 <div className="p-4 border-t border-stone-700 bg-stone-950">
@@ -539,7 +573,8 @@ export const MarketModal: React.FC<MarketModalProps> = ({
                                     contract,
                                     marketBonuses.level,
                                     marketTrend?.type,
-                                    contractPurchases[contract.id] || 0
+                                    contractPurchases[contract.id] || 0,
+                                    unlockedMegTechs
                                 );
                                 const canAfford = offer.unlocked && gold >= offer.goldCost;
 
@@ -559,9 +594,9 @@ export const MarketModal: React.FC<MarketModalProps> = ({
                                                     <h3 className="text-sm font-bold text-stone-100">{contract.name}</h3>
                                                 </div>
                                                 {!offer.unlocked && (
-                                                    <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-stone-900 border border-stone-700 text-[10px] font-bold text-stone-400">
+                                                    <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-stone-900 border border-stone-700 text-[10px] font-bold text-stone-400 shrink-0">
                                                         <Lock className="w-3 h-3" />
-                                                        Nv. {offer.requiredLevel}
+                                                        {marketBonuses.level < offer.requiredLevel ? `Nv. ${offer.requiredLevel}` : 'M.E.G.'}
                                                     </span>
                                                 )}
                                             </div>
@@ -596,7 +631,9 @@ export const MarketModal: React.FC<MarketModalProps> = ({
                                                 }`}
                                         >
                                             {!offer.unlocked
-                                                ? `Requer Mercado Central Nv. ${offer.requiredLevel}`
+                                                ? marketBonuses.level < offer.requiredLevel
+                                                    ? `Requer Mercado Central Nv. ${offer.requiredLevel}`
+                                                    : `Requer M.E.G.: ${offer.missingMegTechName}`
                                                 : canAfford
                                                     ? 'Executar Contrato'
                                                     : 'Ouro Insuficiente'}

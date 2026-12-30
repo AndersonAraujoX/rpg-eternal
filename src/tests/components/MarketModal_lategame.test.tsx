@@ -138,4 +138,40 @@ describe('MarketModal Late-Game UI (AAA)', () => {
         expect(voidCard.querySelector('button')).toBeDisabled();
         expect(voidCard).toHaveTextContent('Requer Mercado Central Nv. 5');
     });
+
+    it('shows locked M.E.G. goods preview and gates contracts by researched M.E.G. tech', () => {
+        // Arrange
+        const fusion = makeFusionLoopsStub();
+        render(
+            <MarketModal
+                isOpen
+                onClose={vi.fn()}
+                stock={[]}
+                buyItem={vi.fn()}
+                gold={100_000_000}
+                divinity={0}
+                voidMatter={0}
+                timer={60}
+                resources={{} as any}
+                sellOre={vi.fn()}
+                fusionLoops={fusion as any}
+                marketHallLevel={5}
+                unlockedMegTechs={['cosmic_radar']}
+            />
+        );
+
+        // Assert - Locked M.E.G. goods preview on main tab
+        expect(screen.getByTestId('market-meg-locked-section')).toBeInTheDocument();
+        expect(screen.getByTestId('market-locked-void_potion')).toHaveTextContent('Destilação Alquímica');
+
+        // Act - Switch to Contracts tab
+        fireEvent.click(screen.getByRole('button', { name: 'Contratos' }));
+        const cosmicDustCard = screen.getByTestId('arbitrage-contract_cosmic_dust');
+        const voidCard = screen.getByTestId('arbitrage-contract_void_matter');
+
+        // Assert - cosmic_radar unlocks cosmic dust contract, while void matter still awaits portal tech
+        expect(cosmicDustCard.querySelector('button')).toBeEnabled();
+        expect(voidCard.querySelector('button')).toBeDisabled();
+        expect(voidCard).toHaveTextContent('Requer M.E.G.: Portal do Vazio Estelar');
+    });
 });

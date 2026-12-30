@@ -148,10 +148,12 @@ describe('marketLateGame (AAA)', () => {
             expect(result.nextPurchasesCount).toBe(1);
         });
 
-        it('throws on unknown contract, insufficient market hall level, or insufficient gold', () => {
+        it('throws on unknown contract, insufficient market hall level, missing M.E.G. tech, or insufficient gold', () => {
             // Arrange & Act & Assert
             expect(() => validateAndExecuteContract('nope', 1_000_000, 10)).toThrow(/desconhecido/i);
             expect(() => validateAndExecuteContract('contract_void_matter', 100_000_000, 2)).toThrow(/Nível 5/i);
+            expect(() => validateAndExecuteContract('contract_void_matter', 100_000_000, 5, 'stable', 0, [])).toThrow(/Portal do Vazio Estelar/i);
+            expect(() => validateAndExecuteContract('contract_void_matter', 100_000_000, 5, 'stable', 0, ['stellar_void_portal']).rewardCurrency).not.toThrow();
             expect(() => validateAndExecuteContract('contract_souls', 100, 2)).toThrow(/Ouro insuficiente/i);
         });
     });

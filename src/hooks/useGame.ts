@@ -1483,7 +1483,7 @@ export const useGame = (
             // Market updates: estoque novo só quando o relógio acaba; esvaziar a loja não a repõe
             setMarketTimer(prev => {
                 if (prev <= 1) {
-                    setMarketStock(generateMarketStock());
+                    setMarketStock(generateMarketStock(stateRef.current.backroomsUnlockedTechs));
                     return 3600; // 1 hour
                 }
                 return prev - 1;
@@ -1550,7 +1550,7 @@ export const useGame = (
                 if (coilsCount >= 1000) {
                     if (prev.type !== 'monopoly') {
                         addLog("🧲 Monopólio Industrial ativado! O estoque de Bobinas Magnéticas elevou o preço dos minérios em +50%!", 'success');
-                        setMarketStock(generateMarketStock());
+                        setMarketStock(generateMarketStock(stateRef.current.backroomsUnlockedTechs));
                         setMarketTimer(3600);
                         return {
                             type: 'monopoly',
@@ -1565,7 +1565,7 @@ export const useGame = (
                     if (prev.type === 'monopoly') {
                         const nextTrend = generateRandomTrend(30);
                         addLog(`Economia da Cidade normalizada para: ${nextTrend.name}!`, 'action');
-                        setMarketStock(generateMarketStock());
+                        setMarketStock(generateMarketStock(stateRef.current.backroomsUnlockedTechs));
                         setMarketTimer(3600);
                         return nextTrend;
                     }
@@ -1573,7 +1573,7 @@ export const useGame = (
                         const nextTrend = generateRandomTrend(30);
                         addLog(`Economia da Cidade mudou para: ${nextTrend.name}!`, 'action');
                         // Refresh market stock on trend change
-                        setMarketStock(generateMarketStock());
+                        setMarketStock(generateMarketStock(stateRef.current.backroomsUnlockedTechs));
                         setMarketTimer(3600);
                         return nextTrend;
                     }
@@ -2690,6 +2690,22 @@ export const useGame = (
                 if (reward.gold) setGold(g => g + reward.gold!);
                 if (reward.divinity) setDivinity(d => d + reward.divinity!);
                 if (reward.voidMatter) setVoidMatter(v => v + reward.voidMatter!);
+                if (reward.copper || reward.iron) {
+                    setResources(prev => ({
+                        ...prev,
+                        copper: (prev.copper || 0) + (reward.copper || 0),
+                        iron: (prev.iron || 0) + (reward.iron || 0),
+                    }));
+                }
+                if (reward.anomalyParts) {
+                    backrooms.setBackroomsResources(prev => ({
+                        ...prev,
+                        anomalyParts: (prev.anomalyParts || 0) + reward.anomalyParts!,
+                    }));
+                }
+                if (reward.cosmicDust) {
+                    setCosmicDust(prev => prev + reward.cosmicDust!);
+                }
                 if (reward.pet) {
                     const pet = { ...reward.pet, id: `pet-${Date.now()}-${Math.floor(Math.random() * 1000)}` };
                     // Mascote repetido vira experiência, como na Taverna
@@ -2709,6 +2725,10 @@ export const useGame = (
                     reward.gold && `+${reward.gold.toLocaleString('pt-BR')} de Ouro`,
                     reward.divinity && `+${reward.divinity} de Divindade`,
                     reward.voidMatter && `+${reward.voidMatter} de Matéria do Vazio`,
+                    reward.copper && `+${reward.copper} de Cobre`,
+                    reward.iron && `+${reward.iron} de Ferro`,
+                    reward.anomalyParts && `+${reward.anomalyParts} Peças de Anomalia`,
+                    reward.cosmicDust && `+${reward.cosmicDust} de Poeira Cósmica`,
                     reward.pet && `${reward.pet.emoji} ${reward.pet.name}`
                 ].filter(Boolean).join(', ');
                 addLog(`${item.name}: ${gains}.`, 'success');

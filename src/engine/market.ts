@@ -1,27 +1,50 @@
 import { TAVERN_PETS } from './tavern';
 import type { MarketItem, Pet } from './types';
 
-// Possible items the market can sell
-export const MARKET_CATALOG: (Partial<MarketItem> & Pick<MarketItem, 'id' | 'name' | 'cost' | 'currency' | 'emoji'>)[] = [
-    { id: 'void_potion', name: 'Essência do Vazio', description: 'Ganha 5 de Matéria do Vazio', cost: 50000, currency: 'gold', type: 'potion', value: 5, emoji: '🟣' },
-    { id: 'divinity_shard', name: 'Divindade Frágil', description: 'Ganha 1 de Divindade', cost: 1000000, currency: 'gold', type: 'potion', value: 1, emoji: '✨' },
-    { id: 'mystery_egg', name: 'Ovo Misterioso', description: 'Choca um mascote aleatório', cost: 5, currency: 'divinity', type: 'pet_egg_fragment', emoji: '🥚' },
-    { id: 'corrupted_scroll', name: 'Pergaminho Proibido', description: '1 hora de ouro de chefes na hora, com 25% de chance de abalar um herói', cost: 20, currency: 'voidMatter', type: 'corrupted_scroll', emoji: '📜' },
+export type MarketCatalogEntry = Partial<MarketItem> &
+    Pick<MarketItem, 'id' | 'name' | 'cost' | 'currency' | 'emoji'> & {
+        requiredMegTech?: string;
+        requiredMegTechName?: string;
+    };
+
+// Possible items the market can sell (progressively unlocked via M.E.G. technologies)
+export const MARKET_CATALOG: MarketCatalogEntry[] = [
+    // Início de jogo (disponíveis desde a construção do Mercado Central)
+    { id: 'ore_crate', name: 'Caixa de Minérios', description: 'Ganha 25 de Cobre e 10 de Ferro', cost: 800, currency: 'gold', type: 'potion', value: 25, emoji: '⛏️' },
+    { id: 'gold_pouch', name: 'Bolsa de Mercador', description: 'Ganha 15.000 de Ouro', cost: 1, currency: 'divinity', type: 'potion', value: 15000, emoji: '👝' },
     { id: 'gold_crate', name: 'Carga de Ouro Ilícita', description: 'Ganha 100.000 de Ouro', cost: 2, currency: 'divinity', type: 'potion', value: 100000, emoji: '💰' },
+    { id: 'mystery_egg', name: 'Ovo Misterioso', description: 'Choca um mascote aleatório', cost: 5, currency: 'divinity', type: 'pet_egg_fragment', emoji: '🥚' },
+    // Desbloqueados conforme tecnologias do M.E.G.
+    { id: 'void_potion', name: 'Essência do Vazio', description: 'Ganha 5 de Matéria do Vazio', cost: 50000, currency: 'gold', type: 'potion', value: 5, emoji: '🟣', requiredMegTech: 'alchemical_distill', requiredMegTechName: 'Destilação Alquímica' },
+    { id: 'corrupted_scroll', name: 'Pergaminho Proibido', description: '1 hora de ouro de chefes na hora, com 25% de chance de abalar um herói', cost: 20, currency: 'voidMatter', type: 'corrupted_scroll', emoji: '📜', requiredMegTech: 'tech_black_market', requiredMegTechName: 'Rotas do Mercado Negro' },
+    { id: 'divinity_shard', name: 'Divindade Frágil', description: 'Ganha 1 de Divindade', cost: 1000000, currency: 'gold', type: 'potion', value: 1, emoji: '✨', requiredMegTech: 'tech_black_market', requiredMegTechName: 'Rotas do Mercado Negro' },
+    { id: 'anomaly_bundle', name: 'Lote de Peças Anômalas', description: 'Ganha 8 Peças de Anomalia', cost: 350000, currency: 'gold', type: 'potion', value: 8, emoji: '🧩', requiredMegTech: 'dimensional_science_pack', requiredMegTechName: 'Pacote de Ciência Dimensional' },
+    { id: 'cosmic_crate', name: 'Contêiner de Poeira Cósmica', description: 'Ganha 35 de Poeira Cósmica', cost: 1200000, currency: 'gold', type: 'potion', value: 35, emoji: '🌌', requiredMegTech: 'space_warp', requiredMegTechName: 'Estudos de Dobra Espacial' },
 ];
 
 /** Id do catálogo a partir do id de estoque, ex.: `void_potion_2` → `void_potion` */
 export const getCatalogId = (stockId: string): string => stockId.replace(/_\d+$/, '');
 
-export const generateMarketStock = (): MarketItem[] => { // _level unused
+export const getAvailableMarketCatalog = (unlockedMegTechs: readonly string[] = []): MarketCatalogEntry[] => {
+    const techs = Array.isArray(unlockedMegTechs) ? unlockedMegTechs : [];
+    return MARKET_CATALOG.filter(entry => !entry.requiredMegTech || techs.includes(entry.requiredMegTech));
+};
+
+export const getLockedMarketCatalog = (unlockedMegTechs: readonly string[] = []): MarketCatalogEntry[] => {
+    const techs = Array.isArray(unlockedMegTechs) ? unlockedMegTechs : [];
+    return MARKET_CATALOG.filter(entry => Boolean(entry.requiredMegTech) && !techs.includes(entry.requiredMegTech!));
+};
+
+export const generateMarketStock = (unlockedMegTechs: readonly string[] = []): MarketItem[] => {
+    const available = getAvailableMarketCatalog(unlockedMegTechs);
+    const pool = available.length > 0 ? available : MARKET_CATALOG;
     // Generate 3-5 random items
     const stockSize = Math.floor(Math.random() * 3) + 3;
     const stock: MarketItem[] = [];
 
     for (let i = 0; i < stockSize; i++) {
-        const template = MARKET_CATALOG[Math.floor(Math.random() * MARKET_CATALOG.length)];
+        const template = pool[Math.floor(Math.random() * pool.length)];
 
-        // Randomize cost/stock slightly?
         const item: MarketItem = {
             id: template.id + '_' + i,
             name: template.name!,
@@ -51,6 +74,10 @@ export interface MarketReward {
     gold?: number;
     divinity?: number;
     voidMatter?: number;
+    copper?: number;
+    iron?: number;
+    anomalyParts?: number;
+    cosmicDust?: number;
     pet?: Pet;
     /** Insanidade aplicada a um herói em combate */
     insanity?: number;
@@ -71,6 +98,10 @@ export const getMarketReward = (item: MarketItem, bossLevel: number, random: () 
             insanity: random() < SCROLL_CORRUPTION_CHANCE ? SCROLL_INSANITY : 0
         };
     }
+    if (item.id.startsWith('ore_crate')) return { copper: value, iron: Math.max(1, Math.floor(value * 0.4)) };
+    if (item.id.startsWith('gold_pouch')) return { gold: value };
+    if (item.id.startsWith('anomaly_bundle')) return { anomalyParts: value };
+    if (item.id.startsWith('cosmic_crate')) return { cosmicDust: value };
     if (item.id.startsWith('void_potion')) return { voidMatter: value };
     if (item.id.startsWith('divinity_shard')) return { divinity: value };
     if (item.id.startsWith('gold_crate')) return { gold: value };

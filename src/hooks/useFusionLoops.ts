@@ -473,7 +473,8 @@ export function useFusionLoops(ctx: FusionLoopsContext) {
             c.gold,
             c.marketHallLevel ?? 0,
             c.marketTrendType,
-            currentPurchases
+            currentPurchases,
+            c.megTechs ?? []
         );
         c.setGold(g => g - result.goldSpent);
         ctxRef.current = { ...c, gold: Math.max(0, c.gold - result.goldSpent) };

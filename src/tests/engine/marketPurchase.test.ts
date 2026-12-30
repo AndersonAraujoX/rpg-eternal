@@ -10,7 +10,10 @@ describe('Mercado Negro', () => {
         for (let i = 0; i < 40; i++) {
             for (const it of generateMarketStock()) {
                 const reward = getMarketReward(it, 10);
-                expect(reward && (reward.gold || reward.divinity || reward.voidMatter || reward.pet)).toBeTruthy();
+                expect(reward && (
+                    reward.gold || reward.divinity || reward.voidMatter || reward.pet ||
+                    reward.copper || reward.iron || reward.anomalyParts || reward.cosmicDust
+                )).toBeTruthy();
             }
         }
     });
