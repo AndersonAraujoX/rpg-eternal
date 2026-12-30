@@ -409,7 +409,7 @@ export const HeroDetailModal: React.FC<HeroDetailModalProps> = ({ isOpen, onClos
 
                             {/* Milestone Nodes Web / Timeline */}
                             <div className="mb-6">
-                                <h4 className="text-xs font-bold text-stone-300 mb-4">Marcos de Nível e Sinergia dos Backrooms</h4>
+                                <h4 className="text-xs font-bold text-stone-300 mb-4">Marcos de Nível e Sinergia dos Limiar</h4>
                                 <div className="relative flex items-center justify-between px-4 py-2 overflow-visible">
                                     {/* Horizontal Line behind nodes */}
                                     <div className="absolute left-6 right-6 h-1 bg-stone-800 z-0"></div>

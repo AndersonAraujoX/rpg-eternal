@@ -25,7 +25,7 @@ export const CHIMERA_GOLD_COST = 5000;
 export const MAX_ARMADA_SIZE = 5;
 
 export const INFUSIONS: Record<ChimericInfusion, { label: string; source: string; itemId: string; amount: number; effect: string }> = {
-    liminal_fluid: { label: 'Fluido Liminar', source: 'Backrooms', itemId: 'liminalFluid', amount: 2, effect: '+25% Ataque, +15% Defesa, +40% Velocidade' },
+    liminal_fluid: { label: 'Fluido Liminar', source: 'Limiar', itemId: 'liminalFluid', amount: 2, effect: '+25% Ataque, +15% Defesa, +40% Velocidade' },
     scp_999_gel: { label: 'Gel de SCP-999', source: 'Sítio-19', itemId: 'gel_999', amount: 1, effect: '+10% Ataque, +30% Defesa, +35% Velocidade' },
     scp_682_scale: { label: 'Quitina de SCP-682', source: 'Sítio-19', itemId: 'adaptive_carapace', amount: 1, effect: '+35% Ataque, +55% Defesa, +10% Velocidade' }
 };

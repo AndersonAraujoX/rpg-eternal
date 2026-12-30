@@ -29,7 +29,7 @@ Aqui estão hospedados os painéis e modais detalhados de cada subsistema de RPG
 | **`ElementalResonanceModal`** | Templo elemental para evolução das essências do grupo. |
 | **`RelicChamberModal`** | Painel para desbloquear, melhorar e equipar relíquias lendárias. |
 | **`VoidInfusionModal`** | Forja especial de infusão de matéria do abismo. |
-| **`BackroomsManagerModal`** | Interface de exploração e pesquisa científica das Backrooms. |
+| **`BackroomsManagerModal`** | Interface de exploração e pesquisa científica do Limiar. |
 | **`RuneModal`** | Santuário para criação e fusão de runas mágicas. |
 | **`RiftModal`** | Portal roguelike unificado de Fendas Temporais, relíquias temporárias, dilemas e Expedição Abissal. |
 | **`TownModal`** | Prefeitura para melhoria de edifícios e seleção do Deus Padroeiro do Panteão. |

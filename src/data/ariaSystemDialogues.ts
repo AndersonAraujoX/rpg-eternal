@@ -82,7 +82,7 @@ export const SYSTEM_INTRO_DIALOGUES: Record<string, SystemIntroEntry> = {
     },
     backrooms: {
         systemId: 'backrooms',
-        title: 'Terminal M.E.G. · Backrooms',
+        title: 'Terminal M.E.G. · Limiar',
         emotion: 'serious',
         lines: [
             'Alerta... estes corredores amarelos não aparecem em nenhum mapa conhecido.',

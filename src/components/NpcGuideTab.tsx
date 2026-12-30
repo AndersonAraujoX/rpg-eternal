@@ -58,8 +58,8 @@ const GUIDE_ARTICLES: GuideArticle[] = [
     {
         id: 'backrooms',
         icon: '🏢',
-        title: 'Posto M.E.G. & Backrooms',
-        content: 'Ao construir o Posto Avançado na Vila, você desbloqueia as Backrooms. Contrate exploradores, abasteça-os com Água de Amêndoa para manter sua sanidade e explore andares desconhecidos para obter sucatas e tecnologias.'
+        title: 'Posto M.E.G. & Limiar',
+        content: 'Ao construir o Posto Avançado na Vila, você desbloqueia o Limiar. Contrate exploradores, abasteça-os com Água de Amêndoa para manter sua sanidade e explore andares desconhecidos para obter sucatas e tecnologias.'
     }
 ];
 
@@ -332,7 +332,7 @@ export const NpcGuideTab: React.FC<NpcGuideTabProps> = ({
                         </div>
                         <div className="text-xs leading-relaxed text-stone-100">
                             <strong className="text-stone-200 font-bold block mb-0.5">Orientações de Desbloqueio da Ella:</strong>
-                            Para liberar cada modo de jogo, siga a sequência do nosso mapa! A <strong className="text-stone-100">Torre Infinita</strong> abre a <strong className="text-stone-100">Vila</strong>. Da Vila, você se divide em dois grandes caminhos: a glória das <strong className="text-stone-100">Guildas & Guerras</strong> à esquerda, e a fronteira das <strong className="text-stone-100">Backrooms, Indústria e Galáxia</strong> à direita!
+                            Para liberar cada modo de jogo, siga a sequência do nosso mapa! A <strong className="text-stone-100">Torre Infinita</strong> abre a <strong className="text-stone-100">Vila</strong>. Da Vila, você se divide em dois grandes caminhos: a glória das <strong className="text-stone-100">Guildas & Guerras</strong> à esquerda, e a fronteira das <strong className="text-stone-100">Limiar, Indústria e Galáxia</strong> à direita!
                         </div>
                     </div>
 

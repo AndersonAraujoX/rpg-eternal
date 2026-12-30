@@ -40,12 +40,12 @@ interface GuildWarModalProps {
     onUseMobaAbility?: (abilityId: MobaAbilityId, options?: MobaAbilityOptions) => void;
     onSetMobaLane?: (unitId: string, lane: MobaLane) => void;
     activeHeroes?: Hero[];
-    // Backrooms & Liminal Expansion Integration
+    // Limiar & Liminal Expansion Integration
     backroomsResources?: { scrap?: number; almondWater?: number; liminalFluid?: number; voidAlloy?: number };
     containedEntities?: any[];
     /** Andar atual da M.E.G.; ausente enquanto ela está bloqueada */
     backroomsFloor?: number;
-    /** Territórios que já revelaram uma entrada das Backrooms */
+    /** Territórios que já revelaram uma entrada do Limiar */
     foundEntrances?: string[];
     /** Clã rival a caminho de um território do jogador */
     clanAssault?: ClanAssault | null;

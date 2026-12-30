@@ -88,7 +88,7 @@ const makeProgress = (rawCurrent: number, rawMax: number): HardGateProgress => {
 
 /**
  * Definição canônica da espinha principal de progressão:
- * Torre → Vila → Backrooms → Indústria → Galáxia.
+ * Torre → Vila → Limiar → Indústria → Galáxia.
  */
 export const HARD_GATES: readonly HardGateDefinition[] = [
     {
@@ -117,7 +117,7 @@ export const HARD_GATES: readonly HardGateDefinition[] = [
     },
     {
         era: 'backrooms',
-        name: 'Backrooms (M.E.G.)',
+        name: 'Limiar (M.E.G.)',
         icon: '🏢',
         requires: 'town',
         requirementText: 'Construir o Posto M.E.G. na Vila (libera no Chefe Nv. 30 ou via Tutorial)',

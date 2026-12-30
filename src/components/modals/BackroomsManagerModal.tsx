@@ -94,7 +94,7 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
     const [enableCrt, setEnableCrt] = useState<boolean>(true);
     const [selectedTalentsExplorerId, setSelectedTalentsExplorerId] = useState<string | null>(null);
 
-    // Support ESC key to exit Backrooms
+    // Support ESC key to exit Limiar
     useEffect(() => {
         if (!isOpen) return;
         const handleKeyDown = (e: KeyboardEvent) => {
@@ -1188,7 +1188,7 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
                                     <AlertTriangle size={16} /> Matriz Dimensional & Fendas na Vila
                                 </h3>
                                 <p className="text-[11px] text-red-400">
-                                    A exploração contínua das Backrooms desgasta a membrana de contenção entre o labirinto e a superfície.
+                                    A exploração contínua do Limiar desgasta a membrana de contenção entre o labirinto e a superfície.
                                 </p>
                             </div>
 
@@ -1267,7 +1267,7 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
                         </div>
                     )}
 
-                    {/* TAB 6: Backrooms Tech Tree */}
+                    {/* TAB 6: Limiar Tech Tree */}
                     {activeTab === 'techTree' && (
                         <div className="p-3 md:p-4">
                             <BackroomsTechTree
@@ -1317,7 +1317,7 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
                                         Mercado Negro & Contrabando Liminar
                                     </h3>
                                     <p className="text-[11px] text-stone-200">
-                                        Leilões clandestinos e comboios entre as Backrooms e a Guerra de Guildas.
+                                        Leilões clandestinos e comboios entre o Limiar e a Guerra de Guildas.
                                     </p>
                                 </div>
                                 <div className="flex flex-wrap gap-2 text-[11px] font-bold">
@@ -1507,9 +1507,9 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
                     <button
                         onClick={onClose}
                         className="bg-red-950 hover:bg-red-950 text-red-200 hover:text-stone-100 border-2 border-red-600 hover:border-red-400 px-3 py-1 rounded text-[11px] font-bold flex items-center gap-1.5 transition-colors cursor-pointer ml-auto"
-                        title="Sair das Backrooms (ESC)"
+                        title="Sair do Limiar (ESC)"
                     >
-                        <X size={14} className="text-red-400" /> Sair das Backrooms [ESC]
+                        <X size={14} className="text-red-400" /> Sair do Limiar [ESC]
                     </button>
                 </div>
             </div>

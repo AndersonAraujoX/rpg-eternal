@@ -748,7 +748,7 @@ export const TownModal: React.FC<TownModalProps> = ({
                                             )}
                                             {building.id === 'backrooms_manager' && building.level > 0 && openBackrooms && (
                                                 <button onClick={openBackrooms} className="w-full mb-3 py-4 rounded font-bold text-sm flex items-center justify-center gap-3 transition-colors duration-300 bg-amber-600 hover:bg-amber-500 text-stone-950">
-                                                    Acessar Backrooms
+                                                    Acessar Limiar
                                                 </button>
                                             )}
                                             <button

@@ -741,7 +741,7 @@ export const AriaSidebar: React.FC<AriaSidebarProps> = ({
                                 className="p-2 rounded bg-stone-950 hover:bg-stone-800 border border-stone-700 hover:border-stone-500 text-center transition-colors"
                             >
                                 <DoorOpen size={16} className="mx-auto mb-0.5 text-stone-400" aria-hidden />
-                                <div className="text-[10px] font-bold text-stone-300">Backrooms</div>
+                                <div className="text-[10px] font-bold text-stone-300">Limiar</div>
                             </button>
                             <button
                                 type="button"

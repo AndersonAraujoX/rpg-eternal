@@ -679,7 +679,7 @@ export const useGame = (
         gainGuildXp: guildState.gainGuildXp, recordVictory: guildState.recordVictory, addLog
     });
 
-    // Todo território conquistado revela a próxima entrada das Backrooms
+    // Todo território conquistado revela a próxima entrada do Limiar
     const { registerConquests } = backrooms;
     useEffect(() => {
         registerConquests(galaxyState.territories);
@@ -4328,7 +4328,7 @@ export const useGame = (
                 }
             }
 
-            // Backrooms Simulation Tick
+            // Limiar Simulation Tick
             backrooms.processBackroomsTick(1, globalSynergies.some(s => s.id === 'global_synergy_explorers'),
                 toMegGuildStatus(guildState.guild, backrooms.foundEntrances));
 
@@ -4731,7 +4731,7 @@ export const useGame = (
             buyRoguelikeUpgrade: roguelike.buyRoguelikeUpgrade,
             abandonRoguelikeRun: abandonRoguelikeRun,
 
-            // Backrooms State & Actions
+            // Limiar State & Actions
             backroomsExplorers: backrooms.backroomsExplorers,
             backroomsOutpost: backrooms.backroomsOutpost,
             backroomsResources: backrooms.backroomsResources,

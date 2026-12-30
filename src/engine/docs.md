@@ -10,7 +10,7 @@ Esta pasta contém o núcleo de simulação, cálculos matemáticos, regras de n
 | **`alchemy.ts`** | Controla a criação e automação de poções. | `brewPotion`, `relic_alchemy_scroll` |
 | **`arena.ts`** | Regula lutas e atualizações de ranques de arena contra bots. | `fightArena` |
 | **`automation.ts`** | Processamento de ticks offline e automatizadores. | `processOfflineTicks` |
-| **`backrooms.ts`** | Gerencia o minijogo reativo das Backrooms. | `BackroomsManager`, recrutamento de exploradores |
+| **`backrooms.ts`** | Gerencia o minijogo reativo do Limiar. | `BackroomsManager`, recrutamento de exploradores |
 | **`bestiary.ts`** | Fornece bônus de atributos com base nos cartões de monstros. | `getCardBonus` |
 | **`breeding.ts`** | Lógica de cruzamento de pets para gerar mutações de raridade. | `breedPets` |
 | **`cardBattle.ts`** | Simulação do minijogo de cartas e combate turnado. | `playCardTurn` |

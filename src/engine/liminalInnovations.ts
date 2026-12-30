@@ -77,7 +77,7 @@ export function bidOnAuction(
             success: false,
             updatedAuction: auction,
             remainingFunds: playerFunds,
-            message: '❌ Requer a pesquisa "Rotas do Mercado Negro" na Árvore das Backrooms.'
+            message: '❌ Requer a pesquisa "Rotas do Mercado Negro" na Árvore do Limiar.'
         };
     }
 
@@ -274,7 +274,7 @@ export function startDeepDiveRun(
         return {
             success: false,
             runState: null,
-            message: '❌ Requer a pesquisa "Operação Deep-Dive Roguelike" nas Backrooms.'
+            message: '❌ Requer a pesquisa "Operação Deep-Dive Roguelike" no Limiar.'
         };
     }
 
@@ -572,7 +572,7 @@ export function infusePetBreeding(
             success: false,
             chimericPet: null,
             updatedInventory: inventory,
-            message: '❌ Requer a pesquisa "Bio-Engenharia Quimérica de Pets" nas Backrooms.'
+            message: '❌ Requer a pesquisa "Bio-Engenharia Quimérica de Pets" no Limiar.'
         };
     }
 
@@ -778,7 +778,7 @@ export function buildFleetShip(
             success: false,
             ship: null,
             updatedInventory: industrialInventory,
-            message: '❌ Requer a pesquisa "Armada de Frotas Cósmicas" na Árvore das Backrooms.'
+            message: '❌ Requer a pesquisa "Armada de Frotas Cósmicas" na Árvore do Limiar.'
         };
     }
 

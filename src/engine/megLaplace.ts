@@ -313,7 +313,7 @@ export const getLaplaceLeadershipBonuses = (floor: number): LaplaceLeadershipBon
             stage,
             title: 'Laplace',
             badge: `Sobrevivente · ${LAPLACE_UNLOCK_FLOOR}º Andar`,
-            subtitle: 'Ex-pesquisador perdido nas Backrooms. Sobreviveu improvisando âncoras e mapeando atalhos.',
+            subtitle: 'Ex-pesquisador perdido no Limiar. Sobreviveu improvisando âncoras e mapeando atalhos.',
             progressMult: 1,
             resourceMult: 1,
             instabilityGainMult: 1,

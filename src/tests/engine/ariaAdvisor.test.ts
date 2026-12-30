@@ -198,13 +198,13 @@ describe('Ella Advisor Engine (AAA Pattern)', () => {
         it('should generate personalized speech for each stage', () => {
             // Arrange & Act
             const earlySpeech = generateAriaSpeech('early', 'Andar 10', null);
-            const midSpeech = generateAriaSpeech('mid', 'Vila', { shortName: 'Backrooms' } as any);
+            const midSpeech = generateAriaSpeech('mid', 'Vila', { shortName: 'Limiar' } as any);
             const advancedSpeech = generateAriaSpeech('advanced', 'Indústria', null);
             const endgameSpeech = generateAriaSpeech('endgame', 'Galáxia', null);
 
             // Assert
             expect(earlySpeech).toContain('Andar 10');
-            expect(midSpeech).toContain('Backrooms');
+            expect(midSpeech).toContain('Limiar');
             expect(advancedSpeech).toContain('Indústria');
             expect(endgameSpeech).toContain('estrelas');
         });

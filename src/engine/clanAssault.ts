@@ -54,7 +54,7 @@ export const getHoldChance = (territory: Territory, assault: ClanAssault, guildD
 
 export const getReinforcementCost = (territory: Territory): number => Math.max(2000, Math.floor(territory.difficulty * 5));
 
-/** Escudos das Backrooms: o estandarte do andar 18 e o gerador do andar 45 protegem os territórios */
+/** Escudos do Limiar: o estandarte do andar 18 e o gerador do andar 45 protegem os territórios */
 export const getOutpostDefense = (backroomsFloor: number): number => (backroomsFloor >= 18 ? 0.05 : 0) + (backroomsFloor >= 45 ? 0.15 : 0);
 
 /** Descanso até o próximo clã marchar */

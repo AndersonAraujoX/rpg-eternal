@@ -115,7 +115,7 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
         npcRole: 'Coordenação de Campo',
         dialogue: 'Com a Água de Amêndoa purificada, nossa sanidade está protegida. Contrate novos agentes na central do terminal, equipe-os com lanternas e trajes reforçados e ordene que explorem o Setor 1: Catacumbas. Precisamos avançar até o Andar 5!',
         hint: 'No Posto M.E.G., contrate exploradores, equipe seus equipamentos de sobrevivência e ordene explorações até o 5º andar.',
-        objectiveDescription: 'Alcance o Andar 5 nas Backrooms com seus exploradores contratados.',
+        objectiveDescription: 'Alcance o Andar 5 no Limiar com seus exploradores contratados.',
         targetModal: 'backrooms',
         actionLabel: 'Explorar Catacumbas',
         checkCondition: (state: any) => {

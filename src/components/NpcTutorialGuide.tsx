@@ -208,7 +208,7 @@ export const NpcTutorialGuide: React.FC<NpcTutorialGuideProps> = ({
                 {!isMinimized && (
                     <div className="mt-2.5 pt-2.5 border-t border-stone-700 text-[10px] text-stone-300 flex items-center gap-2">
                         <Sparkles size={12} className="text-emerald-400 flex-shrink-0" />
-                        <span>Sua guilda agora domina as ferramentas principais. Continue descendo nas Backrooms e fortalecendo seus heróis!</span>
+                        <span>Sua guilda agora domina as ferramentas principais. Continue descendo no Limiar e fortalecendo seus heróis!</span>
                     </div>
                 )}
             </div>

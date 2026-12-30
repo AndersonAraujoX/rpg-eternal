@@ -160,7 +160,7 @@ const resolveElementalMultipliers = (weather: WeatherType): ElementalDamageMulti
 
 /**
  * Resolve os efeitos globais do clima (Soft Bridge) para Pesca, Jardim, Forja,
- * Backrooms, Brechas e Combate Elemental. Nunca lança erro e nunca trava modos:
+ * Limiar, Brechas e Combate Elemental. Nunca lança erro e nunca trava modos:
  * valores desconhecidos, nulos ou indefinidos retornam fallback neutro seguro.
  */
 export const resolveWeatherMatrix = (weather?: WeatherType | string | null): WeatherMatrixEffects => {

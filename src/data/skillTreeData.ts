@@ -26,7 +26,7 @@ export const MILESTONES: Milestone[] = [
         level: 50,
         name: 'Fronteira Liminar',
         brief: '+15% Dano Geral e +10% Resist. Insanidade',
-        description: 'Os heróis alcançam a transição entre o castelo medieval e os corredores frios dos Backrooms. Espadas de ferro começam a ressonar com lâmpadas fluorescentes de 60Hz. Concede +15% de Dano Físico/Mágico e +10% de Resistência à Insanidade.'
+        description: 'Os heróis alcançam a transição entre o castelo medieval e os corredores frios dos Limiar. Espadas de ferro começam a ressonar com lâmpadas fluorescentes de 60Hz. Concede +15% de Dano Físico/Mágico e +10% de Resistência à Insanidade.'
     },
     {
         level: 75,

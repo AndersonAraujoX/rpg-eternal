@@ -421,7 +421,7 @@ export const STATIC_SKILL_TREE_NODES: {
 
     // --- UTILITY PATH ---
     { id: 'utl_t1', name: 'Passo Rápido', description: 'Aumenta a velocidade de movimento e combate.', requiredLevel: 1, archetype: 'utility', tier: 1, baseValue: 0.015, maxLevel: 5, bonusType: 'speedMult' },
-    { id: 'utl_t2', name: 'Foco Mental', description: 'Melhora a resistência à insanidade nos Backrooms.', requiredLevel: 10, archetype: 'utility', tier: 2, baseValue: 0.01, maxLevel: 5, bonusType: 'insanityResistance' },
+    { id: 'utl_t2', name: 'Foco Mental', description: 'Melhora a resistência à insanidade nos Limiar.', requiredLevel: 10, archetype: 'utility', tier: 2, baseValue: 0.01, maxLevel: 5, bonusType: 'insanityResistance' },
     { id: 'utl_t3', name: 'Explorador Ágil', description: 'Melhora a eficiência em expedições.', requiredLevel: 20, archetype: 'utility', tier: 3, baseValue: 0.01, maxLevel: 5, bonusType: 'expeditionSpeedBonus' },
     { id: 'utl_t4', name: 'Reflexos Rápidos', description: 'Melhora a velocidade do herói.', requiredLevel: 30, archetype: 'utility', tier: 4, baseValue: 0.02, maxLevel: 5, bonusType: 'speedMult' },
     { id: 'utl_t5', name: 'Mente Sã', description: 'Resistência extra contra loucura.', requiredLevel: 40, archetype: 'utility', tier: 5, baseValue: 0.015, maxLevel: 5, bonusType: 'insanityResistance' },

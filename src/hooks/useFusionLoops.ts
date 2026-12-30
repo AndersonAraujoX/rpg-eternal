@@ -237,11 +237,11 @@ export function useFusionLoops(ctx: FusionLoopsContext) {
         c.addLog(`${relic.icon} ${relic.name} purificada: penalidade reduzida à metade.`, 'success');
     }), [attempt, patch]);
 
-    // ── Ciclo 3: Backrooms → Genes → Brecha → Alquimia ───────────────────
+    // ── Ciclo 3: Limiar → Genes → Brecha → Alquimia ───────────────────
     const spendAnomalyParts = useCallback((amount: number) => {
         const c = ctxRef.current;
         if (c.backroomsResources.anomalyParts < amount) {
-            throw new Error(`Requer ${amount} Peças de Anomalia (explore as Backrooms).`);
+            throw new Error(`Requer ${amount} Peças de Anomalia (explore o Limiar).`);
         }
         c.setBackroomsResources(r => ({ ...r, anomalyParts: r.anomalyParts - amount }));
     }, []);

@@ -186,7 +186,7 @@ export const calculateSplicedStats = (baseStats: Stats, genome: PetGenome, keter
     return modified;
 };
 
-/** Peças de Anomalia (coletadas nas Backrooms) exigidas por classe de gene. */
+/** Peças de Anomalia (coletadas no Limiar) exigidas por classe de gene. */
 export const GENE_ANOMALY_COST: Record<GeneClassification, number> = { Safe: 5, Euclid: 15, Keter: 40 };
 
 /** Pontos de estabilidade que um genoma perde por minuto conforme sua pior classe de gene. */

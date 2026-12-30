@@ -95,7 +95,7 @@ const SEEDS: TitleSeed[] = [
     ['tw11', 'Quase no Céu', 'Alcance o Andar 185 da Torre', 'towerFloor', 185, 'speed', 0.03, '+3% Velocidade de Ataque', 'mythic', 'tower'],
     ['tw12', 'Conquistador da Torre', 'Alcance o Andar 220 da Torre', 'towerFloor', 220, 'damage', 0.12, '+12% de Ataque', 'mythic', 'tower'],
 
-    // ── M.E.G., Backrooms & Laplace (19) ──
+    // ── M.E.G., Limiar & Laplace (19) ──
     ['meg2', 'Corredor Amarelo', 'Alcance o Andar 10 da M.E.G.', 'megFloor', 10, 'gold', 0.03, '+3% de Ouro', 'common', 'meg'],
     ['meg3', 'Sinal de Vapor', 'Alcance o Andar 16 da M.E.G.', 'megFloor', 16, 'mining', 0.04, '+4% Mineração', 'common', 'meg'],
     ['meg4', 'Encontro com Laplace', 'Alcance o Andar 20 da M.E.G.', 'megFloor', 20, 'damage', 0.04, '+4% de Ataque', 'rare', 'meg'],
@@ -104,7 +104,7 @@ const SEEDS: TitleSeed[] = [
     ['meg7', 'Era Elétrica', 'Alcance o Andar 31 da M.E.G.', 'megFloor', 31, 'bossDamage', 0.05, '+5% Dano contra Chefes', 'epic', 'meg'],
     ['meg8', 'Memória Profunda', 'Alcance o Andar 50 da M.E.G.', 'megFloor', 50, 'damage', 0.06, '+6% de Ataque', 'epic', 'meg'],
     ['meg9', 'Arquivista da Era 7', 'Alcance o Andar 75 da M.E.G.', 'megFloor', 75, 'crit', 0.02, '+2% Chance Crítica', 'legendary', 'meg'],
-    ['meg10', 'Soberano das Backrooms', 'Alcance o Andar 100 da M.E.G.', 'megFloor', 100, 'damage', 0.12, '+12% de Ataque', 'mythic', 'meg'],
+    ['meg10', 'Soberano do Limiar', 'Alcance o Andar 100 da M.E.G.', 'megFloor', 100, 'damage', 0.12, '+12% de Ataque', 'mythic', 'meg'],
     ['meg11', 'Primeira Contenção', 'Contenha 1 Entidade na M.E.G.', 'megEntities', 1, 'damage', 0.02, '+2% de Ataque', 'common', 'meg'],
     ['meg12', 'Carcereiro Liminar', 'Contenha 3 Entidades na M.E.G.', 'megEntities', 3, 'bossDamage', 0.04, '+4% Dano contra Chefes', 'rare', 'meg'],
     ['meg13', 'Curador do Bestiário', 'Contenha 6 Entidades na M.E.G.', 'megEntities', 6, 'crit', 0.03, '+3% Chance Crítica', 'legendary', 'meg'],

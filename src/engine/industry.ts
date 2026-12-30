@@ -40,7 +40,7 @@ export interface Recipe {
     machineType: MachineType;
     powerDraw: number; // MW used (or generated, if generator)
     requiredTech?: string; // Unlock requirement
-    requiredBackroomsLevel?: number; // Lock based on Backrooms exploration
+    requiredBackroomsLevel?: number; // Lock based on Limiar exploration
 }
 
 export interface MachineNode {
@@ -124,7 +124,7 @@ export const INDUSTRY_ITEMS: IndustryItem[] = [
     { id: 'science_purple', name: 'Ciência de Produção (Roxa)', description: '🟣 Pacote de ciência pesada para fornos elétricos e trilhos.', emoji: '🧪', category: 'science' },
     { id: 'science_yellow', name: 'Ciência Utilitária (Amarela)', description: '🟡 Pacote de ciência de alta tecnologia para robôs e voo.', emoji: '🧪', category: 'science' },
     { id: 'science_white', name: 'Ciência Espacial (Branca)', description: '⚪ Pacote gerado orbitalmente ao lançar foguetes com satélite!', emoji: '🧪', category: 'science' },
-    { id: 'science_dimensional', name: 'Ciência Dimensional (Liminar)', description: '💠 Pacote de dados sintéticos extraídos de fendas liminares das Backrooms.', emoji: '🧪', category: 'science' },
+    { id: 'science_dimensional', name: 'Ciência Dimensional (Liminar)', description: '💠 Pacote de dados sintéticos extraídos de fendas liminares do Limiar.', emoji: '🧪', category: 'science' },
 
     // ── Equipamentos & Armas de Cerco ────────────────────────────────────────
     { id: 'siege_catapult', name: 'Catapulta de Cerco', description: 'Arma brutal de guerra. Diminui a dificuldade de territórios.', emoji: '🪨', category: 'advanced' },
@@ -135,9 +135,9 @@ export const INDUSTRY_ITEMS: IndustryItem[] = [
     { id: 'starlight_microchip', name: 'Microchip Starlight', description: 'Componente de hardware para robôs do Starlight.', emoji: '💾', category: 'advanced' },
     { id: 'magnetic_coil', name: 'Bobina Magnética', description: 'Bobina magnética industrial para bolsa de valores.', emoji: '🧲', category: 'advanced' },
     
-    // ── Itens Tecnológicos das Backrooms ─────────────────────────────────────
-    { id: 'liminal_scrap', name: 'Sucata Liminar', description: 'Sucata metálica liminar recuperada das Backrooms.', emoji: '⚙️', category: 'advanced' },
-    { id: 'almond_water', name: 'Água de Amêndoas', description: 'Líquido purificado das Backrooms para reações químicas e biológicas.', emoji: '🧴', category: 'raw' },
+    // ── Itens Tecnológicos do Limiar ─────────────────────────────────────
+    { id: 'liminal_scrap', name: 'Sucata Liminar', description: 'Sucata metálica liminar recuperada do Limiar.', emoji: '⚙️', category: 'advanced' },
+    { id: 'almond_water', name: 'Água de Amêndoas', description: 'Líquido purificado do Limiar para reações químicas e biológicas.', emoji: '🧴', category: 'raw' },
     { id: 'anomaly_part', name: 'Parte Anômala', description: 'Tecido orgânico anômalo para estudos dimensionais.', emoji: '🦠', category: 'raw' },
     { id: 'dense_concrete', name: 'Concreto Denso', description: 'Bloco de concreto denso e pesado.', emoji: '🧱', category: 'advanced' },
     { id: 'dark_matter', name: 'Matéria Escura', description: 'Resíduo condensado de pura matéria escura.', emoji: '🌌', category: 'advanced' },
@@ -269,7 +269,7 @@ export const RECIPES: Recipe[] = [
     { id: 'craft_starlight_microchip', name: 'Montar: Starlight Microchips', inputs: { 'basic_circuit': 10, 'copper_wire': 50 }, outputs: { 'starlight_microchip': 1 }, time: 45, machineType: 'assembler', powerDraw: 80 },
     { id: 'craft_magnetic_coil', name: 'Montar: Magnetic Coils', inputs: { 'copper_wire': 30, 'iron_ingot': 5 }, outputs: { 'magnetic_coil': 1 }, time: 20, machineType: 'assembler', powerDraw: 60 },
 
-    // ── Backrooms Tech Recipes ──────────────────────────────────────────────
+    // ── Limiar Tech Recipes ──────────────────────────────────────────────
     { id: 'craft_liminal_scrap', name: 'Montar: Sucata Liminar', inputs: { 'iron_gear': 2 }, outputs: { 'liminal_scrap': 1 }, time: 5, machineType: 'assembler', powerDraw: 30, requiredBackroomsLevel: 0 },
     { id: 'craft_dense_concrete', name: 'Montar: Concreto Denso', inputs: { 'iron_ore': 5, 'coal': 2 }, outputs: { 'dense_concrete': 1 }, time: 10, machineType: 'assembler', powerDraw: 20, requiredBackroomsLevel: 1 },
     { id: 'craft_anomalous_microchip', name: 'Montar: Microchip Anômalo', inputs: { 'starlight_microchip': 1, 'basic_circuit': 2 }, outputs: { 'anomalous_microchip': 1 }, time: 15, machineType: 'assembler', powerDraw: 50, requiredBackroomsLevel: 4 },
@@ -280,7 +280,7 @@ export const RECIPES: Recipe[] = [
     { id: 'craft_stellar_receptor', name: 'Criar: Receptor Estelar', inputs: { 'anomalous_microchip': 10, 'basic_circuit': 30, 'copper_wire': 100 }, outputs: { 'stellar_receptor': 1 }, time: 1800, machineType: 'assembler', powerDraw: 350, requiredBackroomsLevel: 4 },
     { id: 'craft_reality_anchor', name: 'Criar: Ancorador de Realidade', inputs: { 'dark_matter': 5, 'magnetic_coil': 50 }, outputs: { 'reality_anchor': 1 }, time: 3600, machineType: 'assembler', powerDraw: 500, requiredBackroomsLevel: 8 },
     
-    // ── Liminal & Quantum Cross Unlocks (Backrooms Integration) ──────────────
+    // ── Liminal & Quantum Cross Unlocks (Limiar Integration) ──────────────
     { id: 'craft_eff_mod_3', name: 'Montar: Módulo de Eficiência III', inputs: { 'advanced_circuit': 5, 'processing_unit': 2, 'efficiency_module_1': 2 }, outputs: { 'efficiency_module_3': 1 }, time: 20, machineType: 'assembler', powerDraw: 100, requiredBackroomsLevel: 18 },
     { id: 'craft_liminal_beacon', name: 'Montar: Baliza Liminar', inputs: { 'processing_unit': 5, 'steel_plate': 10, 'liminal_scrap': 5 }, outputs: { 'liminal_beacon': 1 }, time: 20, machineType: 'assembler', powerDraw: 150, requiredBackroomsLevel: 28 },
     { id: 'craft_quantum_inserter', name: 'Montar: Inseridor Quântico', inputs: { 'fast_inserter': 1, 'processing_unit': 1, 'liminal_scrap': 2 }, outputs: { 'quantum_inserter': 1 }, time: 5, machineType: 'assembler', powerDraw: 80, requiredBackroomsLevel: 35 },

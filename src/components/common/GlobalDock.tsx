@@ -202,7 +202,7 @@ function buildDockAxes({
             label: 'M.E.G.',
             subtitle: `Nv.${backroomsFloor}`,
             testId: 'dock-btn-backrooms',
-            title: 'Backrooms & Contrabando (M.E.G.) [B]',
+            title: 'Limiar & Contrabando (M.E.G.) [B]',
             icon: <Compass size={16} aria-hidden />,
             badgeKeys: ['backrooms', 'contraband', 'liminal'],
             activeClassName: ACTIVE,

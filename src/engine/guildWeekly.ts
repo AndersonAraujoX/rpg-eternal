@@ -1,11 +1,11 @@
 import { applyGuildXp } from './guild';
 import type { Guild, GuildWeekly, WeeklyTask } from './types';
 
-/** Objetivo da semana: guerra, World Boss e Backrooms juntos rendem um ponto de técnica. */
+/** Objetivo da semana: guerra, World Boss e Limiar juntos rendem um ponto de técnica. */
 export const WEEKLY_TASKS: Record<WeeklyTask, { label: string; target: number; unit: string }> = {
     war: { label: 'Vença batalhas contra clãs, no ataque ou na defesa', target: 3, unit: '' },
     worldBoss: { label: 'Receba recompensas do World Boss', target: 3, unit: '' },
-    explore: { label: 'Mantenha a M.E.G. explorando as Backrooms', target: 120, unit: ' min' }
+    explore: { label: 'Mantenha a M.E.G. explorando o Limiar', target: 120, unit: ' min' }
 };
 export const WEEKLY_TASK_IDS = Object.keys(WEEKLY_TASKS) as WeeklyTask[];
 export const WEEKLY_POINTS = 1;

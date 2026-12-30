@@ -204,7 +204,7 @@ const SYSTEMS: Pick<typeof FEATURES_LIST[number], 'id' | 'name' | 'icon' | 'unlo
         id: 'industry',
         name: industryNode?.name ?? 'Indústria',
         icon: industryNode?.icon ?? '🏭',
-        unlockRequirementText: `Backrooms + Andar ${INDUSTRY_FLOOR} na Torre`,
+        unlockRequirementText: `Limiar + Andar ${INDUSTRY_FLOOR} na Torre`,
         checkUnlocked: state => state.highestFloor >= INDUSTRY_FLOOR
             && (getProgressionNodeById('backroom')?.checkUnlocked(state) ?? false),
         getProgress: state => ({
@@ -283,8 +283,8 @@ const getSupportPlans = (ctx: AriaMissionsContext, productionPerSecond: number):
     if (canExplore) plans.push({
         category: 'backrooms_recon', tracker: 'rooms', support: true, baseline: exploredRooms(ctx),
         title: 'Mapeamento de Salas Liminares',
-        description: n => `Mapeie ${n} salas das Backrooms (cada uma vale ${PERCENT_PER_ROOM}% de um andar).`,
-        targetModal: 'backrooms', actionLabel: 'Abrir Backrooms'
+        description: n => `Mapeie ${n} salas do Limiar (cada uma vale ${PERCENT_PER_ROOM}% de um andar).`,
+        targetModal: 'backrooms', actionLabel: 'Abrir Limiar'
     });
 
     const producible = Math.floor(productionPerSecond * CONTRACT_BASE_SECONDS / 3);
@@ -460,7 +460,7 @@ export function useAriaMissions(ctx: AriaMissionsContext) {
 
     /**
      * Informa um evento do jogo: `boss_hunt` (abates), `alchemical_synthesis` (poções) e
-     * `cosmic_trade` (minérios vendidos). Produção industrial e Backrooms são medidas pelo
+     * `cosmic_trade` (minérios vendidos). Produção industrial e Limiar são medidas pelo
      * estado, e por isso ignoradas aqui: cada contrato tem uma só fonte de progresso.
      */
     const trackProgress = useCallback((category: MissionCategory, amount: number = 1) => {

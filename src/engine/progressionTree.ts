@@ -84,7 +84,7 @@ export const PROGRESSION_NODES: ProgressionNode[] = [
         parentId: 'tower',
         unlockRequirementText: 'Alcançar Andar 10 na Torre ou Chefe Nv. 10',
         navigationTarget: 'town',
-        ariaAdvice: 'A Vila é o ponto de conexão de todo o reino! A partir dela surgem os dois grandes caminhos: as Guildas e as Backrooms, além do Boss Mundial.',
+        ariaAdvice: 'A Vila é o ponto de conexão de todo o reino! A partir dela surgem os dois grandes caminhos: as Guildas e o Limiar, além do Boss Mundial.',
         checkUnlocked: (state) => {
             const floor = state.highestFloor ?? 1;
             const boss = state.bossLevel ?? 0;
@@ -211,7 +211,7 @@ export const PROGRESSION_NODES: ProgressionNode[] = [
         featureId: 'backrooms_floors',
         name: 'Conquista de Andares Liminares',
         shortName: 'Conquista do Andar',
-        description: 'Desbrave e domine níveis perigosos ao longo de 100 andares e 7 eras das Backrooms.',
+        description: 'Desbrave e domine níveis perigosos ao longo de 100 andares e 7 eras do Limiar.',
         icon: '🚪',
         branch: 'right',
         parentId: 'backroom',

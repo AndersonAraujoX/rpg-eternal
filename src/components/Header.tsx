@@ -451,8 +451,8 @@ export const Header: React.FC<HeaderProps> = ({
         if (setShowBackrooms) {
             cosmicItems.push({
                 id: 'backrooms',
-                label: 'Backrooms',
-                title: 'Backrooms M.E.G. [B]',
+                label: 'Limiar',
+                title: 'Limiar M.E.G. [B]',
                 icon: Compass,
                 onClick: () => setShowBackrooms(true),
                 destination: 'backrooms',

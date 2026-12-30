@@ -6,7 +6,7 @@
 [![Vitest](https://img.shields.io/badge/Vitest-4-729b1a.svg?logo=vitest&logoColor=white)](https://vitest.dev/)
 [![Demo](https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-amber.svg)](https://AndersonAraujoX.github.io/rpg-eternal)
 
-**Terras Eternas do Abismo** (*RPG Eternal*) é um RPG Idle incremental retrô para web construído com **React 19**, **TypeScript 5.9** e **Vite 7**. O jogo conecta mais de **60 modais** e **97 motores puros** em uma progressão contínua por eras — da reconstrução da Vila até expedições liminares nas Backrooms, automação industrial, frotas galácticas e diálogos animados com síntese de voz 8-bit via Web Audio API.
+**Terras Eternas do Abismo** (*RPG Eternal*) é um RPG Idle incremental retrô para web construído com **React 19**, **TypeScript 5.9** e **Vite 7**. O jogo conecta mais de **60 modais** e **97 motores puros** em uma progressão contínua por eras — da reconstrução da Vila até expedições liminares no Limiar, automação industrial, frotas galácticas e diálogos animados com síntese de voz 8-bit via Web Audio API.
 
 ---
 
@@ -45,7 +45,7 @@ Todos os sistemas são organizados em 4 eixos contínuos com indicadores de aç�
    - **Guildas & Guerra MOBA de Territórios** — disputas assíncronas, monumentos e defesa territorial.
 
 4. **Anômalo & Cósmico**
-   - **Backrooms (Terminal M.E.G.)** — exploração com gestão de sanidade (Água de Amêndoa), pesquisas, **Mercado Negro & Contrabando**.
+   - **Limiar (Terminal M.E.G.)** — exploração com gestão de sanidade (Água de Amêndoa), pesquisas, **Mercado Negro & Contrabando**.
    - **Fundação SCP & Brechas de Contenção** — eventos *Code Red* integrados à Vila e à Alquimia.
    - **Galáxia & Frotas Modulares** — missões espaciais cronometradas e recursos cósmicos.
    - **Luz Estelar (Starlight)** — automação progressiva de tarefas repetitivas persistente entre Ascensões.
@@ -53,7 +53,7 @@ Todos os sistemas são organizados em 4 eixos contínuos com indicadores de aç�
 
 ### Ella — Campanha Narrativa & Palco de Diálogo RPG Retrô
 
-- **Campanha em 3 Atos / 8 Capítulos** (`src/data/storyTutorial.ts`): do encontro nas ruínas à reconstrução da Prefeitura (Ato I), descoberta da Torre nos arquivos (Ato II) e escavações que revelam as Backrooms (Ato III).
+- **Campanha em 3 Atos / 8 Capítulos** (`src/data/storyTutorial.ts`): do encontro nas ruínas à reconstrução da Prefeitura (Ato I), descoberta da Torre nos arquivos (Ato II) e escavações que revelam o Limiar (Ato III).
 - **Palco JRPG Animado** (`src/components/AriaDialogueStage.tsx`):
   - Busto da Ella saindo sobre a caixa de diálogo retrô no rodapé.
   - **Modo História** com foco em cena, objetivo e botão de ação; **Modo Sistema** não-bloqueante ao abrir ou revisitar sistemas.
@@ -126,7 +126,7 @@ Definidos em `src/engine/shortcutGuard.ts` (respeitam os requisitos de desbloque
 | `W` | Guerra de Guildas |
 | `R` | Runas |
 | `A` | Conquistas |
-| `B` | Backrooms (Terminal M.E.G.) |
+| `B` | Limiar (Terminal M.E.G.) |
 | `M` | Mercado |
 | `Espaço` / `Enter` | No palco da Ella: completa a fala atual ou avança para a próxima |
 
@@ -139,7 +139,7 @@ Definidos em `src/engine/shortcutGuard.ts` (respeitam os requisitos de desbloque
 - **Combat:** Eternity Tower, 2D Tactical Dungeons, Dimensional Rifts & Abyssal Expeditions, World Boss, and Bot-populated Arena.
 - **Build & Party:** Tavern (recruiting & cooking buffs), Forge & Runes, Class Mastery, Relic Chamber (including Cursed Relics), Pet Space & Gene-Hacking, Hybrid Avatar, and Alchemy.
 - **Empire & Economy:** Village & Offices, Dynamic Market & Stock Exchange, Industry & Drone Logistics, Fishing, Mystic Garden, and Guilds & MOBA Territory Wars.
-- **Anomalous & Cosmic:** Backrooms (M.E.G. Terminal, Sanity, Black Market & Smuggling), SCP Foundation & Containment Breaches, Modular Space Fleets, Starlight era automation, and Prestige & Void.
+- **Anomalous & Cosmic:** Limiar (M.E.G. Terminal, Sanity, Black Market & Smuggling), SCP Foundation & Containment Breaches, Modular Space Fleets, Starlight era automation, and Prestige & Void.
 - **Ella Retro Dialogue Stage:** 3-Act / 8-Chapter reconstruction story campaign, expressive portraits (`neutral`, `happy`, `serious`, `surprised`) with real-time lip-sync, procedural 8-bit chiptune voice synthesis (Web Audio API), and smart contextual system tips persisted in `localStorage`.
 
 ### Quick Start

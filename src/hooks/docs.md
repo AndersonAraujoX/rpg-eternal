@@ -6,7 +6,7 @@ Esta pasta centraliza os hooks customizados do React que controlam o ciclo de vi
 
 | Hook / Arquivo | Domínio de Estado | Funções e Recursos Relevantes |
 | :--- | :--- | :--- |
-| **`useBackrooms.ts`** | Minijogo de sobrevivência e exploração nas Backrooms. | `recruitExplorer`, `sendExplorer`, `researchTech` |
+| **`useBackrooms.ts`** | Minijogo de sobrevivência e exploração no Limiar. | `recruitExplorer`, `sendExplorer`, `researchTech` |
 | **`useGalaxy.ts`** | Desbloqueio de setores estelares e invasões espaciais. | `attackSector`, `upgradeSpaceship` |
 | **`useGame.ts`** | Loop principal do jogo, tick-cycle global e ações integradas. | `activeHeroesWithBonusStats`, `mobaWarState`, `activePotions` |
 | **`useGuild.ts`** | Fila de contratação, upgrades e monumentos de heróis despertos. | `enshrineHero`, `pledgeDeity` |

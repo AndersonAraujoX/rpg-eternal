@@ -395,7 +395,7 @@ export const STORY_CHAPTERS: StoryChapter[] = [
         }
     },
 
-    // ── ATO III — O QUE DORME SOB AS FUNDAÇÕES (Transição Orgânica para Backrooms) ──
+    // ── ATO III — O QUE DORME SOB AS FUNDAÇÕES (Transição Orgânica para Limiar) ──
     {
         id: 'cap_6_liminal_door',
         act: 3,
@@ -491,13 +491,13 @@ export const STORY_CHAPTERS: StoryChapter[] = [
         emotion: 'happy',
         dialogueLines: [
             'Com a Água de Amêndoa estabilizada, nossa mente aguenta a travessia.',
-            'Contrate batedores, equipe-os e alcance o Andar 5 nas Backrooms. As ligas dali vão inaugurar a Era Industrial da nossa vila!'
+            'Contrate batedores, equipe-os e alcance o Andar 5 no Limiar. As ligas dali vão inaugurar a Era Industrial da nossa vila!'
         ],
-        dialogue: 'Com a sanidade protegida, avance até o Andar 5 nas Backrooms para coletar materiais que inaugurarão a Era Industrial e abrirão os Contratos da Ella.',
+        dialogue: 'Com a sanidade protegida, avance até o Andar 5 no Limiar para coletar materiais que inaugurarão a Era Industrial e abrirão os Contratos da Ella.',
         hint: 'Contrate exploradores no Terminal M.E.G., equipe-os e avance até o Andar 5.',
-        objectiveDescription: 'Alcance o Andar 5 nas Backrooms com seus exploradores.',
+        objectiveDescription: 'Alcance o Andar 5 no Limiar com seus exploradores.',
         targetModal: 'backrooms',
-        actionLabel: 'Explorar Backrooms',
+        actionLabel: 'Explorar Limiar',
         highlightTarget: 'backrooms-explore',
         reward: { gold: 15000, backroomsScrap: 50, anomalyParts: 2 },
         checkCondition: (state) => {
@@ -533,7 +533,7 @@ export const STORY_CHAPTERS: StoryChapter[] = [
             'Os diários da M.E.G. explicam: as entradas para os andares de baixo estão escondidas nas terras dos clãs.',
             'Sozinhos não temos bandeira para reivindicar nada. Erga a Sede da Guilda na Vila!'
         ],
-        dialogue: 'O caminho das Backrooms acaba no Andar 15. As próximas entradas estão escondidas nas terras dos clãs. Erga a Sede da Guilda na Vila para podermos disputá-las.',
+        dialogue: 'O caminho do Limiar acaba no Andar 15. As próximas entradas estão escondidas nas terras dos clãs. Erga a Sede da Guilda na Vila para podermos disputá-las.',
         hint: `A Sede da Guilda fica na Vila, custa 10.000 de Ouro e exige o Andar ${GUILD_FLOOR_GATE} da Torre.`,
         objectiveDescription: 'Construa a Sede da Guilda na Vila.',
         targetModal: 'town',
@@ -596,7 +596,7 @@ export const STORY_CHAPTERS: StoryChapter[] = [
             'Agora você comanda. Comece pelo Ponto de Desembarque, o território mais mal defendido do mapa.',
             'Quando a nossa bandeira subir, a M.E.G. vasculha o terreno. A entrada para os andares 16 em diante tem de estar por perto.'
         ],
-        dialogue: 'Conquiste o primeiro território na Guerra de Clãs para achar a próxima entrada das Backrooms. O Ponto de Desembarque é o alvo mais fácil do mapa.',
+        dialogue: 'Conquiste o primeiro território na Guerra de Clãs para achar a próxima entrada do Limiar. O Ponto de Desembarque é o alvo mais fácil do mapa.',
         hint: 'Na Guerra de Clãs, escolha o Ponto de Desembarque e vença a batalha.',
         objectiveDescription: 'Domine 1 território na Guerra de Clãs.',
         targetModal: 'guild_war',
@@ -687,7 +687,7 @@ export const STORY_CHAPTERS: StoryChapter[] = [
         emotion: 'serious',
         dialogueLines: [
             'As fábricas estão roncando, mas a energia comum não vai aguentar o que vem abaixo.',
-            'Nas profundezas das Backrooms há um pacote de tecnologia dimensional esperando para ser decifrado.',
+            'Nas profundezas do Limiar há um pacote de tecnologia dimensional esperando para ser decifrado.',
             'Avance até o Andar 31 da M.E.G. ou pesquise o Pacote Dimensional na árvore tecnológica.'
         ],
         dialogue: 'Avance até o Andar 31 da M.E.G. ou pesquise o Pacote Dimensional para sustentar a expansão industrial.',
@@ -723,7 +723,7 @@ export const STORY_CHAPTERS: StoryChapter[] = [
             'Expanda a Indústria até o Nv. 3 ou alcance o Andar 46 da M.E.G. para assumir o controle da contenção.'
         ],
         dialogue: 'As escavações revelaram o Sítio-19. Evolua a Indústria ao Nv. 3 ou chegue ao Andar 46 da M.E.G. para desbloquear a contenção.',
-        hint: 'Evolua o prédio da Indústria para o Nível 3, libere o Sítio-19 ou alcance o Andar 46 nas Backrooms.',
+        hint: 'Evolua o prédio da Indústria para o Nível 3, libere o Sítio-19 ou alcance o Andar 46 no Limiar.',
         objectiveDescription: 'Desbloqueie o Sítio-19 (Indústria Nv. 3 ou Andar 46 da M.E.G.).',
         targetModal: 'industry',
         actionLabel: 'Acessar Indústria',
@@ -754,7 +754,7 @@ export const STORY_CHAPTERS: StoryChapter[] = [
         emotion: 'serious',
         autoShowCutscene: true,
         dialogueLines: [
-            'Os sensores enlouqueceram de novo... mas desta vez não é só nas Backrooms.',
+            'Os sensores enlouqueceram de novo... mas desta vez não é só no Limiar.',
             'O próprio tempo está rasgando em fendas sobre a Torre da Eternidade.',
             'Alcance o Andar 120 da Torre ou conclua a pesquisa Fendas Temporais na M.E.G. para atravessá-las!'
         ],
@@ -814,12 +814,12 @@ export const STORY_CHAPTERS: StoryChapter[] = [
         npcAvatar: 'A',
         emotion: 'serious',
         dialogueLines: [
-            'Quase ninguém chegou tão fundo nas Backrooms sem perder a memória de quem era.',
+            'Quase ninguém chegou tão fundo no Limiar sem perder a memória de quem era.',
             'As pesquisas da Era 7 reúnem tudo o que aprendemos: mercado negro, bioengenharia, incursões profundas e frotas.',
             'Alcance o Andar 75 da M.E.G. ou conclua qualquer Inovação Liminar da Era 7.'
         ],
         dialogue: 'Alcance o Andar 75 da M.E.G. ou pesquise 1 Inovação Liminar da Era 7 para dominar o abismo.',
-        hint: 'Desça até o Andar 75 das Backrooms ou pesquise uma tecnologia da Era 7 no Terminal M.E.G.',
+        hint: 'Desça até o Andar 75 do Limiar ou pesquise uma tecnologia da Era 7 no Terminal M.E.G.',
         objectiveDescription: 'Alcance o Andar 75 da M.E.G. ou pesquise 1 Inovação Liminar.',
         targetModal: 'backrooms',
         actionLabel: 'Abrir Árvore M.E.G.',

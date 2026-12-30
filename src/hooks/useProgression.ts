@@ -73,7 +73,7 @@ const normalizeTutorialIndex = (index: number, maxLength: number): number => {
 
 /**
  * Hook desacoplado de controle de progressão da espinha principal:
- * - Avalia Hard Gates (`Torre → Vila → Backrooms → Indústria → Galáxia`)
+ * - Avalia Hard Gates (`Torre → Vila → Limiar → Indústria → Galáxia`)
  * - Expõe próximo gargalo e progresso percentual limitado em [0, 100]
  * - Gerencia avanço seguro de `currentTutorialIndex` via DI
  */
@@ -219,7 +219,7 @@ export function useProgression(
                     )
                 );
                 currentCtx.addLog?.(
-                    '🏢 Posto Avançado M.E.G. foi estabelecido e a aba das Backrooms está desbloqueada!',
+                    '🏢 Posto Avançado M.E.G. foi estabelecido e a aba do Limiar está desbloqueada!',
                     'achievement'
                 );
             }

@@ -270,7 +270,7 @@ export const JourneyModal: React.FC<JourneyModalProps> = ({ isOpen, onClose, sta
 
                                         {/* Sub-ramificações de Backroom */}
                                         <div className="pl-4 border-l-2 border-stone-700 space-y-4 pt-1">
-                                            {/* Ramo 1: Conquista do Andar das Backrooms */}
+                                            {/* Ramo 1: Conquista do Andar do Limiar */}
                                             <div>
                                                 <div className="text-[10px] font-bold text-stone-200 mb-2 flex items-center gap-1.5">
                                                     <ArrowRight size={12} className="text-stone-200" />
@@ -393,7 +393,7 @@ export const JourneyModal: React.FC<JourneyModalProps> = ({ isOpen, onClose, sta
                 <div className="border-t border-stone-700 px-6 sm:px-8 py-3.5 bg-stone-950 text-center flex items-center justify-between text-xs text-stone-400 relative z-10">
                     <div className="flex items-center gap-2">
                         <Trophy size={14} className="text-stone-300" />
-                        <span>Avance na Torre e na Vila para expandir as ramificações de Guildas e Backrooms.</span>
+                        <span>Avance na Torre e na Vila para expandir as ramificações de Guildas e Limiar.</span>
                     </div>
                     <span className="tabular-nums text-[11px] text-stone-400 hidden sm:inline">
                         Esquema de Progressão v2.0

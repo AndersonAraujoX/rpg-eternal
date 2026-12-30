@@ -97,8 +97,8 @@ export const GLOBAL_SYNERGY_DEFINITIONS: Omit<GlobalSynergy, 'isActive'>[] = [
     {
         id: 'global_synergy_explorers',
         name: 'Exploradores Ocultos',
-        description: 'Backrooms ⇄ Combate/Classes',
-        effectText: '-15% tempo de viagem e +15% drop rate de sucatas/itens nas Backrooms.',
+        description: 'Limiar ⇄ Combate/Classes',
+        effectText: '-15% tempo de viagem e +15% drop rate de sucatas/itens no Limiar.',
         icon: '👁️',
         impactBadges: ['-15% Expedição', '+15% Sucata'],
         modifiers: { expeditionTimeReduction: 0.15, scrapBonus: 0.15 },
@@ -250,7 +250,7 @@ export const checkGlobalSynergies = (state: GlobalSynergyCheckState): GlobalSyne
     const conditions: Record<GlobalSynergyId, boolean> = {
         // 1. Ignição Laboratorial (Combate ⇄ Alquimia)
         global_synergy_ignition: activeSyns.some(s => s.id === 'reaction_burn') && hasAlchemy,
-        // 2. Exploradores Ocultos (Backrooms ⇄ Combate/Classes)
+        // 2. Exploradores Ocultos (Limiar ⇄ Combate/Classes)
         global_synergy_explorers:
             hasMeg &&
             explorers.some(e => e.status === 'exploring') &&

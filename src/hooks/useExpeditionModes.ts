@@ -299,7 +299,7 @@ export function useExpeditionModes(ctx: ExpeditionModesContext) {
         if (stateRef.current.abyssal) return;
         const c = ctxRef.current;
         const { party, now, daily } = prepareEntry('abyssal');
-        if (c.backroomsResources.scrap < ABYSSAL_SCRAP_COST) throw new Error(`Requer ${ABYSSAL_SCRAP_COST} Sucatas das Backrooms.`);
+        if (c.backroomsResources.scrap < ABYSSAL_SCRAP_COST) throw new Error(`Requer ${ABYSSAL_SCRAP_COST} Sucatas do Limiar.`);
         const paid = (r: BackroomsResources) => ({ ...r, scrap: Math.max(0, r.scrap - ABYSSAL_SCRAP_COST) });
         c.setBackroomsResources(paid);
         ctxRef.current = { ...c, backroomsResources: paid(c.backroomsResources) };

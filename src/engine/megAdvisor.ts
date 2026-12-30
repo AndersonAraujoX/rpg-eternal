@@ -9,7 +9,7 @@ import { LEADER_CONTRIBUTION } from './guild';
 /** Situação da guilda que a M.E.G. enxerga. */
 export interface MegGuildStatus {
     hasGuild: boolean;
-    /** Entradas das Backrooms já descobertas em territórios conquistados */
+    /** Entradas do Limiar já descobertas em territórios conquistados */
     foundEntrances: number;
     /** Ouro que ainda falta doar para formar o exército; 0 ou ausente quando já está formado */
     missingContribution?: number;

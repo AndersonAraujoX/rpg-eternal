@@ -7,7 +7,7 @@ import type { HudMilestoneSnapshot } from '../../engine/hudMilestone';
 const baseSnapshot: HudMilestoneSnapshot = {
     eraObjective: {
         era: 'backrooms',
-        title: 'Backrooms (M.E.G.)',
+        title: 'Limiar (M.E.G.)',
         requirementText: 'Construir o Posto M.E.G. na Vila',
         progressPct: 60,
         progressLabel: '18/30',
@@ -33,7 +33,7 @@ describe('EraMilestoneHudBar (AAA)', () => {
         render(<EraMilestoneHudBar snapshot={baseSnapshot} onNavigate={onNavigate} />);
 
         // Assert - content
-        expect(screen.getByTestId('hud-era-milestone')).toHaveTextContent('Backrooms (M.E.G.)');
+        expect(screen.getByTestId('hud-era-milestone')).toHaveTextContent('Limiar (M.E.G.)');
         expect(screen.getByTestId('hud-era-milestone')).toHaveTextContent('18/30');
         expect(screen.getByTestId('hud-tactical-objective')).toHaveTextContent('Laplace');
         expect(screen.getByTestId('hud-tactical-objective')).toHaveTextContent('Alerta de Laplace (M.E.G.)');

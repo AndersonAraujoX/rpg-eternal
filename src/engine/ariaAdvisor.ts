@@ -69,7 +69,7 @@ export function getNextMilestoneNode(
         'gvg',                // Guerra de guildas
         'industry',           // Automação e manufatura pesada
         'guild_conquest',     // Domínio de territórios
-        'backrooms_conquest', // Conquista profunda das Backrooms
+        'backrooms_conquest', // Conquista profunda do Limiar
         'galaxy'              // Conquista estelar
     ];
 
@@ -319,7 +319,7 @@ export function generateTacticalChecklist(state: any, currentTutorialIndex: numb
         });
     }
 
-    // 5. Eixo Anômalo & Cósmico: Backrooms M.E.G. (se desbloqueado)
+    // 5. Eixo Anômalo & Cósmico: Limiar M.E.G. (se desbloqueado)
     if (hasBackrooms) {
         actions.push({
             id: 'backrooms_expedition',
@@ -366,7 +366,7 @@ export function generateAriaSpeech(
 
     if (stage === 'mid') {
         const nextName = upcomingMilestone ? upcomingMilestone.shortName : 'novas dimensões';
-        return `Excelente progresso! A Vila da Aliança está ativa. Agora você pode expandir tanto para as Guildas quanto descer às misteriosas Backrooms. Estamos nos preparando para desbloquear ${nextName}!`;
+        return `Excelente progresso! A Vila da Aliança está ativa. Agora você pode expandir tanto para as Guildas quanto descer ao misterioso Limiar. Estamos nos preparando para desbloquear ${nextName}!`;
     }
 
     if (stage === 'advanced') {
@@ -440,7 +440,7 @@ export function generateAriaAdvice(state: any, currentTutorialIndex: number = 0)
             type: 'milestone',
             title: 'Domínio Supremo do Reino',
             description: 'Todos os modos de jogo conhecidos foram desbloqueados!',
-            advice: 'Continue aprimorando seus heróis, conquistando a Galáxia e explorando os níveis profundos das Backrooms.',
+            advice: 'Continue aprimorando seus heróis, conquistando a Galáxia e explorando os níveis profundos do Limiar.',
             actionLabel: 'Ver Conquistas',
             targetModal: 'journey',
             progress: {

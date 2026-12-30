@@ -21,7 +21,7 @@ interface GuildWarMapProps {
     onBombard?: (territoryId: string, weaponId: 'siege_catapult' | 'plasma_cannon') => void;
     backroomsResources?: { scrap?: number; almondWater?: number; liminalFluid?: number; voidAlloy?: number };
     onUpgradeTerritoryModule?: (territoryId: string, moduleType: 'radioTower' | 'waterCondenser' | 'guardSoldiers') => void;
-    /** Próxima entrada das Backrooms no caminho da M.E.G. */
+    /** Próxima entrada do Limiar no caminho da M.E.G. */
     megGate?: MegGate | null;
     foundEntrances?: string[];
     /** Território que um clã rival está para atacar */
@@ -233,8 +233,8 @@ export function GuildWarMap({
                         <button
                             onClick={() => {
                                 const msg = playerTerritories === capturableTerritories.length
-                                    ? "Isso apagará o mapa atual e gerará um território totalmente novo e muito mais difícil. Os bônus passivos atuais serão descartados. As entradas das Backrooms já encontradas continuam abertas, e o novo mapa trará recompensas muito superiores. Tem certeza?"
-                                    : "Atenção: você ainda não conquistou todos os territórios! As entradas das Backrooms já encontradas continuam abertas. Ao avançar agora, você abandona a campanha atual e gera um novo mapa aleatório do zero. Deseja realmente descartar este mapa?";
+                                    ? "Isso apagará o mapa atual e gerará um território totalmente novo e muito mais difícil. Os bônus passivos atuais serão descartados. As entradas do Limiar já encontradas continuam abertas, e o novo mapa trará recompensas muito superiores. Tem certeza?"
+                                    : "Atenção: você ainda não conquistou todos os territórios! As entradas do Limiar já encontradas continuam abertas. Ao avançar agora, você abandona a campanha atual e gera um novo mapa aleatório do zero. Deseja realmente descartar este mapa?";
                                 if (confirm(msg)) {
                                     onAdvanceMap();
                                     setSelectedId(null);
@@ -256,7 +256,7 @@ export function GuildWarMap({
             <div className="w-80 border-l border-stone-700 bg-stone-900 p-5 flex flex-col overflow-y-auto">
                 {megGate && (
                     <p data-testid="guild-war-meg-gate" className="mb-4 bg-stone-950 border border-stone-700 rounded px-3 py-2 text-xs text-stone-300">
-                        <span className="font-bold text-stone-100 tabular-nums">Entradas das Backrooms: {megGate.found}. </span>
+                        <span className="font-bold text-stone-100 tabular-nums">Entradas do Limiar: {megGate.found}. </span>
                         {megGate.open ? `O caminho até o andar ${megGate.to} já é conhecido.` : describeMegGate(megGate)}
                     </p>
                 )}
@@ -279,8 +279,8 @@ export function GuildWarMap({
                             <p data-testid="territory-entrance" className="bg-stone-950 border border-stone-700 rounded px-3 py-2 text-xs text-stone-200 tabular-nums flex items-start gap-2">
                                 <DoorOpen size={14} className="text-amber-500 flex-shrink-0" aria-hidden />
                                 {entranceIndex >= 0
-                                    ? `Aqui fica a entrada dos andares ${entranceFloors.from} a ${entranceFloors.to} das Backrooms.`
-                                    : `Conquistar este território revela a entrada dos andares ${entranceFloors.from} a ${entranceFloors.to} das Backrooms.`}
+                                    ? `Aqui fica a entrada dos andares ${entranceFloors.from} a ${entranceFloors.to} do Limiar.`
+                                    : `Conquistar este território revela a entrada dos andares ${entranceFloors.from} a ${entranceFloors.to} do Limiar.`}
                             </p>
                         )}
 
@@ -324,7 +324,7 @@ export function GuildWarMap({
                                 <p className="text-[11px] text-stone-200 leading-relaxed">
                                     {selected.isLevelExclamation
                                         ? 'Fenda Crítica do Nível ! (Corredor Carmim). Risco extremo, rendimento quântico estelar!'
-                                        : 'Ruptura dimensional conectada às Backrooms. Produz recursos raros contínuos para a guilda.'}
+                                        : 'Ruptura dimensional conectada ao Limiar. Produz recursos raros contínuos para a guilda.'}
                                 </p>
                                 {selected.exoticYield && (
                                     <div className="grid grid-cols-3 gap-1.5 pt-1 text-center tabular-nums text-[10px]">

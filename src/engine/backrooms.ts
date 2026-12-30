@@ -965,7 +965,7 @@ export function simulateBackroomsTick(
                     explorer.status = 'lost';
                     explorer.assignedLevel = null;
                     if (explorer.hp <= 0) {
-                        pushLog(`💀 PERIGO: ${explorer.emoji} ${explorer.name} foi consumido pelas sombras das Backrooms.`);
+                        pushLog(`💀 PERIGO: ${explorer.emoji} ${explorer.name} foi consumido pelas sombras do Limiar.`);
                     } else {
                         pushLog(`👁️ PERIGO: ${explorer.emoji} ${explorer.name} perdeu o juízo e se perdeu no labirinto infinito.`);
                     }
@@ -1282,7 +1282,7 @@ export const BACKROOMS_RESEARCHES: BackroomsResearch[] = [
         id: 'tech_deep_dive',
         creatureId: 'hound',
         name: 'Operação Deep-Dive Roguelike',
-        description: 'Protocolo de incursão ativa com esquadrão tático de 3 heróis nas salas mais profundas das Backrooms.',
+        description: 'Protocolo de incursão ativa com esquadrão tático de 3 heróis nas salas mais profundas do Limiar.',
         cost: { scrap: 80, almondWater: 3, anomalyParts: 1 },
         effectText: '🧭 Desbloqueia a Operação Deep-Dive Roguelike com Heróis',
         minFloor: 25,

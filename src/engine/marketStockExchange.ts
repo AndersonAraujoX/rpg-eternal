@@ -76,7 +76,7 @@ export const INITIAL_COMPANIES: ListedCompany[] = [
         basePrice: 200,
         volatility: 0.25,
         dividendYield: 0.01,
-        description: 'Extração de sucatas de alto risco nas Backrooms.'
+        description: 'Extração de sucatas de alto risco no Limiar.'
     },
     {
         id: 'corp_cosmic',

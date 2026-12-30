@@ -10,7 +10,7 @@ export interface UnlockMilestoneNotice {
 const ERA_LABELS_PT: Record<string, string> = {
     tower: 'Torre',
     town: 'Vila',
-    backrooms: 'Backrooms',
+    backrooms: 'Limiar',
     industry: 'Indústria',
     galaxy: 'Galáxia',
 };

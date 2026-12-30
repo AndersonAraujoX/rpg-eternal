@@ -199,8 +199,8 @@ export const FEATURES_LIST: FeatureDefinition[] = [
     // =========================================================================
     {
         id: 'backrooms_manager',
-        name: 'Backrooms M.E.G.',
-        description: 'Gerencie uma equipe de exploradores nas salas liminares das Backrooms.',
+        name: 'Limiar M.E.G.',
+        description: 'Gerencie uma equipe de exploradores nas salas liminares do Limiar.',
         icon: '🏢',
         era: 'backrooms',
         unlockRequirementText: `Chefe Nv. ${BACKROOMS_BOSS_GATE} ou Posto M.E.G. construído na Vila`,

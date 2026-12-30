@@ -45,10 +45,10 @@ export const JOURNEY_STEPS: JourneyStep[] = [
         id: 'step_liminal_expansion',
         stepNumber: 2,
         title: 'Expansão Liminar: As Portas do M.E.G.',
-        description: 'Abra as Backrooms, colete ao menos 20 Sucatas e realize sua primeira pesquisa científica.',
+        description: 'Abra o Limiar, colete ao menos 20 Sucatas e realize sua primeira pesquisa científica.',
         advice: 'O espaço liminar guarda relíquias e materiais não encontrados na superfície. Recrute batedores e pesquise novas tecnologias!',
         targetModal: 'backrooms',
-        actionLabel: 'Explorar Backrooms',
+        actionLabel: 'Explorar Limiar',
         requirementsLabel: '1 Pesquisa M.E.G. realizada ou 20 Sucatas reunidas',
         rewards: { backroomsScrap: 40, almondWater: 3 }
     },
@@ -89,8 +89,8 @@ export const JOURNEY_STEPS: JourneyStep[] = [
         id: 'step_liminal_innovations',
         stepNumber: 6,
         title: 'Inovações Liminares: Grandes Projetos',
-        description: 'Pesquise 1 tecnologia da Era 7 das Backrooms (Mercado Negro, Deep-Dive, Bio-Pets, Coliseu ou Frotas).',
-        advice: 'A Era 7 une todas as frentes de guerra. Desbloqueie o contrabando clandestino ou as incursões táticas de heróis nas Backrooms!',
+        description: 'Pesquise 1 tecnologia da Era 7 do Limiar (Mercado Negro, Deep-Dive, Bio-Pets, Coliseu ou Frotas).',
+        advice: 'A Era 7 une todas as frentes de guerra. Desbloqueie o contrabando clandestino ou as incursões táticas de heróis no Limiar!',
         targetModal: 'backrooms',
         actionLabel: 'Abrir Árvore M.E.G.',
         requirementsLabel: '1 Pesquisa de Inovação Liminar concluída',
@@ -388,7 +388,7 @@ export function detectActiveBottlenecks(gameState: any): BottleneckAlert[] {
         }
     }
 
-    // 3. Sanidade Crítica nas Backrooms (Aviso)
+    // 3. Sanidade Crítica no Limiar (Aviso)
     const explorers = Array.isArray(gameState.backroomsExplorers) ? gameState.backroomsExplorers : [];
     const lowSanityCount = explorers.filter((e: any) => (e.sanity ?? 100) < 30).length;
     if (lowSanityCount > 0) {
@@ -396,7 +396,7 @@ export function detectActiveBottlenecks(gameState: any): BottleneckAlert[] {
             id: 'bottleneck_backrooms_sanity',
             severity: 'warning',
             title: 'Sanidade de Exploradores Crítica',
-            message: `${lowSanityCount} batedor(es) nas Backrooms estão com menos de 30% de sanidade e correm risco de colapso.`,
+            message: `${lowSanityCount} batedor(es) no Limiar estão com menos de 30% de sanidade e correm risco de colapso.`,
             targetModal: 'backrooms',
             actionLabel: 'Distribuir Almond Water',
             icon: '🥛'

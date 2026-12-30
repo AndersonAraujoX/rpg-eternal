@@ -30,7 +30,7 @@ export interface BackroomsCrossSystemUnlocks {
 }
 
 /**
- * Calcula todos os modificadores de tecnologia ativos com base no progresso das Backrooms
+ * Calcula todos os modificadores de tecnologia ativos com base no progresso do Limiar
  * Suporta o escalonamento contínuo (fórmulas), marcos (milestones) e desbloqueios cruzados
  */
 export const calculateBackroomsTechnology = (

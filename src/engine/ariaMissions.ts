@@ -51,7 +51,7 @@ const NARRATIVE_TEMPLATES: Record<MissionCategory, { title: string; briefing: st
     },
     backrooms_recon: {
         title: 'Mapeamento de Sala Liminar',
-        briefing: 'A expedição nas Backrooms relatou uma sala anômala. Conduza seus batedores para extrair dados topográficos valiosos.'
+        briefing: 'A expedição no Limiar relatou uma sala anômala. Conduza seus batedores para extrair dados topográficos valiosos.'
     },
     cosmic_trade: {
         title: 'Arbitragem de Recursos',

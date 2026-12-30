@@ -132,7 +132,7 @@ export const diagnoseEmpireFlow = (input?: EmpireFlowInput | null): EmpireFlowDi
         bottleneck = {
             nodeId: 'backrooms',
             title: 'Falta Sucata do M.E.G.',
-            reason: 'Indústria parada por falta de Sucata do M.E.G. Envie exploradores nas Backrooms.',
+            reason: 'Indústria parada por falta de Sucata do M.E.G. Envie exploradores no Limiar.',
             actionLabel: 'Abrir M.E.G.',
             targetDestination: 'backrooms',
             severity: 'warning',

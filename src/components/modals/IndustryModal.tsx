@@ -668,7 +668,7 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                                         <div className="space-y-1.5">
                                             <div className="text-xs font-bold text-stone-400 tabular-nums">Comprar Novas Instalações:</div>
                                             <p className="text-[11px] text-stone-400">
-                                                Só a mineração manual dispensa a ciência da M.E.G.; as outras máquinas chegam com as pesquisas do Backrooms.
+                                                Só a mineração manual dispensa a ciência da M.E.G.; as outras máquinas chegam com as pesquisas do Limiar.
                                                 {!hasGenerator && ` A Fornalha de Pedra funciona a lenha; montadoras precisam de energia${wheelLock ? `, que começa na Roda d'Água (andar ${wheelLock.floor}).` : `: abra Geradores no topo.`}`}
                                             </p>
                                             <div className="flex gap-2 overflow-x-auto pb-2">

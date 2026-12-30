@@ -54,9 +54,9 @@ export interface ModifiersState {
     starlightUpgrades?: Record<string, number>;
     /** Flag para o buff de DungeonFirstTick */
     dungeonFirstTickBuff?: boolean;
-    /** Nível atual das Backrooms (1 a 100) */
+    /** Nível atual do Limiar (1 a 100) */
     backroomsFloor?: number;
-    /** Se o recurso Backrooms está desbloqueado */
+    /** Se o recurso Limiar está desbloqueado */
     isBackroomsUnlocked?: boolean;
     /** Divindade patrona atual (Pantheon) */
     patronDeity?: string | null;
@@ -242,7 +242,7 @@ export interface GlobalModifiers {
     layer6: IndustryLayer6Modifiers;
     /** Metadados de diagnóstico (quais sinergias estão ativas) */
     activeSynergyIds: string[];
-    /** Escalares contínuos das Backrooms */
+    /** Escalares contínuos do Limiar */
     backroomsScalars: {
         globalElementalDamage: number;
         industrialSpeed: number;
@@ -538,7 +538,7 @@ export function calculateGlobalModifiers(state: ModifiersState): GlobalModifiers
         activeIds.push('divine_retribution');
     }
 
-    // Calcular scalars e milestones das Backrooms
+    // Calcular scalars e milestones do Limiar
     const tech = calculateBackroomsTechnology(backroomsFloor, isBackroomsUnlocked);
 
     // ── Sinergia 1: Resonância Arquitetônica (Vila ⇄ Combate) ──────────────
@@ -645,7 +645,7 @@ export function calculateGlobalModifiers(state: ModifiersState): GlobalModifiers
         activeIds.push('monopolio_industrial');
     }
 
-    // Adicionar IDs de conquistas de marcos de tecnologia das Backrooms
+    // Adicionar IDs de conquistas de marcos de tecnologia do Limiar
     if (isBackroomsUnlocked) {
         if (backroomsFloor >= 2) activeIds.push('sifao_criogenico_ativo');
         if (backroomsFloor >= 10) activeIds.push('isca_criogenica_almond');

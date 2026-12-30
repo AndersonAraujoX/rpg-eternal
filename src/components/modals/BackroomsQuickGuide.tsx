@@ -101,7 +101,7 @@ export const BackroomsQuickGuide: React.FC<BackroomsQuickGuideProps> = ({
 
     const tabInfo = TAB_DESCRIPTIONS[activeTab] ?? {
         title: 'Terminal M.E.G.',
-        summary: 'Gerencie agentes, recursos e pesquisas das Backrooms.',
+        summary: 'Gerencie agentes, recursos e pesquisas do Limiar.',
     };
 
     return (

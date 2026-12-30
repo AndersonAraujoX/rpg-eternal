@@ -1,6 +1,6 @@
 /**
  * Abyssal Expedition Engine (Roguelite with Moral Choices)
- * Bridges Temporal Rifts (Blessings & Mechanics) and Backrooms (Sanity & Liminal Entities).
+ * Bridges Temporal Rifts (Blessings & Mechanics) and Limiar (Sanity & Liminal Entities).
  */
 
 export type AbyssalNodeType = 'encounter' | 'moral_choice' | 'anomaly_cache' | 'rest_haven' | 'liminal_boss';
