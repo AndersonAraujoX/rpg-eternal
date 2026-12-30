@@ -1,8 +1,8 @@
-import ariaGuideImg from '../assets/npc/aria_guide.png';
-import ariaTalkOpenImg from '../assets/npc/aria_talk_open.png';
-import ariaHappyImg from '../assets/npc/aria_happy.png';
-import ariaSeriousImg from '../assets/npc/aria_serious.png';
-import ariaSurprisedImg from '../assets/npc/aria_surprised.png';
+import ariaGuideImg from '../assets/npc/aria_guide.webp';
+import ariaTalkOpenImg from '../assets/npc/aria_talk_open.webp';
+import ariaHappyImg from '../assets/npc/aria_happy.webp';
+import ariaSeriousImg from '../assets/npc/aria_serious.webp';
+import ariaSurprisedImg from '../assets/npc/aria_surprised.webp';
 
 export type AriaEmotion = 'neutral' | 'happy' | 'serious' | 'surprised';
 

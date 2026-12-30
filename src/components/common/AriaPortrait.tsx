@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import ariaGuideImg from '../../assets/npc/aria_guide.png';
-import { getAriaPortraitFrame, type AriaEmotion } from '../../data/ariaPortraits';
+import ariaGuideImg from '../../assets/npc/aria_guide.webp';
+import { type AriaEmotion } from '../../data/ariaPortraits';
+import { ARIA_ERAS, getAriaEraPortraitFrame, type AriaEraId } from '../../data/ariaEras';
 
 export type AriaPortraitSize = 'sm' | 'md' | 'lg' | 'xl';
 export type AriaPortraitShape = 'circle' | 'frame';
@@ -9,6 +10,7 @@ export interface AriaPortraitProps {
     isSpeaking?: boolean;
     mouthOpen?: boolean;
     emotion?: AriaEmotion;
+    era?: AriaEraId;
     size?: AriaPortraitSize;
     shape?: AriaPortraitShape;
     showAudioBars?: boolean;
@@ -36,6 +38,7 @@ export const AriaPortrait: React.FC<AriaPortraitProps> = ({
     isSpeaking = false,
     mouthOpen,
     emotion = 'neutral',
+    era,
     size = 'md',
     shape = 'circle',
     showAudioBars = true,
@@ -60,21 +63,25 @@ export const AriaPortrait: React.FC<AriaPortraitProps> = ({
 
     const effectiveMouthOpen = Boolean(isSpeaking && (mouthOpen !== undefined ? mouthOpen : internalMouthOpen));
     const useCustom = Boolean(customImage && customImage !== ariaGuideImg);
-    const src = useCustom ? customImage! : getAriaPortraitFrame(emotion, effectiveMouthOpen);
+    const src = useCustom
+        ? customImage!
+        : getAriaEraPortraitFrame(era, emotion, effectiveMouthOpen);
 
     useEffect(() => {
         setImgError(false);
     }, [src]);
 
+    const eraBorder = era ? ARIA_ERAS[era].portraitBorderClass : '';
     const shapeClasses = shape === 'frame'
-        ? 'rounded border-2 border-amber-500 ring-1 ring-amber-900/70'
-        : 'rounded-full border-2 border-amber-600';
+        ? `rounded border-2 ${eraBorder || 'border-amber-500 ring-1 ring-amber-900/70'}`
+        : `rounded-full border-2 ${eraBorder || 'border-amber-600'}`;
 
     return (
         <div
             data-testid="aria-portrait"
             data-speaking={String(Boolean(isSpeaking))}
             data-emotion={emotion}
+            data-era={era ?? 'guild'}
             data-mouth={effectiveMouthOpen ? 'open' : 'closed'}
             className={`relative flex-shrink-0 ${SIZE_CLASSES[size]} ${className}`}
         >

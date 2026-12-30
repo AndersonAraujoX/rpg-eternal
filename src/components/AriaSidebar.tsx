@@ -1,8 +1,9 @@
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { UiIcon } from './common/UiIcon';
 import { X, Target, Lightbulb, ArrowRight, Compass, ChevronRight, ExternalLink, Layers, AlertTriangle, BookOpen, Castle, Home, DoorOpen, Users, Hammer, Volume2, Square } from 'lucide-react';
-import ariaGuideImg from '../assets/npc/aria_guide.png';
+import ariaGuideImg from '../assets/npc/aria_guide.webp';
 import { inferAriaEmotion } from '../data/ariaPortraits';
+import { resolveAriaEra } from '../data/ariaEras';
 import { generateAriaAdvice, type NextStepSummary, type TacticalAction } from '../engine/ariaAdvisor';
 import { evaluateJourneyProgress, detectActiveBottlenecks } from '../engine/smartTutorial';
 import { TUTORIAL_NPC, TUTORIAL_STEPS } from '../data/npcTutorial';
@@ -289,6 +290,12 @@ export const AriaSidebar: React.FC<AriaSidebarProps> = ({
         endgame: { label: 'Conquista Cósmica', color: 'bg-stone-900 text-stone-200 border-stone-700' }
     };
     const currentStage = stageLabels[advice.progressionStage] || stageLabels.early;
+    const eraTheme = resolveAriaEra({
+        progressionStage: advice.progressionStage,
+        outerSpaceUnlocked: Boolean(gameState?.outerSpaceUnlocked),
+        hasMeg: Boolean(gameState?.buildings?.some((b: any) => b?.id === 'backrooms_manager' && (b?.level ?? 0) > 0)),
+        hasTown: Boolean((gameState?.boss?.level ?? gameState?.bossLevel ?? 1) >= 10),
+    });
 
     return (
         <aside aria-label="Guia Aria Próximos Passos" className={`aria-sidebar-root ${className}`}>
@@ -353,34 +360,36 @@ export const AriaSidebar: React.FC<AriaSidebarProps> = ({
             <div
                 ref={drawerRef}
                 data-testid="aria-sidebar-drawer"
+                data-aria-era={eraTheme.id}
                 role="dialog"
                 aria-modal="true"
                 aria-label="Próximos Passos com a Aria"
-                className={`fixed right-0 top-0 bottom-0 w-full sm:w-[420px] bg-stone-900 border-l-2 border-stone-700 z-50 flex flex-col text-stone-100 transition-transform duration-300 ease-out ${
+                className={`fixed right-0 top-0 bottom-0 w-full sm:w-[420px] border-l-2 z-50 flex flex-col transition-transform duration-300 ease-out ${eraTheme.containerClass} ${
                     isOpen ? 'translate-x-0' : 'translate-x-full pointer-events-none'
                 }`}
             >
                 {/* HEADER DA ABA LATERAL */}
-                <div className="p-4 border-b border-stone-700 bg-stone-900 flex items-center justify-between flex-shrink-0">
+                <div className={`p-4 border-b flex items-center justify-between flex-shrink-0 ${eraTheme.headerClass}`}>
                     <div className="flex items-center gap-3">
                         <AriaPortrait
                             size="md"
                             shape="circle"
+                            era={eraTheme.id}
                             emotion={activeEmotion}
                             isSpeaking={isPlayingAudio}
                             mouthOpen={mouthOpen}
                             alt="Aria Instrutora"
                         />
                         <div>
-                            <div className="flex items-center gap-2">
-                                <h2 className="text-sm font-bold text-stone-200">
+                            <div className="flex items-center gap-2 flex-wrap">
+                                <h2 className={`text-sm font-bold ${eraTheme.isMonoHeader ? 'font-mono' : ''}`}>
                                     Aria, a Guia
                                 </h2>
-                                <span className={`text-[10px] px-2 py-0.5 rounded border font-bold ${currentStage.color}`}>
-                                    {currentStage.label}
+                                <span className={`text-[10px] px-2 py-0.5 rounded border font-bold ${eraTheme.badgeClass}`}>
+                                    {eraTheme.eraBadge}
                                 </span>
                             </div>
-                            <p className="text-[11px] text-stone-400">Conselheira Tática do Reino</p>
+                            <p className="text-[11px] text-stone-400">{eraTheme.roleTitle} · {currentStage.label}</p>
                         </div>
                     </div>
 

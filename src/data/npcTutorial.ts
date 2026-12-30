@@ -1,4 +1,4 @@
-import ariaGuideImg from '../assets/npc/aria_guide.png';
+import ariaGuideImg from '../assets/npc/aria_guide.webp';
 
 export interface TutorialStepReward {
     gold?: number;

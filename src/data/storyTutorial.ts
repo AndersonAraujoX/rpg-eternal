@@ -1,4 +1,4 @@
-import ariaGuideImg from '../assets/npc/aria_guide.png';
+import ariaGuideImg from '../assets/npc/aria_guide.webp';
 import { GUILD_FLOOR_GATE } from '../engine/accessRules';
 import { GUILD_LEADER_CONTRIBUTION, MEG_PASSAGES, countOwnedTerritories } from '../engine/megAdvisor';
 import type { AriaEmotion } from './ariaPortraits';
