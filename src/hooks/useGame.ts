@@ -5,8 +5,9 @@ import { useClanAssault } from './useClanAssault';
 import { SIEGE_SHIELD_ITEM } from '../engine/worldBoss';
 import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import {
+    AWAKENING_GOLD_COST, AWAKENING_MIN_LEVEL, AWAKENING_SOULS_COST,
     FORGE_BASE_SUCCESS, FORGE_RECIPES, createForgedItem, findCompletedAchievements, getForgeCost, getMasteryBonuses,
-    getSellValue, pickLoot, resolvePermanentBonuses, shouldAutoSell, type ForgeMaterial
+    getSellValue, pickLoot, resolveLifetimeSouls, resolvePermanentBonuses, shouldAutoSell, type ForgeMaterial
 } from '../engine/permanentBonuses';
 import { getDungeonReward, getMasteryCost } from '../engine/dungeonRewards';
 import { gainHeroXp, resetHero } from '../engine/heroProgression';
@@ -837,8 +838,8 @@ export const useGame = (
             megEntities: backrooms.containedEntities.length,
             megTechs: backrooms.backroomsUnlockedTechs.length,
             laplaceHelps: backrooms.laplaceState.helpCount,
-            industryMachines: invValues.filter(v => (v || 0) > 0).length,
-            industryItems: Math.floor(invValues.reduce((sum, v) => sum + Math.max(0, v || 0), 0)),
+            industryMachines: invValues.filter(v => (Number(v) || 0) > 0).length,
+            industryItems: Math.floor(invValues.reduce<number>((sum, v) => sum + Math.max(0, Number(v) || 0), 0)),
             galaxySectors: galaxyState.galaxy.filter(s => s.isOwned).length,
             starlightTotal: Math.floor(starlight),
             guildTerritories: galaxyState.territories.filter(t => t.owner === 'player').length
@@ -1057,6 +1058,26 @@ export const useGame = (
 
     const totalAtkMult = permanentAttackMult * (1 + galaxyBuffs.damageMult);
 
+    const prevSoulsRef = useRef(souls);
+    useEffect(() => {
+        const delta = souls - prevSoulsRef.current;
+        const previousSouls = prevSoulsRef.current;
+        prevSoulsRef.current = souls;
+        if (delta > 0) {
+            setGameStats(prev => ({
+                ...prev,
+                totalSoulsEarned: Math.max(prev.totalSoulsEarned || 0, previousSouls) + delta
+            }));
+        }
+    }, [souls]);
+
+    const lifetimeSouls = useMemo(
+        () => resolveLifetimeSouls(souls, gameStats.totalSoulsEarned),
+        [souls, gameStats.totalSoulsEarned]
+    );
+    const lifetimeSoulsRef = useRef(lifetimeSouls);
+    lifetimeSoulsRef.current = lifetimeSouls;
+
     const combatPowerReport = useMemo(() => {
         if (!heroes) {
             return calculateCombatPower({ heroes: [] });
@@ -1065,12 +1086,12 @@ export const useGame = (
             heroes: activeHeroesWithBonusStats,
             pets: petsState.pets,
             equippedRelics,
-            souls,
+            souls: lifetimeSouls,
             permanentAttackMult,
             galaxyDamageMult: galaxyBuffs.damageMult,
             monumentMultipliers: getMonumentMultipliers()
         });
-    }, [heroes, activeHeroesWithBonusStats, petsState.pets, equippedRelics, souls, permanentAttackMult, galaxyBuffs.damageMult, getMonumentMultipliers]);
+    }, [heroes, activeHeroesWithBonusStats, petsState.pets, equippedRelics, lifetimeSouls, permanentAttackMult, galaxyBuffs.damageMult, getMonumentMultipliers]);
 
     const calculatedPartyPower = combatPowerReport.totalPower;
     const worldLeagueBuffs = useMemo(
@@ -1623,9 +1644,9 @@ export const useGame = (
             },
             awakenHero: (id: string) => {
                 const h = stateRef.current.heroes.find(x => x.id === id);
-                const goldCost = 100000;
-                const soulsCost = 50000;
-                if (h && h.level >= 100 && !h.isAwakened && stateRef.current.gold >= goldCost && stateRef.current.souls >= soulsCost) {
+                const goldCost = AWAKENING_GOLD_COST;
+                const soulsCost = AWAKENING_SOULS_COST;
+                if (h && h.level >= AWAKENING_MIN_LEVEL && !h.isAwakened && stateRef.current.gold >= goldCost && stateRef.current.souls >= soulsCost) {
                     setGold(g => g - goldCost);
                     setSouls(s => s - soulsCost);
                     setHeroes(p => p.map(curr => curr.id === id ? initOrUpdateHeroPassiveTree({
@@ -1633,7 +1654,7 @@ export const useGame = (
                         isAwakened: true,
                         awakeningTitle: 'Desperto',
                         awakenedAt: Date.now(), // ⏰ Timestamp para o Hall of Fame
-                        level: 100,
+                        level: Math.max(AWAKENING_MIN_LEVEL, curr.level),
                         stats: {
                             ...curr.stats,
                             maxHp: Math.floor(curr.stats.maxHp * 1.5),
@@ -1647,9 +1668,9 @@ export const useGame = (
                     soundManager.playLevelUp();
 
                 } else if (h && (stateRef.current.gold < goldCost || stateRef.current.souls < soulsCost)) {
-                    addLog(`Recursos insuficientes. O Despertar exige ${goldCost} Ouro e ${soulsCost} Almas.`, 'error');
-                } else if (h && h.level < 100) {
-                    addLog(`Herói não está pronto. O Despertar exige Nível 100.`, 'info');
+                    addLog(`Recursos insuficientes. O Despertar exige ${goldCost.toLocaleString()} Ouro e ${soulsCost.toLocaleString()} Almas.`, 'error');
+                } else if (h && h.level < AWAKENING_MIN_LEVEL) {
+                    addLog(`Herói não está pronto. O Despertar exige Nível ${AWAKENING_MIN_LEVEL}.`, 'info');
                 }
             },
             toggleAssignment: (id: string) => {
@@ -3357,7 +3378,7 @@ export const useGame = (
             const moraleDamageMult = 0.5 + (teamMorale / 100) * 0.6;
             const fireResMult = 1 + (elementalResonance.fire || 0) * 0.025;
             const entropyDmgMult = 1 + voidDamageCount * 0.20;
-            const legacyMult = calculateDamageMultiplier(souls, talents, constellations, artifacts, targetBoss, cards, achievements, pets, galaxyDamageMult);
+            const legacyMult = calculateDamageMultiplier(lifetimeSoulsRef.current, talents, constellations, artifacts, targetBoss, cards, achievements, pets, galaxyDamageMult);
             const { avatar } = globalMods.combat;
             const totalDmgMult = legacyMult * artifactMultipliers.damage * moraleDamageMult * monumentMults.attack * fireResMult * entropyDmgMult * (1 + avatar.attackBonus) * permanentAttackMult * worldLeagueBuffsRef.current.damageMult;
             
@@ -3910,12 +3931,12 @@ export const useGame = (
             const awakenedHeroIds: string[] = [];
 
             stateRef.current.heroes.forEach(h => {
-                if (h.unlocked && h.level >= 100 && !h.isAwakened) {
+                if (h.unlocked && h.level >= AWAKENING_MIN_LEVEL && !h.isAwakened) {
                     const currentGold = stateRef.current.gold - goldDeduction;
                     const currentSouls = stateRef.current.souls - soulsDeduction;
-                    if (currentGold >= 100000 && currentSouls >= 50000) {
-                        goldDeduction += 100000;
-                        soulsDeduction += 50000;
+                    if (currentGold >= AWAKENING_GOLD_COST && currentSouls >= AWAKENING_SOULS_COST) {
+                        goldDeduction += AWAKENING_GOLD_COST;
+                        soulsDeduction += AWAKENING_SOULS_COST;
                         awakenedHeroIds.push(h.id);
                     }
                 }
@@ -3933,7 +3954,7 @@ export const useGame = (
                             isAwakened: true,
                             awakeningTitle: 'Desperto',
                             awakenedAt: Date.now(),
-                            level: 100,
+                            level: Math.max(AWAKENING_MIN_LEVEL, h.level),
                             stats: {
                                 ...h.stats,
                                 maxHp: Math.floor(h.stats.maxHp * 1.5),
@@ -4583,6 +4604,7 @@ export const useGame = (
             invokeWeather: ACTIONS.invokeWeather,
             worldBoss: worldBossState.worldBoss, worldBossDamage: worldBossState.personalDamage, worldBossCanClaim: worldBossState.canClaim, worldBossCooldownUntil: worldBossState.cooldownUntil, worldBossSiegeShieldUntil: worldBossState.siegeShieldUntil,
             setGameStats,
+            titleStats: enrichedTitleStats,
             bossTimer,
 
             // Roguelike State & Actions

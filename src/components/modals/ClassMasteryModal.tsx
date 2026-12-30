@@ -3,6 +3,7 @@ import { Check, X } from 'lucide-react';
 import type { ClassMastery, ClassTalent, Hero, HeroClass } from '../../engine/types';
 import { CLASS_TALENTS } from '../../data/masteryData';
 import { getBaseClass } from '../../engine/classes';
+import { getInfiniteMasteryBonus } from '../../engine/permanentBonuses';
 import { formatNumber } from '../../utils';
 
 interface ClassMasteryModalProps {
@@ -45,7 +46,7 @@ export const ClassMasteryModal: React.FC<ClassMasteryModalProps> = ({ isOpen, on
                     <div className="min-w-0">
                         <h2 id="class-mastery-title" className="text-2xl font-bold text-stone-100">Maestria de Classe</h2>
                         <p className="text-xs text-stone-400">
-                            Vencer chefes dá maestria às classes em combate. Cada nível rende 1 ponto, e o talento vale para todos os heróis da classe.
+                            Vencer chefes dá maestria às classes em combate. Após ativar os 3 talentos, cada ponto extra aplica automaticamente +2% Ataque/Magia e +1% Vida Máxima.
                         </p>
                     </div>
                     <button aria-label="Fechar" onClick={onClose} className="p-2 rounded text-stone-400 hover:text-stone-100 hover:bg-stone-800 transition-colors">
@@ -57,9 +58,21 @@ export const ClassMasteryModal: React.FC<ClassMasteryModalProps> = ({ isOpen, on
                     {visible.map(cls => {
                         const mastery = classMastery[cls] ?? EMPTY;
                         const names = heroNames(cls);
+                        const infinite = getInfiniteMasteryBonus(cls, classMastery);
                         return (
                             <section key={cls} aria-label={`Maestria de ${cls}`}>
                                 <ClassProgress cls={cls} names={names} mastery={mastery} />
+                                {infinite.active && (
+                                    <div
+                                        data-testid={`infinite-mastery-${cls}`}
+                                        className="mt-2 px-3 py-1.5 rounded border border-emerald-700 bg-stone-950 text-[11px] text-emerald-400 font-bold flex flex-wrap items-center justify-between gap-2"
+                                    >
+                                        <span>Aperfeiçoamento Contínuo (Automático)</span>
+                                        <span className="tabular-nums">
+                                            +{Math.round(infinite.offenseBonus * 100)}% Ataque/Magia • +{Math.round(infinite.hpBonus * 100)}% Vida ({infinite.extraPoints} pts)
+                                        </span>
+                                    </div>
+                                )}
                                 <ul className="mt-3 grid sm:grid-cols-2 md:grid-cols-3 gap-3">
                                     {CLASS_TALENTS[cls].map(talent => (
                                         <TalentItem

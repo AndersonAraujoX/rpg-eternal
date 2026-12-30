@@ -5,9 +5,11 @@ import { PRESTIGE_NODES } from '../../data/prestige.constants';
 import { calculateDamageMultiplier } from '../../engine/combat';
 import { INITIAL_ACHIEVEMENTS, INITIAL_CONSTELLATIONS, INITIAL_GAME_STATS, INITIAL_TALENTS, RARE_ARTIFACTS } from '../../engine/initialData';
 import {
+    AWAKENING_GOLD_COST,
+    AWAKENING_SOULS_COST,
     PERMANENT_ATTACK_HARD_CAP,
     PERMANENT_ATTACK_SOFT_CAP_START,
-    createForgedItem, findCompletedAchievements, getForgeCost, getMasteryBonuses, pickLoot, resolvePermanentBonuses, shouldAutoSell
+    createForgedItem, findCompletedAchievements, getForgeCost, getInfiniteMasteryBonus, getMasteryBonuses, pickLoot, resolveLifetimeSouls, resolvePermanentBonuses, shouldAutoSell
 } from '../../engine/permanentBonuses';
 import type { Boss, Item } from '../../engine/types';
 import { resolveBaseHeroLevel } from '../../hooks/useRebirth';
@@ -147,5 +149,59 @@ describe('Conquistas, forja e saque', () => {
         expect(pickLoot(() => rolls[0]).value).toBe(3);
         let i = 0;
         expect(pickLoot(() => rolls[i++], { auto_equip: 1 }).value).toBe(9);
+    });
+});
+
+describe('Maestria Infinita Automática, Almas Totais e Despertar Justo', () => {
+    it('não aplica bônus infinito antes de desbloquear todos os 3 talentos da classe', () => {
+        // Arrange
+        const mastery = { Warrior: { unlockedTalents: ['war_counter'], points: 15 } };
+
+        // Act
+        const infinite = getInfiniteMasteryBonus('Warrior', mastery);
+        const total = getMasteryBonuses('Warrior', mastery);
+
+        // Assert
+        expect(infinite.active).toBe(false);
+        expect(infinite.extraPoints).toBe(0);
+        expect(total.attack).toBeCloseTo(0.1, 5);
+    });
+
+    it('aplica automaticamente +2% Ataque/Magia e +1% Vida por ponto após os 3 talentos', () => {
+        // Arrange
+        const allWarriorTalents = CLASS_TALENTS.Warrior.map(t => t.id);
+        const mastery = { Warrior: { unlockedTalents: allWarriorTalents, points: 10 } };
+
+        // Act
+        const infinite = getInfiniteMasteryBonus('Warrior', mastery);
+        const baseOnly = getMasteryBonuses('Warrior', { Warrior: { unlockedTalents: allWarriorTalents, points: 0 } });
+        const withInfinite = getMasteryBonuses('Warrior', mastery);
+
+        // Assert
+        expect(infinite).toEqual({ active: true, extraPoints: 10, offenseBonus: 0.2, hpBonus: 0.1 });
+        expect(withInfinite.attack).toBeCloseTo(baseOnly.attack + 0.2, 5);
+        expect(withInfinite.magic).toBeCloseTo(baseOnly.magic + 0.2, 5);
+        expect(withInfinite.maxHp).toBeCloseTo(baseOnly.maxHp + 0.1, 5);
+    });
+
+    it('trata pontos inválidos e classes desconhecidas com segurança', () => {
+        // Arrange & Act
+        const neg = getInfiniteMasteryBonus('Warrior', { Warrior: { unlockedTalents: [], points: -5 } });
+        const nan = getInfiniteMasteryBonus('Warrior', { Warrior: { unlockedTalents: [], points: Number.NaN } });
+        const unknown = getInfiniteMasteryBonus('UnknownClass', { UnknownClass: { unlockedTalents: [], points: 10 } });
+
+        // Assert
+        expect(neg.active).toBe(false);
+        expect(nan.active).toBe(false);
+        expect(unknown.active).toBe(false);
+    });
+
+    it('resolveLifetimeSouls mantém o maior valor histórico e é retrocompatível com saves antigos', () => {
+        // Arrange & Act & Assert
+        expect(resolveLifetimeSouls(10, 500)).toBe(500);
+        expect(resolveLifetimeSouls(200, undefined)).toBe(200);
+        expect(resolveLifetimeSouls(-10, Number.NaN)).toBe(0);
+        expect(AWAKENING_GOLD_COST).toBe(100_000);
+        expect(AWAKENING_SOULS_COST).toBe(500);
     });
 });

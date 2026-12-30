@@ -215,14 +215,45 @@ export interface Achievement {
     description: string;
     isUnlocked: boolean;
     condition: {
-        type: 'kills' | 'gold' | 'clicks' | 'bossKills' | 'itemsForged' | 'oreMined' | 'fishCaught' | 'ascensions';
+        type:
+            | 'kills'
+            | 'gold'
+            | 'clicks'
+            | 'bossKills'
+            | 'itemsForged'
+            | 'oreMined'
+            | 'fishCaught'
+            | 'ascensions'
+            | 'towerFloor'
+            | 'megFloor'
+            | 'megEntities'
+            | 'megTechs'
+            | 'laplaceHelps'
+            | 'industryMachines'
+            | 'industryItems'
+            | 'galaxySectors'
+            | 'starlight'
+            | 'guildTerritories'
+            | 'tavernPurchases'
+            | 'playTimeMinutes';
         value: number;
     };
     rewardType: 'damage' | 'gold' | 'bossDamage' | 'mining' | 'crafting' | 'fishing' | 'speed' | 'crit';
     rewardValue: number;
     rewardText: string;
     rarity?: 'common' | 'rare' | 'epic' | 'legendary' | 'mythic';
-    category?: 'combat' | 'boss' | 'wealth' | 'craft' | 'ascension';
+    category?:
+        | 'combat'
+        | 'boss'
+        | 'wealth'
+        | 'craft'
+        | 'ascension'
+        | 'tower'
+        | 'meg'
+        | 'industry'
+        | 'galaxy'
+        | 'guild'
+        | 'tavern';
 }
 
 export interface WorldBossRewards {
@@ -238,6 +269,7 @@ export interface WorldBossRewards {
 
 export interface GameStats {
     totalGoldEarned: number;
+    totalSoulsEarned?: number;
     totalKills: number;
     bossKills: number;
     clicks: number;
@@ -251,6 +283,16 @@ export interface GameStats {
     itemsForged: number;
     oreMined: number;
     fishCaught: number;
+    highestTowerFloor?: number;
+    megFloor?: number;
+    megEntities?: number;
+    megTechs?: number;
+    laplaceHelps?: number;
+    industryMachines?: number;
+    industryItems?: number;
+    galaxySectors?: number;
+    starlightTotal?: number;
+    guildTerritories?: number;
     cardBattlesWon?: number; // Phase 55
     lastLogin?: number;      // Phase 56
     loginStreak?: number;    // Phase 56
@@ -799,12 +841,11 @@ export interface GameActions {
     startMobaWar?: (territoryId: string) => void;
     startTerritoryDefense?: () => void;
     setMobaStance?: (stance: import('./guildWarMoba').MobaTacticalStance) => void;
-    useMobaAbility?: (abilityId: keyof import('./guildWarMoba').MobaCommanderAbilities, options?: { targetLane?: import('./guildWarMoba').MobaLane }) => void;
-    strikeMobaTarget?: (targetId: string) => void;
+    useMobaAbility?: (abilityId: import('./guildWarMoba').MobaAbilityId, options?: import('./guildWarMoba').MobaAbilityOptions) => void;
+    setMobaLane?: (unitId: string, lane: import('./guildWarMoba').MobaLane) => void;
     upgradeTerritoryModule?: (territoryId: string, moduleType: 'radioTower' | 'waterCondenser' | 'guardSoldiers') => void;
     summonMobaEntity?: (entityId: string, lane: import('./guildWarMoba').MobaLane) => void;
-    mobaNoclipFlank?: () => void;
-    mobaAlmondSurge?: () => void;
+    mobaNoclipFlank?: (lane?: import('./guildWarMoba').MobaLane) => void;
     unlockOuterSpace: () => void;
     triggerRebirth: () => void;
     confirmRebirth: (preservedBuildingIds?: string[], preservedHeroId?: string) => void;

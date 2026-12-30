@@ -3,7 +3,7 @@ import { CLASS_TALENTS } from '../data/masteryData';
 import { getBaseClass } from './classes';
 import { getRoleBonus } from './guildChampions';
 import { getArmyBonus, getTechniqueBonus, type TechniqueEffect } from './guild';
-import { calculateTitlePowerSummary } from './titles';
+import { calculateTitlePowerSummary, getAchievementStatValue } from './titles';
 import { applySoftCap } from './modifiersManager';
 import type {
     Achievement, Artifact, Building, ConstellationNode, GameStats, Guild, Item, MonsterCard, Talent, Territory
@@ -63,6 +63,15 @@ const list = <T>(v: T[] | null | undefined): T[] => (Array.isArray(v) ? v.filter
 export const BASE_OFFLINE_HOURS = 8;
 export const PERMANENT_ATTACK_SOFT_CAP_START = 12;
 export const PERMANENT_ATTACK_HARD_CAP = 60;
+export const AWAKENING_GOLD_COST = 100_000;
+export const AWAKENING_SOULS_COST = 500;
+export const AWAKENING_MIN_LEVEL = 100;
+export const INFINITE_MASTERY_OFFENSE_PER_POINT = 0.02;
+export const INFINITE_MASTERY_HP_PER_POINT = 0.01;
+
+/** Almas acumuladas ao longo de toda a conta (retrocompatível com saves antigos). */
+export const resolveLifetimeSouls = (currentSouls: number, totalSoulsEarned?: number): number =>
+    Math.max(num(currentSouls), num(totalSoulsEarned));
 
 export function resolvePermanentBonuses(input: PermanentBonusInput): PermanentBonuses {
     const now = input.now ?? Date.now();
@@ -130,21 +139,10 @@ export function resolvePermanentBonuses(input: PermanentBonusInput): PermanentBo
 
 export const CLICK_ACHIEVEMENT_ID = 'c1';
 
-const ACHIEVEMENT_STAT: Record<Achievement['condition']['type'], (s: GameStats) => number> = {
-    kills: s => s.totalKills,
-    gold: s => s.totalGoldEarned,
-    clicks: s => s.clicks,
-    bossKills: s => s.bossKills,
-    itemsForged: s => s.itemsForged,
-    oreMined: s => s.oreMined,
-    fishCaught: s => s.fishCaught,
-    ascensions: s => s.ascensions
-};
-
 /** Conquistas ainda fechadas cuja meta já foi cumprida. */
 export function findCompletedAchievements(achievements: Achievement[], stats: GameStats): Achievement[] {
     return list(achievements).filter(a =>
-        !a.isUnlocked && num(ACHIEVEMENT_STAT[a.condition?.type]?.(stats)) >= a.condition?.value);
+        !a.isUnlocked && num(getAchievementStatValue(a, stats)) >= a.condition?.value);
 }
 
 // ── Forja ────────────────────────────────────────────────────────────────
@@ -201,9 +199,47 @@ export const pickLoot = (roll: () => Item, starlightUpgrades: Record<string, num
 
 // ── Maestria de Classe ───────────────────────────────────────────────────
 
+export interface InfiniteMasteryBonus {
+    active: boolean;
+    extraPoints: number;
+    offenseBonus: number;
+    hpBonus: number;
+}
+
+/**
+ * Após desbloquear todos os talentos da classe, cada ponto sobrando converte-se
+ * automaticamente em +2% Ataque/Magia e +1% Vida Máxima.
+ */
+export function getInfiniteMasteryBonus(
+    heroClass: string,
+    mastery: Record<string, { unlockedTalents?: string[]; points?: number }> | null | undefined
+): InfiniteMasteryBonus {
+    const base = getBaseClass(heroClass);
+    const classTalents = CLASS_TALENTS[base] ?? [];
+    const entry = mastery?.[base];
+    const owned = entry?.unlockedTalents ?? [];
+    const points = Math.floor(num(entry?.points));
+
+    if (classTalents.length === 0 || points <= 0) {
+        return { active: false, extraPoints: 0, offenseBonus: 0, hpBonus: 0 };
+    }
+
+    const allUnlocked = classTalents.every(t => owned.includes(t.id));
+    if (!allUnlocked) {
+        return { active: false, extraPoints: 0, offenseBonus: 0, hpBonus: 0 };
+    }
+
+    return {
+        active: true,
+        extraPoints: points,
+        offenseBonus: Math.round(points * INFINITE_MASTERY_OFFENSE_PER_POINT * 1000) / 1000,
+        hpBonus: Math.round(points * INFINITE_MASTERY_HP_PER_POINT * 1000) / 1000
+    };
+}
+
 /** Talentos comprados com pontos de Maestria valem para todos os heróis daquela classe, evoluídos ou não. */
 export function getMasteryBonuses(
-    heroClass: string, mastery: Record<string, { unlockedTalents?: string[] }> | null | undefined
+    heroClass: string, mastery: Record<string, { unlockedTalents?: string[]; points?: number }> | null | undefined
 ): { attack: number; magic: number; maxHp: number; defense: number } {
     const total = { attack: 0, magic: 0, maxHp: 0, defense: 0 };
     const base = getBaseClass(heroClass);
@@ -214,6 +250,12 @@ export function getMasteryBonuses(
         total.magic += num(talent.bonus.magic);
         total.maxHp += num(talent.bonus.maxHp);
         total.defense += num(talent.bonus.defense);
+    }
+    const infinite = getInfiniteMasteryBonus(heroClass, mastery);
+    if (infinite.active) {
+        total.attack += infinite.offenseBonus;
+        total.magic += infinite.offenseBonus;
+        total.maxHp += infinite.hpBonus;
     }
     return total;
 }

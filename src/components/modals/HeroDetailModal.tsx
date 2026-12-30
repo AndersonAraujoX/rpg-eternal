@@ -184,7 +184,7 @@ export const HeroDetailModal: React.FC<HeroDetailModalProps> = ({ isOpen, onClos
                             <button
                                 onClick={() => actions.awakenHero(hero.id)}
                                 className="bg-amber-600 hover:bg-amber-500 text-stone-950 font-bold px-4 py-2 rounded border border-amber-500 flex items-center gap-1 text-sm"
-                                title="Despertar: Requer 100k Ouro e 50k Almas. Aumenta massivamente os status primários do Herói."
+                                title="Despertar: Requer 100k Ouro e 500 Almas. Preserva seu nível e multiplica os atributos primários do Herói em 1.5x."
                             >
                                 <Zap size={16} className="text-yellow-200" /> DESPERTAR
                             </button>

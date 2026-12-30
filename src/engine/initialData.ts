@@ -78,6 +78,7 @@ export const INITIAL_TALENTS: Talent[] = [
 
 export const INITIAL_GAME_STATS: GameStats = {
     totalGoldEarned: 0,
+    totalSoulsEarned: 0,
     totalKills: 0,
     bossKills: 0,
     clicks: 0,
