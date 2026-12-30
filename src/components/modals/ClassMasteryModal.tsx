@@ -12,13 +12,14 @@ interface ClassMasteryModalProps {
     classMastery: Record<string, ClassMastery>;
     heroes: Hero[];
     onBuyTalent: (className: HeroClass, talentId: string) => void;
+    embedded?: boolean;
 }
 
 const EMPTY: ClassMastery = { level: 1, xp: 0, maxXp: 100, points: 0, unlockedTalents: [] };
 
 const pointsLabel = (points: number): string => `${points} ${points === 1 ? 'ponto' : 'pontos'}`;
 
-export const ClassMasteryModal: React.FC<ClassMasteryModalProps> = ({ isOpen, onClose, classMastery, heroes, onBuyTalent }) => {
+export const ClassMasteryModal: React.FC<ClassMasteryModalProps> = ({ isOpen, onClose, classMastery, heroes, onBuyTalent, embedded = false }) => {
     if (!isOpen) return null;
 
     // Heróis evoluídos usam a Maestria da classe original
@@ -34,27 +35,28 @@ export const ClassMasteryModal: React.FC<ClassMasteryModalProps> = ({ isOpen, on
         .filter(cls => heroNames(cls) || hasProgress(cls))
         .sort((a, b) => Number(canBuy(b)) - Number(canBuy(a)) || (classMastery[b]?.level ?? 1) - (classMastery[a]?.level ?? 1));
 
-    return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 tabular-nums">
-            <div
-                role="dialog"
-                aria-modal="true"
-                aria-labelledby="class-mastery-title"
-                className="bg-stone-900 border border-stone-700 w-full max-w-3xl max-h-[90vh] rounded flex flex-col overflow-hidden"
-            >
-                <header className="flex items-start justify-between gap-4 px-5 py-4 border-b border-stone-700">
-                    <div className="min-w-0">
-                        <h2 id="class-mastery-title" className="text-2xl font-bold text-stone-100">Maestria de Classe</h2>
-                        <p className="text-xs text-stone-400">
-                            Vencer chefes dá maestria às classes em combate. Após ativar os 3 talentos, cada ponto extra aplica automaticamente +2% Ataque/Magia e +1% Vida Máxima.
-                        </p>
-                    </div>
+    const content = (
+        <div
+            role={embedded ? undefined : "dialog"}
+            aria-modal={embedded ? undefined : "true"}
+            aria-labelledby="class-mastery-title"
+            className={embedded ? "flex flex-col tabular-nums" : "bg-stone-900 border border-stone-700 w-full max-w-3xl max-h-[90vh] rounded flex flex-col overflow-hidden"}
+        >
+            <header className={`flex items-start justify-between gap-4 border-b border-stone-700 ${embedded ? 'pb-3 mb-4' : 'px-5 py-4'}`}>
+                <div className="min-w-0">
+                    <h2 id="class-mastery-title" className="text-2xl font-bold text-stone-100">Maestria de Classe</h2>
+                    <p className="text-xs text-stone-400">
+                        Vencer chefes dá maestria às classes em combate. Após ativar os 3 talentos, cada ponto extra aplica automaticamente +2% Ataque/Magia e +1% Vida Máxima.
+                    </p>
+                </div>
+                {!embedded && (
                     <button aria-label="Fechar" onClick={onClose} className="p-2 rounded text-stone-400 hover:text-stone-100 hover:bg-stone-800 transition-colors">
                         <X size={20} aria-hidden />
                     </button>
-                </header>
+                )}
+            </header>
 
-                <div className="overflow-y-auto custom-scrollbar p-5 space-y-6">
+            <div className={embedded ? "space-y-6" : "overflow-y-auto custom-scrollbar p-5 space-y-6"}>
                     {visible.map(cls => {
                         const mastery = classMastery[cls] ?? EMPTY;
                         const names = heroNames(cls);
@@ -94,7 +96,14 @@ export const ClassMasteryModal: React.FC<ClassMasteryModalProps> = ({ isOpen, on
                         </p>
                     )}
                 </div>
-            </div>
+        </div>
+    );
+
+    if (embedded) return content;
+
+    return (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 tabular-nums">
+            {content}
         </div>
     );
 };

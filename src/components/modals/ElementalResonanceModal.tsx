@@ -11,6 +11,7 @@ interface ElementalResonanceModalProps {
     actions: {
         upgradeResonance: (element: ElementType) => void;
     };
+    embedded?: boolean;
 }
 
 interface ElementInfo {
@@ -29,7 +30,8 @@ export const ElementalResonanceModal: React.FC<ElementalResonanceModalProps> = (
     onClose,
     elementalResonance,
     elementalEssences,
-    actions
+    actions,
+    embedded = false
 }) => {
     if (!isOpen) return null;
 
@@ -100,15 +102,16 @@ export const ElementalResonanceModal: React.FC<ElementalResonanceModalProps> = (
         return Math.floor(10 * Math.pow(1.5, currentLevel));
     };
 
-    return (
-        <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4 tabular-nums">
-            <div className="bg-stone-900 border-2 border-stone-700 rounded p-6 max-w-3xl w-full relative">
+    const content = (
+        <div className={embedded ? "relative tabular-nums" : "bg-stone-900 border-2 border-stone-700 rounded p-6 max-w-3xl w-full relative"}>
+            {!embedded && (
                 <button aria-label="Fechar"
                     onClick={onClose}
                     className="absolute top-4 right-4 text-stone-400 hover:text-stone-100 transition-colors"
                 >
                     <X size={20} />
                 </button>
+            )}
 
                 <div className="flex items-center gap-3 mb-6 border-b border-stone-700 pb-4">
                     <div className="p-3 bg-stone-900 rounded border border-stone-700">
@@ -185,7 +188,14 @@ export const ElementalResonanceModal: React.FC<ElementalResonanceModalProps> = (
                         );
                     })}
                 </div>
-            </div>
+        </div>
+    );
+
+    if (embedded) return content;
+
+    return (
+        <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4 tabular-nums">
+            {content}
         </div>
     );
 };

@@ -12,6 +12,7 @@ interface VoidInfusionModalProps {
         infuseItemWithVoid: (itemId: string, useInjector?: boolean) => void;
     };
     industryInventory?: Record<string, number>;
+    embedded?: boolean;
 }
 
 const RARITY_COLORS: Record<string, string> = {
@@ -35,7 +36,8 @@ export const VoidInfusionModal: React.FC<VoidInfusionModalProps> = ({
     items = [],
     voidMatter,
     actions,
-    industryInventory
+    industryInventory,
+    embedded = false
 }) => {
     const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
     const [useInjector, setUseInjector] = useState<boolean>(false);
@@ -54,15 +56,16 @@ export const VoidInfusionModal: React.FC<VoidInfusionModalProps> = ({
         }
     };
 
-    return (
-        <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4 tabular-nums">
-            <div className="bg-stone-900 border-2 border-stone-700 rounded p-6 max-w-3xl w-full relative">
+    const content = (
+        <div className={embedded ? "relative tabular-nums" : "bg-stone-900 border-2 border-stone-700 rounded p-6 max-w-3xl w-full relative"}>
+            {!embedded && (
                 <button aria-label="Fechar"
                     onClick={onClose}
                     className="absolute top-4 right-4 text-stone-400 hover:text-stone-100 transition-colors"
                 >
                     <X size={20} />
                 </button>
+            )}
 
                 <div className="flex items-center gap-3 mb-6 border-b border-stone-700 pb-4">
                     <div className="p-3 bg-stone-900 rounded border border-stone-700">
@@ -208,7 +211,14 @@ export const VoidInfusionModal: React.FC<VoidInfusionModalProps> = ({
                         )}
                     </div>
                 </div>
-            </div>
+        </div>
+    );
+
+    if (embedded) return content;
+
+    return (
+        <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4 tabular-nums">
+            {content}
         </div>
     );
 };

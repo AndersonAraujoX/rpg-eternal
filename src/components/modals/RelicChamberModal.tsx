@@ -31,6 +31,7 @@ interface RelicChamberModalProps {
     fusionLoops?: FusionLoops;
     /** Fontes de cura da formação atual sob a maldição */
     curseBuild?: CurseBuildReport;
+    embedded?: boolean;
 }
 
 export const RelicChamberModal: React.FC<RelicChamberModalProps> = ({
@@ -46,7 +47,8 @@ export const RelicChamberModal: React.FC<RelicChamberModalProps> = ({
     unlockedRiftPerks = [],
     purifyRelic,
     fusionLoops,
-    curseBuild
+    curseBuild,
+    embedded = false
 }) => {
     const [activeTab, setActiveTab] = useState<'classic' | 'cursed'>('classic');
     if (!isOpen) return null;
@@ -86,15 +88,16 @@ export const RelicChamberModal: React.FC<RelicChamberModalProps> = ({
     const equippedCursedIds = fusionLoops?.state.equippedCursedRelicIds ?? [];
     const maxCursedSlots = getDoctrineEffects(fusionLoops?.state.doctrine || null).cursedRelicSlots;
 
-    return (
-        <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4 tabular-nums">
-            <div className="bg-stone-900 border-2 border-stone-700 rounded p-6 max-w-3xl w-full relative max-h-[90vh] overflow-y-auto">
+    const content = (
+        <div className={embedded ? "relative tabular-nums" : "bg-stone-900 border-2 border-stone-700 rounded p-6 max-w-3xl w-full relative max-h-[90vh] overflow-y-auto"}>
+            {!embedded && (
                 <button aria-label="Fechar"
                     onClick={onClose}
                     className="absolute top-4 right-4 text-stone-400 hover:text-stone-100 transition-colors"
                 >
                     <X size={20} />
                 </button>
+            )}
 
                 <div className="flex items-center gap-3 mb-4 border-b border-stone-700 pb-4">
                     <div className="p-3 bg-stone-900 rounded border border-stone-700">
@@ -472,7 +475,14 @@ export const RelicChamberModal: React.FC<RelicChamberModalProps> = ({
                 </div>
                 </>
                 )}
-            </div>
+        </div>
+    );
+
+    if (embedded) return content;
+
+    return (
+        <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4 tabular-nums">
+            {content}
         </div>
     );
 };

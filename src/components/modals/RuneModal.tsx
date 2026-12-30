@@ -14,9 +14,10 @@ interface RuneModalProps {
         combineRunes: (runeIds: string[]) => void;
     };
     runes: Rune[]; // Inventory runes
+    embedded?: boolean;
 }
 
-export const RuneModal: React.FC<RuneModalProps> = ({ isOpen, onClose, items, resources, souls, actions, runes }) => {
+export const RuneModal: React.FC<RuneModalProps> = ({ isOpen, onClose, items, resources, souls, actions, runes, embedded = false }) => {
     const [activeTab, setActiveTab] = useState<'forge' | 'fusion'>('forge');
     const [selectedItem, setSelectedItem] = useState<Item | null>(null);
     const [selectedRune, setSelectedRune] = useState<Rune | null>(null);
@@ -76,10 +77,11 @@ export const RuneModal: React.FC<RuneModalProps> = ({ isOpen, onClose, items, re
         }
     };
 
-    return (
-        <div className="absolute inset-0 z-50 flex items-center justify-center bg-stone-950">
-            <div className="bg-stone-900 border-2 border-stone-700 w-full max-w-4xl p-6 rounded relative h-[620px] flex flex-col">
+    const content = (
+        <div className={embedded ? "flex flex-col min-h-[480px]" : "bg-stone-900 border-2 border-stone-700 w-full max-w-4xl p-6 rounded relative h-[620px] flex flex-col"}>
+            {!embedded && (
                 <button aria-label="Fechar" onClick={onClose} className="absolute top-2 right-2 text-stone-400 hover:text-stone-100 z-10"><X size={16} aria-hidden /></button>
+            )}
 
                 {/* Tab Selectors */}
                 <div className="flex gap-2 border-b border-stone-700 pb-3 mb-4">
@@ -347,7 +349,14 @@ export const RuneModal: React.FC<RuneModalProps> = ({ isOpen, onClose, items, re
                         </div>
                     </div>
                 )}
-            </div>
+        </div>
+    );
+
+    if (embedded) return content;
+
+    return (
+        <div className="absolute inset-0 z-50 flex items-center justify-center bg-stone-950">
+            {content}
         </div>
     );
 };
