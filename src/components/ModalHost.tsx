@@ -316,7 +316,6 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
       provisionsLockedTabs[key] = access.reason || 'Requisitos não atingidos.';
     }
   }
-  const canOpenIndustryFromHub = isDestinationUnlocked('industry', provisionsAccessState).unlocked;
 
   const hasIncursionOpen = Boolean(showRiftModal || dungeonActive || showMastery || openTacticalInHub);
   const activeIncursionTab: IncursionTabId | null = !hasIncursionOpen
@@ -747,10 +746,6 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
           }}
           lockedTabs={provisionsLockedTabs}
           showLockedSystems={showLockedSystems}
-          onOpenIndustry={canOpenIndustryFromHub ? () => {
-            closeProvisionsHub();
-            setShowIndustry(true);
-          } : undefined}
           renderTab={(tab) => {
             if (tab === 'tavern') {
               return (
@@ -1047,7 +1042,6 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
       provisionsLockedTabs[key] = access.reason || 'Requisitos não atingidos.';
     }
   }
-  const canOpenIndustryFromHub = isDestinationUnlocked('industry', provisionsAccessState).unlocked;
 
   const hasIncursionOpen = Boolean(showRiftModal || dungeonActive || showMastery || openTacticalInHub);
   const activeIncursionTab: IncursionTabId | null = !hasIncursionOpen

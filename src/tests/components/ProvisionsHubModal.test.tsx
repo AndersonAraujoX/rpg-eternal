@@ -31,10 +31,9 @@ describe('ProvisionsHubModal', () => {
         expect(screen.getByTestId('tab-content-tavern')).toBeInTheDocument();
     });
 
-    it('navega entre abas via botões e chips de sinergia, abre Sítio-19 e fecha', () => {
+    it('navega entre abas via botões e chips de sinergia, não exibe botão de Indústria e fecha', () => {
         // Arrange
         const onSelectTab = vi.fn();
-        const onOpenIndustry = vi.fn();
         const onClose = vi.fn();
 
         render(
@@ -44,7 +43,6 @@ describe('ProvisionsHubModal', () => {
                 onSelectTab={onSelectTab}
                 onClose={onClose}
                 summary={{ fishCount: 3, herbsCount: 5, activeDishesCount: 1, sedativeStock: 2 }}
-                onOpenIndustry={onOpenIndustry}
                 renderTab={() => <div />}
             />
         );
@@ -53,14 +51,13 @@ describe('ProvisionsHubModal', () => {
         fireEvent.click(screen.getByTestId('synergy-chip-fishing'));
         fireEvent.click(screen.getByTestId('hub-tab-garden'));
         fireEvent.click(screen.getByTestId('synergy-chip-alchemy'));
-        fireEvent.click(screen.getByTestId('provisions-open-site19'));
         fireEvent.click(screen.getByRole('button', { name: 'Fechar' }));
 
         // Assert
         expect(onSelectTab).toHaveBeenNthCalledWith(1, 'fishing');
         expect(onSelectTab).toHaveBeenNthCalledWith(2, 'garden');
         expect(onSelectTab).toHaveBeenNthCalledWith(3, 'alchemy');
-        expect(onOpenIndustry).toHaveBeenCalledTimes(1);
+        expect(screen.queryByTestId('provisions-open-site19')).toBeNull();
         expect(onClose).toHaveBeenCalledTimes(1);
     });
 

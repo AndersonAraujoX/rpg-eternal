@@ -1,5 +1,5 @@
 import React from 'react';
-import { X, Utensils, Fish, Sprout, FlaskConical, Factory, Lock } from 'lucide-react';
+import { X, Utensils, Fish, Sprout, FlaskConical, Lock } from 'lucide-react';
 
 export type ProvisionsTabId = 'tavern' | 'fishing' | 'garden' | 'alchemy';
 
@@ -16,7 +16,6 @@ interface ProvisionsHubModalProps {
     onSelectTab: (tab: ProvisionsTabId) => void;
     onClose: () => void;
     summary: ProvisionsSummary;
-    onOpenIndustry?: () => void;
     lockedTabs?: Partial<Record<ProvisionsTabId, string>>;
     /** Modo Dev: quando true, exibe abas e chips bloqueados com cadeado e requisito. */
     showLockedSystems?: boolean;
@@ -36,7 +35,6 @@ export const ProvisionsHubModal: React.FC<ProvisionsHubModalProps> = ({
     onSelectTab,
     onClose,
     summary,
-    onOpenIndustry,
     lockedTabs,
     showLockedSystems = false,
     renderTab
@@ -126,16 +124,6 @@ export const ProvisionsHubModal: React.FC<ProvisionsHubModalProps> = ({
                             </button>
                         )}
                     </div>
-                    {onOpenIndustry && (
-                        <button
-                            data-testid="provisions-open-site19"
-                            onClick={onOpenIndustry}
-                            className="px-2.5 py-1 rounded border border-stone-600 bg-stone-800 hover:bg-stone-700 text-stone-200 font-bold flex items-center gap-1.5 transition-colors"
-                        >
-                            <Factory size={12} aria-hidden />
-                            <span>Sítio-19 / Indústria</span>
-                        </button>
-                    )}
                 </div>
 
                 {/* Abas */}
