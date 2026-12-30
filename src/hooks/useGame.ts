@@ -2790,7 +2790,7 @@ export const useGame = (
                     const rewards = computeRiftFloorRewards(prevFloor);
                     setGold(g => g + rewards.gold);
                     setRiftFragments(rf => rf + rewards.riftFragments);
-                    addLog(`Recompensa da Fenda (Andar ${prevFloor}): +${rewards.gold} Ouro · +${rewards.riftFragments} Frag. de Fenda.`, 'reward');
+                    addLog(`Recompensa da Fenda (Andar ${prevFloor}): +${rewards.gold} Ouro · +${rewards.riftFragments} Frag. de Fenda.`, 'loot');
                 }
                 setGameStats(s => reached > (s.highestRiftFloor || 0) ? { ...s, highestRiftFloor: reached } : s);
             },
