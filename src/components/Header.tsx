@@ -342,43 +342,23 @@ export const Header: React.FC<HeaderProps> = ({
             },
             {
                 id: 'tavern',
-                label: 'Taverna',
-                title: 'Taverna & Cozinha [T]',
+                label: 'Provisões',
+                title: 'Provisões: Taverna, Pesca, Jardim & Alquimia [T]',
                 icon: Utensils,
                 onClick: () => setShowTavern(true),
                 destination: 'tavern',
-                badgeKeys: ['tavern', 'kitchen', 'cooking'],
+                badgeKeys: ['tavern', 'kitchen', 'cooking', 'alchemy', 'fishing', 'garden', 'harvest'],
             },
             {
                 id: 'forge',
-                label: 'Forja',
-                title: 'Oficina de Forja',
+                label: 'Poder',
+                title: 'Hub de Poder: Forja, Runas, Templo, Vazio, Relíquias & Maestria [R]',
                 icon: Hammer,
                 onClick: () => setShowForge(true),
                 destination: 'forge',
-                badgeKeys: ['forge'],
-            },
-            {
-                id: 'runes',
-                label: 'Runas',
-                title: 'Forja de Runas [R]',
-                icon: Gem,
-                onClick: () => setShowRunes(true),
-                destination: 'runes',
-                badgeKeys: ['runes'],
+                badgeKeys: ['forge', 'runes', 'elemental_resonance', 'void_infusion', 'relic_chamber', 'relics', 'class_mastery'],
             },
         ];
-        if (setShowAlchemy) {
-            buildItems.push({
-                id: 'alchemy',
-                label: 'Alquimia',
-                title: 'Laboratório de Alquimia',
-                icon: FlaskConical,
-                onClick: () => setShowAlchemy(true),
-                destination: 'alchemy',
-                badgeKeys: ['alchemy'],
-            });
-        }
         if (setShowPetSpace) {
             buildItems.push({
                 id: 'pet_space',
@@ -388,39 +368,6 @@ export const Header: React.FC<HeaderProps> = ({
                 onClick: () => setShowPetSpace(true),
                 destination: 'pet_space',
                 badgeKeys: ['pet_space', 'pets', 'genes'],
-            });
-        }
-        if (setShowElementalResonance) {
-            buildItems.push({
-                id: 'elemental_resonance',
-                label: 'Templo',
-                title: 'Templo Elemental (Ressonância)',
-                icon: Droplets,
-                onClick: () => setShowElementalResonance(true),
-                destination: 'elemental_resonance',
-                badgeKeys: ['elemental_resonance'],
-            });
-        }
-        if (setShowRelicChamber) {
-            buildItems.push({
-                id: 'relic_chamber',
-                label: 'Câmara',
-                title: 'Câmara de Relíquias',
-                icon: BookOpen,
-                onClick: () => setShowRelicChamber(true),
-                destination: 'relic_chamber',
-                badgeKeys: ['relic_chamber', 'relics'],
-            });
-        }
-        if (setShowClassMastery) {
-            buildItems.push({
-                id: 'class_mastery',
-                label: 'Maestria',
-                title: 'Maestria de Classe',
-                icon: GraduationCap,
-                onClick: () => setShowClassMastery(true),
-                destination: 'class_mastery',
-                badgeKeys: ['class_mastery'],
             });
         }
 
@@ -461,7 +408,7 @@ export const Header: React.FC<HeaderProps> = ({
             empireItems.push({
                 id: 'market',
                 label: 'Mercado',
-                title: 'Mercado & Bolsa [M]',
+                title: 'Economia: Loja & Mercado [M]',
                 icon: TrendingUp,
                 onClick: () => setShowMarket(true),
                 destination: 'market',
@@ -544,37 +491,15 @@ export const Header: React.FC<HeaderProps> = ({
                 badgeKeys: ['star_forge'],
             });
         }
-        if (setShowStarlight) {
-            cosmicItems.push({
-                id: 'starlight',
-                label: 'Auto',
-                title: 'Constelações de Automação',
-                icon: Settings,
-                onClick: () => setShowStarlight(true),
-                destination: 'starlight',
-                badgeKeys: ['starlight', 'automation'],
-            });
-        }
-        if (setShowVoidInfusion) {
-            cosmicItems.push({
-                id: 'void_infusion',
-                label: 'Forja Vazio',
-                title: 'Forja do Vazio (Infusão)',
-                icon: Zap,
-                onClick: () => setShowVoidInfusion(true),
-                destination: 'void_infusion',
-                badgeKeys: ['void_infusion'],
-            });
-        }
         if (setShowPrestigeTree) {
             cosmicItems.push({
                 id: 'prestige',
-                label: 'Árvore',
-                title: 'Árvore de Almas (Prestígio)',
+                label: 'Eternidade',
+                title: 'Hub da Eternidade: Portal, Árvore, Vazio, Estrelas & Automação',
                 icon: Zap,
                 onClick: () => setShowPrestigeTree(true),
                 destination: 'prestige',
-                badgeKeys: ['prestige', 'void'],
+                badgeKeys: ['prestige', 'void', 'starlight', 'automation'],
             });
         }
         if (!outerSpaceUnlocked && canOpenGalaxy(accessState).unlocked) {

@@ -28,6 +28,54 @@ export type ResolvedKeyboardShortcut =
     | { action: 'escape' | 'aria' }
     | { action: 'toggle'; destination: string };
 
+export type HubId =
+    | 'provisions'
+    | 'power'
+    | 'economy'
+    | 'pets'
+    | 'eternity'
+    | 'journal'
+    | 'codex';
+
+export interface HubRedirectTarget {
+    hub: HubId;
+    tab: string;
+    destination: string;
+}
+
+export interface ResolvedHubShortcut {
+    unlocked: boolean;
+    target?: HubRedirectTarget;
+    reason?: string;
+}
+
+export const LEGACY_DESTINATION_TO_HUB: Readonly<Record<string, HubRedirectTarget>> = {
+    tavern: { hub: 'provisions', tab: 'tavern', destination: 'tavern' },
+    fishing: { hub: 'provisions', tab: 'fishing', destination: 'fishing' },
+    garden: { hub: 'provisions', tab: 'garden', destination: 'garden' },
+    alchemy: { hub: 'provisions', tab: 'alchemy', destination: 'alchemy' },
+    forge: { hub: 'power', tab: 'forge', destination: 'forge' },
+    runes: { hub: 'power', tab: 'runes', destination: 'runes' },
+    elemental_resonance: { hub: 'power', tab: 'elemental_resonance', destination: 'elemental_resonance' },
+    void_infusion: { hub: 'power', tab: 'void_infusion', destination: 'void_infusion' },
+    relic_chamber: { hub: 'power', tab: 'relic_chamber', destination: 'relic_chamber' },
+    class_mastery: { hub: 'power', tab: 'class_mastery', destination: 'class_mastery' },
+    shop: { hub: 'economy', tab: 'shop', destination: 'shop' },
+    market: { hub: 'economy', tab: 'market', destination: 'market' },
+    pet_space: { hub: 'pets', tab: 'care', destination: 'pet_space' },
+    breeding: { hub: 'pets', tab: 'breeding', destination: 'pet_space' },
+    prestige: { hub: 'eternity', tab: 'prestige', destination: 'prestige' },
+    starlight: { hub: 'eternity', tab: 'starlight', destination: 'starlight' },
+    quests: { hub: 'journal', tab: 'quests', destination: 'quests' },
+    daily_rewards: { hub: 'journal', tab: 'daily', destination: 'daily_rewards' },
+    achievements: { hub: 'journal', tab: 'achievements', destination: 'achievements' },
+    journey: { hub: 'journal', tab: 'journey', destination: 'journey' },
+    leaderboard: { hub: 'codex', tab: 'leaderboard', destination: 'leaderboard' },
+    stats: { hub: 'codex', tab: 'stats', destination: 'stats' },
+    bestiary: { hub: 'codex', tab: 'bestiary', destination: 'bestiary' },
+    museum: { hub: 'codex', tab: 'museum', destination: 'museum' },
+};
+
 export const ARENA_UNLOCK_LEVEL = 15;
 
 const ALWAYS_UNLOCKED = new Set<string>([
@@ -118,6 +166,7 @@ export const isDestinationUnlocked = (
                 ? { unlocked: true }
                 : { unlocked: false, reason: 'Requer Posto Avançado M.E.G. na Vila.' };
         case 'pet_space':
+        case 'breeding':
             return stateHasBuilding(state, 'breeding_center')
                 ? { unlocked: true }
                 : { unlocked: false, reason: 'Requer Centro de Criação na Vila.' };
@@ -224,4 +273,26 @@ export const resolveKeyboardShortcut = (
     }
 
     return null;
+};
+
+/**
+ * Redireciona um destino/atalho antigo para o Hub e aba correspondentes,
+ * sempre validando as travas de desbloqueio antes de permitir o redirecionamento.
+ */
+export const resolveDestinationToHub = (
+    destination: string,
+    state: ModalAccessState
+): ResolvedHubShortcut => {
+    const key = (destination ?? '').trim();
+    if (!key) {
+        return { unlocked: false, reason: 'Destino desconhecido.' };
+    }
+
+    const access = isDestinationUnlocked(key, state);
+    if (!access.unlocked) {
+        return { unlocked: false, reason: access.reason };
+    }
+
+    const target = LEGACY_DESTINATION_TO_HUB[key];
+    return target ? { unlocked: true, target } : { unlocked: true };
 };

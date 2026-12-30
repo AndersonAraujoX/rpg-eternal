@@ -35,6 +35,8 @@ const TREND_LABELS: Record<MarketTrend['type'], string> = {
     neutral: 'Estável',
     bear: 'Em Baixa',
     crash: 'Crise',
+    volatile: 'Volátil',
+    monopoly: 'Monopólio',
 };
 
 /**

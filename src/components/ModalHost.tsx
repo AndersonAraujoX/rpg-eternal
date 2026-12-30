@@ -976,7 +976,7 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
             return (
               <IncursionsDungeonLobby
                 keys={keys || 0}
-                onEnterDungeon={() => actions.enterDungeon?.()}
+                onEnterDungeon={() => actions.enterDungeon?.(boss?.level || 1)}
                 onOpenTactical={expeditionModes ? () => setOpenTacticalInHub(true) : undefined}
               />
             );

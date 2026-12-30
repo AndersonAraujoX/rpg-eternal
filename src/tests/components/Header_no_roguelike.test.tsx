@@ -132,16 +132,17 @@ describe('Header Hub (AAA Pattern)', () => {
         // Act - Tab 2: Build & Equipe
         fireEvent.click(screen.getByTestId('header-tab-build'));
 
-        // Assert
+        // Assert - Tab 2: Build & Equipe (Hubs principais)
         expect(screen.getByTestId('header-tab-build')).toHaveAttribute('aria-selected', 'true');
         expect(screen.getByTestId('header-btn-inventory')).toBeEnabled();
-        expect(screen.getByTestId('header-btn-tavern')).toBeEnabled();
-        expect(screen.getByTestId('header-btn-forge')).toBeEnabled();
-        expect(screen.getByTestId('header-btn-runes')).toBeEnabled();
-        expect(screen.getByTestId('header-btn-alchemy')).toBeEnabled();
-        expect(screen.getByTestId('header-btn-pet_space')).toBeEnabled();
-        expect(screen.getByTestId('header-btn-elemental_resonance')).toBeEnabled();
-        expect(screen.getByTestId('header-btn-relic_chamber')).toBeEnabled();
+        expect(screen.getByTestId('header-btn-tavern')).toHaveTextContent('Provisões');
+        expect(screen.getByTestId('header-btn-forge')).toHaveTextContent('Poder');
+        expect(screen.getByTestId('header-btn-pet_space')).toHaveTextContent('Pets');
+        expect(screen.queryByTestId('header-btn-runes')).toBeNull();
+        expect(screen.queryByTestId('header-btn-alchemy')).toBeNull();
+        expect(screen.queryByTestId('header-btn-elemental_resonance')).toBeNull();
+        expect(screen.queryByTestId('header-btn-relic_chamber')).toBeNull();
+        expect(screen.queryByTestId('header-btn-class_mastery')).toBeNull();
 
         // Act - Tab 3: Império & Economia
         fireEvent.click(screen.getByTestId('header-tab-empire'));
@@ -174,9 +175,9 @@ describe('Header Hub (AAA Pattern)', () => {
         expect(screen.getByTestId('header-btn-rifts')).toBeEnabled();
         expect(screen.getByTestId('header-btn-galaxy')).toBeEnabled();
         expect(screen.getByTestId('header-btn-star_forge')).toBeEnabled();
-        expect(screen.getByTestId('header-btn-starlight')).toBeEnabled();
-        expect(screen.getByTestId('header-btn-void_infusion')).toBeEnabled();
-        expect(screen.getByTestId('header-btn-prestige')).toBeEnabled();
+        expect(screen.queryByTestId('header-btn-starlight')).toBeNull();
+        expect(screen.queryByTestId('header-btn-void_infusion')).toBeNull();
+        expect(screen.getByTestId('header-btn-prestige')).toHaveTextContent('Eternidade');
     });
 
     it('should display pendingBadges on both the tab and the matching action button', () => {
@@ -274,9 +275,9 @@ describe('Header Hub (AAA Pattern)', () => {
 
         // Act - Build locked destinations (tab itself is navigable at level 1)
         fireEvent.click(screen.getByTestId('header-tab-build'));
-        const runesBtn = screen.getByTestId('header-btn-runes');
-        expect(runesBtn).toBeDisabled();
-        expect(runesBtn).toHaveAttribute('title', 'Bloqueado: Requer Santuário de Runas na Vila.');
+        const petsBtn = screen.getByTestId('header-btn-pet_space');
+        expect(petsBtn).toBeDisabled();
+        expect(petsBtn).toHaveAttribute('title', 'Bloqueado: Requer Centro de Criação na Vila.');
     });
 
     it('should remain backward compatible when pendingBadges and optional setters are omitted', () => {

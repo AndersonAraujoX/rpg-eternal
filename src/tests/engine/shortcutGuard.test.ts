@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
     isDestinationUnlocked,
     getLockedDestinationsMap,
+    resolveDestinationToHub,
     resolveKeyboardShortcut,
     type ModalAccessState,
 } from '../../engine/shortcutGuard';
@@ -242,6 +243,85 @@ describe('shortcutGuard (AAA Pattern)', () => {
             expect(resolveKeyboardShortcut('W')).toEqual({ action: 'toggle', destination: 'guild_war' });
             expect(resolveKeyboardShortcut('x')).toBeNull();
             expect(resolveKeyboardShortcut('')).toBeNull();
+        });
+    });
+
+    describe('resolveDestinationToHub (AAA)', () => {
+        it('redirects unlocked legacy destinations to their unified Hub and tab', () => {
+            // Arrange
+            const unlockedState: ModalAccessState = {
+                bossLevel: 160,
+                highestFloor: 240,
+                voidAscensions: 3,
+                buildings: [
+                    makeBuilding('market_hall', 1),
+                    makeBuilding('breeding_center', 1),
+                    makeBuilding('rune_sanctuary', 1),
+                ],
+                outerSpaceUnlocked: true,
+                riftsUnlocked: true,
+                industryUnlocked: true,
+            };
+
+            // Act & Assert
+            expect(resolveDestinationToHub('tavern', unlockedState)).toEqual({
+                unlocked: true,
+                target: { hub: 'provisions', tab: 'tavern', destination: 'tavern' },
+            });
+            expect(resolveDestinationToHub('runes', unlockedState)).toEqual({
+                unlocked: true,
+                target: { hub: 'power', tab: 'runes', destination: 'runes' },
+            });
+            expect(resolveDestinationToHub('market', unlockedState)).toEqual({
+                unlocked: true,
+                target: { hub: 'economy', tab: 'market', destination: 'market' },
+            });
+            expect(resolveDestinationToHub('breeding', unlockedState)).toEqual({
+                unlocked: true,
+                target: { hub: 'pets', tab: 'breeding', destination: 'pet_space' },
+            });
+            expect(resolveDestinationToHub('starlight', unlockedState)).toEqual({
+                unlocked: true,
+                target: { hub: 'eternity', tab: 'starlight', destination: 'starlight' },
+            });
+            expect(resolveDestinationToHub('museum', unlockedState)).toEqual({
+                unlocked: true,
+                target: { hub: 'codex', tab: 'museum', destination: 'museum' },
+            });
+        });
+
+        it('blocks locked legacy destinations before redirecting', () => {
+            // Arrange & Act
+            const marketResult = resolveDestinationToHub('market', earlyState);
+            const breedingResult = resolveDestinationToHub('breeding', earlyState);
+            const runesResult = resolveDestinationToHub('runes', earlyState);
+            const starlightResult = resolveDestinationToHub('starlight', earlyState);
+
+            // Assert
+            expect(marketResult.unlocked).toBe(false);
+            expect(marketResult.target).toBeUndefined();
+            expect(marketResult.reason).toContain('Mercado Central');
+            expect(breedingResult.unlocked).toBe(false);
+            expect(breedingResult.target).toBeUndefined();
+            expect(runesResult.unlocked).toBe(false);
+            expect(runesResult.target).toBeUndefined();
+            expect(starlightResult.unlocked).toBe(false);
+            expect(starlightResult.target).toBeUndefined();
+        });
+
+        it('handles empty, unknown, and non-hub destinations cleanly', () => {
+            // Arrange & Act & Assert
+            expect(resolveDestinationToHub('', earlyState)).toEqual({
+                unlocked: false,
+                reason: 'Destino desconhecido.',
+            });
+            expect(resolveDestinationToHub('   ', earlyState)).toEqual({
+                unlocked: false,
+                reason: 'Destino desconhecido.',
+            });
+            expect(resolveDestinationToHub('tower', earlyState)).toEqual({
+                unlocked: true,
+            });
         });
     });
 });
