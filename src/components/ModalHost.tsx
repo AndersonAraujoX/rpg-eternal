@@ -59,7 +59,6 @@ const WorldBossModal = lazyNamed(() => import('./modals/WorldBossModal'), 'World
 const IndustryModal = lazyNamed(() => import('./modals/IndustryModal'), 'IndustryModal');
 const RoguelikeModal = lazyNamed(() => import('./modals/RoguelikeModal'), 'RoguelikeModal');
 const BackroomsManagerModal = lazyNamed(() => import('./modals/BackroomsManagerModal'), 'BackroomsManagerModal');
-const CardBattleModal = lazyNamed(() => import('./modals/CardBattleModal'), 'CardBattleModal');
 const DevToolsModal = lazyNamed(() => import('./modals/DevToolsModal'), 'DevToolsModal');
 const PortalResetModal = lazyNamed(() => import('./modals/PortalResetModal'), 'PortalResetModal');
 const PrestigeTreeModal = lazyNamed(() => import('./modals/PrestigeTreeModal'), 'PrestigeTreeModal');
@@ -76,8 +75,6 @@ export interface ModalVisibilityState {
   setShowTown: (v: boolean) => void;
   showIndustry: boolean;
   setShowIndustry: (v: boolean) => void;
-  showCardBattle: boolean;
-  setShowCardBattle: (v: boolean) => void;
   showDailyRewards: boolean;
   setShowDailyRewards: (v: boolean) => void;
   showMarket: boolean;
@@ -190,7 +187,7 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
     startRift, selectBlessing, riftState, worldBoss, worldBossDamage, worldBossCanClaim,
     breedPets, territories, buildings, upgradeBuilding,
     dailyQuests, dailyLoginClaimed, claimLoginReward, claimDailyQuest, titleStats,
-    winCardBattle, spaceship, upgradeSpaceship, dungeonState, moveDungeon, exitDungeon,
+    spaceship, upgradeSpaceship, dungeonState, moveDungeon, exitDungeon,
     handleDungeonEvent, descendDungeon, synergies, voidAscensions, activeEvent,
     prestigeNodes, guildQueue, setSouls, setDivinity, setStarlight, setHeroes, setGameSpeed,
     portalConfig, setPortalConfig, monuments, enshrineHero,
@@ -222,7 +219,7 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
 
   const {
     showShop, setShowShop, showTown, setShowTown, showIndustry, setShowIndustry,
-    showCardBattle, setShowCardBattle, showDailyRewards, setShowDailyRewards,
+    showDailyRewards, setShowDailyRewards,
     showMarket, setShowMarket, showMastery, setShowMastery, showRiftModal, setShowRiftModal,
     showHelp, setShowHelp, showPrestigeTree, setShowPrestigeTree, showTavern, setShowTavern,
     showStars, setShowStars, showBestiary, setShowBestiary, showDevTools, setShowDevTools,
@@ -535,7 +532,6 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
                 pets={pets}
                 cards={cards}
                 items={items}
-                onDuel={() => { closeCodexHub(); setShowCardBattle(true); }}
                 relics={town?.relics || []}
                 collectionBonus={collectionBonus}
               />
@@ -727,6 +723,11 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
           exitRift={exitRift}
           gameStats={gameStats}
           expeditionModes={expeditionModes}
+          cards={cards}
+          industryInventory={industry.inventory}
+          mechanizedCardsFused={mechanizedCardsFused}
+          fuseMechanizedCards={fuseMechanizedCards}
+          collectionBonus={collectionBonus}
         />
       )}
       {showBreedingModal && <BreedingModal isOpen={true} onClose={() => setShowBreedingModal(false)} pets={pets} breedPets={breedPets} gold={gold} hybridAvatar={hybridAvatar} megFrontier={megFrontier} />}
@@ -927,7 +928,6 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
           partyPower={partyPower}
         />
       )}
-      {showCardBattle && <CardBattleModal isOpen={showCardBattle} onClose={() => setShowCardBattle(false)} cards={cards} onWin={winCardBattle} stats={gameStats} industryInventory={industry.inventory} mechanizedCardsFused={mechanizedCardsFused} fuseMechanizedCards={fuseMechanizedCards} collectionBonus={collectionBonus} />}
       {dungeonActive && (
         <DungeonModal
           dungeon={dungeonState}

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { generateBlessings } from '../../engine/rifts';
-import type { Stats } from '../../engine/types';
+import { CARD_TACTICAL_BLESSINGS, generateBlessings, getCardDeckRiftSummary } from '../../engine/rifts';
+import type { MonsterCard, Stats } from '../../engine/types';
 
 describe('generateBlessings', () => {
     it('should return exactly 3 blessings', () => {
@@ -88,6 +88,69 @@ describe('generateBlessings', () => {
                 expect(updatedStats.hp).toBe(125);
                 expect(updatedStats.maxHp).toBe(125);
             }
+        });
+
+        it('applies absorbed card tactical blessings accurately', () => {
+            // Arrange
+            const vanguard = CARD_TACTICAL_BLESSINGS.find(b => b.id === 'deck_vanguard')!;
+            const overclock = CARD_TACTICAL_BLESSINGS.find(b => b.id === 'holographic_overclock')!;
+            const gambit = CARD_TACTICAL_BLESSINGS.find(b => b.id === 'starlight_gambit')!;
+
+            // Act
+            const vanguardStats = vanguard.effect(baseStats);
+            const overclockStats = overclock.effect(baseStats);
+            const gambitStats = gambit.effect(baseStats);
+
+            // Assert
+            expect(vanguardStats.attack).toBe(12);
+            expect(vanguardStats.defense).toBe(11);
+            expect(overclockStats.speed).toBe(12);
+            expect(overclockStats.magic).toBe(12);
+            expect(gambitStats.attack).toBe(14);
+            expect(gambitStats.magic).toBe(14);
+            expect(gambitStats.maxHp).toBe(120);
+            expect(gambitStats.hp).toBe(120);
+        });
+    });
+
+    describe('getCardDeckRiftSummary (AAA)', () => {
+        it('returns empty summary for null, empty, or zero-copy card lists', () => {
+            // Arrange
+            const zeroCard: MonsterCard = { id: 'slime', monsterName: 'Slime', count: 0, stat: 'attack', value: 0.1 };
+            const negCard: MonsterCard = { id: 'bat', monsterName: 'Bat', count: -2, stat: 'speed', value: 0.1 };
+
+            // Act
+            const emptySummary = getCardDeckRiftSummary([], false);
+            const nullSummary = getCardDeckRiftSummary(null, false);
+            const invalidSummary = getCardDeckRiftSummary([zeroCard, negCard], true);
+
+            // Assert
+            expect(emptySummary.uniqueCards).toBe(0);
+            expect(emptySummary.totalCardCopies).toBe(0);
+            expect(emptySummary.dominantStat).toBeNull();
+            expect(emptySummary.holographicHpBonusPct).toBe(0);
+            expect(nullSummary.uniqueCards).toBe(0);
+            expect(invalidSummary.uniqueCards).toBe(0);
+            expect(invalidSummary.holographicHpBonusPct).toBe(10);
+        });
+
+        it('computes dominant stat and copy count for collected cards', () => {
+            // Arrange
+            const cards: MonsterCard[] = [
+                { id: 'slime', monsterName: 'Slime', count: 3, stat: 'attack', value: 0.1 },
+                { id: 'goblin', monsterName: 'Goblin', count: 5, stat: 'defense', value: 0.1 },
+                { id: 'orc', monsterName: 'Orc', count: 1, stat: 'attack', value: 0.1 },
+            ];
+
+            // Act
+            const summary = getCardDeckRiftSummary(cards, true);
+
+            // Assert
+            expect(summary.uniqueCards).toBe(3);
+            expect(summary.totalCardCopies).toBe(9);
+            expect(summary.dominantStat).toBe('defense');
+            expect(summary.holographicHpBonusPct).toBe(10);
+            expect(summary.deckResonanceLabel).toContain('Defesa');
         });
     });
 });

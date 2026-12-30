@@ -13,13 +13,12 @@ interface MuseumModalProps {
     pets: Pet[];
     cards: MonsterCard[];
     items: Item[]; // Use inventory to check for Legendaries
-    onDuel: () => void; // Phase 55
     relics?: AncientRelic[];
     collectionBonus?: Partial<CollectionBridgeBonuses>;
     embedded?: boolean;
 }
 
-export function MuseumModal({ onClose, heroes, pets, cards, items, onDuel, relics = [], collectionBonus, embedded = false }: MuseumModalProps) {
+export function MuseumModal({ onClose, heroes, pets, cards, items, relics = [], collectionBonus, embedded = false }: MuseumModalProps) {
     const [activeTab, setActiveTab] = useState<'heroes' | 'pets' | 'cards' | 'artifacts' | 'champions' | 'relics'>('heroes');
 
     // Calculate Progress
@@ -138,11 +137,11 @@ export function MuseumModal({ onClose, heroes, pets, cards, items, onDuel, relic
 
                     {activeTab === 'cards' && (
                         <div>
-                            <div className="flex justify-between items-center mb-2">
+                            <div className="flex flex-wrap justify-between items-center gap-2 mb-2">
                                 {renderProgress(collectedCards, totalCards)}
-                                <button onClick={onDuel} className="px-3 py-1 bg-amber-600 hover:bg-amber-500 text-stone-950 rounded text-xs font-bold flex items-center gap-1">
-                                    <Trophy size={12} /> ENTER BATTLE ARENA
-                                </button>
+                                <span className="px-2.5 py-1 bg-stone-950 border border-stone-700 text-stone-400 rounded text-[11px]">
+                                    Cartas fortalecem as bênçãos das Fendas Temporais
+                                </span>
                             </div>
                             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
                                 {MONSTERS.map((m, idx) => {

@@ -863,7 +863,6 @@ export interface GameActions {
     assignPet?: (petId: string, assignment: 'combat' | 'industry' | 'expedition') => void;
     toggleAutoFeedPets?: () => void;
     setAutoFeedPets?: (enabled: boolean) => void;
-    winCardBattle: (opponentId: string, difficulty: number) => void;
     forgeUpgrade: (material: 'copper' | 'iron' | 'mithril') => void;
     craftStarForgedItem: (item: Item, goldCost: number, fragmentCost: number) => void;
 

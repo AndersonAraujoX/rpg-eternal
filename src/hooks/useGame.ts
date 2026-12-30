@@ -2155,7 +2155,6 @@ export const useGame = (
             },
             toggleAutoFeedPets: () => setAutoFeedPets(prev => !prev),
             setAutoFeedPets: (enabled: boolean) => setAutoFeedPets(enabled),
-            winCardBattle: (_o: string, d: number) => setGold(g => g + d * 10),
 
             // ── Sinergia 2: Sorte do Conquistador (Dados ⇄ Forja/Runas) ──
             // Acionado quando o jogador vence uma partida de dados na Taverna.

@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { Zap, TrendingUp, Gem, Clock, X } from 'lucide-react';
-import type { RiftState, RiftBlessing } from '../../engine/types';
-import { generateBlessings } from '../../engine/rifts';
+import { Zap, TrendingUp, Gem, Clock, X, Layers } from 'lucide-react';
+import type { MonsterCard, RiftState, RiftBlessing } from '../../engine/types';
+import { generateBlessings, getCardDeckRiftSummary } from '../../engine/rifts';
+import { formatBridgePercent, type CollectionBridgeBonuses } from '../../engine/collectionBridges';
 import { getRiftFoe } from '../../engine/riftRun';
 import { formatNumber } from '../../utils';
 import { soundManager } from '../../engine/sound';
@@ -21,6 +22,12 @@ interface RiftModalProps {
     gameStats: any;
     /** Habilita a aba "Expedição Abissal" */
     expeditionModes?: ExpeditionModes;
+    /** Efeitos e sinergia de cartas absorvidos do antigo CardBattleModal */
+    cards?: MonsterCard[];
+    industryInventory?: Record<string, number>;
+    mechanizedCardsFused?: boolean;
+    fuseMechanizedCards?: () => void;
+    collectionBonus?: Partial<CollectionBridgeBonuses>;
 }
 
 const MENTAL_LABELS = {
@@ -166,7 +173,8 @@ const AbyssalPanel: React.FC<{ modes: ExpeditionModes }> = ({ modes }) => {
 };
 
 export const RiftModal: React.FC<RiftModalProps> = ({
-    isOpen, onClose, riftState, startRift, selectBlessing, exitRift, gameStats, expeditionModes
+    isOpen, onClose, riftState, startRift, selectBlessing, exitRift, gameStats, expeditionModes,
+    cards, industryInventory, mechanizedCardsFused = false, fuseMechanizedCards, collectionBonus,
 }) => {
     const [blessingOptions, setBlessingOptions] = useState<RiftBlessing[]>([]);
     const [tab, setTab] = useState<'rift' | 'abyssal'>('rift');
@@ -211,6 +219,9 @@ export const RiftModal: React.FC<RiftModalProps> = ({
     const party = riftState?.tempHeroes ?? [];
     const record = Math.max(gameStats?.highestRiftFloor || 0, 0);
     const lastRunWiped = !riftState?.active && party.length > 0 && party.every(h => h.isDead);
+    const deckSummary = getCardDeckRiftSummary(cards, mechanizedCardsFused);
+    const holographicAlloys = Math.floor(industryInventory?.['Holographic_Alloys'] || 0);
+    const showDeckPanel = Boolean(cards || collectionBonus || fuseMechanizedCards || mechanizedCardsFused);
 
     return (
         <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 tabular-nums">
@@ -284,6 +295,65 @@ export const RiftModal: React.FC<RiftModalProps> = ({
                                 <Zap className="w-5 h-5 fill-current" />
                                 Iniciar descida
                             </button>
+
+                            {showDeckPanel && (
+                                <div
+                                    data-testid="rift-deck-resonance"
+                                    className="max-w-xl mx-auto text-left bg-stone-950 border border-stone-700 rounded p-4 space-y-3"
+                                >
+                                    <div className="flex flex-wrap items-center justify-between gap-2">
+                                        <div className="flex items-center gap-2 text-sm font-bold text-stone-100">
+                                            <Layers size={16} className="text-amber-400" aria-hidden />
+                                            <span>Ressonância do Baralho</span>
+                                        </div>
+                                        <span className="text-xs text-stone-400 tabular-nums">
+                                            {deckSummary.deckResonanceLabel}
+                                        </span>
+                                    </div>
+
+                                    {collectionBonus && (
+                                        <div className="flex flex-wrap items-center gap-4 text-xs tabular-nums">
+                                            <span className="text-emerald-400 font-bold">
+                                                HP do Deck: {formatBridgePercent(collectionBonus.cardHpBonus)}
+                                            </span>
+                                            <span className="text-amber-400 font-bold">
+                                                Loot do Deck: {formatBridgePercent(collectionBonus.cardLootBonus)}
+                                            </span>
+                                        </div>
+                                    )}
+
+                                    {(fuseMechanizedCards || mechanizedCardsFused) && (
+                                        <div className="pt-2 border-t border-stone-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                            <div>
+                                                <div className="text-xs font-bold text-stone-200">Impressão de Ligas Holográficas</div>
+                                                <div className="text-[11px] text-stone-400">
+                                                    Funda cartas mecanizadas para +10% de HP permanente na equipe.
+                                                </div>
+                                            </div>
+                                            {mechanizedCardsFused ? (
+                                                <span
+                                                    data-testid="rift-holo-active"
+                                                    className="text-xs px-2.5 py-1 bg-stone-900 border border-stone-700 text-emerald-400 rounded font-bold shrink-0"
+                                                >
+                                                    HP +10% Ativo
+                                                </span>
+                                            ) : (
+                                                <button
+                                                    onClick={fuseMechanizedCards}
+                                                    disabled={holographicAlloys < 1}
+                                                    className={`px-3 py-1.5 rounded font-bold text-xs transition-colors border shrink-0 ${
+                                                        holographicAlloys >= 1
+                                                            ? 'bg-amber-600 hover:bg-amber-500 text-stone-950 border-amber-500'
+                                                            : 'bg-stone-800 text-stone-500 border-stone-700 cursor-not-allowed'
+                                                    }`}
+                                                >
+                                                    Fundir Cartas (Liga: {holographicAlloys}/1)
+                                                </button>
+                                            )}
+                                        </div>
+                                    )}
+                                </div>
+                            )}
                         </div>
                     ) : (
                         // IN RIFT

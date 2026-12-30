@@ -70,7 +70,6 @@ function App() {
   const [showShop, setShowShop] = useState(false);
   const [showTown, setShowTown] = useState(false); // Phase 53
   const [showIndustry, setShowIndustry] = useState(false);
-  const [showCardBattle, setShowCardBattle] = useState(false); // Phase 55
   const [showDailyRewards, setShowDailyRewards] = useState(false); // Phase 56
   const [showMarket, setShowMarket] = useState(false);
   const [showMastery, setShowMastery] = useState(false);
@@ -407,7 +406,7 @@ function App() {
         setShowPetSpace(false); setShowBreedingModal(false); setShowGarden(false); setShowOffices(false); setShowMuseum(false);
         setShowElementalResonance(false); setShowRelicChamber(false); setShowVoidInfusion(false);
         setShowClassMastery(false);
-        setShowTown(false); setShowIndustry(false); setShowCardBattle(false); setShowDailyRewards(false);
+        setShowTown(false); setShowIndustry(false); setShowDailyRewards(false);
         setShowMarket(false); setShowMastery(false); setShowRiftModal(false); setShowPrestigeTree(false);
         setShowDevTools(false); setShowStats(false); setShowGalaxy(false); setShowStarForge(false);
         setShowLeaderboard(false);
@@ -790,7 +789,6 @@ function App() {
           showShop, setShowShop,
           showTown, setShowTown,
           showIndustry, setShowIndustry,
-          showCardBattle, setShowCardBattle,
           showDailyRewards, setShowDailyRewards,
           showMarket, setShowMarket,
           showMastery, setShowMastery,
