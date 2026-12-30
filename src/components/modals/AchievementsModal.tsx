@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Crown, Lock, Sparkles, X } from 'lucide-react';
 import type { Achievement, GameStats } from '../../engine/types';
-import { calculateTitlePowerSummary, type TitleRarity } from '../../engine/titles';
+import { calculateTitlePowerSummary, getAchievementStatValue, type TitleCategory, type TitleRarity } from '../../engine/titles';
 import { formatNumber } from '../../utils';
 
 export interface AchievementsModalProps {
@@ -13,6 +13,22 @@ export interface AchievementsModalProps {
 }
 
 type TitleFilter = 'all' | 'unlocked' | 'locked';
+type CategoryFilter = 'all' | TitleCategory;
+
+const CATEGORY_TABS: readonly { id: CategoryFilter; label: string }[] = [
+    { id: 'all', label: 'Todas' },
+    { id: 'combat', label: 'Combate' },
+    { id: 'boss', label: 'Chefes' },
+    { id: 'wealth', label: 'Riqueza' },
+    { id: 'craft', label: 'Ofícios' },
+    { id: 'tower', label: 'Torre' },
+    { id: 'meg', label: 'M.E.G.' },
+    { id: 'industry', label: 'Indústria' },
+    { id: 'galaxy', label: 'Galáxia' },
+    { id: 'guild', label: 'Guilda' },
+    { id: 'tavern', label: 'Taverna' },
+    { id: 'ascension', label: 'Ascensão' }
+];
 
 const RARITY_STYLES: Record<TitleRarity, { label: string; className: string }> = {
     common: { label: 'Comum', className: 'bg-stone-800 text-stone-300 border-stone-600' },
@@ -20,20 +36,6 @@ const RARITY_STYLES: Record<TitleRarity, { label: string; className: string }> =
     epic: { label: 'Épico', className: 'bg-violet-950 text-violet-300 border-violet-700' },
     legendary: { label: 'Lendário', className: 'bg-amber-950 text-amber-300 border-amber-600' },
     mythic: { label: 'Mítico', className: 'bg-rose-950 text-rose-300 border-rose-600' }
-};
-
-const getStatValue = (ach: Achievement, stats: GameStats): number => {
-    switch (ach.condition.type) {
-        case 'kills': return stats.totalKills ?? 0;
-        case 'bossKills': return stats.bossKills ?? 0;
-        case 'gold': return stats.totalGoldEarned ?? 0;
-        case 'clicks': return stats.clicks ?? 0;
-        case 'itemsForged': return stats.itemsForged ?? 0;
-        case 'oreMined': return stats.oreMined ?? 0;
-        case 'fishCaught': return stats.fishCaught ?? 0;
-        case 'ascensions': return stats.ascensions ?? 0;
-        default: return 0;
-    }
 };
 
 const formatPctBonus = (mult: number): string => `+${Math.round((mult - 1) * 100)}%`;
@@ -46,6 +48,7 @@ export const AchievementsModal: React.FC<AchievementsModalProps> = ({
     embedded = false
 }) => {
     const [filter, setFilter] = useState<TitleFilter>('all');
+    const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>('all');
 
     const safeAchievements = Array.isArray(achievements) ? achievements : [];
     const summary = useMemo(
@@ -56,15 +59,16 @@ export const AchievementsModal: React.FC<AchievementsModalProps> = ({
     if (!isOpen) return null;
 
     const filteredTitles = safeAchievements.filter(title => {
-        if (filter === 'unlocked') return title.isUnlocked;
-        if (filter === 'locked') return !title.isUnlocked;
+        if (filter === 'unlocked' && !title.isUnlocked) return false;
+        if (filter === 'locked' && title.isUnlocked) return false;
+        if (categoryFilter !== 'all' && title.category !== categoryFilter) return false;
         return true;
     });
 
     const getProgress = (ach: Achievement): number => {
         if (ach.isUnlocked) return 100;
         if (!ach.condition.value || ach.condition.value <= 0) return 100;
-        return Math.min(100, Math.max(0, (getStatValue(ach, stats) / ach.condition.value) * 100));
+        return Math.min(100, Math.max(0, (getAchievementStatValue(ach, stats) / ach.condition.value) * 100));
     };
 
     const nextRankProgressPct = summary.rank.nextRank
@@ -191,6 +195,25 @@ export const AchievementsModal: React.FC<AchievementsModalProps> = ({
                     ))}
                 </div>
 
+                {/* Filtros de categoria */}
+                <div className="flex items-center gap-1.5 mb-3 overflow-x-auto pb-1">
+                    {CATEGORY_TABS.map(cat => (
+                        <button
+                            key={cat.id}
+                            type="button"
+                            data-testid={`titles-cat-${cat.id}`}
+                            onClick={() => setCategoryFilter(cat.id)}
+                            className={`px-2 py-0.5 rounded text-[11px] font-bold border whitespace-nowrap transition-colors ${
+                                categoryFilter === cat.id
+                                    ? 'bg-stone-700 text-amber-300 border-amber-500'
+                                    : 'bg-stone-950 text-stone-400 border-stone-800 hover:border-stone-600'
+                            }`}
+                        >
+                            {cat.label}
+                        </button>
+                    ))}
+                </div>
+
                 {/* Lista de Títulos */}
                 <div className="flex-1 overflow-y-auto space-y-2.5 pr-1 custom-scroll">
                     {filteredTitles.length === 0 ? (
@@ -200,7 +223,7 @@ export const AchievementsModal: React.FC<AchievementsModalProps> = ({
                     ) : (
                         filteredTitles.map(ach => {
                             const progress = getProgress(ach);
-                            const currentVal = getStatValue(ach, stats);
+                            const currentVal = getAchievementStatValue(ach, stats);
                             const rarityStyle = RARITY_STYLES[ach.rarity ?? 'common'];
                             return (
                                 <div

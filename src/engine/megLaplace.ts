@@ -5,6 +5,184 @@ export const LAPLACE_SCIENCE_FLOOR = 22;
 export const LAPLACE_LEADER_FLOOR = 23;
 
 export type LaplaceStage = 'locked' | 'survivor' | 'scientist' | 'director';
+export type LaplaceMood = 'neutral' | 'happy' | 'serious' | 'surprised';
+
+export const LAPLACE_MOOD_LABELS: Record<LaplaceMood, string> = {
+    neutral: 'Neutro',
+    happy: 'Confiante',
+    serious: 'Em Alerta',
+    surprised: 'Fascinado',
+};
+
+export interface LaplaceStoryEntry {
+    id: string;
+    chapterNumber: number;
+    title: string;
+    requiredFloor: number;
+    requiredTechIds: string[];
+    requiredTechLabel: string;
+    mood: LaplaceMood;
+    lines: string[];
+}
+
+export const LAPLACE_TECH_STORY: readonly LaplaceStoryEntry[] = [
+    {
+        id: 'laplace_ch1_survival',
+        chapterNumber: 1,
+        title: 'O Sobrevivente dos Arcos',
+        requiredFloor: 20,
+        requiredTechIds: [],
+        requiredTechLabel: 'Alcance o 20º Andar da M.E.G.',
+        mood: 'neutral',
+        lines: [
+            'Antes da vila existir nos mapas, eu já contava os ecos deste andar com um giz gasto.',
+            'Aprendi cedo que força bruta só atrasa o inevitável. Aqui dentro, quem anota sobrevive.',
+        ],
+    },
+    {
+        id: 'laplace_ch2_superconductors',
+        chapterNumber: 2,
+        title: 'A Equação Esquecida',
+        requiredFloor: 20,
+        requiredTechIds: ['superconductors_liminal', 'large_mining'],
+        requiredTechLabel: 'Supercondutores Liminares ou Extração de Larga Escala',
+        mood: 'surprised',
+        lines: [
+            'Vocês trouxeram supercondutores para cá? Essa era exatamente a peça que faltava nos meus cálculos!',
+            'A energia liminar não é ruído — dá para canalizá-la e dobrar o rendimento de qualquer posto.',
+        ],
+    },
+    {
+        id: 'laplace_ch3_command',
+        chapterNumber: 3,
+        title: 'Jaleco Limpo, Protocolo Ativo',
+        requiredFloor: 23,
+        requiredTechIds: ['liminal_beacons'],
+        requiredTechLabel: '23º Andar + Balizas de Frequência Liminar',
+        mood: 'happy',
+        lines: [
+            'Com as balizas de frequência sincronizadas, não somos mais náufragos — somos uma divisão de verdade.',
+            'Aceito liderar a M.E.G. com vocês. Nenhum agente vai se perder no escuro sob o meu comando.',
+        ],
+    },
+    {
+        id: 'laplace_ch4_fission',
+        chapterNumber: 4,
+        title: 'O Coração do Reator',
+        requiredFloor: 23,
+        requiredTechIds: ['fission_nuclear', 'quantum_automation'],
+        requiredTechLabel: 'Fissão Nuclear ou Automação Quântica',
+        mood: 'serious',
+        lines: [
+            'A fissão nos dá autonomia, mas exige respeito absoluto. Um erro de cálculo e a membrana se rasga.',
+            'Mantenhamos a supervisão dupla em cada sala de controle. Eu assumo a responsabilidade pelos números.',
+        ],
+    },
+    {
+        id: 'laplace_ch5_silicon',
+        chapterNumber: 5,
+        title: 'Memórias em Silício',
+        requiredFloor: 23,
+        requiredTechIds: ['silicon_network', 'dimensional_science_pack'],
+        requiredTechLabel: 'Redes de Silício ou Pacote de Ciência Dimensional',
+        mood: 'surprised',
+        lines: [
+            'Transferi meus cadernos de papel para as redes de silício. Décadas de mapas agora se atualizam sozinhos.',
+            'Pela primeira vez em muito tempo, sinto que o labirinto está tentando se esconder de nós.',
+        ],
+    },
+    {
+        id: 'laplace_ch6_fusion',
+        chapterNumber: 6,
+        title: 'A Luz sem Cinzas',
+        requiredFloor: 23,
+        requiredTechIds: ['clean_fusion', 'quantum_computing'],
+        requiredTechLabel: 'Fusão Limpa Comercial ou Computação Quântica',
+        mood: 'happy',
+        lines: [
+            'Lembro da fumaça, da ferrugem e da Água de Amêndoa contada em gotas. Agora temos fusão limpa!',
+            'A ciência que construímos aqui embaixo vai sustentar a vila inteira lá em cima.',
+        ],
+    },
+    {
+        id: 'laplace_ch7_antimatter',
+        chapterNumber: 7,
+        title: 'A Chave do Vazio',
+        requiredFloor: 23,
+        requiredTechIds: ['antimatter_reactor', 'stellar_void_portal'],
+        requiredTechLabel: 'Reator de Antimatéria ou Portal do Vazio Estelar',
+        mood: 'serious',
+        lines: [
+            'Antimatéria e portais estelares... Estamos tocando a mesma física que me jogou aqui atrás.',
+            'Se abriremos essa porta, faremos do nosso jeito: com âncoras, escolta e plano de retorno.',
+        ],
+    },
+    {
+        id: 'laplace_ch8_singularity',
+        chapterNumber: 8,
+        title: 'Além do Último Corredor',
+        requiredFloor: 23,
+        requiredTechIds: ['vacuum_siphon', 'dimensional_singularity'],
+        requiredTechLabel: 'Sifão do Vácuo Quântico ou Singularidade Inter-Dimensional',
+        mood: 'happy',
+        lines: [
+            'Eu achava que meu destino era envelhecer sob esses arcos. Você provou que até o abismo tem saída.',
+            'O Diretor Laplace encerra o último relatório: a M.E.G. venceu o labirinto. O cosmos é o próximo passo.',
+        ],
+    },
+];
+
+export const isLaplaceStoryEntryUnlocked = (
+    entry: LaplaceStoryEntry,
+    floor: number,
+    unlockedTechs: ReadonlyArray<string> = []
+): boolean => {
+    if (!Number.isFinite(floor) || floor < entry.requiredFloor) return false;
+    if (entry.requiredTechIds.length === 0) return true;
+    const owned = new Set(unlockedTechs);
+    return entry.requiredTechIds.some(id => owned.has(id));
+};
+
+export const getLaplaceStoryProgress = (
+    floor: number,
+    unlockedTechs: ReadonlyArray<string> = []
+): { unlocked: LaplaceStoryEntry[]; nextLocked: LaplaceStoryEntry | null; total: number } => {
+    const unlocked: LaplaceStoryEntry[] = [];
+    let nextLocked: LaplaceStoryEntry | null = null;
+    for (const entry of LAPLACE_TECH_STORY) {
+        if (isLaplaceStoryEntryUnlocked(entry, floor, unlockedTechs)) {
+            unlocked.push(entry);
+        } else if (!nextLocked) {
+            nextLocked = entry;
+        }
+    }
+    return { unlocked, nextLocked, total: LAPLACE_TECH_STORY.length };
+};
+
+export interface LaplaceMoodContext {
+    floor: number;
+    dimensionalInstability: number;
+    explorers: BackroomsExplorer[];
+    activeEntry?: LaplaceStoryEntry | null;
+    recentAidId?: LaplaceAidId | null;
+}
+
+export const resolveLaplaceMood = ({
+    dimensionalInstability,
+    explorers,
+    activeEntry,
+    recentAidId,
+}: LaplaceMoodContext): LaplaceMood => {
+    if (activeEntry) return activeEntry.mood;
+    if (dimensionalInstability >= 70) return 'serious';
+    const active = explorers.filter(e => !e.benched);
+    if (active.some(e => e.hp < e.maxHp * 0.4 || e.sanity < e.maxSanity * 0.4)) {
+        return 'serious';
+    }
+    if (recentAidId === 'chart_route') return 'surprised';
+    if (recentAidId === 'rations' || recentAidId === 'stabilize') return 'happy';
+    return 'neutral';
+};
 
 export interface LaplaceLeadershipBonuses {
     stage: LaplaceStage;

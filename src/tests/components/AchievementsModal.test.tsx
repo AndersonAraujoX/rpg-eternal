@@ -65,4 +65,31 @@ describe('AchievementsModal / Salão dos Títulos (AAA)', () => {
         // Assert
         expect(screen.getByText('Nenhum título encontrado neste filtro.')).toBeTruthy();
     });
+
+    it('deve filtrar títulos por categoria (ex.: M.E.G. e Indústria)', () => {
+        // Arrange
+        render(
+            <AchievementsModal
+                isOpen={true}
+                onClose={vi.fn()}
+                achievements={TITLES_CATALOG}
+                stats={{ ...INITIAL_GAME_STATS, megFloor: 20, industryMachines: 3 }}
+            />
+        );
+
+        // Act: filtrar por M.E.G.
+        fireEvent.click(screen.getByTestId('titles-cat-meg'));
+
+        // Assert
+        expect(screen.getByTestId('title-card-meg4')).toBeTruthy();
+        expect(screen.queryByTestId('title-card-k1')).toBeNull();
+        expect(screen.queryByTestId('title-card-ind1')).toBeNull();
+
+        // Act: filtrar por Indústria
+        fireEvent.click(screen.getByTestId('titles-cat-industry'));
+
+        // Assert
+        expect(screen.getByTestId('title-card-ind2')).toBeTruthy();
+        expect(screen.queryByTestId('title-card-meg4')).toBeNull();
+    });
 });

@@ -17,6 +17,7 @@ import { getTransitionBoss } from '../engine/backrooms';
 import { migrateGuild } from '../engine/guild';
 import { restoreClanAssault, type ClanAssaultState } from '../engine/clanAssault';
 import { migrateFoundEntrances } from '../engine/megAdvisor';
+import { mergeSavedAchievements } from '../engine/titles';
 import { hydrateLaplaceState, type LaplaceState } from '../engine/megLaplace';
 import { INITIAL_BUILDINGS } from '../data/buildings';
 import { resolvePermanentBonuses } from '../engine/permanentBonuses';
@@ -526,7 +527,6 @@ export const usePersistence = (props: PersistenceProps) => {
                 if (state.arenaRank) setArenaRank(state.arenaRank);
                 if (state.glory) setGlory(state.glory);
                 if (state.quests) setQuests(state.quests);
-                if (state.achievements) setAchievements(state.achievements);
 
                 if (state.starlight) setStarlight(state.starlight);
                 if (state.starlightUpgrades) setStarlightUpgrades(state.starlightUpgrades);
@@ -616,14 +616,7 @@ export const usePersistence = (props: PersistenceProps) => {
                 if (hydrateStoryTutorial && state.storyTutorialState !== undefined) hydrateStoryTutorial(state.storyTutorialState);
 
                 if (state.achievements) {
-                    // Merge saved achievements with current data to ensure new achievements appear
-                    setAchievements(prev => {
-                        const saved = state.achievements as Achievement[];
-                        return prev.map(p => {
-                            const found = saved.find(s => s.id === p.id);
-                            return found ? { ...p, isUnlocked: found.isUnlocked } : p;
-                        });
-                    });
+                    setAchievements(mergeSavedAchievements(state.achievements));
                 }
 
                 if (state.fakePlayers) setFakePlayers(state.fakePlayers);

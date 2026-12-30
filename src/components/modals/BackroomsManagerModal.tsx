@@ -1301,6 +1301,7 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
                                 floor={floor}
                                 dimensionalInstability={dimensionalInstability}
                                 explorers={explorers}
+                                unlockedTechs={unlockedTechs}
                                 laplaceState={resolvedLaplaceState}
                                 onRequestAid={(aidId) => actions.requestLaplaceAid?.(aidId)}
                             />

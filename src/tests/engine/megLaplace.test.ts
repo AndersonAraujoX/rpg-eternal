@@ -3,6 +3,7 @@ import {
     LAPLACE_AIDS,
     LAPLACE_LEADER_FLOOR,
     LAPLACE_SCIENCE_FLOOR,
+    LAPLACE_TECH_STORY,
     LAPLACE_UNLOCK_FLOOR,
     applyLaplaceAid,
     createInitialLaplaceState,
@@ -11,11 +12,15 @@ import {
     getLaplaceDialogue,
     getLaplaceLeadershipBonuses,
     getLaplaceStage,
+    getLaplaceStoryProgress,
     hydrateLaplaceState,
+    isLaplaceStoryEntryUnlocked,
     isLaplaceUnlocked,
+    resolveLaplaceMood,
     type LaplaceAidId,
 } from '../../engine/megLaplace';
-import { INITIAL_BACKROOMS_EXPLORERS, INITIAL_BACKROOMS_RESOURCES } from '../../engine/backrooms';
+import { getLaplacePortrait } from '../../data/laplacePortraits';
+import { BACKROOMS_RESEARCHES, INITIAL_BACKROOMS_EXPLORERS, INITIAL_BACKROOMS_RESOURCES } from '../../engine/backrooms';
 
 const makeInput = (over: Partial<Parameters<typeof applyLaplaceAid>[1]> = {}) => ({
     floor: LAPLACE_UNLOCK_FLOOR,
@@ -162,5 +167,44 @@ describe('megLaplace engine (AAA)', () => {
         // Assert
         expect(res.success).toBe(true);
         expect(res.state.cooldowns.rations).toBe(now + Math.round(LAPLACE_AIDS.rations.cooldownMs * 0.80));
+    });
+
+    it('deve validar os 8 capítulos do Diário Científico contra BACKROOMS_RESEARCHES e progresso', () => {
+        // Arrange
+        const validTechIds = new Set(BACKROOMS_RESEARCHES.map(t => t.id));
+
+        // Act & Assert
+        expect(LAPLACE_TECH_STORY.length).toBe(8);
+        for (const entry of LAPLACE_TECH_STORY) {
+            for (const techId of entry.requiredTechIds) {
+                expect(validTechIds.has(techId), `${entry.id}:${techId}`).toBe(true);
+            }
+        }
+
+        const p20 = getLaplaceStoryProgress(20, []);
+        expect(p20.unlocked.map(e => e.id)).toEqual(['laplace_ch1_survival']);
+        expect(p20.nextLocked?.id).toBe('laplace_ch2_superconductors');
+
+        const p23 = getLaplaceStoryProgress(23, ['superconductors_liminal', 'liminal_beacons']);
+        expect(p23.unlocked.length).toBe(3);
+        expect(isLaplaceStoryEntryUnlocked(LAPLACE_TECH_STORY[2], 22, ['liminal_beacons'])).toBe(false);
+    });
+
+    it('deve resolver humor e retrato de Laplace conforme contexto, estágio e capítulo selecionado', () => {
+        // Arrange
+        const base = INITIAL_BACKROOMS_EXPLORERS.map(e => ({ ...e, hp: 100, maxHp: 100, sanity: 100, maxSanity: 100 }));
+        const hurt = [{ ...base[0], hp: 10, maxHp: 100 }];
+
+        // Act & Assert
+        expect(resolveLaplaceMood({ floor: 20, dimensionalInstability: 80, explorers: base })).toBe('serious');
+        expect(resolveLaplaceMood({ floor: 20, dimensionalInstability: 10, explorers: hurt })).toBe('serious');
+        expect(resolveLaplaceMood({ floor: 20, dimensionalInstability: 10, explorers: base, recentAidId: 'chart_route' })).toBe('surprised');
+        expect(resolveLaplaceMood({ floor: 20, dimensionalInstability: 10, explorers: base, recentAidId: 'rations' })).toBe('happy');
+        expect(resolveLaplaceMood({ floor: 20, dimensionalInstability: 10, explorers: base, activeEntry: LAPLACE_TECH_STORY[1] })).toBe('surprised');
+        expect(resolveLaplaceMood({ floor: 20, dimensionalInstability: 10, explorers: base })).toBe('neutral');
+
+        expect(getLaplacePortrait('survivor', 'happy')).not.toBe(getLaplacePortrait('survivor', 'serious'));
+        expect(getLaplacePortrait('director', 'surprised')).not.toBe(getLaplacePortrait('director', 'neutral'));
+        expect(getLaplacePortrait('director', 'happy')).not.toBe(getLaplacePortrait('survivor', 'happy'));
     });
 });

@@ -130,4 +130,35 @@ describe('LaplaceCampPanel (AAA)', () => {
         expect(directorSrc).toBeTruthy();
         expect(directorSrc).not.toBe(survivorSrc);
     });
+
+    it('deve reagir ao humor da instabilidade e aos capítulos do Diário Científico da M.E.G.', () => {
+        // Arrange
+        render(
+            <LaplaceCampPanel
+                floor={23}
+                dimensionalInstability={85}
+                explorers={INITIAL_BACKROOMS_EXPLORERS}
+                unlockedTechs={['superconductors_liminal']}
+                laplaceState={createInitialLaplaceState()}
+                onRequestAid={vi.fn()}
+                now={1_000}
+            />
+        );
+
+        // Assert humor inicial em alerta pela instabilidade
+        expect(screen.getByTestId('laplace-panel').getAttribute('data-laplace-mood')).toBe('serious');
+        expect(screen.getByTestId('laplace-mood-badge').textContent).toContain('Em Alerta');
+
+        // Capítulo 3 ainda bloqueado sem liminal_beacons
+        const lockedCh3 = screen.getByTestId('laplace-story-laplace_ch3_command') as HTMLButtonElement;
+        expect(lockedCh3.disabled).toBe(true);
+
+        // Act: abre capítulo 2 (superconductors_liminal -> humor surprised)
+        fireEvent.click(screen.getByTestId('laplace-story-laplace_ch2_superconductors'));
+
+        // Assert
+        expect(screen.getByTestId('laplace-panel').getAttribute('data-laplace-mood')).toBe('surprised');
+        expect(screen.getByTestId('laplace-mood-badge').textContent).toContain('Fascinado');
+        expect(screen.getByTestId('laplace-dialogue-text').textContent).toContain('supercondutores');
+    });
 });

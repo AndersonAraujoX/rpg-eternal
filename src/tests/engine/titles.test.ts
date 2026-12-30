@@ -3,8 +3,11 @@ import {
     TITLES_CATALOG,
     TITLE_RANKS,
     calculateTitlePowerSummary,
-    getTitleRank
+    getAchievementStatValue,
+    getTitleRank,
+    mergeSavedAchievements
 } from '../../engine/titles';
+import { INITIAL_GAME_STATS } from '../../engine/initialData';
 import type { Achievement } from '../../engine/types';
 
 const makeTitlesWithUnlocked = (count: number): Achievement[] =>
@@ -89,5 +92,85 @@ describe('titles engine (AAA)', () => {
         expect(neg.id).toBe(TITLE_RANKS[0].id);
         expect(nan.id).toBe(TITLE_RANKS[0].id);
         expect(neg.titlesToNextRank).toBe(TITLE_RANKS[1].minTitles);
+    });
+
+    it('deve conter exatamente 150 títulos únicos cobrindo todas as mecânicas do jogo', () => {
+        // Arrange
+        const ids = TITLES_CATALOG.map(t => t.id);
+        const categories = new Set(TITLES_CATALOG.map(t => t.category));
+
+        // Act & Assert
+        expect(TITLES_CATALOG.length).toBe(150);
+        expect(new Set(ids).size).toBe(150);
+        for (const cat of ['combat', 'boss', 'wealth', 'craft', 'ascension', 'tower', 'meg', 'industry', 'galaxy', 'guild', 'tavern']) {
+            expect(categories.has(cat as NonNullable<Achievement['category']>), cat).toBe(true);
+        }
+        for (const title of TITLES_CATALOG) {
+            expect(title.condition.value, title.id).toBeGreaterThan(0);
+            expect(title.rewardValue, title.id).toBeGreaterThan(0);
+        }
+    });
+
+    it('deve resolver corretamente todas as métricas de getAchievementStatValue com fallback seguro', () => {
+        // Arrange
+        const stats = {
+            ...INITIAL_GAME_STATS,
+            highestTowerFloor: 42,
+            megFloor: 23,
+            megEntities: 3,
+            megTechs: 7,
+            laplaceHelps: 5,
+            industryMachines: 8,
+            industryItems: 350,
+            galaxySectors: 4,
+            starlightTotal: 90,
+            guildTerritories: 6,
+            tavernPurchases: 12,
+            playTime: 3600,
+        };
+        const makeAch = (type: Achievement['condition']['type']): Achievement => ({
+            ...TITLES_CATALOG[0],
+            condition: { type, value: 1 },
+        });
+
+        // Act & Assert
+        expect(getAchievementStatValue(makeAch('towerFloor'), stats)).toBe(42);
+        expect(getAchievementStatValue(makeAch('megFloor'), stats)).toBe(23);
+        expect(getAchievementStatValue(makeAch('megEntities'), stats)).toBe(3);
+        expect(getAchievementStatValue(makeAch('megTechs'), stats)).toBe(7);
+        expect(getAchievementStatValue(makeAch('laplaceHelps'), stats)).toBe(5);
+        expect(getAchievementStatValue(makeAch('industryMachines'), stats)).toBe(8);
+        expect(getAchievementStatValue(makeAch('industryItems'), stats)).toBe(350);
+        expect(getAchievementStatValue(makeAch('galaxySectors'), stats)).toBe(4);
+        expect(getAchievementStatValue(makeAch('starlight'), stats)).toBe(90);
+        expect(getAchievementStatValue(makeAch('guildTerritories'), stats)).toBe(6);
+        expect(getAchievementStatValue(makeAch('tavernPurchases'), stats)).toBe(12);
+        expect(getAchievementStatValue(makeAch('playTimeMinutes'), stats)).toBe(60);
+        expect(getAchievementStatValue(makeAch('megFloor'), INITIAL_GAME_STATS)).toBe(0);
+    });
+
+    it('deve mesclar save antigo de 20 títulos mantendo desbloqueados e incluindo todos os 150 títulos', () => {
+        // Arrange
+        const oldSave = [
+            { id: 'k1', isUnlocked: true },
+            { id: 'a1', isUnlocked: true },
+            { id: 'k2', isUnlocked: false },
+            null,
+            { bad: true },
+        ];
+
+        // Act
+        const merged = mergeSavedAchievements(oldSave);
+        const fromNull = mergeSavedAchievements(null);
+
+        // Assert
+        expect(merged.length).toBe(150);
+        expect(merged.find(t => t.id === 'k1')?.isUnlocked).toBe(true);
+        expect(merged.find(t => t.id === 'a1')?.isUnlocked).toBe(true);
+        expect(merged.find(t => t.id === 'k2')?.isUnlocked).toBe(false);
+        expect(merged.find(t => t.id === 'meg4')?.isUnlocked).toBe(false);
+        expect(merged.find(t => t.id === 'ind1')?.isUnlocked).toBe(false);
+        expect(fromNull.length).toBe(150);
+        expect(fromNull.every(t => !t.isUnlocked)).toBe(true);
     });
 });

@@ -1,20 +1,24 @@
 import React, { useState } from 'react';
-import { Compass, Lock, MessageSquare, Package, Radio, ShieldCheck, MapPin } from 'lucide-react';
-import laplaceImg from '../../assets/npc/laplace_meg.webp';
-import laplaceLeaderImg from '../../assets/npc/laplace_meg_leader.webp';
+import { BookOpen, Compass, Lock, MessageSquare, Package, Radio, ShieldCheck, MapPin } from 'lucide-react';
+import { getLaplacePortrait } from '../../data/laplacePortraits';
 import type { BackroomsExplorer } from '../../engine/backrooms';
 import {
     LAPLACE_AIDS,
     LAPLACE_AID_IDS,
     LAPLACE_LEADER_FLOOR,
+    LAPLACE_MOOD_LABELS,
     LAPLACE_SCIENCE_FLOOR,
+    LAPLACE_TECH_STORY,
     LAPLACE_UNLOCK_FLOOR,
     formatLaplaceCooldown,
     getLaplaceAidRemainingMs,
     getLaplaceDialogue,
     getLaplaceLeadershipBonuses,
     getLaplaceStage,
+    getLaplaceStoryProgress,
+    isLaplaceStoryEntryUnlocked,
     isLaplaceUnlocked,
+    resolveLaplaceMood,
     type LaplaceAidId,
     type LaplaceState,
 } from '../../engine/megLaplace';
@@ -23,6 +27,7 @@ export interface LaplaceCampPanelProps {
     floor: number;
     dimensionalInstability: number;
     explorers: BackroomsExplorer[];
+    unlockedTechs?: ReadonlyArray<string>;
     laplaceState: LaplaceState;
     onRequestAid: (aidId: LaplaceAidId) => boolean | void;
     now?: number;
@@ -38,11 +43,14 @@ export const LaplaceCampPanel: React.FC<LaplaceCampPanelProps> = ({
     floor,
     dimensionalInstability,
     explorers,
+    unlockedTechs = [],
     laplaceState,
     onRequestAid,
     now,
 }) => {
     const [lineIndex, setLineIndex] = useState(0);
+    const [selectedStoryId, setSelectedStoryId] = useState<string | null>(null);
+    const [recentAidId, setRecentAidId] = useState<LaplaceAidId | null>(null);
     const currentTime = now ?? Date.now();
 
     if (!isLaplaceUnlocked(floor)) {
@@ -72,19 +80,47 @@ export const LaplaceCampPanel: React.FC<LaplaceCampPanelProps> = ({
 
     const stage = getLaplaceStage(floor);
     const bonuses = getLaplaceLeadershipBonuses(floor);
-    const portraitSrc = stage === 'director' ? laplaceLeaderImg : laplaceImg;
-    const isDirector = stage === 'director';
-    const dialogue = getLaplaceDialogue({
+    const storyProgress = getLaplaceStoryProgress(floor, unlockedTechs);
+    const activeEntry = selectedStoryId
+        ? storyProgress.unlocked.find(e => e.id === selectedStoryId) ?? null
+        : null;
+    const mood = resolveLaplaceMood({
         floor,
         dimensionalInstability,
         explorers,
-        lineIndex,
+        activeEntry,
+        recentAidId,
     });
+    const portraitSrc = getLaplacePortrait(stage, mood);
+    const isDirector = stage === 'director';
+    const dialogue = activeEntry
+        ? activeEntry.lines[Math.abs(lineIndex) % activeEntry.lines.length]
+        : getLaplaceDialogue({
+            floor,
+            dimensionalInstability,
+            explorers,
+            lineIndex,
+        });
+
+    const handleRequestAid = (aidId: LaplaceAidId) => {
+        setSelectedStoryId(null);
+        setRecentAidId(aidId);
+        onRequestAid(aidId);
+    };
+
+    const moodBadgeClass = mood === 'serious'
+        ? 'text-red-300 border-red-700'
+        : mood === 'happy'
+            ? 'text-emerald-300 border-emerald-700'
+            : mood === 'surprised'
+                ? 'text-sky-300 border-sky-700'
+                : 'text-stone-300 border-stone-700';
 
     return (
         <div
             data-testid="laplace-panel"
             data-laplace-stage={stage}
+            data-laplace-mood={mood}
             className="space-y-4"
         >
             {/* Header & Portrait */}
@@ -105,12 +141,34 @@ export const LaplaceCampPanel: React.FC<LaplaceCampPanelProps> = ({
                         <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-stone-950 border ${isDirector ? 'text-purple-300 border-purple-700' : 'text-amber-400 border-amber-700'}`}>
                             {bonuses.badge}
                         </span>
+                        <span
+                            data-testid="laplace-mood-badge"
+                            className={`text-[10px] font-bold px-2 py-0.5 rounded bg-stone-950 border ${moodBadgeClass}`}
+                        >
+                            Humor: {LAPLACE_MOOD_LABELS[mood]}
+                        </span>
                         <span className="text-[10px] font-mono tabular-nums px-2 py-0.5 rounded bg-stone-950 text-stone-300 border border-stone-700">
                             Ajudas prestadas: {laplaceState.helpCount}
                         </span>
                     </div>
 
-                    <p className="text-xs sm:text-sm text-stone-200 bg-stone-950 border border-stone-700 rounded p-3 leading-relaxed italic">
+                    {activeEntry && (
+                        <div className="flex items-center justify-between gap-2 text-[11px] text-amber-300 font-semibold">
+                            <span>Cap. {activeEntry.chapterNumber}: {activeEntry.title}</span>
+                            <button
+                                type="button"
+                                onClick={() => { setSelectedStoryId(null); setLineIndex(0); }}
+                                className="text-[10px] text-stone-400 hover:text-stone-200 underline"
+                            >
+                                Voltar ao diálogo livre
+                            </button>
+                        </div>
+                    )}
+
+                    <p
+                        data-testid="laplace-dialogue-text"
+                        className="text-xs sm:text-sm text-stone-200 bg-stone-950 border border-stone-700 rounded p-3 leading-relaxed italic"
+                    >
                         "{dialogue}"
                     </p>
 
@@ -125,7 +183,7 @@ export const LaplaceCampPanel: React.FC<LaplaceCampPanelProps> = ({
                             className="px-2.5 py-1 rounded text-[11px] font-bold bg-stone-800 hover:bg-stone-700 text-stone-200 border border-stone-700 flex items-center gap-1.5 transition-colors"
                         >
                             <MessageSquare size={12} aria-hidden />
-                            <span>Ouvir relato</span>
+                            <span>{activeEntry ? 'Próxima fala' : 'Ouvir relato'}</span>
                         </button>
                     </div>
                 </div>
@@ -188,7 +246,7 @@ export const LaplaceCampPanel: React.FC<LaplaceCampPanelProps> = ({
                                 type="button"
                                 data-testid={`laplace-aid-btn-${aidId}`}
                                 disabled={onCooldown}
-                                onClick={() => onRequestAid(aidId)}
+                                onClick={() => handleRequestAid(aidId)}
                                 className={`w-full py-2 px-3 rounded text-xs font-bold border transition-colors tabular-nums ${
                                     onCooldown
                                         ? 'bg-stone-950 text-stone-500 border-stone-800 cursor-not-allowed'
@@ -202,6 +260,65 @@ export const LaplaceCampPanel: React.FC<LaplaceCampPanelProps> = ({
                         </div>
                     );
                 })}
+            </div>
+
+            {/* Diário Científico baseado na Árvore de Tecnologia da M.E.G. */}
+            <div
+                data-testid="laplace-tech-story"
+                className="bg-stone-900 border border-stone-700 rounded p-3.5 space-y-3"
+            >
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-700 pb-2">
+                    <h4 className="text-xs font-bold text-stone-100 flex items-center gap-1.5">
+                        <BookOpen size={14} className="text-amber-400" aria-hidden />
+                        Diário Científico de Laplace (Árvore de Tecnologia M.E.G.)
+                    </h4>
+                    <span className="text-[11px] font-mono tabular-nums text-stone-300">
+                        {storyProgress.unlocked.length} / {storyProgress.total} capítulos
+                    </span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+                    {LAPLACE_TECH_STORY.map(entry => {
+                        const unlocked = isLaplaceStoryEntryUnlocked(entry, floor, unlockedTechs);
+                        const isSelected = activeEntry?.id === entry.id;
+                        return (
+                            <button
+                                key={entry.id}
+                                type="button"
+                                data-testid={`laplace-story-${entry.id}`}
+                                disabled={!unlocked}
+                                onClick={() => {
+                                    setSelectedStoryId(entry.id);
+                                    setLineIndex(0);
+                                }}
+                                className={`text-left p-2.5 rounded border transition-colors flex flex-col gap-1 ${
+                                    isSelected
+                                        ? 'bg-stone-800 border-amber-500 text-stone-100'
+                                        : unlocked
+                                            ? 'bg-stone-950 border-stone-600 text-stone-200 hover:border-amber-600'
+                                            : 'bg-stone-950/60 border-stone-800 text-stone-500 cursor-not-allowed'
+                                }`}
+                            >
+                                <div className="flex items-center justify-between gap-1 text-[10px] font-bold">
+                                    <span>Cap. {entry.chapterNumber}</span>
+                                    {unlocked ? (
+                                        <span className="text-amber-400">{LAPLACE_MOOD_LABELS[entry.mood]}</span>
+                                    ) : (
+                                        <Lock size={11} aria-hidden />
+                                    )}
+                                </div>
+                                <div className="text-[11px] font-semibold leading-tight">
+                                    {entry.title}
+                                </div>
+                                {!unlocked && (
+                                    <div className="text-[10px] text-stone-500 leading-tight">
+                                        Req.: {entry.requiredTechLabel}
+                                    </div>
+                                )}
+                            </button>
+                        );
+                    })}
+                </div>
             </div>
         </div>
     );

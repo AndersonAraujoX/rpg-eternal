@@ -1,4 +1,5 @@
-import type { Achievement } from './types';
+import type { Achievement, GameStats } from './types';
+import { EXTENDED_TITLES_CATALOG } from '../data/titlesCatalogExtended';
 
 export type TitleRarity = NonNullable<Achievement['rarity']>;
 export type TitleCategory = NonNullable<Achievement['category']>;
@@ -82,8 +83,55 @@ export const TITLES_CATALOG: Achievement[] = [
 
     // ── Ascensão ──
     { id: 'a1', name: 'Portador do Renascimento', description: 'Realize 1 Ascensão', isUnlocked: false, condition: { type: 'ascensions', value: 1 }, rewardType: 'damage', rewardValue: 0.20, rewardText: '+20% de Ataque', rarity: 'legendary', category: 'ascension' },
-    { id: 'a2', name: 'Viajante do Vazio', description: 'Realize 5 Ascensões', isUnlocked: false, condition: { type: 'ascensions', value: 5 }, rewardType: 'crit', rewardValue: 0.08, rewardText: '+8% Chance Crítica', rarity: 'mythic', category: 'ascension' }
+    { id: 'a2', name: 'Viajante do Vazio', description: 'Realize 5 Ascensões', isUnlocked: false, condition: { type: 'ascensions', value: 5 }, rewardType: 'crit', rewardValue: 0.08, rewardText: '+8% Chance Crítica', rarity: 'mythic', category: 'ascension' },
+
+    // ── Catálogo Expandido (+130 títulos = 150 no total) ──
+    ...EXTENDED_TITLES_CATALOG
 ];
+
+export const mergeSavedAchievements = (
+    saved: unknown,
+    catalog: ReadonlyArray<Achievement> = TITLES_CATALOG
+): Achievement[] => {
+    const unlockedIds = new Set<string>();
+    if (Array.isArray(saved)) {
+        for (const item of saved) {
+            if (item && typeof item === 'object' && typeof (item as Achievement).id === 'string' && (item as Achievement).isUnlocked === true) {
+                unlockedIds.add((item as Achievement).id);
+            }
+        }
+    }
+    return catalog.map(title => ({
+        ...title,
+        isUnlocked: unlockedIds.has(title.id)
+    }));
+};
+
+export const getAchievementStatValue = (ach: Achievement, stats: GameStats): number => {
+    switch (ach.condition.type) {
+        case 'kills': return stats.totalKills ?? 0;
+        case 'bossKills': return stats.bossKills ?? 0;
+        case 'gold': return stats.totalGoldEarned ?? 0;
+        case 'clicks': return stats.clicks ?? 0;
+        case 'itemsForged': return stats.itemsForged ?? 0;
+        case 'oreMined': return stats.oreMined ?? 0;
+        case 'fishCaught': return stats.fishCaught ?? 0;
+        case 'ascensions': return stats.ascensions ?? 0;
+        case 'towerFloor': return stats.highestTowerFloor ?? 0;
+        case 'megFloor': return stats.megFloor ?? 0;
+        case 'megEntities': return stats.megEntities ?? 0;
+        case 'megTechs': return stats.megTechs ?? 0;
+        case 'laplaceHelps': return stats.laplaceHelps ?? 0;
+        case 'industryMachines': return stats.industryMachines ?? 0;
+        case 'industryItems': return stats.industryItems ?? 0;
+        case 'galaxySectors': return stats.galaxySectors ?? 0;
+        case 'starlight': return stats.starlightTotal ?? 0;
+        case 'guildTerritories': return stats.guildTerritories ?? 0;
+        case 'tavernPurchases': return stats.tavernPurchases ?? 0;
+        case 'playTimeMinutes': return Math.floor((stats.playTime ?? 0) / 60);
+        default: return 0;
+    }
+};
 
 export const getTitleRank = (unlockedCount: number): TitleRankInfo => {
     const safeCount = Number.isFinite(unlockedCount) ? Math.max(0, Math.floor(unlockedCount)) : 0;
