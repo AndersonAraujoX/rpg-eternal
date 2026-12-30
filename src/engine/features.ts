@@ -246,7 +246,7 @@ export const FEATURES_LIST: FeatureDefinition[] = [
         description: 'Desafie chefes consecutivos sem curar para obter recompensas extras.',
         icon: '🏟️',
         era: 'backrooms',
-        unlockRequirementText: 'Atingir Nível de Chefe 80',
+        unlockRequirementText: 'Atingir Chefe Nv. 80 no Mundo Normal',
         tab: 'combat',
         checkUnlocked: (state) => safeNonNegative(state.bossLevel) >= 80,
         getProgress: (state) => {
@@ -380,7 +380,7 @@ export const FEATURES_LIST: FeatureDefinition[] = [
         description: 'Enfrente Titãs massivos junto com outros guerreiros.',
         icon: '👹',
         era: 'galaxy',
-        unlockRequirementText: 'Atingir Nível de Chefe 150',
+        unlockRequirementText: 'Atingir Chefe Nv. 150 no Mundo Normal',
         tab: 'combat',
         checkUnlocked: (state) => safeNonNegative(state.bossLevel) >= 150,
         getProgress: (state) => {

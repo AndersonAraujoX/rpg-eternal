@@ -4,6 +4,7 @@ import type { Boss, Pet, Artifact, Hero, CombatEvent } from '../engine/types';
 import type { Synergy } from '../engine/synergies';
 import { SynergyTracker } from './SynergyTracker';
 import { formatNumber } from '../utils';
+import { resolveCombatModePresentation } from '../engine/combatModeLabels';
 
 /** Valores longos da Torre não cabem na barra; abaixo de 1 milhão mostra o número inteiro */
 const formatBossHp = (hp: number): string => (hp >= 1_000_000 ? formatNumber(hp) : hp.toLocaleString());
@@ -133,6 +134,13 @@ export const BattleArea: React.FC<BattleAreaProps> = ({ boss, dungeonActive, dun
     }, []);
 
     const isTower = tower?.active;
+    const modeInfo = resolveCombatModePresentation({
+        towerActive: tower?.active,
+        towerFloor: tower?.floor,
+        bossLevel: boss?.level,
+        dungeonActive,
+        voidActive,
+    });
 
     const getBackgroundClass = () => {
         if (voidActive) return 'bg-void';
@@ -174,7 +182,15 @@ export const BattleArea: React.FC<BattleAreaProps> = ({ boss, dungeonActive, dun
 
             {/* 1. Boss Section */}
             <div className={`w-full flex flex-col items-center relative z-10 ${shake ? 'shake-anim' : ''} ${flash ? 'impact-flash' : ''} ${voidActive ? 'scale-110' : ''}`}>
-                {isTower && <div className="text-stone-100 text-sm mb-1 font-retro">ANDAR {tower.floor}</div>}
+                <div
+                    data-testid="battle-mode-indicator"
+                    className="mb-1.5 px-2.5 py-0.5 rounded bg-stone-950/90 border border-stone-700 text-[11px] tabular-nums text-stone-200 flex items-center gap-2 flex-wrap justify-center"
+                >
+                    <span className="font-bold text-stone-100">{modeInfo.modeName}</span>
+                    <span className="text-stone-400">·</span>
+                    <span className={isTower ? 'text-amber-400 font-semibold' : 'text-stone-300'}>{modeInfo.progressLabel}</span>
+                    <span className="text-stone-500 hidden sm:inline">({modeInfo.roleSummary})</span>
+                </div>
                 {dungeonActive && <div className="text-yellow-400 font-bold tabular-nums mb-1">Cofre de ouro: {Math.floor(dungeonTimer)}s</div>}
                 
                 <div className="flex items-center gap-2">

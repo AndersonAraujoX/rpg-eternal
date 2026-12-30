@@ -31,14 +31,25 @@ export const TowerModal: React.FC<TowerModalProps> = ({ isOpen, onClose, tower, 
                     <div className="text-stone-300 text-sm tabular-nums">Vida do inimigo: {formatNumber(computeTowerEnemyHp(tower.floor))}</div>
                 </div>
 
+                <div className="bg-stone-950 p-3 rounded mb-4 border border-stone-700 text-left text-xs space-y-1.5" data-testid="tower-vs-world-comparison">
+                    <div className="flex justify-between gap-2">
+                        <span className="font-bold text-stone-200">Mundo Normal (Chefe Nv.)</span>
+                        <span className="text-stone-400 text-right">Farm contínuo, história e recursos</span>
+                    </div>
+                    <div className="flex justify-between gap-2 pt-1.5 border-t border-stone-800">
+                        <span className="font-bold text-amber-400">Torre da Eternidade (Andar)</span>
+                        <span className="text-stone-300 text-right">Prova de build e desbloqueio de Eras</span>
+                    </div>
+                </div>
+
                 <div className="bg-stone-950 p-4 rounded mb-6 border border-stone-700">
                     <p className="text-stone-300 text-sm mb-2">Regras da Torre:</p>
                     <ul className="text-left text-xs text-stone-200 list-disc pl-5 space-y-1">
                         <li>Os inimigos não respawnam.</li>
-                        <li>Cada andar tem 1,8 vez a vida do anterior.</li>
+                        <li>Cada andar tem 1,35x a vida do anterior.</li>
                         <li>O dano fica guardado enquanto você luta, sem limite de tempo.</li>
                         <li>Recuar mantém o andar, mas o inimigo volta com a vida cheia.</li>
-                        <li>Recompensas: Conhecimento Ancestral (Em breve).</li>
+                        <li>Recompensas: desbloqueio de Eras/sistemas e Luz Estelar ao reiniciar (Andar 20+).</li>
                     </ul>
                 </div>
 

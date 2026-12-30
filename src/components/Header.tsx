@@ -13,6 +13,7 @@ import type { WeatherType, DayNightPhase } from '../engine/weather'; // Phase 48
 import { WEATHER_DATA, getDayNightPhase, getDayNightSecondsLeft, DAY_NIGHT_DATA } from '../engine/weather'; // Phase 48
 import { canOpenGalaxy } from '../engine/accessRules';
 import { isDestinationUnlocked, type ModalAccessState } from '../engine/shortcutGuard';
+import { resolveCombatModePresentation } from '../engine/combatModeLabels';
 
 // Orçamento visual: uma superfície neutra para navegação e âmbar só para a ação disponível agora.
 const BTN = 'btn-retro relative px-2 py-1 rounded border flex items-center gap-1';
@@ -269,7 +270,7 @@ export const Header: React.FC<HeaderProps> = ({
             {
                 id: 'tower',
                 label: `Torre ${tower?.floor ?? tower?.maxFloor ?? 1}`,
-                title: 'Torre da Eternidade',
+                title: 'Torre da Eternidade — prova de build e desbloqueio de Eras',
                 icon: Castle,
                 onClick: () => setShowTower(true),
                 destination: 'tower',
@@ -618,7 +619,24 @@ export const Header: React.FC<HeaderProps> = ({
             {/* Row 1: Stats & Resources */}
             <div className="flex flex-wrap justify-between items-center text-xs text-stone-100 gap-2">
                 <div className="flex items-center gap-2">
-                    <div className="px-1 text-sm font-bold tabular-nums">{tower.active ? `ANDAR ${tower.floor}` : `NVL ${boss.level}`}</div>
+                    {(() => {
+                        const modeInfo = resolveCombatModePresentation({
+                            towerActive: tower?.active,
+                            towerFloor: tower?.floor,
+                            bossLevel: boss?.level,
+                            dungeonActive,
+                            voidActive,
+                        });
+                        return (
+                            <div
+                                data-testid="header-combat-mode"
+                                title={modeInfo.tooltip}
+                                className="px-1.5 py-0.5 rounded bg-stone-950 border border-stone-700 text-xs font-bold tabular-nums text-stone-100"
+                            >
+                                {modeInfo.headerBadge}
+                            </div>
+                        );
+                    })()}
                     <button onClick={() => setShowShop(true)} className={`${ACTION} min-w-[60px] justify-center tabular-nums`} title="Loja de Almas [S]"> <Ghost size={12} /> {formatNumber(souls)} </button>
                     <button onClick={() => setShowTavern(true)} className={`${ACTION} min-w-[60px] justify-center tabular-nums`} title="Ouro / Taverna [T]"> <Coins size={12} className="text-yellow-400" /> {formatNumber(gold)} </button>
                     {divinity > 0 && <button onClick={() => setShowStars(true)} className={ACTION} title="Divindade / Estrelas"><Crown size={12} className="text-sky-400" /> <span className="tabular-nums">{formatNumber(divinity)}</span></button>}

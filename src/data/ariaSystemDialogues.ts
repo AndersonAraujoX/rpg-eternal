@@ -40,8 +40,8 @@ export const SYSTEM_INTRO_DIALOGUES: Record<string, SystemIntroEntry> = {
         title: 'Torre da Eternidade',
         emotion: 'surprised',
         lines: [
-            'Esta é a Torre da Eternidade — os monstros que atacavam a vila descem daqui!',
-            'Cada andar guarda ouro, runas e inimigos mais fortes. Vamos subir com cuidado!'
+            'Esta é a Torre da Eternidade — nossa prova de build em Andares para desbloquear novas Eras!',
+            'No Mundo Normal (Nível de Chefe), fazemos farm contínuo, história e recursos. Quando estiver forte, suba Andares aqui.'
         ]
     },
     tavern: {
