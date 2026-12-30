@@ -1,8 +1,42 @@
 import React from 'react';
 import { MARKET_CATALOG } from '../engine/market';
-import { CURSE_NAMES, OFFERING_COST, PURCHASE_SHARE, PURIFY_COST, type OfferingType } from '../engine/offices';
-import { EXPEDITIONS } from '../engine/types';
+import { CURSE_NAMES, OFFERING_COST, PURCHASE_SHARE, PURIFY_COST, type ForgeOreType, type OfferingType } from '../engine/offices';
+import { EXPEDITIONS, POTIONS } from '../engine/types';
 import type { Offices } from '../hooks/useOffices';
+
+const FORGE_ORE_OPTIONS: { id: ForgeOreType; label: string }[] = [
+    { id: 'copper', label: 'Cobre (4/min base)' },
+    { id: 'iron', label: 'Ferro (2/min base)' },
+    { id: 'mithril', label: 'Mithril (0,5/min base)' }
+];
+
+/** Minério que o ferreiro minera continuamente */
+export const ForgeOreSelect: React.FC<{ offices: Offices }> = ({ offices }) => (
+    <label className="mt-3 flex items-center gap-2 text-[11px] text-stone-300">
+        Minério alvo
+        <select
+            value={offices.state.settings.forgeOre}
+            onChange={e => offices.updateSettings({ forgeOre: e.target.value as ForgeOreType })}
+            className="flex-1 min-w-0 bg-stone-900 border border-stone-700 rounded px-1.5 py-1 text-stone-200"
+        >
+            {FORGE_ORE_OPTIONS.map(o => <option key={o.id} value={o.id}>{o.label}</option>)}
+        </select>
+    </label>
+);
+
+/** Poção que o alquimista prepara automaticamente */
+export const AlchemyPotionSelect: React.FC<{ offices: Offices }> = ({ offices }) => (
+    <label className="mt-3 flex items-center gap-2 text-[11px] text-stone-300">
+        Poção alvo
+        <select
+            value={offices.state.settings.alchemyPotionId}
+            onChange={e => offices.updateSettings({ alchemyPotionId: e.target.value })}
+            className="flex-1 min-w-0 bg-stone-900 border border-stone-700 rounded px-1.5 py-1 text-stone-200"
+        >
+            {POTIONS.map(p => <option key={p.id} value={p.id}>{p.emoji} {p.name}</option>)}
+        </select>
+    </label>
+);
 
 /** Qual expedição o Mestre repete */
 export const ExpeditionTargetSelect: React.FC<{ offices: Offices }> = ({ offices }) => (

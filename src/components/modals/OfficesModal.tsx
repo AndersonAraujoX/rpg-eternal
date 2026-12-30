@@ -5,7 +5,7 @@ import type { LayerAutomationConfig, LayerAutomationToggleKey } from '../../engi
 import type { Hero } from '../../engine/types';
 import type { Offices } from '../../hooks/useOffices';
 import { OfficePostPanel } from '../OfficePostPanel';
-import { CurseChoices, ExpeditionTargetSelect, MerchantWishlist, OfferingLimits } from '../OfficeSettings';
+import { AlchemyPotionSelect, CurseChoices, ExpeditionTargetSelect, ForgeOreSelect, MerchantWishlist, OfferingLimits } from '../OfficeSettings';
 
 interface OfficesModalProps {
     isOpen: boolean;
@@ -21,6 +21,8 @@ interface OfficesModalProps {
 }
 
 const SETTINGS: Partial<Record<OfficeId, React.FC<{ offices: Offices }>>> = {
+    forge: ForgeOreSelect,
+    alchemy: AlchemyPotionSelect,
     expeditions: ExpeditionTargetSelect,
     market: MerchantWishlist,
     altar: OfferingLimits,
@@ -33,7 +35,7 @@ const AUTOMATIONS: { key: LayerAutomationToggleKey; label: string }[] = [
     { key: 'autoSellSurplus', label: 'Vender minérios no Boom sem mercador' }
 ];
 
-/** Os sete ofícios numa tela só: quem trabalha, o que rende e o que está parado. */
+/** Todos os ofícios numa tela só: quem trabalha, o que rende e o que está parado. */
 export const OfficesModal: React.FC<OfficesModalProps> = ({
     isOpen, onClose, offices, heroes, locks, onOpen, automation, onToggleAutomation
 }) => {

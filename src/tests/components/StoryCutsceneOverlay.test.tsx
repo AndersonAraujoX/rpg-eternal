@@ -149,4 +149,37 @@ describe('StoryCutsceneOverlay component (AAA)', () => {
         expect(portrait.getAttribute('data-speaking')).toBe('true');
         expect(screen.getByTestId('aria-retro-eq')).toBeTruthy();
     });
+
+    it('deve alternar a emoção dinamicamente por fala e usar chapter.emotion como fallback', () => {
+        // Arrange
+        const chapter = {
+            ...STORY_CHAPTERS[0],
+            emotion: 'neutral' as const,
+            dialogueLines: [
+                'Alerta! Uma brecha se abriu!',
+                'Seguimos adiante com calma.',
+                'Parabéns, conseguimos concluir!'
+            ]
+        };
+        const { player } = createMockVoicePlayer();
+
+        render(
+            <StoryCutsceneOverlay
+                chapter={chapter}
+                onClose={vi.fn()}
+                voicePlayer={player}
+            />
+        );
+
+        // Assert fala 1 -> serious
+        expect(screen.getByTestId('aria-portrait').getAttribute('data-emotion')).toBe('serious');
+
+        // Act fala 2 -> fallback para chapter.emotion ('neutral')
+        fireEvent.click(screen.getByTestId('cutscene-next-btn'));
+        expect(screen.getByTestId('aria-portrait').getAttribute('data-emotion')).toBe('neutral');
+
+        // Act fala 3 -> happy
+        fireEvent.click(screen.getByTestId('cutscene-next-btn'));
+        expect(screen.getByTestId('aria-portrait').getAttribute('data-emotion')).toBe('happy');
+    });
 });

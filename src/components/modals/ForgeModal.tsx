@@ -16,6 +16,7 @@ interface ForgeModalProps {
     isBackroomsUnlocked?: boolean;
     isMiningFrenzy?: boolean;
     setIsMiningFrenzy?: (active: boolean) => void;
+    children?: React.ReactNode;
 }
 
 export function ForgeModal({
@@ -28,7 +29,8 @@ export function ForgeModal({
     backroomsFloor = 1,
     isBackroomsUnlocked = false,
     isMiningFrenzy = false,
-    setIsMiningFrenzy
+    setIsMiningFrenzy,
+    children
 }: ForgeModalProps) {
 
     const handleMine = (type: 'copper' | 'iron' | 'mithril', amount: number) => {
@@ -38,7 +40,7 @@ export function ForgeModal({
 
     return (
         <div className="fixed inset-0 bg-black/80 flex items-center justify-center p-4 z-50 tabular-nums">
-            <div className="bg-stone-900 p-6 rounded max-w-2xl w-full border border-stone-700 relative flex flex-col gap-4">
+            <div className="bg-stone-900 p-6 rounded max-w-2xl w-full max-h-[90vh] overflow-y-auto border border-stone-700 relative flex flex-col gap-4">
                 <button aria-label="Fechar" onClick={onClose} className="absolute top-2 right-2 text-stone-400 hover:text-stone-100"><X size={20} /></button>
                 <h2 className="text-2xl font-bold text-stone-300 flex items-center gap-2"><Hammer /> A Forja</h2>
 
@@ -83,6 +85,7 @@ export function ForgeModal({
                         />
                     </div>
                 </div>
+                {children}
             </div>
         </div>
     );

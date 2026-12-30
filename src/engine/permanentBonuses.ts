@@ -19,6 +19,7 @@ import type {
 export interface PermanentBonusInput {
     buildings?: Building[];
     prestigeNodes?: Record<string, number>;
+    starlightUpgrades?: Record<string, number>;
     talents?: Talent[];
     constellations?: ConstellationNode[];
     cards?: MonsterCard[];
@@ -51,6 +52,9 @@ export interface PermanentBonuses {
     miningBonus: number;
     forgeSuccess: number;
     offlineHours: number;
+    startingGold: number;
+    startingTowerFloor: number;
+    officeYield: number;
 }
 
 const num = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? Math.max(0, v) : 0);
@@ -91,7 +95,7 @@ export function resolvePermanentBonuses(input: PermanentBonusInput): PermanentBo
     const titlePower = calculateTitlePowerSummary(input.achievements);
     const phoenix = has('a3');
 
-    const realmAttackBucket = 1 + node('atk_1') * 0.1 + building('barracks') + land('damage') + potion('attack');
+    const realmAttackBucket = 1 + node('atk_1') * 0.1 + building('barracks') + land('damage') + potion('attack') + num(input.starlightUpgrades?.stellar_convergence) * 0.05;
     const titleAttackBucket = 1 + reward('damage') + reward('bossDamage') + Math.max(0, titlePower.totalAttackMult - 1);
     const guildAttackBucket = 1 + monument('altar_war') * 0.02 + getArmyBonus(guild) + technique('attack') + getRoleBonus(guild, 'attack');
     const rawAttackMult = realmAttackBucket * titleAttackBucket * guildAttackBucket;
@@ -117,7 +121,10 @@ export function resolvePermanentBonuses(input: PermanentBonusInput): PermanentBo
         soulDropChance: Math.min(1, building('altar')),
         miningBonus: Math.min(1, reward('mining') + technique('miningBonus')),
         forgeSuccess: reward('crafting') + technique('forgeSuccess'),
-        offlineHours: BASE_OFFLINE_HOURS + building('warehouse') + technique('offlineHours')
+        offlineHours: BASE_OFFLINE_HOURS + building('warehouse') + technique('offlineHours'),
+        startingGold: node('fast_gold') * 500,
+        startingTowerFloor: 1 + node('fast_tower') * 3,
+        officeYield: 1 + node('fast_office') * 0.1 + num(input.starlightUpgrades?.office_rhythm) * 0.15
     };
 }
 

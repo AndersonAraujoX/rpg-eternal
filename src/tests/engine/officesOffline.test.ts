@@ -101,4 +101,47 @@ describe('ganhos offline dos Ofícios', () => {
         expect(applyFavor(1, 500, 499)).toEqual({ level: 1, favor: 999 });
         expect(applyFavor(1, 0, 3500)).toEqual({ level: 3, favor: 500 });
     });
+
+    it('minera o minério configurado na Forja offline e reporta no resumo (AAA)', () => {
+        // Arrange
+        const input = setup(
+            { forge: [hero('Blacksmith'), hero('Miner')] },
+            { seconds: HOUR },
+            { forgeOre: 'iron' }
+        );
+
+        // Act
+        const res = simulateOfflineOffices(input);
+        const lines = describeOfflineOffices(res, 0, NOW);
+
+        // Assert: 2/min base * 2 (ideal) * 60 min = 240 ferro
+        expect(res.oresMined.iron).toBe(240);
+        expect(res.oresMined.copper).toBe(0);
+        expect(lines).toContain('Forja: +240 ferro.');
+    });
+
+    it('prepara sedativos na Alquimia offline quando há ingredientes e para quando acabam (AAA)', () => {
+        // Arrange
+        const enough = setup(
+            { alchemy: [hero('Alchemist'), hero('Sage')] },
+            { seconds: HOUR, resources: { herbs: 24, fish: 10 } },
+            { alchemyPotionId: 'pot_sedative' }
+        );
+        const empty = setup(
+            { alchemy: [hero('Alchemist')] },
+            { seconds: HOUR, resources: { herbs: 0, fish: 0 } },
+            { alchemyPotionId: 'pot_sedative' }
+        );
+
+        // Act
+        const resEnough = simulateOfflineOffices(enough);
+        const resEmpty = simulateOfflineOffices(empty);
+
+        // Assert: limitado pelas ervas (24 / 8 = 3 sedativos)
+        expect(resEnough.sedativesBrewed).toBe(3);
+        expect(resEnough.alchemySpent).toEqual({ herbs: 24, fish: 6 });
+        expect(describeOfflineOffices(resEnough, 0, NOW)).toContain('Alquimia: +3 sedativo(s) alquímico(s).');
+        expect(resEmpty.sedativesBrewed).toBe(0);
+        expect(describeOfflineOffices(resEmpty, 0, NOW)).toEqual([]);
+    });
 });

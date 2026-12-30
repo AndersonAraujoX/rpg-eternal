@@ -1,12 +1,22 @@
 import { PRESTIGE_CLASSES } from './classes';
 import { SEED_HERBS, harvestPlot, plantSeed } from './garden';
 import { MARKET_CATALOG, getCatalogId } from './market';
-import { EXPEDITIONS, SEEDS, type GardenPlot, type Hero, type MarketItem, type MarketTrendType, type Pet, type SeedType } from './types';
+import { EXPEDITIONS, POTIONS, SEEDS, type GardenPlot, type Hero, type MarketItem, type MarketTrendType, type Pet, type Potion, type Resources, type SeedType } from './types';
 
 /**
  * Ofícios da Vila: um herói num posto sai do combate e faz aquela mecânica rodar sozinha.
  */
-export type OfficeId = 'fishing' | 'garden' | 'expeditions' | 'market' | 'altar' | 'sanctuary' | 'pantheon';
+export type OfficeId = 'forge' | 'fishing' | 'alchemy' | 'garden' | 'expeditions' | 'market' | 'altar' | 'sanctuary' | 'pantheon';
+
+export type ForgeOreType = 'copper' | 'iron' | 'mithril';
+
+export const FORGE_ORES_PER_MINUTE: Record<ForgeOreType, number> = {
+    copper: 4,
+    iron: 2,
+    mithril: 0.5
+};
+
+export const POTIONS_PER_MINUTE = 0.25;
 
 export interface OfficeDefinition {
     id: OfficeId;
@@ -19,6 +29,14 @@ export interface OfficeDefinition {
 }
 
 export const OFFICES: Record<OfficeId, OfficeDefinition> = {
+    forge: {
+        id: 'forge',
+        title: 'Ferreiro da Forja',
+        idealClasses: ['Blacksmith', 'Miner'],
+        idealLabel: 'Ferreiro ou Minerador',
+        description: 'Minera cobre, ferro ou mithril continuamente na Mina Profunda.',
+        producedLabel: n => `Já minerou ${n} minérios.`
+    },
     fishing: {
         id: 'fishing',
         title: 'Pescador da Doca',
@@ -26,6 +44,14 @@ export const OFFICES: Record<OfficeId, OfficeDefinition> = {
         idealLabel: 'Pescador, Pirata ou Viking',
         description: 'Pesca sozinho e guarda as espécies para a cozinha da Taverna.',
         producedLabel: n => `Já pescou ${n} peixes.`
+    },
+    alchemy: {
+        id: 'alchemy',
+        title: 'Alquimista',
+        idealClasses: ['Alchemist', 'Sage'],
+        idealLabel: 'Alquimista ou Sábio',
+        description: 'Prepara a poção escolhida e renova elixires ativos quando acabam.',
+        producedLabel: n => `Poções preparadas: ${n}.`
     },
     garden: {
         id: 'garden',
@@ -142,6 +168,10 @@ export interface OfficePost {
 }
 
 export interface OfficeSettings {
+    /** Minério que o ferreiro minera na Mina Profunda */
+    forgeOre: ForgeOreType;
+    /** Poção que o alquimista prepara automaticamente */
+    alchemyPotionId: string;
     /** Expedição que o Mestre repete */
     expeditionId: string;
     /** Itens que o mercador compra, por id do catálogo */
@@ -157,9 +187,10 @@ export type OfficesState = Record<OfficeId, OfficePost> & { settings: OfficeSett
 const emptyPost = (): OfficePost => ({ slots: Array(OFFICE_SLOTS).fill(null), resting: [], progress: 0, produced: 0 });
 
 export const createOfficesState = (): OfficesState => ({
-    fishing: emptyPost(), garden: emptyPost(), expeditions: emptyPost(), market: emptyPost(),
+    forge: emptyPost(), fishing: emptyPost(), alchemy: emptyPost(), garden: emptyPost(), expeditions: emptyPost(), market: emptyPost(),
     altar: emptyPost(), sanctuary: emptyPost(), pantheon: emptyPost(),
     settings: {
+        forgeOre: 'copper', alchemyPotionId: 'pot_str',
         expeditionId: EXPEDITIONS[0].id, wishlist: [], cureCurses: [],
         offerings: { souls: { enabled: false, reserve: OFFERING_COST.souls }, divinity: { enabled: false, reserve: OFFERING_COST.divinity } }
     }
@@ -189,6 +220,12 @@ export const hydrateOffices = (saved: unknown): OfficesState => {
     }
     const settings = (saved as { settings?: Partial<OfficeSettings> }).settings;
     if (settings && typeof settings === 'object') {
+        if (settings.forgeOre === 'copper' || settings.forgeOre === 'iron' || settings.forgeOre === 'mithril') {
+            state.settings.forgeOre = settings.forgeOre;
+        }
+        if (typeof settings.alchemyPotionId === 'string' && POTIONS.some(p => p.id === settings.alchemyPotionId)) {
+            state.settings.alchemyPotionId = settings.alchemyPotionId;
+        }
         if (EXPEDITIONS.some(e => e.id === settings.expeditionId)) state.settings.expeditionId = settings.expeditionId!;
         if (Array.isArray(settings.wishlist)) {
             state.settings.wishlist = MARKET_CATALOG.map(i => i.id).filter(id => settings.wishlist!.includes(id));
@@ -225,6 +262,30 @@ export const getOfficeEfficiency = (hero: Pick<Hero, 'class' | 'level'>, office:
     const tier = getIdealTier(hero.class, office);
     const mastery = Math.min(200, Math.max(0, (hero.level || 1) - 1) + Math.max(0, tier) * 50);
     return (tier >= 0 ? IDEAL_MULT : 1) * (1 + mastery * 0.01);
+};
+
+export const getOresPerMinute = (worker: Hero | null, ore: ForgeOreType): number =>
+    worker ? FORGE_ORES_PER_MINUTE[ore] * getOfficeEfficiency(worker, 'forge') : 0;
+
+export const getPotionsPerMinute = (worker: Hero | null): number =>
+    worker ? POTIONS_PER_MINUTE * getOfficeEfficiency(worker, 'alchemy') : 0;
+
+export const canAffordPotion = (potion: Potion, resources: Partial<Resources>): boolean =>
+    potion.cost.every(c => (resources[c.type] || 0) >= c.amount);
+
+export const shouldBrewOfficePotion = (
+    potion: Potion,
+    resources: Partial<Resources>,
+    activePotions: { id: string; endTime: number }[],
+    heroes: Pick<Hero, 'unlocked' | 'assignment' | 'isDead' | 'stats'>[],
+    now: number
+): boolean => {
+    if (!canAffordPotion(potion, resources)) return false;
+    if (potion.duration > 0) return !activePotions.some(p => p.id === potion.id && p.endTime > now);
+    if (potion.effect === 'heal') {
+        return heroes.some(h => h.unlocked && !h.isDead && h.assignment === 'combat' && h.stats.hp < h.stats.maxHp);
+    }
+    return true;
 };
 
 export const getFishPerMinute = (worker: Hero | null, eraUnlocked: boolean): number =>
@@ -342,8 +403,8 @@ export const pickPurchase = (
 
 /** Deus que abençoa cada ofício. */
 const DEITY_OFFICES: Record<string, { name: string; offices: OfficeId[] }> = {
-    gaya: { name: 'Gaya', offices: ['fishing', 'garden'] },
-    aurelius: { name: 'Aurelius', offices: ['market'] },
+    gaya: { name: 'Gaya', offices: ['fishing', 'garden', 'alchemy'] },
+    aurelius: { name: 'Aurelius', offices: ['market', 'forge'] },
     tenebris: { name: 'Tenebris', offices: ['expeditions'] }
 };
 

@@ -18,6 +18,13 @@ import {
     type MegHeroSource
 } from '../engine/megHeroes';
 import { NO_GUILD, describeMegGate, findNewEntrances, getMegGate, getPassageFloors, isMegPassageBlocked, type MegGuildStatus } from '../engine/megAdvisor';
+import {
+    applyLaplaceAid,
+    createInitialLaplaceState,
+    getLaplaceLeadershipBonuses,
+    type LaplaceAidId,
+    type LaplaceState,
+} from '../engine/megLaplace';
 
 export function useBackrooms() {
     const [backroomsExplorers, setBackroomsExplorers] = useState<BackroomsExplorer[]>(INITIAL_BACKROOMS_EXPLORERS);
@@ -36,6 +43,7 @@ export function useBackrooms() {
     const [sectorModules, setSectorModules] = useState<Record<string, SectorModules>>({});
     const [activeNoclipEvent, setActiveNoclipEvent] = useState<NoclipEvent | null>(null);
     const [dimensionalInstability, setDimensionalInstability] = useState<number>(0);
+    const [laplaceState, setLaplaceState] = useState<LaplaceState>(createInitialLaplaceState);
 
     const [backroomsLogs, setBackroomsLogs] = useState<string[]>([
         `[${new Date().toLocaleTimeString()}] A gente da vila montou acampamento na entrada das galerias.`
@@ -361,15 +369,32 @@ export function useBackrooms() {
                 gainedResources.scrap = Math.round(gainedResources.scrap * DRONE_SCRAP_MULT);
             }
 
+            const laplaceBonuses = getLaplaceLeadershipBonuses(backroomsFloor);
+            const effectiveProgressGained = progressGained * laplaceBonuses.progressMult;
+            const effectiveInstabilityDelta = instabilityDelta > 0
+                ? instabilityDelta * laplaceBonuses.instabilityGainMult
+                : instabilityDelta;
+            if (laplaceBonuses.resourceMult > 1) {
+                if (gainedResources.scrap && gainedResources.scrap > 0) {
+                    gainedResources.scrap = Math.max(gainedResources.scrap, Math.floor(gainedResources.scrap * laplaceBonuses.resourceMult));
+                }
+                if (gainedResources.almondWater && gainedResources.almondWater > 0) {
+                    gainedResources.almondWater = Math.max(gainedResources.almondWater, Math.floor(gainedResources.almondWater * laplaceBonuses.resourceMult));
+                }
+                if (gainedResources.anomalyParts && gainedResources.anomalyParts > 0) {
+                    gainedResources.anomalyParts = Math.max(gainedResources.anomalyParts, Math.floor(gainedResources.anomalyParts * laplaceBonuses.resourceMult));
+                }
+            }
+
             // Noclip trigger
             if (noclipTriggered && !activeNoclipEvent) {
                 setActiveNoclipEvent(noclipTriggered);
             }
 
             // Instabilidade dimensional
-            if (instabilityDelta) {
+            if (effectiveInstabilityDelta) {
                 setDimensionalInstability(prev => {
-                    const next = Math.min(100, Math.max(0, prev + instabilityDelta));
+                    const next = Math.min(100, Math.max(0, prev + effectiveInstabilityDelta));
                     if (prev < 80 && next >= 80) {
                         addLog(`⚠️ [ALERTA DE FENDA] A integridade dimensional caiu drasticamente! Fenda instável ameaça invadir a Vila!`);
                     }
@@ -400,10 +425,10 @@ export function useBackrooms() {
             }
 
             // Update exploration progress if not at 100% on a transition floor
-            if (progressGained > 0) {
+            if (effectiveProgressGained > 0) {
                 if (isTransitionFloor) {
                     setBackroomsFloorProgress(prev => {
-                        const next = Math.min(100, prev + progressGained);
+                        const next = Math.min(100, prev + effectiveProgressGained);
                         if (passageBlocked) {
                             const gate = getMegGate(backroomsFloor, guild);
                             if (prev < 100 && next >= 100 && gate) addLog(`🚩 Fim do caminho conhecido no Andar ${backroomsFloor}. ${describeMegGate(gate)}`);
@@ -418,7 +443,7 @@ export function useBackrooms() {
                     });
                 } else {
                     setBackroomsFloorProgress(prev => {
-                        const next = prev + progressGained;
+                        const next = prev + effectiveProgressGained;
                         if (next >= 100) {
                             const floorsToGain = Math.floor(next / 100);
                             const remainder = next % 100;
@@ -475,6 +500,32 @@ export function useBackrooms() {
         containedEntities, sectorModules, dimensionalInstability, activeNoclipEvent, addLog
     ]);
 
+    const requestLaplaceAid = useCallback((aidId: LaplaceAidId, now = Date.now()): boolean => {
+        const result = applyLaplaceAid(
+            aidId,
+            {
+                floor: backroomsFloor,
+                state: laplaceState,
+                resources: backroomsResources,
+                explorers: backroomsExplorers,
+                dimensionalInstability,
+                floorProgress: backroomsFloorProgress,
+            },
+            now
+        );
+        if (!result.success) {
+            addLog(`⚠️ ${result.message}`);
+            return false;
+        }
+        setLaplaceState(result.state);
+        setBackroomsResources(result.resources);
+        setBackroomsExplorers(result.explorers);
+        setDimensionalInstability(result.dimensionalInstability);
+        setBackroomsFloorProgress(result.floorProgress);
+        addLog(`🧭 ${result.message}`);
+        return true;
+    }, [backroomsFloor, laplaceState, backroomsResources, backroomsExplorers, dimensionalInstability, backroomsFloorProgress, addLog]);
+
     return {
         backroomsExplorers,
         setBackroomsExplorers,
@@ -504,6 +555,9 @@ export function useBackrooms() {
         setActiveNoclipEvent,
         dimensionalInstability,
         setDimensionalInstability,
+        laplaceState,
+        setLaplaceState,
+        requestLaplaceAid,
         // Actions
         recruitExplorer,
         enlistMegHero,

@@ -4,6 +4,8 @@ import type { Achievement, Boss, Building, Hero, Item, LogEntry } from '../engin
 import { INITIAL_BOSS, INITIAL_HEROES } from '../engine/initialData';
 import { INITIAL_BUILDINGS } from '../data/buildings';
 import { DOCTRINES, type DoctrineId } from '../data/prestige.constants';
+import { getAscensionMilestoneBonuses } from '../engine/ascensionMilestones';
+import { getStarlightSynergyBonuses } from '../engine/starlight';
 import { hydrateLayerAutomationConfig, type LayerAutomationConfig } from '../engine/layerAutomation';
 import { soundManager } from '../engine/sound';
 
@@ -199,6 +201,12 @@ const cloneAchievements = (raw?: Achievement[] | null): Achievement[] => {
     return raw.map(a => ({ ...a }));
 };
 
+export const resolveStartingGold = (prestigeNodes?: Record<string, number>): number =>
+    toNonNegativeInt(prestigeNodes?.fast_gold) * 500;
+
+export const resolveStartingTowerFloor = (prestigeNodes?: Record<string, number>): number =>
+    1 + toNonNegativeInt(prestigeNodes?.fast_tower) * 3;
+
 const cloneBoss = (boss: Boss): Boss => ({
     ...boss,
     stats: boss.stats ? { ...boss.stats } : boss.stats
@@ -216,13 +224,17 @@ export const buildPostRebirthState = (input: BuildPostRebirthInput): PostRebirth
 
     const currentSouls = toNonNegativeInt(input.souls);
     const bossLevel = toNonNegativeInt(input.boss?.level);
-    const soulsGained = calculateRebirthSouls({
+    const ascBonuses = getAscensionMilestoneBonuses(toNonNegativeInt(input.voidAscensions));
+    const starBonuses = getStarlightSynergyBonuses(input.starlightUpgrades ?? undefined);
+    const rawSoulsGained = calculateRebirthSouls({
         bossLevel,
         prestigeNodes: input.prestigeNodes,
         backroomsUnlockedTechs: input.backroomsUnlockedTechs,
         soulMult: input.soulMult
     });
+    const soulsGained = Math.floor(rawSoulsGained * ascBonuses.soulsMult * starBonuses.convergenceSoulsMult);
     const baseHeroLevel = Math.max(input.minHeroLevel ?? 1, resolveBaseHeroLevel(input.prestigeNodes));
+    const startingGold = resolveStartingGold(input.prestigeNodes ?? undefined);
 
     const preservedBuildingsSet = new Set(
         Array.isArray(input.preservedBuildingIds)
@@ -247,9 +259,10 @@ export const buildPostRebirthState = (input: BuildPostRebirthInput): PostRebirth
             return { ...building };
         }
         const template = buildingTemplates.find(t => t.id === building.id) ?? building;
+        const keepTownHallLvl = ascBonuses.keepTownHall && building.id === 'town_hall' ? 1 : 0;
         return {
             ...building,
-            level: template.level,
+            level: Math.max(template.level, keepTownHallLvl),
             cost: template.cost
         };
     });
@@ -270,7 +283,7 @@ export const buildPostRebirthState = (input: BuildPostRebirthInput): PostRebirth
     return {
         soulsGained,
         baseHeroLevel,
-        gold: 0,
+        gold: startingGold,
         souls: currentSouls + soulsGained,
         boss: cloneBoss(initialBoss),
         items: [],

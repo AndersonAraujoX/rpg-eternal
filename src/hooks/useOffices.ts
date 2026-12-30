@@ -2,18 +2,20 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { rollFishSpecies, type FishSpecies } from '../engine/fishing';
 import { tickGarden } from '../engine/garden';
 import {
-    LEGENDARY_FISH_CHANCE, OFFERING_COST, OFFICES, OFFICE_IDS, ORES_PER_FAVOR, ORE_RESERVE, PURIFY_COST, PURIFY_GOLD_SHARE, SEED_GOLD_SHARE, boostGrowth, createOfficesState, getAssignBlock,
-    getBoostedTravelBonus, getCalmPerMinute, getFishPerMinute, getGardenBonus, getOfferingsPerMinute, getOfficeBoosts, getSellBonus, hydrateOffices, isIdealFor, isSellersMarket,
-    pickCurse, pickExpeditionTeam, pickOffering, pickPatient, pickPurchase, refreshPost, tendGarden,
-    type OfferingType, type OfficeId, type OfficePost, type OfficeSettings, type OfficesState
+    LEGENDARY_FISH_CHANCE, OFFERING_COST, OFFICES, OFFICE_IDS, ORES_PER_FAVOR, ORE_RESERVE, PURIFY_COST, PURIFY_GOLD_SHARE, SEED_GOLD_SHARE, boostGrowth, canAffordPotion, createOfficesState, getAssignBlock,
+    getBoostedTravelBonus, getCalmPerMinute, getFishPerMinute, getGardenBonus, getOfferingsPerMinute, getOfficeBoosts, getOresPerMinute, getPotionsPerMinute, getSellBonus, hydrateOffices, isIdealFor, isSellersMarket,
+    pickCurse, pickExpeditionTeam, pickOffering, pickPatient, pickPurchase, refreshPost, shouldBrewOfficePotion, tendGarden,
+    type ForgeOreType, type OfferingType, type OfficeId, type OfficePost, type OfficeSettings, type OfficesState
 } from '../engine/offices';
 import { describeOfflineOffices, simulateOfflineOffices } from '../engine/officesOffline';
 import { getTrendEconomyEffects } from '../engine/marketDynamics';
 import { takeFromStock } from '../engine/market';
 import {
-    EXPEDITIONS, SEEDS, type Expedition, type GameStats, type GardenPlot, type Hero, type LogEntry, type MarketItem,
+    EXPEDITIONS, POTIONS, SEEDS, type Expedition, type GameStats, type GardenPlot, type Hero, type LogEntry, type MarketItem,
     type MarketTrendType, type Resources
 } from '../engine/types';
+
+const ORE_LABELS: Record<ForgeOreType, string> = { copper: 'cobre', iron: 'ferro', mithril: 'mithril' };
 
 export interface OfficesContext {
     heroes: Hero[];
@@ -24,6 +26,9 @@ export interface OfficesContext {
     /** Era Industrial: pesca devagar mesmo sem herói */
     passiveFishing: boolean;
     resources: Resources;
+    activePotions: { id: string; endTime: number }[];
+    brewPotion: (id: string) => boolean | void;
+    addSedatives?: (amount: number) => void;
     divinity: number;
     voidMatter: number;
     activeExpeditions: Expedition[];
@@ -91,7 +96,8 @@ export const useOffices = (ctx: OfficesContext) => {
             const now = Date.now();
             const res = simulateOfflineOffices({
                 ...c, seconds: pendingOffline, now, offices: stateRef.current,
-                ores: { copper: c.resources.copper || 0, iron: c.resources.iron || 0 }
+                ores: { copper: c.resources.copper || 0, iron: c.resources.iron || 0 },
+                resources: c.resources
             });
             setPendingOffline(0);
 
@@ -104,6 +110,26 @@ export const useOffices = (ctx: OfficesContext) => {
                 if (withPriest) c.addFavor((copper + iron) / ORES_PER_FAVOR);
             }
             commit({ ...res.offices, market: { ...res.offices.market, produced: res.offices.market.produced + saleGold } });
+
+            const totalOresMined = res.oresMined.copper + res.oresMined.iron + res.oresMined.mithril;
+            if (totalOresMined > 0) {
+                c.setResources(r => ({
+                    ...r,
+                    copper: (r.copper || 0) + res.oresMined.copper,
+                    iron: (r.iron || 0) + res.oresMined.iron,
+                    mithril: (r.mithril || 0) + res.oresMined.mithril
+                }));
+                c.setGameStats(s => ({ ...s, oreMined: (s.oreMined || 0) + totalOresMined }));
+            }
+
+            if (res.sedativesBrewed > 0) {
+                c.setResources(r => ({
+                    ...r,
+                    herbs: Math.max(0, (r.herbs || 0) - res.alchemySpent.herbs),
+                    fish: Math.max(0, (r.fish || 0) - res.alchemySpent.fish)
+                }));
+                c.addSedatives?.(res.sedativesBrewed);
+            }
 
             if (res.fish > 0) {
                 Object.entries(res.fishSpecies).forEach(([species, amount]) => c.addFishSpecies(species as FishSpecies, true, amount));
@@ -178,7 +204,9 @@ export const useOffices = (ctx: OfficesContext) => {
     const tick = useCallback((seconds: number, now: number = Date.now()) => {
         const c = ctxRef.current;
         const current = stateRef.current;
+        const forge = refreshPost(current.forge, c.heroes);
         const fishing = refreshPost(current.fishing, c.heroes);
+        const alchemy = refreshPost(current.alchemy, c.heroes);
         const garden = refreshPost(current.garden, c.heroes);
         const expeditions = refreshPost(current.expeditions, c.heroes);
         const market = refreshPost(current.market, c.heroes);
@@ -186,7 +214,21 @@ export const useOffices = (ctx: OfficesContext) => {
         const sanctuary = refreshPost(current.sanctuary, c.heroes);
         const pantheon = refreshPost(current.pantheon, c.heroes);
         const boosts = getOfficeBoosts({ ...c, guardian: pantheon.worker });
-        workingIds.current = new Set([fishing, garden, expeditions, market, altar, sanctuary, pantheon].map(p => p.worker?.id).filter((id): id is string => Boolean(id)));
+        workingIds.current = new Set([forge, fishing, alchemy, garden, expeditions, market, altar, sanctuary, pantheon].map(p => p.worker?.id).filter((id): id is string => Boolean(id)));
+
+        let forgePost = forge.post;
+        if (forge.worker) {
+            const ore = current.settings.forgeOre;
+            const total = forgePost.progress + (getOresPerMinute(forge.worker, ore) * boosts.forge.mult * seconds) / 60;
+            const mined = Math.floor(total);
+            forgePost = { ...forgePost, progress: total - mined, produced: forgePost.produced + mined };
+            if (mined > 0) {
+                const { resources } = ctxRef.current;
+                ctxRef.current = { ...ctxRef.current, resources: { ...resources, [ore]: (resources[ore] || 0) + mined } };
+                c.setResources(r => ({ ...r, [ore]: (r[ore] || 0) + mined }));
+                c.setGameStats(s => ({ ...s, oreMined: (s.oreMined || 0) + mined }));
+            }
+        }
 
         let fishPost = fishing.post;
         const rate = getFishPerMinute(fishing.worker, c.passiveFishing) * boosts.fishing.mult;
@@ -202,12 +244,35 @@ export const useOffices = (ctx: OfficesContext) => {
                     if (species) c.addFishSpecies(species, true);
                     if (Math.random() < luck) legendary++;
                 }
+                const { resources } = ctxRef.current;
+                ctxRef.current = { ...ctxRef.current, resources: { ...resources, fish: (resources.fish || 0) + caught } };
                 c.setResources(r => ({ ...r, fish: (r.fish || 0) + caught }));
                 c.setGameStats(s => ({
                     ...s, fishCaught: (s.fishCaught || 0) + caught, legendaryFishCount: (s.legendaryFishCount || 0) + legendary
                 }));
                 if (legendary > 0) c.addLog(`🎣 ${fishing.worker?.name} pescou um PEIXE LENDÁRIO!`, 'achievement');
             }
+        }
+
+        let alchemyPost = alchemy.post;
+        if (alchemy.worker) {
+            const potion = POTIONS.find(p => p.id === current.settings.alchemyPotionId);
+            const progress = Math.min(1, alchemyPost.progress + (getPotionsPerMinute(alchemy.worker) * boosts.alchemy.mult * seconds) / 60);
+            const shouldBrew = Boolean(
+                potion && progress >= 1 && shouldBrewOfficePotion(potion, ctxRef.current.resources, c.activePotions, ctxRef.current.heroes, now)
+            );
+            let brewed = false;
+            if (shouldBrew && potion) {
+                const result = c.brewPotion(potion.id);
+                brewed = result !== false;
+                if (brewed) {
+                    const { resources } = ctxRef.current;
+                    const updated = { ...resources };
+                    potion.cost.forEach(entry => { updated[entry.type] = Math.max(0, (updated[entry.type] || 0) - entry.amount); });
+                    ctxRef.current = { ...ctxRef.current, resources: updated };
+                }
+            }
+            alchemyPost = { ...alchemyPost, progress: brewed ? 0 : progress, produced: alchemyPost.produced + (brewed ? 1 : 0) };
         }
 
         let gardenPost = garden.post;
@@ -309,22 +374,25 @@ export const useOffices = (ctx: OfficesContext) => {
             }
         }
 
-        if (altarPost !== current.altar || sanctuaryPost !== current.sanctuary || pantheon.post !== current.pantheon
+        if (forgePost !== current.forge || alchemyPost !== current.alchemy
+            || altarPost !== current.altar || sanctuaryPost !== current.sanctuary || pantheon.post !== current.pantheon
             || fishPost !== current.fishing || gardenPost !== current.garden
             || expeditionPost !== current.expeditions || marketPost !== current.market) {
             commit({
-                ...current, fishing: fishPost, garden: gardenPost, expeditions: expeditionPost, market: marketPost,
+                ...current, forge: forgePost, fishing: fishPost, alchemy: alchemyPost, garden: gardenPost, expeditions: expeditionPost, market: marketPost,
                 altar: altarPost, sanctuary: sanctuaryPost, pantheon: pantheon.post
             });
         }
         return plots;
     }, [commit]);
 
-    const { heroes, gold, gardenPlots, passiveFishing, activeExpeditions, marketTrendType, resources, fed, souls, divinity, monuments, patronDeity, deityLevel } = ctx;
+    const { heroes, gold, gardenPlots, passiveFishing, activeExpeditions, marketTrendType, resources, activePotions, fed, souls, divinity, monuments, patronDeity, deityLevel } = ctx;
     const views = useMemo((): Record<OfficeId, OfficeView> => {
         const boosts = getOfficeBoosts({ heroes, monuments, patronDeity, deityLevel, guardian: refreshPost(state.pantheon, heroes).worker });
         const { settings } = state;
+        const selectedPotion = POTIONS.find(p => p.id === settings.alchemyPotionId);
         const cursed = heroes.some(h => h.unlocked && h.curses?.some(x => settings.cureCurses.includes(x)));
+        const now = Date.now();
         return Object.fromEntries(OFFICE_IDS.map(id => {
         const { post, worker } = refreshPost(state[id], heroes);
         const staffed = post.slots.some(Boolean);
@@ -332,6 +400,8 @@ export const useOffices = (ctx: OfficesContext) => {
         const { mult, sources } = boosts[id];
         const rate = getFishPerMinute(worker, passiveFishing) * mult;
         const warning = staffed && !worker ? 'Todos descansando. Um reserva evita a parada.'
+            : id === 'alchemy' && worker && selectedPotion && !canAffordPotion(selectedPotion, resources)
+                ? 'Faltam ingredientes para a poção escolhida.'
             : id === 'garden' && worker && gardenPlots.some(p => p.unlocked && !p.seed) && gold * SEED_GOLD_SHARE < cheapest
                 ? `Sem plantar: usa até ${SEED_GOLD_SHARE * 100}% do ouro, e faltam ${Math.ceil(cheapest / SEED_GOLD_SHARE - gold)} de ouro.`
                 : id === 'expeditions' && worker && pickExpeditionTeam(heroes).length === 0
@@ -343,7 +413,10 @@ export const useOffices = (ctx: OfficesContext) => {
                     ? `Maldição à espera: usa até ${PURIFY_GOLD_SHARE * 100}% do ouro, então precisa de ${(PURIFY_COST / PURIFY_GOLD_SHARE).toLocaleString('pt-BR')}.`
                     : null;
         const holdsOre = (resources.copper || 0) > ORE_RESERVE || (resources.iron || 0) > ORE_RESERVE;
-        const note = id === 'expeditions' && fed ? 'Equipe alimentada pela Taverna: viagem 15% mais rápida.'
+        const note = id === 'alchemy' && worker && selectedPotion && selectedPotion.duration > 0
+                && activePotions.some(p => p.id === selectedPotion.id && p.endTime > now)
+                ? 'Elixir ativo; renova assim que acabar.'
+            : id === 'expeditions' && fed ? 'Equipe alimentada pela Taverna: viagem 15% mais rápida.'
             : id === 'market' && worker && holdsOre && !isSellersMarket(marketTrendType) ? 'Guardando os minérios até a alta do mercado.'
             : id === 'altar' && worker && patronDeity && state.altar.progress >= 1 && Object.values(settings.offerings).some(o => o.enabled)
                 && !pickOffering(settings.offerings, { souls, divinity }) ? 'Oferenda pronta, esperando passar da reserva.'
@@ -351,7 +424,9 @@ export const useOffices = (ctx: OfficesContext) => {
                 : null;
         const num = (v: number) => v.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
         const labels: Record<OfficeId, () => string> = {
+            forge: () => `${num(getOresPerMinute(worker, settings.forgeOre) * mult)} ${ORE_LABELS[settings.forgeOre]}/min`,
             fishing: () => `${num(rate)} peixe(s) por minuto`,
+            alchemy: () => `${num(getPotionsPerMinute(worker) * mult * 60)} poção(ões)/hora`,
             garden: () => `Crescimento +${Math.round(getGardenBonus(worker) * mult * 100)}%`,
             expeditions: () => `Viagem ${Math.round(getBoostedTravelBonus(worker, mult) * 100)}% mais rápida`,
             market: () => `Vende ${Math.round(getSellBonus(worker) * mult * 100)}% mais caro`,
@@ -362,7 +437,7 @@ export const useOffices = (ctx: OfficesContext) => {
         const rateLabel = worker || (id === 'fishing' && rate > 0) ? labels[id]() : 'Parado';
         return [id, { post, worker, rateLabel, warning, note, boosts: sources }];
         })) as Record<OfficeId, OfficeView>;
-    }, [state, heroes, gold, gardenPlots, passiveFishing, activeExpeditions, marketTrendType, resources, fed, souls, divinity, monuments, patronDeity, deityLevel]);
+    }, [state, heroes, gold, gardenPlots, passiveFishing, activeExpeditions, marketTrendType, resources, activePotions, fed, souls, divinity, monuments, patronDeity, deityLevel]);
 
     return useMemo(
         () => ({ state, views, hydrate, assign, release, updateSettings, runOffline: setPendingOffline, tick, workingIds }),

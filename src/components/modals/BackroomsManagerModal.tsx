@@ -18,6 +18,16 @@ import { BackroomsTechTree } from '../backrooms/BackroomsTechTree';
 import { DeepDivePanel } from '../frontier/FrontierPanels';
 import type { MegFrontier } from '../../hooks/useMegFrontier';
 import { BackroomsMilestones } from '../backrooms/BackroomsMilestones';
+import { LaplaceCampPanel } from '../backrooms/LaplaceCampPanel';
+import laplaceLeaderImg from '../../assets/npc/laplace_meg_leader.webp';
+import {
+    LAPLACE_UNLOCK_FLOOR,
+    createInitialLaplaceState,
+    getLaplaceStage,
+    isLaplaceUnlocked,
+    type LaplaceAidId,
+    type LaplaceState,
+} from '../../engine/megLaplace';
 import {
     BackroomsQuickGuide,
     GEAR_META,
@@ -41,6 +51,7 @@ interface BackroomsManagerModalProps {
     sectorModules?: Record<string, SectorModules>;
     activeNoclipEvent?: NoclipEvent | null;
     dimensionalInstability?: number;
+    laplaceState?: LaplaceState;
     heroPower?: number;
     guildStatus?: MegGuildStatus;
     onNavigate?: (target: 'guild' | 'guild_war') => void;
@@ -60,6 +71,7 @@ interface BackroomsManagerModalProps {
         upgradeSectorModule?: (sectorId: string, moduleType: keyof SectorModules) => boolean | void;
         sealDimensionalRift?: (method: 'scrap' | 'heroCombat') => boolean | void;
         unlockExplorerTalent?: (explorerId: string, talentId: string) => boolean | void;
+        requestLaplaceAid?: (aidId: LaplaceAidId) => boolean | void;
     };
     currentTutorialIndex?: number;
     liminalMarket?: LiminalMarketHook;
@@ -69,11 +81,14 @@ interface BackroomsManagerModalProps {
 export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
     isOpen, onClose, explorers: roster, heroes = [], outpost, resources, logs, unlockedTechs = [],
     floor, floorProgress, bossHp, containedEntities = [], sectorModules = {},
-    activeNoclipEvent = null, dimensionalInstability = 0, heroPower = 50, guildStatus = NO_GUILD, onNavigate,
+    activeNoclipEvent = null, dimensionalInstability = 0, laplaceState, heroPower = 50, guildStatus = NO_GUILD, onNavigate,
     actions, currentTutorialIndex, liminalMarket, megFrontier
 }) => {
     const [selectedLevelForExp, setSelectedLevelForExp] = useState<Record<string, string>>({});
-    const [activeTab, setActiveTab] = useState<'exploradores' | 'entidades' | 'conquista' | 'noclip' | 'instabilidade' | 'techTree' | 'marcos' | 'contrabando' | 'deepDive'>('exploradores');
+    const [activeTab, setActiveTab] = useState<'exploradores' | 'entidades' | 'conquista' | 'noclip' | 'instabilidade' | 'techTree' | 'marcos' | 'contrabando' | 'deepDive' | 'laplace'>('exploradores');
+    const resolvedLaplaceState = laplaceState ?? createInitialLaplaceState();
+    const laplaceOpen = isLaplaceUnlocked(floor);
+    const laplaceStage = getLaplaceStage(floor);
     const [bidAmounts, setBidAmounts] = useState<Record<string, string>>({});
     const [marketFeedback, setMarketFeedback] = useState<string | null>(null);
     const [enableCrt, setEnableCrt] = useState<boolean>(true);
@@ -143,6 +158,21 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
                                 <span className="text-[10px] bg-red-950 text-red-400 border border-red-800 px-1.5 py-0.2 rounded font-bold">
                                     Classificado
                                 </span>
+                                {laplaceStage === 'director' && (
+                                    <button
+                                        type="button"
+                                        onClick={() => setActiveTab('laplace')}
+                                        className="flex items-center gap-1.5 bg-stone-950 hover:bg-stone-800 border border-purple-600 rounded px-1.5 py-0.5 text-[10px] font-bold text-purple-300 transition-colors"
+                                        title="Diretor Laplace lidera as operações da M.E.G."
+                                    >
+                                        <img
+                                            src={laplaceLeaderImg}
+                                            alt="Diretor Laplace"
+                                            className="w-4 h-4 rounded-sm object-cover object-top"
+                                        />
+                                        <span className="hidden md:inline">Diretor M.E.G.: Laplace</span>
+                                    </button>
+                                )}
                             </div>
                             <span className="text-[10px] text-stone-300 font-bold hidden sm:inline">
                                 Major Explorer Group • Bestiário • Conquista • Fendas Dimensionais
@@ -305,6 +335,19 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
                                 Deep-Dive
                             </button>
                         )}
+                        <button
+                            data-testid="backrooms-tab-laplace"
+                            onClick={() => setActiveTab('laplace')}
+                            className={`px-2.5 py-1 rounded-t border-t-2 border-x-2 transition-colors flex items-center gap-1 ${
+                                activeTab === 'laplace'
+                                    ? 'bg-amber-600 text-stone-950 border-amber-500 font-bold'
+                                    : laplaceOpen
+                                        ? 'bg-transparent text-amber-300 border-amber-700/70 hover:border-amber-500'
+                                        : 'bg-transparent text-stone-400 border-stone-700 hover:border-stone-500'
+                            }`}
+                        >
+                            {laplaceOpen ? <Compass size={12} /> : <Lock size={12} />} [08] {laplaceStage === 'director' ? 'DIRETOR LAPLACE' : 'LAPLACE'}{laplaceOpen ? '' : ` (ANDAR ${LAPLACE_UNLOCK_FLOOR})`}
+                        </button>
                     </div>
 
                     {/* Status: Depth & Progress */}
@@ -358,6 +401,22 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
                                     Ignorar e Selar
                                 </button>
                             </div>
+                        </div>
+                    )}
+
+                    {laplaceOpen && resolvedLaplaceState.helpCount === 0 && activeTab === 'exploradores' && (
+                        <div className="bg-stone-900 border-b border-amber-600/80 px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+                            <span className="text-amber-300 font-semibold flex items-center gap-1.5">
+                                <Compass size={14} aria-hidden />
+                                Sobrevivente encontrado no {LAPLACE_UNLOCK_FLOOR}º andar: <strong>Laplace</strong> está pronto para ajudar o esquadrão.
+                            </span>
+                            <button
+                                type="button"
+                                onClick={() => setActiveTab('laplace')}
+                                className="px-2.5 py-1 rounded bg-amber-600 hover:bg-amber-500 text-stone-950 font-bold text-[11px] transition-colors"
+                            >
+                                Falar com Laplace
+                            </button>
                         </div>
                     )}
 
@@ -1234,6 +1293,18 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
 
                     {activeTab === 'deepDive' && megFrontier && (
                         <div className="p-3 md:p-4"><DeepDivePanel frontier={megFrontier} /></div>
+                    )}
+
+                    {activeTab === 'laplace' && (
+                        <div className="p-3 md:p-4">
+                            <LaplaceCampPanel
+                                floor={floor}
+                                dimensionalInstability={dimensionalInstability}
+                                explorers={explorers}
+                                laplaceState={resolvedLaplaceState}
+                                onRequestAid={(aidId) => actions.requestLaplaceAid?.(aidId)}
+                            />
+                        </div>
                     )}
 
                     {/* TAB 8: Mercado Negro & Contrabando */}

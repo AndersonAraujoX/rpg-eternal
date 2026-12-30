@@ -21,7 +21,7 @@ export const PrestigeTreeModal: React.FC<PrestigeTreeModalProps> = ({ isOpen, on
     const isMaxed = (node: PrestigeNode) => getLevel(node.id) >= node.maxLevel;
     const nodeCost = (node: PrestigeNode) => getPrestigeNodeCost(node, getLevel(node.id));
 
-    const rows = [0, 1, 2, 3];
+    const rows = [0, 1, 2, 3, 4];
 
     return (
         <div className="fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4 tabular-nums">

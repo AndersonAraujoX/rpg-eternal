@@ -1,4 +1,5 @@
 import type { AriaEmotion } from './ariaPortraits';
+import { resolveAriaEra, type AriaEraId } from './ariaEras';
 import type { StoryChapter } from './storyTutorial';
 
 export type AriaDialogueMode = 'story' | 'system';
@@ -9,6 +10,7 @@ export interface AriaDialogueScene {
     title: string;
     subtitle?: string;
     badge?: string;
+    era?: AriaEraId;
     emotion: AriaEmotion;
     lines: string[];
     objectiveDescription?: string;
@@ -371,13 +373,15 @@ export const storyChapterToScene = (
         : chapter.dialogue
             ? [chapter.dialogue]
             : [];
+    const eraTheme = resolveAriaEra({ act: chapter.act });
 
     return {
         id: chapter.id,
         mode: 'story',
         title: chapter.title,
-        subtitle: `${chapter.npcName} · ${chapter.npcRole}`,
+        subtitle: `${chapter.npcName} · ${eraTheme.roleTitle}`,
         badge: `${chapter.actTitle} · Cap. ${chapter.chapterNumber}/${totalChapters}`,
+        era: eraTheme.id,
         emotion: chapter.emotion ?? 'neutral',
         lines,
         objectiveDescription: chapter.objectiveDescription,

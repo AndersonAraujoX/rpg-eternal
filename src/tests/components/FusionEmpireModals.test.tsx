@@ -64,7 +64,8 @@ const baseGalaxy: GalaxySector[] = [
         type: 'planet',
         level: 1,
         isOwned: true,
-        hazardLevel: 'safe'
+        hazardLevel: 'safe',
+        reward: { type: 'global_gold', value: 0.1 }
     } as GalaxySector
 ];
 

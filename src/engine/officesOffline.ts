@@ -3,11 +3,11 @@ import { SEED_HERBS, tickGarden } from './garden';
 import { generateRandomTrend } from './marketDynamics';
 import {
     LEGENDARY_FISH_CHANCE, OFFERING_COST, OFFICE_IDS, ORE_RESERVE, boostGrowth, getBoostedTravelBonus, getCalmPerMinute,
-    getFishPerMinute, getGardenBonus, getOfferingsPerMinute, getOfficeBoosts, getSellBonus, isIdealFor, isSellersMarket,
+    getFishPerMinute, getGardenBonus, getOfferingsPerMinute, getOfficeBoosts, getOresPerMinute, getPotionsPerMinute, getSellBonus, isIdealFor, isSellersMarket,
     pickExpeditionTeam, pickOffering, pickPatient, refreshPost, tendGarden,
-    type OfferingType, type OfficeBoost, type OfficeId, type OfficesState
+    type ForgeOreType, type OfferingType, type OfficeBoost, type OfficeId, type OfficesState
 } from './offices';
-import { EXPEDITIONS, SEEDS, type Expedition, type GardenPlot, type Hero, type MarketTrendType } from './types';
+import { EXPEDITIONS, POTIONS, SEEDS, type Expedition, type GardenPlot, type Hero, type MarketTrendType, type Resources } from './types';
 
 const STEP_SECONDS = 30;
 const HOUR = 3600;
@@ -24,6 +24,7 @@ export interface OfflineInput {
     souls: number;
     divinity: number;
     ores: { copper: number; iron: number };
+    resources?: Partial<Resources>;
     herbSpecies: Record<string, number>;
     gardenPlots: GardenPlot[];
     gardenSpeedMult: number;
@@ -40,6 +41,9 @@ export interface OfflineResult {
     offices: OfficesState;
     /** Fadiga final de quem tem ofício */
     fatigue: Record<string, number>;
+    oresMined: Record<ForgeOreType, number>;
+    sedativesBrewed: number;
+    alchemySpent: { herbs: number; fish: number };
     fish: number;
     legendaryFish: number;
     fishSpecies: Partial<Record<FishSpecies, number>>;
@@ -67,12 +71,18 @@ export const simulateOfflineOffices = (input: OfflineInput, random: () => number
     const patients = input.heroes.map(h => ({ ...h }));
 
     const out: OfflineResult = {
-        offices: input.offices, fatigue: {}, fish: 0, legendaryFish: 0, fishSpecies: {}, herbs: {}, seedGold: 0,
+        offices: input.offices, fatigue: {}, oresMined: { copper: 0, iron: 0, mithril: 0 }, sedativesBrewed: 0, alchemySpent: { herbs: 0, fish: 0 },
+        fish: 0, legendaryFish: 0, fishSpecies: {}, herbs: {}, seedGold: 0,
         gardenPlots: input.gardenPlots, trips: [], sale: null, offerings: { souls: 0, divinity: 0 }, calmed: {}
     };
     let { gold } = input;
     const wallet = { souls: input.souls, divinity: input.divinity };
     const herbStock = { ...input.herbSpecies };
+    let herbsAvail = input.resources?.herbs ?? 0;
+    let fishAvail = input.resources?.fish ?? 0;
+    const sedativePotion = POTIONS.find(p => p.id === 'pot_sedative');
+    const sedativeHerbsCost = sedativePotion?.cost.find(c => c.type === 'herbs')?.amount ?? 8;
+    const sedativeFishCost = sedativePotion?.cost.find(c => c.type === 'fish')?.amount ?? 2;
 
     const target = EXPEDITIONS.find(e => e.id === input.offices.settings.expeditionId);
     const away = input.activeExpeditions.find(e => e.id === target?.id);
@@ -98,15 +108,40 @@ export const simulateOfflineOffices = (input: OfflineInput, random: () => number
             boosts = getOfficeBoosts({ ...input, guardian });
         }
 
+        // Forja
+        if (workers.forge) {
+            const ore = input.offices.settings.forgeOre;
+            const oreTotal = posts.forge.progress + (getOresPerMinute(workers.forge, ore) * boosts.forge.mult * step) / 60;
+            const mined = Math.floor(oreTotal);
+            posts.forge = { ...posts.forge, progress: oreTotal - mined, produced: posts.forge.produced + mined };
+            if (mined > 0) out.oresMined[ore] += mined;
+        }
+
         // Pesca
         const fishTotal = posts.fishing.progress + (getFishPerMinute(workers.fishing, input.passiveFishing) * boosts.fishing.mult * step) / 60;
         const caught = Math.floor(fishTotal);
         posts.fishing = { ...posts.fishing, progress: fishTotal - caught, produced: posts.fishing.produced + caught };
         out.fish += caught;
+        fishAvail += caught;
         for (let i = 0; i < caught; i++) {
             const species = rollFishSpecies(random);
             if (species) out.fishSpecies[species] = (out.fishSpecies[species] || 0) + 1;
             if (workers.fishing && isIdealFor(workers.fishing.class, 'fishing') && random() < LEGENDARY_FISH_CHANCE) out.legendaryFish++;
+        }
+
+        // Alquimia (offline apenas sedativos estocáveis)
+        if (workers.alchemy && input.offices.settings.alchemyPotionId === 'pot_sedative') {
+            const progress = Math.min(1, posts.alchemy.progress + (getPotionsPerMinute(workers.alchemy) * boosts.alchemy.mult * step) / 60);
+            if (progress >= 1 && herbsAvail >= sedativeHerbsCost && fishAvail >= sedativeFishCost) {
+                herbsAvail -= sedativeHerbsCost;
+                fishAvail -= sedativeFishCost;
+                out.alchemySpent.herbs += sedativeHerbsCost;
+                out.alchemySpent.fish += sedativeFishCost;
+                out.sedativesBrewed++;
+                posts.alchemy = { ...posts.alchemy, progress: 0, produced: posts.alchemy.produced + 1 };
+            } else {
+                posts.alchemy = { ...posts.alchemy, progress };
+            }
         }
 
         // Jardim: sem jardineiro, os canteiros crescem pelo relógio ao voltar
@@ -123,6 +158,7 @@ export const simulateOfflineOffices = (input: OfflineInput, random: () => number
                 if (res.herbId) {
                     herbStock[res.herbId] = (herbStock[res.herbId] || 0) + res.herbs;
                     out.herbs[res.herbId] = (out.herbs[res.herbId] || 0) + res.herbs;
+                    herbsAvail += res.herbs;
                     posts.garden = { ...posts.garden, produced: posts.garden.produced + res.herbs };
                 }
             }
@@ -196,7 +232,14 @@ const n = (v: number) => Math.floor(v).toLocaleString('pt-BR');
 /** Linhas do resumo de volta; vazio quando nenhum ofício rendeu. */
 export const describeOfflineOffices = (res: OfflineResult, saleGold: number, now: number): string[] => {
     const lines: string[] = [];
+    const ores = [
+        res.oresMined.copper > 0 && `+${n(res.oresMined.copper)} cobre`,
+        res.oresMined.iron > 0 && `+${n(res.oresMined.iron)} ferro`,
+        res.oresMined.mithril > 0 && `+${n(res.oresMined.mithril)} mithril`
+    ].filter(Boolean);
+    if (ores.length > 0) lines.push(`Forja: ${ores.join(', ')}.`);
     if (res.fish > 0) lines.push(`Pesca: +${n(res.fish)} peixes${res.legendaryFish > 0 ? `, ${n(res.legendaryFish)} lendário(s)` : ''}.`);
+    if (res.sedativesBrewed > 0) lines.push(`Alquimia: +${n(res.sedativesBrewed)} sedativo(s) alquímico(s).`);
     const herbs = Object.entries(res.herbs);
     if (herbs.length > 0) {
         lines.push(`Jardim: ${herbs.map(([id, amount]) => `+${n(amount)} ${HERB_NAMES.get(id) ?? id}`).join(', ')} (${n(res.seedGold)} de Ouro em sementes).`);

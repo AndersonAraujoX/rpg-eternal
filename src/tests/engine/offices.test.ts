@@ -1,12 +1,12 @@
 import { describe, it, expect } from 'vitest';
 import {
     ERA_FISH_PER_MINUTE, boostGrowth, createOfficesState, getAssignBlock, getFishPerMinute, getOfficeEfficiency,
-    getBoostedTravelBonus, getOfficeBoosts, getOfferingsPerMinute, getSellBonus, getTravelBonus, hydrateOffices, isIdealFor, isSellersMarket, pickExpeditionTeam, pickNeededSeed,
-    pickCurse, pickOffering, pickPatient, pickPurchase, refreshPost, tendGarden
+    getBoostedTravelBonus, getOfficeBoosts, getOfferingsPerMinute, getOresPerMinute, getPotionsPerMinute, getSellBonus, getTravelBonus, hydrateOffices, isIdealFor, isSellersMarket, pickExpeditionTeam, pickNeededSeed,
+    pickCurse, pickOffering, pickPatient, pickPurchase, refreshPost, shouldBrewOfficePotion, tendGarden
 } from '../../engine/offices';
 import { INITIAL_GARDEN, tickGarden } from '../../engine/garden';
 import { INITIAL_HEROES } from '../../engine/initialData';
-import type { Hero } from '../../engine/types';
+import { POTIONS, type Hero } from '../../engine/types';
 
 const hero = (cls: string, over: Partial<Hero> = {}): Hero =>
     ({ ...INITIAL_HEROES.find(h => h.class === cls)!, unlocked: true, assignment: 'office', ...over });
@@ -188,9 +188,64 @@ describe('Altar e Santuário', () => {
 
     it('as escolhas sobrevivem ao save e valores ruins viram o padrão', () => {
         const { settings } = hydrateOffices({ settings: {
+            forgeOre: 'mithril', alchemyPotionId: 'pot_sedative',
             cureCurses: ['blood', 'x'], offerings: { souls: { enabled: true, reserve: 7000 }, divinity: { enabled: 'sim', reserve: -5 } }
         } });
+        expect(settings.forgeOre).toBe('mithril');
+        expect(settings.alchemyPotionId).toBe('pot_sedative');
         expect(settings.cureCurses).toEqual(['blood']);
         expect(settings.offerings).toEqual({ souls: { enabled: true, reserve: 7000 }, divinity: { enabled: false, reserve: 0 } });
+
+        const invalid = hydrateOffices({ settings: { forgeOre: 'gold', alchemyPotionId: 'inexistente' } }).settings;
+        expect(invalid.forgeOre).toBe('copper');
+        expect(invalid.alchemyPotionId).toBe('pot_str');
+    });
+});
+
+describe('Forja e Alquimia nos Ofícios (AAA)', () => {
+    it('calcula minérios por minuto priorizando Ferreiro/Minerador e 0 sem herói', () => {
+        // Arrange
+        const smith = hero('Blacksmith', { level: 1 });
+        const warrior = hero('Warrior', { level: 1 });
+
+        // Act & Assert
+        expect(getOresPerMinute(null, 'copper')).toBe(0);
+        expect(getOresPerMinute(smith, 'copper')).toBe(8);
+        expect(getOresPerMinute(warrior, 'copper')).toBe(4);
+        expect(getOresPerMinute(smith, 'iron')).toBe(4);
+        expect(getOresPerMinute(smith, 'mithril')).toBe(1);
+    });
+
+    it('calcula poções por minuto priorizando Alquimista/Sábio e 0 sem herói', () => {
+        // Arrange
+        const alchemist = hero('Alchemist', { level: 1 });
+        const warrior = hero('Warrior', { level: 1 });
+
+        // Act & Assert
+        expect(getPotionsPerMinute(null)).toBe(0);
+        expect(getPotionsPerMinute(alchemist)).toBe(0.5);
+        expect(getPotionsPerMinute(warrior)).toBe(0.25);
+    });
+
+    it('decide corretamente quando preparar poções de buff, cura e sedativo', () => {
+        // Arrange
+        const now = 1_000_000;
+        const strPotion = POTIONS.find(p => p.id === 'pot_str')!;
+        const healPotion = POTIONS.find(p => p.id === 'pot_heal')!;
+        const sedative = POTIONS.find(p => p.id === 'pot_sedative')!;
+        const rich = { herbs: 50, fish: 10, mithril: 5 };
+        const poor = { herbs: 1, fish: 0 };
+        const base = hero('Warrior', { assignment: 'combat' });
+        const hurt = { ...base, stats: { ...base.stats, hp: 10 } };
+        const healthy = { ...base, stats: { ...base.stats, hp: base.stats.maxHp } };
+
+        // Act & Assert
+        expect(shouldBrewOfficePotion(strPotion, poor, [], [healthy], now)).toBe(false);
+        expect(shouldBrewOfficePotion(strPotion, rich, [], [healthy], now)).toBe(true);
+        expect(shouldBrewOfficePotion(strPotion, rich, [{ id: 'pot_str', endTime: now + 5000 }], [healthy], now)).toBe(false);
+        expect(shouldBrewOfficePotion(strPotion, rich, [{ id: 'pot_str', endTime: now - 1 }], [healthy], now)).toBe(true);
+        expect(shouldBrewOfficePotion(healPotion, rich, [], [healthy], now)).toBe(false);
+        expect(shouldBrewOfficePotion(healPotion, rich, [], [hurt], now)).toBe(true);
+        expect(shouldBrewOfficePotion(sedative, rich, [], [healthy], now)).toBe(true);
     });
 });

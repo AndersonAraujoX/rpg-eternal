@@ -76,6 +76,7 @@ describe('cerco no jogo', () => {
                 territories, clanAssault: { nextInMs: 0, assault: { territoryId: 'alvo', clan: 'Kael', power, remainingMs: 3000, reinforced: false } }
             }));
             const hook = renderHook(() => useGame());
+            act(() => { hook.result.current.setPartyPower(10_000); });
             act(() => { hook.result.current.startTerritoryDefense(); });
             return hook;
         };

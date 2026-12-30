@@ -60,11 +60,84 @@ export const STARLIGHT_UPGRADES: StarlightUpgrade[] = [
         effectType: 'offline_cargo_capacity',
         effectValue: 0.25,
         icon: '💾'
+    },
+    {
+        id: 'stellar_preservation',
+        name: 'Preservação Estelar',
+        description: '+1 slot de prédio preservado ao atravessar o Portal por nível.',
+        cost: 30,
+        maxLevel: 2,
+        effectType: 'portal_preservation',
+        effectValue: 1,
+        icon: '🏛️'
+    },
+    {
+        id: 'doctrine_harmony',
+        name: 'Harmonia de Doutrina',
+        description: 'Reduz a penalidade da Doutrina ativa em 15% por nível.',
+        cost: 35,
+        maxLevel: 3,
+        effectType: 'doctrine_harmony',
+        effectValue: 0.15,
+        icon: '⚖️'
+    },
+    {
+        id: 'office_rhythm',
+        name: 'Ritmo dos Ofícios',
+        description: '+15% rendimento nos Ofícios da Vila e -10% recarga do Laplace por nível.',
+        cost: 25,
+        maxLevel: 3,
+        effectType: 'office_rhythm',
+        effectValue: 0.15,
+        icon: '⚙️'
+    },
+    {
+        id: 'stellar_convergence',
+        name: 'Convergência Estelar',
+        description: '+10% Almas no Renascimento e +5% Poder Global por nível (infinito).',
+        cost: 40,
+        maxLevel: 999,
+        infinite: true,
+        effectType: 'stellar_convergence',
+        effectValue: 0.10,
+        icon: '✨'
     }
 ];
 
 export const getStarlightUpgradeCost = (upgrade: StarlightUpgrade, currentLevel: number) => {
-    // Linear or Exponential? Starlight is rare. Linear increase seems fair for now.
-    // Base cost + (Level * Base Cost)
-    return Math.floor(upgrade.cost * (1 + currentLevel * 0.5));
+    const safeLevel = Number.isFinite(currentLevel) && currentLevel > 0 ? Math.floor(currentLevel) : 0;
+    if (upgrade.infinite) {
+        return Math.floor(upgrade.cost * Math.pow(1.35, safeLevel));
+    }
+    return Math.floor(upgrade.cost * (1 + safeLevel * 0.5));
+};
+
+export interface StarlightSynergyBonuses {
+    extraPreservationSlots: number;
+    doctrineDrawbackReduction: number;
+    officeYieldMult: number;
+    laplaceCooldownMult: number;
+    convergenceSoulsMult: number;
+    convergencePowerMult: number;
+}
+
+const getLevel = (upgrades: Record<string, number> | undefined, id: string): number => {
+    const raw = upgrades?.[id];
+    return typeof raw === 'number' && Number.isFinite(raw) && raw > 0 ? Math.floor(raw) : 0;
+};
+
+export const getStarlightSynergyBonuses = (upgrades?: Record<string, number>): StarlightSynergyBonuses => {
+    const preservation = Math.min(2, getLevel(upgrades, 'stellar_preservation'));
+    const harmony = Math.min(3, getLevel(upgrades, 'doctrine_harmony'));
+    const rhythm = Math.min(3, getLevel(upgrades, 'office_rhythm'));
+    const convergence = getLevel(upgrades, 'stellar_convergence');
+
+    return {
+        extraPreservationSlots: preservation,
+        doctrineDrawbackReduction: harmony * 0.15,
+        officeYieldMult: 1 + rhythm * 0.15,
+        laplaceCooldownMult: Math.max(0.5, 1 - rhythm * 0.10),
+        convergenceSoulsMult: 1 + convergence * 0.10,
+        convergencePowerMult: 1 + convergence * 0.05,
+    };
 };

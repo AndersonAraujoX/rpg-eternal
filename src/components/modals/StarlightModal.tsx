@@ -33,10 +33,15 @@ export const StarlightModal: React.FC<StarlightModalProps> = ({ isOpen, onClose,
 
                 {/* Header */}
                 <div className="flex justify-between items-center p-6 border-b border-stone-700 bg-stone-900 z-10">
-                    <h2 className="text-3xl font-bold text-stone-100 flex items-center gap-3">
-                        <Star className="text-stone-200 fill-stone-200" size={32} />
-                        Starlight Repository
-                    </h2>
+                    <div>
+                        <h2 className="text-3xl font-bold text-stone-100 flex items-center gap-3">
+                            <Star className="text-stone-200 fill-stone-200" size={32} />
+                            Repositório de Luz Estelar
+                        </h2>
+                        <p className="text-xs text-stone-400 mt-1">
+                            Obtida em expedições da Galáxia, Missões da Aria e Recompensas Diárias. Permanece entre renascimentos e ascensões.
+                        </p>
+                    </div>
                     <div className="flex items-center gap-4">
                         <div className="flex items-center gap-2 bg-stone-900 px-4 py-2 rounded border border-stone-700">
                             <Star size={18} className="text-yellow-400 fill-yellow-400" />
@@ -151,7 +156,8 @@ export const StarlightModal: React.FC<StarlightModalProps> = ({ isOpen, onClose,
                             }
 
                             const currentLevel = upgrades[upgrade.id] || 0;
-                            const isMaxed = currentLevel >= upgrade.maxLevel;
+                            const isInfinite = Boolean(upgrade.infinite);
+                            const isMaxed = !isInfinite && currentLevel >= upgrade.maxLevel;
                             const cost = getStarlightUpgradeCost(upgrade, currentLevel);
                             const canAfford = starlight >= cost;
 
@@ -180,14 +186,18 @@ export const StarlightModal: React.FC<StarlightModalProps> = ({ isOpen, onClose,
                                         <div className="flex justify-between text-sm mb-2">
                                             <span className="text-stone-400">Nível atual</span>
                                             <span className={isMaxed ? "text-yellow-400 font-bold" : "text-stone-100"}>
-                                                {currentLevel} <span className="text-stone-400">/ {upgrade.maxLevel}</span>
+                                                {isInfinite ? (
+                                                    <>Nível {currentLevel} <span className="text-amber-400 font-mono">∞</span></>
+                                                ) : (
+                                                    <>{currentLevel} <span className="text-stone-400">/ {upgrade.maxLevel}</span></>
+                                                )}
                                             </span>
                                         </div>
                                         {/* Progress Bar */}
                                         <div className="h-2 bg-stone-700 rounded overflow-hidden">
                                             <div
                                                 className="h-full bg-amber-600 transition-all duration-500"
-                                                style={{ width: `${(currentLevel / upgrade.maxLevel) * 100}%` }}
+                                                style={{ width: `${isInfinite ? 100 : (currentLevel / upgrade.maxLevel) * 100}%` }}
                                             />
                                         </div>
                                         <div className="mt-2 text-xs text-stone-200 flex items-center gap-1">

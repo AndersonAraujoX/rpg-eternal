@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import type { Building, Hero } from '../../engine/types';
 import type { FusionLoops } from '../../hooks/useFusionLoops';
 import { DOCTRINES, type DoctrineId } from '../../data/prestige.constants';
+import { getAscensionMilestoneBonuses, getNextAscensionMilestone } from '../../engine/ascensionMilestones';
 
 interface PortalResetModalProps {
     isOpen: boolean;
@@ -9,6 +10,9 @@ interface PortalResetModalProps {
     message?: string;
     warning?: string;
     soulsGained?: number;
+    currentSouls?: number;
+    voidAscensions?: number;
+    extraBuildingSlots?: number;
     rewardText?: string;
     onConfirm: (preservedBuildingIds?: string[], preservedHeroId?: string, doctrineId?: DoctrineId) => void;
     onCancel: () => void;
@@ -26,6 +30,9 @@ export const PortalResetModal: React.FC<PortalResetModalProps> = ({
     message = "Um portal para outro plano se abre diante de você.",
     warning,
     soulsGained,
+    currentSouls,
+    voidAscensions,
+    extraBuildingSlots = 0,
     rewardText,
     onConfirm,
     onCancel,
@@ -38,15 +45,18 @@ export const PortalResetModal: React.FC<PortalResetModalProps> = ({
     const [phase, setPhase] = useState<'confirm' | 'animating' | 'done'>('confirm');
     const [portalSize, setPortalSize] = useState(0);
 
-    const [preserveType, setPreserveType] = useState<'none' | 'buildings' | 'hero'>('none');
+    const [preserveType, setPreserveType] = useState<'none' | 'buildings' | 'hero' | 'both'>('none');
     const [selectedBuildings, setSelectedBuildings] = useState<string[]>([]);
     const [selectedHero, setSelectedHero] = useState<string>('');
     const [chosenDoctrine, setChosenDoctrine] = useState<DoctrineId | null>(null);
     const doctrineId = chosenDoctrine ?? (fusionLoops?.state.doctrine || undefined);
 
     // Calculate cumulative preservation slots
-    const hasAnyPreservation = hasRealityAnchor || hasPortalStabilizer;
-    const maxBuildingSlots = (hasRealityAnchor ? 2 : 0) + (hasPortalStabilizer ? 2 : 0);
+    const ascBonuses = getAscensionMilestoneBonuses(voidAscensions ?? 0);
+    const nextMilestone = getNextAscensionMilestone(voidAscensions ?? 0);
+    const hasAnyPreservation = hasRealityAnchor || hasPortalStabilizer || extraBuildingSlots > 0;
+    const allowDualPreservation = ascBonuses.dualPreservation || (hasRealityAnchor && hasPortalStabilizer);
+    const maxBuildingSlots = (hasRealityAnchor ? 2 : 0) + (hasPortalStabilizer ? 2 : 0) + Math.max(0, extraBuildingSlots);
     const maxHeroSlots = (hasRealityAnchor ? 1 : 0) + (hasPortalStabilizer ? 1 : 0);
 
     useEffect(() => {
@@ -85,8 +95,8 @@ export const PortalResetModal: React.FC<PortalResetModalProps> = ({
                     setPhase('done');
                     setTimeout(() => {
                         onConfirm(
-                            preserveType === 'buildings' ? selectedBuildings : [],
-                            preserveType === 'hero' ? selectedHero : undefined,
+                            preserveType === 'buildings' || preserveType === 'both' ? selectedBuildings : [],
+                            preserveType === 'hero' || preserveType === 'both' ? selectedHero : undefined,
                             fusionLoops ? doctrineId : undefined
                         );
                         setPhase('confirm');
@@ -109,7 +119,52 @@ export const PortalResetModal: React.FC<PortalResetModalProps> = ({
                     {(soulsGained !== undefined || rewardText) && (
                         <div className="bg-stone-900 border border-stone-700 rounded p-4 mb-4">
                             {soulsGained !== undefined && <div className="text-yellow-400 text-3xl font-bold">+{soulsGained} Almas</div>}
+                            {soulsGained !== undefined && soulsGained > 0 && currentSouls !== undefined && currentSouls > 0 && (
+                                <div className="text-[11px] text-emerald-400 font-semibold mt-1 tabular-nums">
+                                    +{Math.round((soulsGained / currentSouls) * 100)}% sobre suas Almas atuais
+                                </div>
+                            )}
                             {rewardText && <div className="text-stone-200 text-xl font-bold">{rewardText}</div>}
+                        </div>
+                    )}
+
+                    <div
+                        data-testid="portal-reset-checklist"
+                        className="bg-stone-950 border border-stone-700 rounded p-3 mb-4 text-left grid grid-cols-2 gap-2 text-[11px]"
+                    >
+                        <div>
+                            <div className="font-bold text-emerald-400 mb-1">Você mantém</div>
+                            <ul className="text-stone-300 space-y-0.5">
+                                <li>• Almas &amp; Árvore Eterna</li>
+                                <li>• Luz Estelar &amp; Upgrades</li>
+                                <li>• Pets, Relíquias &amp; Conquistas</li>
+                                <li>• M.E.G., Laplace &amp; Automações</li>
+                            </ul>
+                        </div>
+                        <div>
+                            <div className="font-bold text-red-400 mb-1">Reinicia</div>
+                            <ul className="text-stone-300 space-y-0.5">
+                                <li>• Ouro &amp; Itens equipados</li>
+                                <li>• Heróis não preservados</li>
+                                <li>• Prédios não preservados</li>
+                                <li>• Chefe &amp; progresso atual</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    {voidAscensions !== undefined && (
+                        <div className="bg-stone-950 border border-stone-700 rounded p-2.5 mb-4 text-left text-[11px]">
+                            <div className="flex items-center justify-between text-stone-200 font-bold mb-1">
+                                <span>Marcos de Ascensão</span>
+                                <span className="font-mono text-amber-400">Ascensão {voidAscensions}</span>
+                            </div>
+                            {nextMilestone ? (
+                                <p className="text-stone-400">
+                                    Próximo ({nextMilestone.ascension}): <strong className="text-stone-200">{nextMilestone.title}</strong> — {nextMilestone.description}
+                                </p>
+                            ) : (
+                                <p className="text-emerald-400">Todos os marcos de Ascensão estão ativos.</p>
+                            )}
                         </div>
                     )}
 
@@ -129,7 +184,7 @@ export const PortalResetModal: React.FC<PortalResetModalProps> = ({
                                 Escolha proteger edifícios ou um herói dos efeitos do reset de Rebirth:
                             </p>
                             
-                            <div className="flex gap-2 mb-3">
+                            <div className="flex gap-1.5 mb-3 flex-wrap">
                                 <button
                                     onClick={() => { setPreserveType('none'); setSelectedBuildings([]); setSelectedHero(''); }}
                                     className={`flex-1 py-1 px-1.5 rounded font-bold text-[10px] transition-colors ${preserveType === 'none' ? 'bg-amber-600 text-stone-950 border border-amber-500' : 'bg-stone-950 text-stone-400 border border-transparent hover:bg-stone-700'}`}
@@ -140,17 +195,28 @@ export const PortalResetModal: React.FC<PortalResetModalProps> = ({
                                     onClick={() => { setPreserveType('buildings'); setSelectedHero(''); }}
                                     className={`flex-1 py-1 px-1.5 rounded font-bold text-[10px] transition-colors ${preserveType === 'buildings' ? 'bg-amber-600 text-stone-950 border border-amber-500' : 'bg-stone-950 text-stone-400 border border-transparent hover:bg-stone-700'}`}
                                 >
-                                    Prédios (Max {maxBuildingSlots})
+                                    Prédios ({maxBuildingSlots})
                                 </button>
-                                <button
-                                    onClick={() => { setPreserveType('hero'); setSelectedBuildings([]); }}
-                                    className={`flex-1 py-1 px-1.5 rounded font-bold text-[10px] transition-colors ${preserveType === 'hero' ? 'bg-amber-600 text-stone-950 border border-amber-500' : 'bg-stone-950 text-stone-400 border border-transparent hover:bg-stone-700'}`}
-                                >
-                                    Herói (Max {maxHeroSlots})
-                                </button>
+                                {maxHeroSlots > 0 && (
+                                    <button
+                                        onClick={() => { setPreserveType('hero'); setSelectedBuildings([]); }}
+                                        className={`flex-1 py-1 px-1.5 rounded font-bold text-[10px] transition-colors ${preserveType === 'hero' ? 'bg-amber-600 text-stone-950 border border-amber-500' : 'bg-stone-950 text-stone-400 border border-transparent hover:bg-stone-700'}`}
+                                    >
+                                        Herói ({maxHeroSlots})
+                                    </button>
+                                )}
+                                {allowDualPreservation && maxHeroSlots > 0 && (
+                                    <button
+                                        data-testid="portal-preserve-both"
+                                        onClick={() => setPreserveType('both')}
+                                        className={`flex-1 py-1 px-1.5 rounded font-bold text-[10px] transition-colors ${preserveType === 'both' ? 'bg-amber-600 text-stone-950 border border-amber-500' : 'bg-stone-950 text-stone-400 border border-transparent hover:bg-stone-700'}`}
+                                    >
+                                        Prédios + Herói
+                                    </button>
+                                )}
                             </div>
 
-                            {preserveType === 'buildings' && (
+                            {(preserveType === 'buildings' || preserveType === 'both') && (
                                 <div className="grid grid-cols-2 gap-1.5 max-h-32 overflow-y-auto pr-1">
                                     {buildings.filter(b => b.level > 0).map(b => {
                                         const isSelected = selectedBuildings.includes(b.id);
@@ -173,7 +239,7 @@ export const PortalResetModal: React.FC<PortalResetModalProps> = ({
                                 </div>
                             )}
 
-                            {preserveType === 'hero' && (
+                            {(preserveType === 'hero' || preserveType === 'both') && (
                                 <div className="grid grid-cols-2 gap-1.5 max-h-32 overflow-y-auto pr-1">
                                     {heroes.filter(h => h.unlocked).map(h => {
                                         const isSelected = selectedHero === h.id;

@@ -26,6 +26,10 @@ export const PRESTIGE_NODES: PrestigeNode[] = [
     { id: 'boss_1', name: 'Caçador de Chefes', description: '+50% de Ouro ao derrotar chefes por nível', icon: '💀', baseCost: 5, maxLevel: 5, effect: '+50% Boss Ouro', row: 2, col: 3, requires: 'hp_2' },
     // Row 3 - Legendary
     { id: 'legend_1', name: 'Lenda Imortal', description: 'Heróis renascem 2 níveis acima por nível', icon: '🌟', baseCost: 15, maxLevel: 3, effect: '+2 Níveis iniciais', row: 3, col: 2, requires: 'souls_1' },
+    // Row 4 - Fast-Start & Vila
+    { id: 'fast_gold', name: 'Cofre Herdado', description: 'Começa cada renascimento com +500 de Ouro extra por nível.', icon: '💰', baseCost: 4, maxLevel: 5, effect: '+500 Ouro inicial', row: 4, col: 1, requires: 'gold_1' },
+    { id: 'fast_office', name: 'Vigor dos Ofícios', description: '+10% de rendimento em todos os Ofícios da Vila por nível.', icon: '🛠️', baseCost: 6, maxLevel: 5, effect: '+10% Ofícios', row: 4, col: 2, requires: 'souls_1' },
+    { id: 'fast_tower', name: 'Salto da Torre', description: 'Começa cada renascimento com +3 andares liberados na Torre por nível.', icon: '🗼', baseCost: 8, maxLevel: 5, effect: '+3 Andares iniciais', row: 4, col: 3, requires: 'boss_1' },
 ];
 
 /** Cost for upgrading a node from currentLevel → currentLevel+1. Scales ×1.6 per level. */
@@ -104,7 +108,21 @@ export const DOCTRINES: Doctrine[] = [
     }
 ];
 
-export const getDoctrineEffects = (id?: DoctrineId | null): DoctrineEffects => ({
-    ...NEUTRAL_DOCTRINE,
-    ...DOCTRINES.find(d => d.id === id)?.effects
-});
+export const getDoctrineEffects = (id?: DoctrineId | null, drawbackReduction = 0): DoctrineEffects => {
+    const base: DoctrineEffects = {
+        ...NEUTRAL_DOCTRINE,
+        ...DOCTRINES.find(d => d.id === id)?.effects
+    };
+    const safeReduction = typeof drawbackReduction === 'number' && Number.isFinite(drawbackReduction)
+        ? Math.max(0, Math.min(0.75, drawbackReduction))
+        : 0;
+    if (safeReduction === 0 || !id) return base;
+
+    return {
+        ...base,
+        heroBaseMult: base.heroBaseMult < 1 ? base.heroBaseMult + (1 - base.heroBaseMult) * safeReduction : base.heroBaseMult,
+        breachFrequency: base.breachFrequency > 1 ? 1 + (base.breachFrequency - 1) * (1 - safeReduction) : base.breachFrequency,
+        automationMult: base.automationMult < 1 ? base.automationMult + (1 - base.automationMult) * safeReduction : base.automationMult,
+        industrySpeed: base.industrySpeed < 1 ? base.industrySpeed + (1 - base.industrySpeed) * safeReduction : base.industrySpeed,
+    };
+};

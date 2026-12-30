@@ -276,9 +276,9 @@ describe('useRebirth — pure helpers', () => {
                 initialBoss
             });
 
-            // Assert
-            expect(result.soulsGained).toBe(24);
-            expect(result.souls).toBe(34);
+            // Assert (Ascensão 4 inclui marco Ascensão 3: +15% Almas -> Math.floor(24 * 1.15) = 27)
+            expect(result.soulsGained).toBe(27);
+            expect(result.souls).toBe(37);
             expect(result.gold).toBe(0);
             expect(result.items).toEqual([]);
             expect(result.boss.level).toBe(1);
@@ -413,7 +413,7 @@ describe('useRebirth hook', () => {
         expect(mocks.setPortalConfig).toHaveBeenCalledTimes(2);
         expect(mocks.setPortalConfig).toHaveBeenLastCalledWith(null);
         expect(mocks.chooseDoctrine).toHaveBeenCalledWith('anomalous');
-        expect(mocks.setSouls).toHaveBeenCalledWith(34);
+        expect(mocks.setSouls).toHaveBeenCalledWith(37);
         expect(mocks.setGold).toHaveBeenCalledWith(0);
         expect(mocks.setItems).toHaveBeenCalledWith([]);
         expect(mocks.setLayerAutomation).toHaveBeenCalledWith(makeAutomation());
@@ -422,7 +422,7 @@ describe('useRebirth hook', () => {
         expect(mocks.setAchievements).toHaveBeenCalledWith([makeAchievement({ id: 'ach-1', isUnlocked: true })]);
         expect(mocks.setVoidAscensions).toHaveBeenCalledWith(4);
         expect(mocks.addLog).toHaveBeenCalledWith(
-            expect.stringContaining('24 Almas Celestiais'),
+            expect.stringContaining('27 Almas Celestiais'),
             'achievement'
         );
         expect(onLevelUpSound).toHaveBeenCalledTimes(1);

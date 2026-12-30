@@ -27,7 +27,9 @@ const setup = () => {
 describe('OfficesModal', () => {
     it('mostra os postos liberados, os bloqueados com motivo e quem precisa de atenção', () => {
         setup();
-        expect(screen.getByText(/1 de 6 postos trabalhando/)).toBeInTheDocument();
+        expect(screen.getByText(/1 de 8 postos trabalhando/)).toBeInTheDocument();
+        expect(screen.getByTestId('office-forge')).toBeInTheDocument();
+        expect(screen.getByTestId('office-alchemy')).toBeInTheDocument();
         expect(screen.queryByTestId('office-garden')).toBeNull();
         expect(screen.getByText('Requer Andar 65 na Torre.')).toBeInTheDocument();
         expect(screen.getByText(/Precisa de atenção: Sacerdote do Altar\./)).toBeInTheDocument();
@@ -37,6 +39,10 @@ describe('OfficesModal', () => {
         const { onOpen, onToggle } = setup();
         fireEvent.click(screen.getByLabelText('Abrir a tela: Mercador'));
         expect(onOpen).toHaveBeenCalledWith('market');
+        fireEvent.click(screen.getByLabelText('Abrir a tela: Ferreiro da Forja'));
+        expect(onOpen).toHaveBeenCalledWith('forge');
+        fireEvent.click(screen.getByLabelText('Abrir a tela: Alquimista'));
+        expect(onOpen).toHaveBeenCalledWith('alchemy');
         expect(screen.getByLabelText('Renovar pratos da Taverna')).toBeChecked();
         fireEvent.click(screen.getByLabelText('Colher e replantar sem jardineiro'));
         expect(onToggle).toHaveBeenCalledWith('autoGarden');

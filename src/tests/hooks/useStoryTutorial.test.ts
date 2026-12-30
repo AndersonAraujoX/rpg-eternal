@@ -102,7 +102,7 @@ describe('useStoryTutorial hook (AAA)', () => {
 
         // Assert
         expect(result.current.state.currentChapterIndex).toBe(5);
-        expect(result.current.currentChapter?.id).toBe('cap_6_liminal_door');
+        expect(result.current.currentChapter?.id).toBe('cap_5b_first_rebirth');
         expect(result.current.activeCutscene).toBeNull();
     });
 });

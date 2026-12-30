@@ -17,6 +17,7 @@ import { getTransitionBoss } from '../engine/backrooms';
 import { migrateGuild } from '../engine/guild';
 import { restoreClanAssault, type ClanAssaultState } from '../engine/clanAssault';
 import { migrateFoundEntrances } from '../engine/megAdvisor';
+import { hydrateLaplaceState, type LaplaceState } from '../engine/megLaplace';
 import { INITIAL_BUILDINGS } from '../data/buildings';
 import { resolvePermanentBonuses } from '../engine/permanentBonuses';
 import { getHeroMaxXp } from '../engine/heroProgression';
@@ -176,6 +177,8 @@ export interface PersistenceProps {
     setBackroomsBossHp: React.Dispatch<React.SetStateAction<number | null>>;
     foundEntrances: string[];
     setFoundEntrances: React.Dispatch<React.SetStateAction<string[]>>;
+    laplaceState?: LaplaceState;
+    setLaplaceState?: React.Dispatch<React.SetStateAction<LaplaceState>>;
     clanAssault: ClanAssaultState;
     setClanAssault: (state: ClanAssaultState) => void;
     fakePlayers: FakePlayer[];
@@ -330,6 +333,7 @@ export const usePersistence = (props: PersistenceProps) => {
         setBackroomsFloorProgress,
         setBackroomsBossHp,
         setFoundEntrances,
+        setLaplaceState,
         setClanAssault,
         fakePlayers,
         setFakePlayers,
@@ -604,6 +608,7 @@ export const usePersistence = (props: PersistenceProps) => {
                 const passageBoss = getTransitionBoss(state.backroomsFloor);
                 setBackroomsBossHp(passageBoss && state.backroomsBossHp > 0 ? Math.min(passageBoss.maxHp, state.backroomsBossHp) : null);
                 setFoundEntrances(migrateFoundEntrances(state.foundEntrances, state.backroomsFloor));
+                if (setLaplaceState) setLaplaceState(hydrateLaplaceState(state.laplaceState));
                 setClanAssault(restoreClanAssault(state.clanAssault));
                 if (typeof state.currentTutorialIndex === 'number') setCurrentTutorialIndex(state.currentTutorialIndex);
                 if (hydrateOffices && state.officesState) hydrateOffices(state.officesState);
@@ -808,6 +813,7 @@ export const usePersistence = (props: PersistenceProps) => {
                 backroomsFloorProgress: p.backroomsFloorProgress,
                 backroomsBossHp: p.backroomsBossHp,
                 foundEntrances: p.foundEntrances,
+                laplaceState: p.laplaceState,
                 clanAssault: p.clanAssault,
                 fakePlayers: p.fakePlayers,
                 mobaWarState: p.mobaWarState,

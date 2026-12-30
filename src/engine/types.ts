@@ -482,7 +482,18 @@ export interface StarlightUpgrade {
     cost: number;
     description: string;
     maxLevel: number;
-    effectType: 'galaxy_difficulty' | 'crafting_cost' | 'auto_equip' | 'auto_sell' | 'offline_cargo_capacity' | 'logistics_speed';
+    infinite?: boolean;
+    effectType:
+        | 'galaxy_difficulty'
+        | 'crafting_cost'
+        | 'auto_equip'
+        | 'auto_sell'
+        | 'offline_cargo_capacity'
+        | 'logistics_speed'
+        | 'portal_preservation'
+        | 'doctrine_harmony'
+        | 'office_rhythm'
+        | 'stellar_convergence';
     effectValue: number; // e.g. 0.2 for 20%
     icon: string; // Emoji
 }
