@@ -5,6 +5,8 @@ import { BookOpen, Dna, Lock, PawPrint, Users } from 'lucide-react';
 import { useGame } from './hooks/useGame';
 import { useIndustry } from './hooks/useIndustry';
 import { Header } from './components/Header';
+import { EraMilestoneHudBar } from './components/EraMilestoneHudBar';
+import { resolveHudMilestone } from './engine/hudMilestone';
 import { HeroList } from './components/HeroList';
 import { BattleArea } from './components/BattleArea';
 import { GameLog } from './components/GameLog';
@@ -48,6 +50,7 @@ function App() {
     outerSpaceUnlocked, setResources, setGold,
     riftState, territories, weather, weatherTimer, buildings,
     dailyLoginClaimed, checkDailies, synergies, globalSynergies,
+    availableProtocols, protocolSlotLimit, protocolEffects, isProtocolSwapLocked, toggleSynergyProtocol,
     voidAscensions, formations, saveFormation, loadFormation, deleteFormation,
     activeEvent, townVisited, teamMorale, heroBonds, bossTimer,
     backroomsUnlockedTechs, backroomsFloor, backroomsResources, backroomsExplorers,
@@ -288,8 +291,12 @@ function App() {
     spaceship,
     ariaMissions,
     liminalMarketState: liminalMarket?.state,
-    gardenPlots
+    gardenPlots,
+    voidAscensions,
+    dimensionalInstability: (game as any).dimensionalInstability,
+    laplaceState: (game as any).laplaceState
   };
+  const hudMilestone = resolveHudMilestone(fullGameState, Date.now(), currentTutorialIndex);
   const fullGameStateRef = useRef(fullGameState);
   fullGameStateRef.current = fullGameState;
 
@@ -602,12 +609,22 @@ function App() {
           pendingBadges={pendingBadges}
         />
 
+        <EraMilestoneHudBar
+          snapshot={hudMilestone}
+          onNavigate={handleOpenDockModal}
+        />
+
          <BattleArea
           boss={tower.active ? towerBoss : boss} dungeonActive={dungeonActive} dungeonTimer={dungeonTimer}
           ultimateCharge={ultimateCharge} pets={pets} actions={actions} artifacts={game.artifacts} heroes={heroes} partyDps={partyDps} partyPower={partyPower}
           combatEvents={combatEvents}
           synergies={synergies}
           globalSynergies={globalSynergies}
+          availableProtocols={availableProtocols}
+          protocolSlotLimit={protocolSlotLimit}
+          protocolEffects={protocolEffects}
+          isProtocolSwapLocked={isProtocolSwapLocked}
+          onToggleProtocol={toggleSynergyProtocol}
           bossTimer={bossTimer}
           tower={tower}
         />
