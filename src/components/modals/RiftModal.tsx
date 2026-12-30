@@ -33,6 +33,8 @@ interface RiftModalProps {
     resolveRiftEvent?: (option: RiftEventOption) => void;
     /** Contexto opcional quando aberto via expedição planetária da Galáxia */
     planetaryExpedition?: PlanetaryExpedition | null;
+    /** Renderiza o conteúdo embutido dentro do IncursionsHubModal */
+    embedded?: boolean;
 }
 
 const MENTAL_LABELS = {
@@ -180,7 +182,7 @@ const AbyssalPanel: React.FC<{ modes: ExpeditionModes }> = ({ modes }) => {
 export const RiftModal: React.FC<RiftModalProps> = ({
     isOpen, onClose, riftState, startRift, selectBlessing, exitRift, gameStats, expeditionModes,
     cards, industryInventory, mechanizedCardsFused = false, fuseMechanizedCards, collectionBonus,
-    resolveRiftEvent, planetaryExpedition,
+    resolveRiftEvent, planetaryExpedition, embedded = false,
 }) => {
     const [blessingOptions, setBlessingOptions] = useState<RiftBlessing[]>([]);
     const [tab, setTab] = useState<'rift' | 'abyssal'>('rift');
@@ -246,12 +248,13 @@ export const RiftModal: React.FC<RiftModalProps> = ({
         setResolvedEventFloor(riftState.floor);
     };
 
-    return (
-        <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 tabular-nums">
-            <div className="bg-stone-900 border border-stone-700 rounded p-8 max-w-4xl w-full mx-4 relative min-h-[600px] max-h-[95vh] overflow-y-auto flex flex-col">
+    const content = (
+        <div className={embedded ? 'bg-stone-900 border border-stone-700 rounded p-6 w-full relative flex flex-col tabular-nums' : 'bg-stone-900 border border-stone-700 rounded p-8 max-w-4xl w-full mx-4 relative min-h-[600px] max-h-[95vh] overflow-y-auto flex flex-col'}>
+            {!embedded && (
                 <button
                     onClick={onClose}
                     className="absolute top-4 right-4 text-stone-400 hover:text-stone-100" aria-label="Fechar"><X size={16} aria-hidden /></button>
+            )}
 
                 <div className="flex items-center gap-3 mb-2">
                     <Clock className="w-8 h-8 text-stone-200" />
@@ -517,6 +520,13 @@ export const RiftModal: React.FC<RiftModalProps> = ({
                     )}
                 </div>
             </div>
+    );
+
+    if (embedded) return content;
+
+    return (
+        <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 tabular-nums">
+            {content}
         </div>
     );
 };

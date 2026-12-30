@@ -18,6 +18,8 @@ interface DungeonModalProps {
     /** Abre direto na Grade Tática, mesmo sem masmorra ativa */
     tacticalOpen?: boolean;
     onCloseTactical?: () => void;
+    /** Renderiza o conteúdo embutido dentro do IncursionsHubModal */
+    embedded?: boolean;
 }
 
 const TILE_VIEW: Record<GridTileType, { icon: string; label: string; bg: string }> = {
@@ -170,7 +172,7 @@ const TacticalPanel: React.FC<{ modes: ExpeditionModes; onClose: () => void }> =
 };
 
 export const DungeonModal: React.FC<DungeonModalProps> = ({
-    dungeon, onMove, onDescend, onExit, onOpenMastery, expeditionModes, tacticalOpen = false, onCloseTactical
+    dungeon, onMove, onDescend, onExit, onOpenMastery, expeditionModes, tacticalOpen = false, onCloseTactical, embedded = false
 }) => {
     const [tab, setTab] = useState<'classic' | 'tactical'>(tacticalOpen ? 'tactical' : 'classic');
     const hasDungeon = Boolean(dungeon?.active);
@@ -208,15 +210,19 @@ export const DungeonModal: React.FC<DungeonModalProps> = ({
     );
 
     if (expeditionModes && showTactical) {
+        const tacticalContent = (
+            <div className={embedded ? 'bg-stone-900 border border-stone-700 rounded p-4 relative w-full overflow-auto tabular-nums' : 'bg-stone-900 border-2 border-stone-600 rounded p-4 relative max-w-full max-h-full overflow-auto'}>
+                <div className="flex justify-between items-start gap-4">
+                    {tabs}
+                    <button onClick={closeTactical} aria-label="Fechar Grade Tática" className="text-stone-400 hover:text-stone-100 px-2"><X size={16} aria-hidden /></button>
+                </div>
+                <TacticalPanel modes={expeditionModes} onClose={closeTactical} />
+            </div>
+        );
+        if (embedded) return tacticalContent;
         return (
             <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 tabular-nums">
-                <div className="bg-stone-900 border-2 border-stone-600 rounded p-4 relative max-w-full max-h-full overflow-auto">
-                    <div className="flex justify-between items-start gap-4">
-                        {tabs}
-                        <button onClick={closeTactical} aria-label="Fechar Grade Tática" className="text-stone-400 hover:text-stone-100 px-2"><X size={16} aria-hidden /></button>
-                    </div>
-                    <TacticalPanel modes={expeditionModes} onClose={closeTactical} />
-                </div>
+                {tacticalContent}
             </div>
         );
     }
@@ -225,9 +231,8 @@ export const DungeonModal: React.FC<DungeonModalProps> = ({
 
     const cellSize = 40;
 
-    return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 tabular-nums">
-            <div className="bg-stone-900 border-2 border-stone-600 rounded p-4 relative max-w-full max-h-full overflow-auto">
+    const dungeonContent = (
+        <div className={embedded ? 'bg-stone-900 border border-stone-700 rounded p-4 relative w-full overflow-auto tabular-nums' : 'bg-stone-900 border-2 border-stone-600 rounded p-4 relative max-w-full max-h-full overflow-auto'}>
                 {tabs}
                 {/* Cabeçalho */}
                 <div className="flex justify-between items-center mb-4 text-stone-200">
@@ -338,6 +343,13 @@ export const DungeonModal: React.FC<DungeonModalProps> = ({
                     ))}
                 </div>
             </div>
+    );
+
+    if (embedded) return dungeonContent;
+
+    return (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 tabular-nums">
+            {dungeonContent}
         </div>
     );
 };
