@@ -13,7 +13,8 @@ import { gainHeroXp, resetHero } from '../engine/heroProgression';
 import { canOpenGalaxy, type AccessRuleState } from '../engine/accessRules';
 
 import type { Hero, Boss, LogEntry, Item, Quest, ArenaOpponent, Achievement, GameStats, Resources, Building, DailyQuest, CombatEvent, Potion, MarketItem, GardenPlot, Expedition, GameActions, Stats, Pet, Rift, RiftBlessing, DungeonInteraction, ClassMastery, HeroClass, ElementType, WorldBossRewards } from '../engine/types';
-import { getStarlightUpgradeCost, STARLIGHT_UPGRADES } from '../engine/starlight';
+import { getStarlightSynergyBonuses, getStarlightUpgradeCost, STARLIGHT_UPGRADES } from '../engine/starlight';
+import { getAscensionMilestoneBonuses } from '../engine/ascensionMilestones';
 import {
     checkDailyReset,
     generateDailyQuests,
@@ -635,6 +636,9 @@ export const useGame = (
             backroomsFloor: backrooms.backroomsFloor,
             guild: guildState.guild,
             territories: galaxyState.territories,
+            galaxy: galaxyState.galaxy,
+            starForgeDailyUses,
+            starFragments: resources.starFragments || 0,
             outerSpaceUnlocked,
             voidAscensions,
             industryUnlocked: buildings.some(b => b.id === 'industry' && b.level > 0),
@@ -836,7 +840,10 @@ export const useGame = (
     const permanentAttackMult = permanentBonuses.attack * festivalMult('damage');
 
     const activeHeroesWithBonusStats = useMemo(() => {
-        const { heroBaseMult, gearMult } = getDoctrineEffects(doctrine);
+        const ascBonuses = getAscensionMilestoneBonuses(voidAscensions);
+        const starBonuses = getStarlightSynergyBonuses(starlightUpgrades);
+        const drawbackReduction = ascBonuses.doctrineDrawbackReduction + starBonuses.doctrineDrawbackReduction;
+        const { heroBaseMult, gearMult } = getDoctrineEffects(doctrine, drawbackReduction);
 
         const hasChalice = equippedRelics.includes('relic_chalice');
         const voidCritDmgCount = items.filter(item => item.voidAffix?.id === 'void_crit_dmg').length;

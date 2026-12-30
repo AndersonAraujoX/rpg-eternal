@@ -668,6 +668,8 @@ function App() {
                   else if (targetModal === 'backrooms') setShowBackrooms(true);
                   else if (targetModal === 'industry') setShowIndustry(true);
                   else if (targetModal === 'galaxy') setShowGalaxy(true);
+                  else if (targetModal === 'star_forge') setShowStarForge(true);
+                  else if (targetModal === 'prestige') setShowPrestigeTree(true);
                   else if (targetModal === 'journey') setShowJourney(true);
                   else if (targetModal === 'tavern') setShowTavern(true);
                   else if (targetModal === 'forge') setShowForge(true);

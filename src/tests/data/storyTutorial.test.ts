@@ -7,20 +7,21 @@ import {
 } from '../../data/storyTutorial';
 
 describe('storyTutorial data & narrative order (AAA)', () => {
-    it('deve possuir 20 capítulos divididos corretamente nos 7 Atos', () => {
+    it('deve possuir 23 capítulos divididos corretamente nos 7 Atos', () => {
         // Arrange & Act
         const actCounts = [1, 2, 3, 4, 5, 6, 7].map(
             act => STORY_CHAPTERS.filter(c => c.act === act).length
         );
 
         // Assert
-        expect(STORY_CHAPTERS).toHaveLength(20);
-        expect(actCounts).toEqual([3, 2, 3, 4, 3, 3, 2]);
+        expect(STORY_CHAPTERS).toHaveLength(23);
+        expect(actCounts).toEqual([3, 3, 3, 4, 3, 3, 4]);
         expect(STORY_CHAPTERS.map(c => c.chapterNumber)).toEqual(
-            Array.from({ length: 20 }, (_, idx) => idx + 1)
+            Array.from({ length: 23 }, (_, idx) => idx + 1)
         );
         expect(STORY_CHAPTERS[2].id).toBe('cap_3_town_hall');
         expect(STORY_CHAPTERS[3].id).toBe('cap_4_tower_reveal');
+        expect(STORY_CHAPTERS[5].id).toBe('cap_5b_first_rebirth');
     });
 
     it('não deve mencionar a Torre nos diálogos do Ato I (só após a Prefeitura no Ato II)', () => {
@@ -68,7 +69,7 @@ describe('storyTutorial data & narrative order (AAA)', () => {
 
         // Assert
         expect(result.nextIndex).toBe(STORY_CHAPTERS.length);
-        expect(result.newlyCompleted).toHaveLength(20);
+        expect(result.newlyCompleted).toHaveLength(23);
     });
 
     it('Ato IV segue Sede, liderança, território, Era do Vapor e leva ao Ato V', () => {
@@ -136,9 +137,15 @@ describe('storyTutorial data & narrative order (AAA)', () => {
         expect(nextId(s18)).toBe('cap_19_outer_space');
 
         const s19 = { ...s18, outerSpaceUnlocked: true };
-        expect(nextId(s19)).toBe('cap_20_eternal_ascension');
+        expect(nextId(s19)).toBe('cap_19b_steel_fleet');
 
-        const s20 = { ...s19, voidAscensions: 1 };
+        const s19b = { ...s19, fusionState: { ships: [{ id: 's1' }] } };
+        expect(nextId(s19b)).toBe('cap_19c_star_forge');
+
+        const s19c = { ...s19b, starForgeDailyUses: 1 };
+        expect(nextId(s19c)).toBe('cap_20_eternal_ascension');
+
+        const s20 = { ...s19c, voidAscensions: 1 };
         expect(nextId(s20)).toBeUndefined();
     });
 
@@ -183,10 +190,13 @@ describe('storyTutorial data & narrative order (AAA)', () => {
         const find = (id: string) => STORY_CHAPTERS.find(c => c.id === id)!;
 
         // Act & Assert
+        expect(find('cap_5b_first_rebirth').targetModal).toBe('prestige');
         expect(find('cap_13_industry_awakening').targetModal).toBe('town');
         expect(find('cap_16_temporal_rifts').targetModal).toBe('tower');
         expect(find('cap_17_world_titan').targetModal).toBe('tavern');
         expect(find('cap_19_outer_space').targetModal).toBe('backrooms');
+        expect(find('cap_19b_steel_fleet').targetModal).toBe('galaxy');
+        expect(find('cap_19c_star_forge').targetModal).toBe('star_forge');
         expect(find('cap_20_eternal_ascension').targetModal).toBe('tower');
     });
 

@@ -20,6 +20,7 @@ export type StoryTargetModal =
     | 'rifts'
     | 'world_boss'
     | 'galaxy'
+    | 'star_forge'
     | 'prestige';
 
 export interface StoryChapter {
@@ -122,6 +123,32 @@ const hasAnyTech = (state: any, techIds: string[]): boolean => {
 const getVoidAscensions = (state: any): number => {
     const asc = Number(state?.voidAscensions ?? 0);
     return Number.isFinite(asc) ? Math.max(0, Math.floor(asc)) : 0;
+};
+
+const getAscensions = (state: any): number => {
+    const asc = Number(state?.gameStats?.ascensions ?? 0);
+    return Number.isFinite(asc) ? Math.max(0, Math.floor(asc)) : 0;
+};
+
+const getSouls = (state: any): number => {
+    const souls = Number(state?.souls ?? 0);
+    return Number.isFinite(souls) ? Math.max(0, Math.floor(souls)) : 0;
+};
+
+const getFleetShipsCount = (state: any): number =>
+    Array.isArray(state?.fusionState?.ships) ? state.fusionState.ships.length : 0;
+
+const getOwnedGalaxySectors = (state: any): number =>
+    Array.isArray(state?.galaxy) ? state.galaxy.filter((s: any) => s && s.isOwned).length : 0;
+
+const getStarForgeUses = (state: any): number => {
+    const uses = Number(state?.starForgeDailyUses ?? 0);
+    return Number.isFinite(uses) ? Math.max(0, Math.floor(uses)) : 0;
+};
+
+const getStarFragments = (state: any): number => {
+    const frags = Number(state?.starFragments ?? 0);
+    return Number.isFinite(frags) ? Math.max(0, Math.floor(frags)) : 0;
 };
 
 const toPct = (current: number, max: number): number => {
@@ -326,13 +353,53 @@ export const STORY_CHAPTERS: StoryChapter[] = [
             };
         }
     },
+    {
+        id: 'cap_5b_first_rebirth',
+        act: 2,
+        actTitle: STORY_ACT_TITLES[2],
+        chapterNumber: 6,
+        title: 'O Primeiro Renascimento',
+        npcName: 'Ella (Guia dos Aventureiros)',
+        npcRole: 'Guia do Reino & Instrutora',
+        npcImage: ariaGuideImg,
+        npcAvatar: 'A',
+        emotion: 'serious',
+        autoShowCutscene: true,
+        dialogueLines: [
+            'Antes de descermos além das fundações da Vila, preciso te contar algo que quase nunca digo em voz alta.',
+            'Eu... já vi este mundo recomeçar antes. Cada Renascimento transforma o esforço da guilda em Almas (+5% de dano cada) e libera a Árvore de Prestígio.',
+            'Realize 1 Renascimento, junte 5 Almas ou avance até o Andar 10 da Torre para provar que nossa guilda está pronta.'
+        ],
+        dialogue: 'Conheça o ciclo das Almas e do Prestígio antes de explorar o que há sob a Prefeitura.',
+        hint: 'Use a Árvore de Prestígio para planejar seu Renascimento, acumule 5 Almas ou chegue ao Andar 10 da Torre.',
+        objectiveDescription: 'Realize 1 Renascimento, acumule 5 Almas ou alcance o Andar 10 da Torre.',
+        targetModal: 'prestige',
+        actionLabel: 'Abrir Prestígio',
+        reward: { gold: 5000, souls: 5 },
+        checkCondition: (state) =>
+            Boolean(state) &&
+            (getAscensions(state) >= 1 ||
+                getSouls(state) >= 5 ||
+                getHighestFloor(state) >= 10 ||
+                getBossLevel(state) >= 15),
+        calculateProgress: (state) => {
+            if (!state) {
+                return { current: 0, max: 5, label: '0 / 5 Almas', percentage: 0 };
+            }
+            if (getAscensions(state) >= 1 || getHighestFloor(state) >= 10 || getBossLevel(state) >= 15) {
+                return { current: 5, max: 5, label: 'Ciclo Compreendido!', percentage: 100 };
+            }
+            const souls = Math.min(5, getSouls(state));
+            return { current: souls, max: 5, label: `${souls} / 5 Almas`, percentage: toPct(souls, 5) };
+        }
+    },
 
     // ── ATO III — O QUE DORME SOB AS FUNDAÇÕES (Transição Orgânica para Backrooms) ──
     {
         id: 'cap_6_liminal_door',
         act: 3,
         actTitle: STORY_ACT_TITLES[3],
-        chapterNumber: 6,
+        chapterNumber: 7,
         title: 'A Porta que Não Existe nos Mapas',
         npcName: 'Ella (Guia dos Aventureiros)',
         npcRole: 'Guia do Reino & Instrutora',
@@ -374,7 +441,7 @@ export const STORY_CHAPTERS: StoryChapter[] = [
         id: 'cap_7_almond_antidote',
         act: 3,
         actTitle: STORY_ACT_TITLES[3],
-        chapterNumber: 7,
+        chapterNumber: 8,
         title: 'O Antídoto do Zumbido',
         npcName: 'Dra. Evelyn & Ella',
         npcRole: 'Pesquisadora Chefe M.E.G.',
@@ -414,7 +481,7 @@ export const STORY_CHAPTERS: StoryChapter[] = [
         id: 'cap_8_deep_mapping',
         act: 3,
         actTitle: STORY_ACT_TITLES[3],
-        chapterNumber: 8,
+        chapterNumber: 9,
         title: 'Mapeando o Impossível',
         npcName: 'Ella & Agente Robert',
         npcRole: 'Coordenação de Campo',
@@ -452,7 +519,7 @@ export const STORY_CHAPTERS: StoryChapter[] = [
         id: 'cap_9_guild_hall',
         act: 4,
         actTitle: STORY_ACT_TITLES[4],
-        chapterNumber: 9,
+        chapterNumber: 10,
         title: 'O Caminho Interrompido',
         npcName: 'Ella (Guia dos Aventureiros)',
         npcRole: 'Guia do Reino & Instrutora',
@@ -482,7 +549,7 @@ export const STORY_CHAPTERS: StoryChapter[] = [
         id: 'cap_10_guild_leader',
         act: 4,
         actTitle: STORY_ACT_TITLES[4],
-        chapterNumber: 10,
+        chapterNumber: 11,
         title: 'Uma Bandeira Nossa',
         npcName: 'Ella (Guia dos Aventureiros)',
         npcRole: 'Guia do Reino & Instrutora',
@@ -516,7 +583,7 @@ export const STORY_CHAPTERS: StoryChapter[] = [
         id: 'cap_11_first_territory',
         act: 4,
         actTitle: STORY_ACT_TITLES[4],
-        chapterNumber: 11,
+        chapterNumber: 12,
         title: 'A Primeira Bandeira',
         npcName: 'Ella (Guia dos Aventureiros)',
         npcRole: 'Guia do Reino & Instrutora',
@@ -544,7 +611,7 @@ export const STORY_CHAPTERS: StoryChapter[] = [
         id: 'cap_12_steam_age',
         act: 4,
         actTitle: STORY_ACT_TITLES[4],
-        chapterNumber: 12,
+        chapterNumber: 13,
         title: 'O Primeiro Apito',
         npcName: 'Ella & Aldo do Moinho',
         npcRole: 'Coordenação de Campo',
@@ -576,7 +643,7 @@ export const STORY_CHAPTERS: StoryChapter[] = [
         id: 'cap_13_industry_awakening',
         act: 5,
         actTitle: STORY_ACT_TITLES[5],
-        chapterNumber: 13,
+        chapterNumber: 14,
         title: 'A Fornalha do Reino',
         npcName: 'Ella (Guia dos Aventureiros)',
         npcRole: 'Guia do Reino & Instrutora',
@@ -610,7 +677,7 @@ export const STORY_CHAPTERS: StoryChapter[] = [
         id: 'cap_14_electric_frontier',
         act: 5,
         actTitle: STORY_ACT_TITLES[5],
-        chapterNumber: 14,
+        chapterNumber: 15,
         title: 'Corrente e Contenção',
         npcName: 'Cientista Dra. Evelyn & Ella',
         npcRole: 'Pesquisadora Chefe M.E.G.',
@@ -641,7 +708,7 @@ export const STORY_CHAPTERS: StoryChapter[] = [
         id: 'cap_15_site19_containment',
         act: 5,
         actTitle: STORY_ACT_TITLES[5],
-        chapterNumber: 15,
+        chapterNumber: 16,
         title: 'Os Arquivos do Sítio-19',
         npcName: 'Ella (Guia dos Aventureiros)',
         npcRole: 'Guia do Reino & Instrutora',
@@ -677,7 +744,7 @@ export const STORY_CHAPTERS: StoryChapter[] = [
         id: 'cap_16_temporal_rifts',
         act: 6,
         actTitle: STORY_ACT_TITLES[6],
-        chapterNumber: 16,
+        chapterNumber: 17,
         title: 'As Fendas do Tempo',
         npcName: 'Ella (Guia dos Aventureiros)',
         npcRole: 'Guia do Reino & Instrutora',
@@ -709,7 +776,7 @@ export const STORY_CHAPTERS: StoryChapter[] = [
         id: 'cap_17_world_titan',
         act: 6,
         actTitle: STORY_ACT_TITLES[6],
-        chapterNumber: 17,
+        chapterNumber: 18,
         title: 'O Despertar do Titã Mundial',
         npcName: 'Ella (Guia dos Aventureiros)',
         npcRole: 'Guia do Reino & Instrutora',
@@ -738,7 +805,7 @@ export const STORY_CHAPTERS: StoryChapter[] = [
         id: 'cap_18_liminal_era7',
         act: 6,
         actTitle: STORY_ACT_TITLES[6],
-        chapterNumber: 18,
+        chapterNumber: 19,
         title: 'O Fundo do Abismo',
         npcName: 'Ella & Agente Robert',
         npcRole: 'Coordenação de Campo',
@@ -787,7 +854,7 @@ export const STORY_CHAPTERS: StoryChapter[] = [
         id: 'cap_19_outer_space',
         act: 7,
         actTitle: STORY_ACT_TITLES[7],
-        chapterNumber: 19,
+        chapterNumber: 20,
         title: 'Rumo às Estrelas',
         npcName: 'Ella (Guia dos Aventureiros)',
         npcRole: 'Guia do Reino & Instrutora',
@@ -818,10 +885,83 @@ export const STORY_CHAPTERS: StoryChapter[] = [
         }
     },
     {
+        id: 'cap_19b_steel_fleet',
+        act: 7,
+        actTitle: STORY_ACT_TITLES[7],
+        chapterNumber: 21,
+        title: 'A Frota de Aço',
+        npcName: 'Ella (Guia dos Aventureiros)',
+        npcRole: 'Comandante Estelar',
+        npcImage: ariaGuideImg,
+        npcAvatar: 'A',
+        emotion: 'happy',
+        dialogueLines: [
+            'As Placas de Aço da nossa Indústria agora servem para um propósito maior: construir naves de mineração.',
+            'Cada setor conquistado na Galáxia fortalece todo o reino com bônus globais e eleva a qualidade da Forja Estelar.',
+            'Construa 1 nave na Frota de Mineração ou conquiste 1 setor no Mapa Estelar!'
+        ],
+        dialogue: 'Use Placas de Aço para erguer sua Frota de Mineração ou conquiste seu primeiro setor galáctico.',
+        hint: 'Abra a Galáxia, construa uma nave na aba Frota de Mineração ou conquiste um setor no Mapa Estelar.',
+        objectiveDescription: 'Construa 1 nave na Frota de Mineração ou conquiste 1 setor na Galáxia.',
+        targetModal: 'galaxy',
+        actionLabel: 'Abrir Galáxia',
+        reward: { gold: 3000000, souls: 250 },
+        checkCondition: (state) =>
+            Boolean(state) &&
+            (getFleetShipsCount(state) >= 1 || getOwnedGalaxySectors(state) >= 1 || getVoidAscensions(state) >= 1),
+        calculateProgress: (state) => {
+            const done = Boolean(
+                state && (getFleetShipsCount(state) >= 1 || getOwnedGalaxySectors(state) >= 1 || getVoidAscensions(state) >= 1)
+            );
+            return {
+                current: done ? 1 : 0,
+                max: 1,
+                label: done ? 'Frota em Operação!' : '0 / 1 Nave ou Setor',
+                percentage: done ? 100 : 0
+            };
+        }
+    },
+    {
+        id: 'cap_19c_star_forge',
+        act: 7,
+        actTitle: STORY_ACT_TITLES[7],
+        chapterNumber: 22,
+        title: 'Fogo das Estrelas',
+        npcName: 'Ella (Guia dos Aventureiros)',
+        npcRole: 'Comandante Estelar',
+        npcImage: ariaGuideImg,
+        npcAvatar: 'A',
+        emotion: 'happy',
+        dialogueLines: [
+            'Os minérios trazidos pela Frota não servem apenas para venda — na Forja Estelar eles viram Fragmentos Estelares.',
+            'E quanto mais setores controlarmos, maior será a qualidade mínima de cada peça forjada.',
+            'Reúna 5 Fragmentos Estelares ou forje 1 equipamento na Forja Estelar!'
+        ],
+        dialogue: 'Refine minérios espaciais em Fragmentos Estelares e forje uma arma ou armadura lendária.',
+        hint: 'Abra a Forja Estelar (ou pelo atalho na Galáxia) para refinar minérios da frota e forjar seu item.',
+        objectiveDescription: 'Reúna 5 Fragmentos Estelares ou forje 1 item na Forja Estelar.',
+        targetModal: 'star_forge',
+        actionLabel: 'Abrir Forja Estelar',
+        reward: { gold: 3500000, souls: 300 },
+        checkCondition: (state) =>
+            Boolean(state) &&
+            (getStarForgeUses(state) >= 1 || getStarFragments(state) >= 5 || getVoidAscensions(state) >= 1),
+        calculateProgress: (state) => {
+            if (!state) {
+                return { current: 0, max: 5, label: '0 / 5 Fragmentos', percentage: 0 };
+            }
+            if (getStarForgeUses(state) >= 1 || getVoidAscensions(state) >= 1) {
+                return { current: 5, max: 5, label: 'Forja Estelar Concluída!', percentage: 100 };
+            }
+            const frags = Math.min(5, getStarFragments(state));
+            return { current: frags, max: 5, label: `${frags} / 5 Fragmentos`, percentage: toPct(frags, 5) };
+        }
+    },
+    {
         id: 'cap_20_eternal_ascension',
         act: 7,
         actTitle: STORY_ACT_TITLES[7],
-        chapterNumber: 20,
+        chapterNumber: 23,
         title: 'A Coroa da Eternidade',
         npcName: 'Ella (Guia dos Aventureiros)',
         npcRole: 'Guia do Reino & Instrutora',
