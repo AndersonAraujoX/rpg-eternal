@@ -10,16 +10,19 @@ interface VoidModalProps {
     voidAscensions: number;
     voidActive: boolean;
     voidTimer: number;
+    /** Renderiza o conteúdo embutido dentro do EternityHubModal */
+    embedded?: boolean;
 }
 
-export const VoidModal: React.FC<VoidModalProps> = ({ isOpen, onClose, voidMatter, actions, voidAscensions, voidActive, voidTimer }) => {
+export const VoidModal: React.FC<VoidModalProps> = ({ isOpen, onClose, voidMatter, actions, voidAscensions, voidActive, voidTimer, embedded = false }) => {
     if (!isOpen) return null;
 
-    return (
-        <div className="absolute inset-0 z-50 flex items-center justify-center bg-stone-950">
-            <div className="bg-stone-900 border-2 border-stone-700 w-full max-w-lg p-6 rounded relative text-stone-100">
+    const content = (
+        <div className={embedded ? 'bg-stone-900 border border-stone-700 w-full max-w-xl mx-auto p-6 rounded relative text-stone-100 tabular-nums' : 'bg-stone-900 border-2 border-stone-700 w-full max-w-lg p-6 rounded relative text-stone-100'}>
+            {!embedded && (
                 <button aria-label="Fechar" onClick={onClose} className="absolute top-2 right-2 text-stone-400 hover:text-stone-100"><X size={16} aria-hidden /></button>
-                <h2 className="text-stone-200 text-3xl font-bold mb-4 flex items-center justify-center gap-2 tabular-nums"><Ghost /> DIMENSÃO DO VAZIO</h2>
+            )}
+            <h2 className="text-stone-200 text-3xl font-bold mb-4 flex items-center justify-center gap-2 tabular-nums"><Ghost /> DIMENSÃO DO VAZIO</h2>
 
                 <div className="flex flex-col gap-4 justify-center mb-6">
                     <button
@@ -68,6 +71,13 @@ export const VoidModal: React.FC<VoidModalProps> = ({ isOpen, onClose, voidMatte
                     Matéria do Vazio Atual: {voidMatter}
                 </div>
             </div>
+    );
+
+    if (embedded) return content;
+
+    return (
+        <div className="absolute inset-0 z-50 flex items-center justify-center bg-stone-950">
+            {content}
         </div>
     );
 };

@@ -11,9 +11,11 @@ interface PrestigeTreeModalProps {
     souls: number;
     prestigeNodes: Record<string, number>;
     onBuyNode: (nodeId: string) => void;
+    /** Renderiza o conteúdo embutido dentro do EternityHubModal */
+    embedded?: boolean;
 }
 
-export const PrestigeTreeModal: React.FC<PrestigeTreeModalProps> = ({ isOpen, onClose, souls, prestigeNodes, onBuyNode }) => {
+export const PrestigeTreeModal: React.FC<PrestigeTreeModalProps> = ({ isOpen, onClose, souls, prestigeNodes, onBuyNode, embedded = false }) => {
     if (!isOpen) return null;
 
     const getLevel = (id: string) => prestigeNodes[id] || 0;
@@ -23,21 +25,22 @@ export const PrestigeTreeModal: React.FC<PrestigeTreeModalProps> = ({ isOpen, on
 
     const rows = [0, 1, 2, 3, 4];
 
-    return (
-        <div className="fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4 tabular-nums">
-            <div className="bg-stone-900 border-2 border-stone-700 rounded w-full max-w-2xl max-h-[90vh] overflow-y-auto">
-                <div className="sticky top-0 bg-stone-900 p-4 border-b border-stone-700 flex items-center justify-between z-10">
-                    <div>
-                        <h2 className="text-stone-200 text-xl font-bold flex items-center gap-2">Árvore de Poder Eterno</h2>
-                        <p className="text-xs text-stone-400 mt-0.5">Custo aumenta com cada nível. Permanece entre renascimentos.</p>
-                    </div>
-                    <div className="flex items-center gap-3">
-                        <div className="bg-stone-900 border border-stone-700 px-3 py-1 rounded text-stone-200 font-bold flex items-center gap-1">
-                            <Star size={14} /> {formatNumber(souls)} Almas
-                        </div>
-                        <button aria-label="Fechar" onClick={onClose} className="text-stone-400 hover:text-stone-100"><X size={20} /></button>
-                    </div>
+    const cardContent = (
+        <div className={embedded ? 'bg-stone-900 border border-stone-700 rounded w-full tabular-nums' : 'bg-stone-900 border-2 border-stone-700 rounded w-full max-w-2xl max-h-[90vh] overflow-y-auto'}>
+            <div className={`${embedded ? 'bg-stone-900' : 'sticky top-0 bg-stone-900 z-10'} p-4 border-b border-stone-700 flex items-center justify-between`}>
+                <div>
+                    <h2 className="text-stone-200 text-xl font-bold flex items-center gap-2">Árvore de Poder Eterno</h2>
+                    <p className="text-xs text-stone-400 mt-0.5">Custo aumenta com cada nível. Permanece entre renascimentos.</p>
                 </div>
+                <div className="flex items-center gap-3">
+                    <div className="bg-stone-950 border border-stone-700 px-3 py-1 rounded text-stone-200 font-bold flex items-center gap-1">
+                        <Star size={14} /> {formatNumber(souls)} Almas
+                    </div>
+                    {!embedded && (
+                        <button aria-label="Fechar" onClick={onClose} className="text-stone-400 hover:text-stone-100"><X size={20} /></button>
+                    )}
+                </div>
+            </div>
 
                 <div className="p-6 space-y-6">
                     {rows.map(row => {
@@ -108,6 +111,13 @@ export const PrestigeTreeModal: React.FC<PrestigeTreeModalProps> = ({ isOpen, on
                     })}
                 </div>
             </div>
+    );
+
+    if (embedded) return cardContent;
+
+    return (
+        <div className="fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4 tabular-nums">
+            {cardContent}
         </div>
     );
 };

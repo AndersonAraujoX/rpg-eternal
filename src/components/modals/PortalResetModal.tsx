@@ -22,6 +22,8 @@ interface PortalResetModalProps {
     heroes?: Hero[];
     /** Presente só nas ascensões que oferecem Doutrina (Divina e do Vazio) */
     fusionLoops?: FusionLoops;
+    /** Renderiza o conteúdo embutido dentro do EternityHubModal */
+    embedded?: boolean;
 }
 
 export const PortalResetModal: React.FC<PortalResetModalProps> = ({
@@ -40,7 +42,8 @@ export const PortalResetModal: React.FC<PortalResetModalProps> = ({
     hasPortalStabilizer = false,
     buildings = [],
     heroes = [],
-    fusionLoops
+    fusionLoops,
+    embedded = false
 }) => {
     const [phase, setPhase] = useState<'confirm' | 'animating' | 'done'>('confirm');
     const [portalSize, setPortalSize] = useState(0);
@@ -110,9 +113,9 @@ export const PortalResetModal: React.FC<PortalResetModalProps> = ({
     if (!isOpen) return null;
 
     return (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 tabular-nums">
+        <div className={embedded ? 'w-full flex items-center justify-center tabular-nums' : 'fixed inset-0 z-[100] flex items-center justify-center bg-black/80 tabular-nums'}>
             {phase === 'confirm' && (
-                <div className="bg-stone-900 border-2 border-stone-700 w-full max-w-md max-h-[90vh] overflow-y-auto p-8 rounded text-center">
+                <div className={embedded ? 'bg-stone-900 border border-stone-700 w-full max-w-lg mx-auto p-6 rounded text-center' : 'bg-stone-900 border-2 border-stone-700 w-full max-w-md max-h-[90vh] overflow-y-auto p-8 rounded text-center'}>
                     <h2 className="text-stone-200 text-2xl font-bold mb-2">{title}</h2>
                     <p className="text-stone-300 mb-4">{message}</p>
 
@@ -325,7 +328,7 @@ export const PortalResetModal: React.FC<PortalResetModalProps> = ({
             )}
 
             {phase === 'animating' && (
-                <div className="flex flex-col items-center justify-center gap-8">
+                <div className={`flex flex-col items-center justify-center gap-8 ${embedded ? 'py-10' : ''}`}>
                     <div className="relative flex items-center justify-center" style={{ width: 300, height: 300 }}>
                         {[120, 100, 80].map((r, i) => (
                             <div key={i} className="absolute rounded-full border-2 border-stone-600"
@@ -350,7 +353,7 @@ export const PortalResetModal: React.FC<PortalResetModalProps> = ({
             )}
 
             {phase === 'done' && (
-                <div className="text-center">
+                <div className={`text-center ${embedded ? 'py-10' : ''}`}>
                     <div className="text-stone-100 text-2xl font-bold">Sucesso!</div>
                 </div>
             )}

@@ -20,38 +20,41 @@ interface StarlightModalProps {
     industryInventory?: Record<string, number>;
     layerAutomation?: StarlightLayerAutomationProps;
     eraAutomations?: ReadonlyArray<EraAutomationId>;
+    /** Renderiza o conteúdo embutido dentro do EternityHubModal */
+    embedded?: boolean;
 }
 
-export const StarlightModal: React.FC<StarlightModalProps> = ({ isOpen, onClose, starlight, upgrades, onBuy, industryInventory, layerAutomation, eraAutomations }) => {
+export const StarlightModal: React.FC<StarlightModalProps> = ({ isOpen, onClose, starlight, upgrades, onBuy, industryInventory, layerAutomation, eraAutomations, embedded = false }) => {
     if (!isOpen) return null;
 
     const eraAutomationStatuses = eraAutomations ? getEraAutomationStatuses(eraAutomations) : null;
 
-    return (
-        <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 tabular-nums">
-            <div className="bg-stone-900 border border-stone-700 rounded w-full max-w-4xl h-[80vh] flex flex-col relative overflow-hidden">
+    const content = (
+        <div className={embedded ? 'bg-stone-900 border border-stone-700 rounded w-full flex flex-col relative overflow-hidden tabular-nums' : 'bg-stone-900 border border-stone-700 rounded w-full max-w-4xl h-[80vh] flex flex-col relative overflow-hidden'}>
 
-                {/* Header */}
-                <div className="flex justify-between items-center p-6 border-b border-stone-700 bg-stone-900 z-10">
-                    <div>
-                        <h2 className="text-3xl font-bold text-stone-100 flex items-center gap-3">
-                            <Star className="text-stone-200 fill-stone-200" size={32} />
-                            Repositório de Luz Estelar
-                        </h2>
-                        <p className="text-xs text-stone-400 mt-1">
-                            Obtida em expedições da Galáxia, Missões da Aria e Recompensas Diárias. Permanece entre renascimentos e ascensões.
-                        </p>
+            {/* Header */}
+            <div className="flex justify-between items-center p-6 border-b border-stone-700 bg-stone-900 z-10">
+                <div>
+                    <h2 className="text-3xl font-bold text-stone-100 flex items-center gap-3">
+                        <Star className="text-stone-200 fill-stone-200" size={32} />
+                        Repositório de Luz Estelar
+                    </h2>
+                    <p className="text-xs text-stone-400 mt-1">
+                        Obtida em expedições da Galáxia, Missões da Ella e Recompensas Diárias. Permanece entre renascimentos e ascensões.
+                    </p>
+                </div>
+                <div className="flex items-center gap-4">
+                    <div className="flex items-center gap-2 bg-stone-900 px-4 py-2 rounded border border-stone-700">
+                        <Star size={18} className="text-yellow-400 fill-yellow-400" />
+                        <span className="text-xl tabular-nums text-stone-100 font-bold">{starlight.toFixed(2)}</span>
                     </div>
-                    <div className="flex items-center gap-4">
-                        <div className="flex items-center gap-2 bg-stone-900 px-4 py-2 rounded border border-stone-700">
-                            <Star size={18} className="text-yellow-400 fill-yellow-400" />
-                            <span className="text-xl tabular-nums text-stone-100 font-bold">{starlight.toFixed(2)}</span>
-                        </div>
+                    {!embedded && (
                         <button aria-label="Fechar" onClick={onClose} className="text-stone-400 hover:text-stone-100 transition-colors p-1 hover:bg-stone-800 rounded">
                             <X size={28} />
                         </button>
-                    </div>
+                    )}
                 </div>
+            </div>
 
                 {/* Content */}
                 <div className="flex-1 overflow-y-auto p-6 relative">
@@ -240,6 +243,13 @@ export const StarlightModal: React.FC<StarlightModalProps> = ({ isOpen, onClose,
                     </div>
                 </div>
             </div>
+    );
+
+    if (embedded) return content;
+
+    return (
+        <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 tabular-nums">
+            {content}
         </div>
     );
 };

@@ -8,6 +8,8 @@ interface StarChartModalProps {
     constellations: ConstellationNode[];
     divinity: number;
     actions: GameActions;
+    /** Renderiza o conteúdo embutido dentro do EternityHubModal */
+    embedded?: boolean;
 }
 
 const BONUS_LABELS: Record<ConstellationNode['bonusType'], string> = {
@@ -31,7 +33,7 @@ const STAR_COLORS: Record<ConstellationNode['bonusType'], string> = {
     autoReviveSpeed: 'bg-sky-600',
 };
 
-export const StarChartModal: React.FC<StarChartModalProps> = ({ isOpen, onClose, divinity, constellations, actions }) => {
+export const StarChartModal: React.FC<StarChartModalProps> = ({ isOpen, onClose, divinity, constellations, actions, embedded = false }) => {
     const [hoveredId, setHoveredId] = useState<string | null>(null);
 
     if (!isOpen) return null;
@@ -47,29 +49,30 @@ export const StarChartModal: React.FC<StarChartModalProps> = ({ isOpen, onClose,
 
     const hoveredNode = safeConstellations.find(c => c.id === hoveredId);
 
-    return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 tabular-nums">
-            <div className="relative bg-stone-900 border-2 border-stone-700 w-full max-w-2xl max-h-[85vh] rounded overflow-hidden flex flex-col">
-                {/* Header */}
-                <div className="flex justify-between items-center px-6 py-4 border-b border-stone-700 bg-stone-900">
-                    <div className="flex items-center gap-3">
-                        <Star className="text-stone-200" size={22} />
-                        <h2 className="text-xl font-bold text-stone-100">REINO CELESTIAL</h2>
+    const content = (
+        <div className={embedded ? 'relative bg-stone-900 border border-stone-700 w-full rounded overflow-hidden flex flex-col tabular-nums' : 'relative bg-stone-900 border-2 border-stone-700 w-full max-w-2xl max-h-[85vh] rounded overflow-hidden flex flex-col'}>
+            {/* Header */}
+            <div className="flex justify-between items-center px-6 py-4 border-b border-stone-700 bg-stone-900">
+                <div className="flex items-center gap-3">
+                    <Star className="text-stone-200" size={22} />
+                    <h2 className="text-xl font-bold text-stone-100">REINO CELESTIAL</h2>
+                </div>
+                <div className="flex items-center gap-6">
+                    <div className="flex items-center gap-2 bg-stone-800 px-3 py-1.5 rounded border border-stone-700">
+                        <Zap size={14} className="text-stone-200" />
+                        <span className="text-stone-100 font-bold">{divinity}</span>
+                        <span className="text-stone-400 text-sm">Divindade</span>
                     </div>
-                    <div className="flex items-center gap-6">
-                        <div className="flex items-center gap-2 bg-stone-800 px-3 py-1.5 rounded border border-stone-700">
-                            <Zap size={14} className="text-stone-200" />
-                            <span className="text-stone-100 font-bold">{divinity}</span>
-                            <span className="text-stone-400 text-sm">Divindade</span>
-                        </div>
+                    {!embedded && (
                         <button aria-label="Fechar"
                             onClick={onClose}
                             className="text-stone-400 hover:text-stone-100 transition-colors p-1"
                         >
                             <X size={20} />
                         </button>
-                    </div>
+                    )}
                 </div>
+            </div>
 
                 {/* Star Map */}
                 <div className="relative flex-1 overflow-hidden" style={{ minHeight: '360px' }}>
@@ -211,6 +214,13 @@ export const StarChartModal: React.FC<StarChartModalProps> = ({ isOpen, onClose,
                     ))}
                 </div>
             </div>
+    );
+
+    if (embedded) return content;
+
+    return (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 tabular-nums">
+            {content}
         </div>
     );
 };

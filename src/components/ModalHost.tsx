@@ -4,16 +4,20 @@ import type { useGame } from '../hooks/useGame';
 import type { useIndustry } from '../hooks/useIndustry';
 import { ModalLoadingFallback } from './common/ModalLoadingFallback';
 import { TabbedHubModal } from './modals/TabbedHubModal';
+import { PetsHubModal, type PetsHubTab } from './modals/PetsHubModal';
 import { TownEventWidget } from './TownEventWidget';
 import { lazyNamed } from '../utils/lazy';
 import { analyzeCurseBuild } from '../engine/synergies';
 import { SIEGE_SHIELD_ITEM } from '../engine/worldBoss';
 import { resolveCursedCombatProfile } from '../engine/cursedRelics';
 import { isDestinationUnlocked, type ModalAccessState } from '../engine/shortcutGuard';
+import { computePowerHubSummary, getPowerHubLockedTabs, type PowerTabId } from '../engine/powerHub';
+import { getDoctrineEffects } from '../data/prestige.constants';
 import { getStarlightSynergyBonuses } from '../engine/starlight';
 import type { OfficeId } from '../engine/offices';
 import { OfficePostPanel } from './OfficePostPanel';
 import { AlchemyPotionSelect, CurseChoices, ExpeditionTargetSelect, ForgeOreSelect, MerchantWishlist, OfferingLimits } from './OfficeSettings';
+import { EternityHubModal, EternityPortalOverview, type EternityTabId } from './modals/EternityHubModal';
 
 // Lazy-loaded modal components (Code Splitting)
 const ShopModal = lazyNamed(() => import('./modals/ShopModal'), 'ShopModal');
@@ -46,11 +50,11 @@ const StarForgeModal = lazyNamed(() => import('./modals/StarForgeModal'), 'StarF
 const FishingModal = lazyNamed(() => import('./modals/FishingModal'), 'FishingModal');
 const AlchemyModal = lazyNamed(() => import('./modals/AlchemyModal'), 'AlchemyModal');
 const ProvisionsHubModal = lazyNamed(() => import('./modals/ProvisionsHubModal'), 'ProvisionsHubModal');
+const PowerHubModal = lazyNamed(() => import('./modals/PowerHubModal'), 'PowerHubModal');
 const GardenModal = lazyNamed(() => import('./modals/GardenModal'), 'GardenModal');
 const DungeonMasteryModal = lazyNamed(() => import('./modals/DungeonMasteryModal'), 'DungeonMasteryModal');
 const MarketModal = lazyNamed(() => import('./modals/MarketModal'), 'MarketModal');
 const RiftModal = lazyNamed(() => import('./modals/RiftModal'), 'RiftModal');
-const BreedingModal = lazyNamed(() => import('./modals/BreedingModal'), 'BreedingModal');
 const GuildWarModal = lazyNamed(() => import('./modals/GuildWarModal'), 'GuildWarModal');
 const TownModal = lazyNamed(() => import('./modals/TownModal'), 'TownModal');
 const MuseumModal = lazyNamed(() => import('./modals/MuseumModal'), 'MuseumModal');
@@ -60,7 +64,6 @@ const BackroomsManagerModal = lazyNamed(() => import('./modals/BackroomsManagerM
 const DevToolsModal = lazyNamed(() => import('./modals/DevToolsModal'), 'DevToolsModal');
 const PortalResetModal = lazyNamed(() => import('./modals/PortalResetModal'), 'PortalResetModal');
 const PrestigeTreeModal = lazyNamed(() => import('./modals/PrestigeTreeModal'), 'PrestigeTreeModal');
-const PetSpaceModal = lazyNamed(() => import('./modals/PetSpaceModal'), 'PetSpaceModal');
 const ElementalResonanceModal = lazyNamed(() => import('./modals/ElementalResonanceModal'), 'ElementalResonanceModal');
 const ClassMasteryModal = lazyNamed(() => import('./modals/ClassMasteryModal'), 'ClassMasteryModal');
 const RelicChamberModal = lazyNamed(() => import('./modals/RelicChamberModal'), 'RelicChamberModal');
@@ -232,6 +235,7 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
   } = modals;
 
   const [townView, setTownView] = useState<'overview' | 'pantheon' | 'deities' | 'sanctuary'>('overview');
+  const [showPortalOverview, setShowPortalOverview] = useState(false);
   // A Vila só abre direto numa aba quando vem da tela de Ofícios
   useEffect(() => { if (!showTown) setTownView('overview'); }, [showTown]);
 
@@ -270,6 +274,23 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
     setShowAlchemy(false);
   };
 
+  const closeEternityHub = () => {
+    setPortalConfig(null);
+    setShowPortalOverview(false);
+    setShowPrestigeTree(false);
+    setShowVoid(false);
+    setShowStars(false);
+    setShowStarlight(false);
+  };
+
+  const activeEternityTab: EternityTabId | null =
+    portalConfig || showPortalOverview ? 'portal'
+      : showPrestigeTree ? 'prestige'
+        : showVoid ? 'void'
+          : showStars ? 'stars'
+            : showStarlight ? 'starlight'
+              : null;
+
   const provisionsAccessState: ModalAccessState = {
     bossLevel: recordBossLevel,
     highestFloor: tower.maxFloor || 1,
@@ -288,6 +309,30 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
     }
   }
   const canOpenIndustryFromHub = isDestinationUnlocked('industry', provisionsAccessState).unlocked;
+
+  const eternityLockedTabs: Partial<Record<EternityTabId, string>> = {};
+  const prestigeAccess = isDestinationUnlocked('prestige', provisionsAccessState);
+  if (souls <= 0 && !prestigeAccess.unlocked) {
+    eternityLockedTabs.prestige = prestigeAccess.reason || 'Requisitos não atingidos.';
+  }
+  const starlightAccess = isDestinationUnlocked('starlight', provisionsAccessState);
+  if (!starlightAccess.unlocked) {
+    eternityLockedTabs.starlight = starlightAccess.reason || 'Requisitos não atingidos.';
+  }
+
+  const selectEternityTab = (tab: EternityTabId) => {
+    if (eternityLockedTabs[tab]) return;
+    if (tab !== 'portal') {
+      setPortalConfig(null);
+      setShowPortalOverview(false);
+    } else if (!portalConfig) {
+      setShowPortalOverview(true);
+    }
+    setShowPrestigeTree(tab === 'prestige');
+    setShowVoid(tab === 'void');
+    setShowStars(tab === 'stars');
+    setShowStarlight(tab === 'starlight');
+  };
 
   const selectProvisionsTab = (tab: 'tavern' | 'fishing' | 'garden' | 'alchemy') => {
     if (provisionsLockedTabs[tab]) return;
@@ -346,32 +391,66 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
           : showAlchemy ? 'alchemy'
             : null;
 
+  const powerLockedTabs = getPowerHubLockedTabs(provisionsAccessState);
+  const closePowerHub = () => {
+    setShowForge(false);
+    setShowRunes(false);
+    setShowElementalResonance(false);
+    setShowVoidInfusion(false);
+    setShowRelicChamber(false);
+    setShowClassMastery(false);
+  };
+  const selectPowerTab = (tab: PowerTabId) => {
+    if (powerLockedTabs[tab]) return;
+    setShowForge(tab === 'forge');
+    setShowRunes(tab === 'runes');
+    setShowElementalResonance(tab === 'elemental_resonance');
+    setShowVoidInfusion(tab === 'void_infusion');
+    setShowRelicChamber(tab === 'relic_chamber');
+    setShowClassMastery(tab === 'class_mastery');
+  };
+  const activePowerTab: PowerTabId | null =
+    showForge ? 'forge'
+      : showRunes ? 'runes'
+        : showElementalResonance ? 'elemental_resonance'
+          : showVoidInfusion ? 'void_infusion'
+            : showRelicChamber ? 'relic_chamber'
+              : showClassMastery ? 'class_mastery'
+                : null;
+  const maxCursedSlots = getDoctrineEffects(fusion?.state?.doctrine || null).cursedRelicSlots;
+  const powerHubSummary = computePowerHubSummary({
+    resources,
+    runes,
+    elementalEssences,
+    voidMatter,
+    equippedRelics,
+    equippedCursedRelicIds: fusion?.state?.equippedCursedRelicIds,
+    maxCursedSlots,
+  });
+
+  const [petsHubTab, setPetsHubTab] = useState<PetsHubTab>('care');
+  const activePetsHubOpen = Boolean(showPetSpace || showBreedingModal);
+  const resolvedPetsTab: PetsHubTab = showBreedingModal ? 'breeding' : petsHubTab;
+  const closePetsHub = () => {
+    setShowPetSpace(false);
+    setShowBreedingModal(false);
+    setPetsHubTab('care');
+  };
+  const selectPetsTab = (tab: PetsHubTab) => {
+    setPetsHubTab(tab);
+    setShowBreedingModal(tab === 'breeding');
+    setShowPetSpace(tab !== 'breeding');
+  };
+
   return (
     <Suspense fallback={<ModalLoadingFallback />}>
       {victory && <VictoryModal isOpen={victory} playTime={gameStats.playTime} ascensions={voidAscensions} onContinue={() => actions.setVictory(false)} />}
       {showLog && <LogModal isOpen={showLog} onClose={() => setShowLog(false)} logs={logs} />}
       {showHelp && <HelpModal isOpen={showHelp} onClose={() => setShowHelp(false)} />}
       {offlineGains && <OfflineModal offlineGains={offlineGains} onClose={actions.closeOfflineModal} />}
-      {showStars && <StarChartModal isOpen={showStars} onClose={() => setShowStars(false)} divinity={divinity} constellations={constellations} actions={actions} />}
       {showSettings && <SettingsModal isOpen={showSettings} onClose={() => setShowSettings(false)} actions={actions} importString={importString} setImportString={setImportString} autoSellRarity={autoSellRarity} autoSellUnlocked={(starlightUpgrades?.auto_sell || 0) > 0} autoFeedPets={autoFeedPets} theme={theme} />}
       {showShop && <ShopModal isOpen={true} onClose={() => setShowShop(false)} souls={souls} talents={talents} boss={boss} actions={actions} />}
 
-      {showForge && (
-        <ForgeModal
-          resources={resources}
-          forgeUpgrade={actions.forgeUpgrade}
-          starlightUpgrades={starlightUpgrades}
-          onOreMined={actions.recordOreMined}
-          onClose={() => setShowForge(false)}
-          setResources={setResources}
-          backroomsFloor={backroomsFloor}
-          isBackroomsUnlocked={isBackroomsUnlocked}
-          isMiningFrenzy={isMiningFrenzy}
-          setIsMiningFrenzy={setIsMiningFrenzy}
-        >
-          <OfficePostPanel office="forge" offices={offices} heroes={heroes}><ForgeOreSelect offices={offices} /></OfficePostPanel>
-        </ForgeModal>
-      )}
       {showInventory && <InventoryModal isOpen={true} items={items} onClose={() => setShowInventory(false)} />}
       {showTower && <TowerModal isOpen={showTower} onClose={() => setShowTower(false)} tower={tower} freezeImmune={globalModifiers.combat.fusion.freezeImmune} actions={actions} starlight={starlight} />}
       {(showGuild || showExpeditions) && (
@@ -395,7 +474,6 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
           }
         />
       )}
-      {showVoid && <VoidModal isOpen={showVoid} onClose={() => setShowVoid(false)} voidMatter={voidMatter} actions={actions} voidAscensions={voidAscensions} voidActive={voidActive} voidTimer={voidTimer} />}
       {showArena && (
         <ArenaModal
           isOpen={showArena}
@@ -411,8 +489,6 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
           megFrontier={megFrontier}
         />
       )}
-      <RuneModal isOpen={showRunes} onClose={() => setShowRunes(false)} items={items} resources={resources} souls={souls} actions={{ craftRune, socketRune, combineRunes }} runes={runes || []} />
-
       {/* HUB UNIFICADO: DIÁRIO (MISSÕES, DIÁRIAS, TÍTULOS & JORNADA) */}
       {activeJournalTab && (
         <TabbedHubModal
@@ -551,21 +627,6 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
               />
             );
           }}
-        />
-      )}
-      {showStarlight && (
-        <StarlightModal
-          isOpen={showStarlight}
-          onClose={() => setShowStarlight(false)}
-          starlight={starlight}
-          upgrades={starlightUpgrades}
-          onBuy={actions.buyStarlightUpgrade}
-          industryInventory={industry.inventory}
-          layerAutomation={{
-            config: logistics.layerAutomation,
-            onToggle: logistics.toggleLayerAutomation
-          }}
-          eraAutomations={unlockedEraAutomations}
         />
       )}
       {showGalaxy && (
@@ -749,8 +810,6 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
           planetaryExpedition={roguelikeRun.planetaryExpedition}
         />
       )}
-      {showBreedingModal && <BreedingModal isOpen={true} onClose={() => setShowBreedingModal(false)} pets={pets} breedPets={breedPets} gold={gold} hybridAvatar={hybridAvatar} megFrontier={megFrontier} />}
-
       {showGuildWar && (() => {
         const handleBombard = (id: string, weaponId: 'siege_catapult' | 'plasma_cannon') => {
           const currentCount = industry.inventory[weaponId] || 0;
@@ -774,6 +833,23 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
     setShowAlchemy(false);
   };
 
+  const closeEternityHub = () => {
+    setPortalConfig(null);
+    setShowPortalOverview(false);
+    setShowPrestigeTree(false);
+    setShowVoid(false);
+    setShowStars(false);
+    setShowStarlight(false);
+  };
+
+  const activeEternityTab: EternityTabId | null =
+    portalConfig || showPortalOverview ? 'portal'
+      : showPrestigeTree ? 'prestige'
+        : showVoid ? 'void'
+          : showStars ? 'stars'
+            : showStarlight ? 'starlight'
+              : null;
+
   const provisionsAccessState: ModalAccessState = {
     bossLevel: recordBossLevel,
     highestFloor: tower.maxFloor || 1,
@@ -792,6 +868,30 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
     }
   }
   const canOpenIndustryFromHub = isDestinationUnlocked('industry', provisionsAccessState).unlocked;
+
+  const eternityLockedTabs: Partial<Record<EternityTabId, string>> = {};
+  const prestigeAccess = isDestinationUnlocked('prestige', provisionsAccessState);
+  if (souls <= 0 && !prestigeAccess.unlocked) {
+    eternityLockedTabs.prestige = prestigeAccess.reason || 'Requisitos não atingidos.';
+  }
+  const starlightAccess = isDestinationUnlocked('starlight', provisionsAccessState);
+  if (!starlightAccess.unlocked) {
+    eternityLockedTabs.starlight = starlightAccess.reason || 'Requisitos não atingidos.';
+  }
+
+  const selectEternityTab = (tab: EternityTabId) => {
+    if (eternityLockedTabs[tab]) return;
+    if (tab !== 'portal') {
+      setPortalConfig(null);
+      setShowPortalOverview(false);
+    } else if (!portalConfig) {
+      setShowPortalOverview(true);
+    }
+    setShowPrestigeTree(tab === 'prestige');
+    setShowVoid(tab === 'void');
+    setShowStars(tab === 'stars');
+    setShowStarlight(tab === 'starlight');
+  };
 
   const selectProvisionsTab = (tab: 'tavern' | 'fishing' | 'garden' | 'alchemy') => {
     if (provisionsLockedTabs[tab]) return;
@@ -850,6 +950,43 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
           : showAlchemy ? 'alchemy'
             : null;
 
+  const powerLockedTabs = getPowerHubLockedTabs(provisionsAccessState);
+  const closePowerHub = () => {
+    setShowForge(false);
+    setShowRunes(false);
+    setShowElementalResonance(false);
+    setShowVoidInfusion(false);
+    setShowRelicChamber(false);
+    setShowClassMastery(false);
+  };
+  const selectPowerTab = (tab: PowerTabId) => {
+    if (powerLockedTabs[tab]) return;
+    setShowForge(tab === 'forge');
+    setShowRunes(tab === 'runes');
+    setShowElementalResonance(tab === 'elemental_resonance');
+    setShowVoidInfusion(tab === 'void_infusion');
+    setShowRelicChamber(tab === 'relic_chamber');
+    setShowClassMastery(tab === 'class_mastery');
+  };
+  const activePowerTab: PowerTabId | null =
+    showForge ? 'forge'
+      : showRunes ? 'runes'
+        : showElementalResonance ? 'elemental_resonance'
+          : showVoidInfusion ? 'void_infusion'
+            : showRelicChamber ? 'relic_chamber'
+              : showClassMastery ? 'class_mastery'
+                : null;
+  const maxCursedSlots = getDoctrineEffects(fusion?.state?.doctrine || null).cursedRelicSlots;
+  const powerHubSummary = computePowerHubSummary({
+    resources,
+    runes,
+    elementalEssences,
+    voidMatter,
+    equippedRelics,
+    equippedCursedRelicIds: fusion?.state?.equippedCursedRelicIds,
+    maxCursedSlots,
+  });
+
   return (
           <GuildWarModal
             onClose={() => setShowGuildWar(false)}
@@ -883,7 +1020,28 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
         );
       })()}
 
-      {showPetSpace && <PetSpaceModal isOpen={true} onClose={() => setShowPetSpace(false)} pets={pets} gold={gold} souls={souls} autoFeedPets={autoFeedPets} onToggleAutoFeed={actions.toggleAutoFeedPets} onFeedGold={(id) => actions.feedPet('gold', id)} onFeedSouls={(id) => actions.feedPet('souls', id)} onAssignPet={(id, assign) => actions.assignPet && actions.assignPet(id, assign)} onBreed={() => { setShowPetSpace(false); setShowBreedingModal(true); }} fusionLoops={fusion} backroomsResources={backroomsResources} industryInventory={industry.inventory} />}
+      {activePetsHubOpen && (
+        <PetsHubModal
+          isOpen
+          activeTab={resolvedPetsTab}
+          onSelectTab={selectPetsTab}
+          onClose={closePetsHub}
+          pets={pets}
+          gold={gold}
+          souls={souls}
+          autoFeedPets={autoFeedPets}
+          onToggleAutoFeed={actions.toggleAutoFeedPets}
+          onFeedGold={(id) => actions.feedPet('gold', id)}
+          onFeedSouls={(id) => actions.feedPet('souls', id)}
+          onAssignPet={(id, assign) => actions.assignPet && actions.assignPet(id, assign)}
+          breedPets={breedPets}
+          fusionLoops={fusion}
+          backroomsResources={backroomsResources}
+          industryInventory={industry.inventory}
+          hybridAvatar={hybridAvatar}
+          megFrontier={megFrontier}
+        />
+      )}
       {showTown && (
         <TownModal
           isOpen={showTown}
@@ -1029,35 +1187,111 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
         />
       )}
 
-      {/* PROGRESSION MODALS */}
-      {!!portalConfig && (
-        <PortalResetModal
-          isOpen={!!portalConfig}
-          title={portalConfig?.title}
-          message={portalConfig?.message}
-          warning={portalConfig?.warning}
-          soulsGained={portalConfig?.soulsGained}
-          currentSouls={souls}
-          voidAscensions={voidAscensions}
-          extraBuildingSlots={getStarlightSynergyBonuses(starlightUpgrades).extraPreservationSlots}
-          rewardText={portalConfig?.rewardText}
-          onConfirm={portalConfig?.onConfirm || (() => { })}
-          onCancel={() => setPortalConfig(null)}
-          hasRealityAnchor={(industry.inventory['reality_anchor'] || 0) >= 1}
-          hasPortalStabilizer={(industry.inventory['portal_stabilizer'] || 0) >= 1}
-          buildings={buildings}
-          heroes={heroes}
-          fusionLoops={portalConfig.offerDoctrine ? fusion : undefined}
-        />
-      )}
-
-      {showPrestigeTree && (
-        <PrestigeTreeModal
-          isOpen={showPrestigeTree}
-          onClose={() => setShowPrestigeTree(false)}
-          souls={souls}
-          prestigeNodes={prestigeNodes}
-          onBuyNode={actions.buyPrestigeNode}
+      {/* HUB UNIFICADO: ETERNIDADE & PRESTÍGIO */}
+      {activeEternityTab && (
+        <EternityHubModal
+          isOpen
+          activeTab={activeEternityTab}
+          onSelectTab={selectEternityTab}
+          onClose={closeEternityHub}
+          summary={{
+            souls,
+            divinity,
+            voidMatter,
+            voidAscensions,
+            starlight,
+          }}
+          lockedTabs={eternityLockedTabs}
+          showLockedSystems={showLockedSystems}
+          onTriggerRebirth={() => actions.triggerRebirth?.()}
+          renderTab={(tab) => {
+            if (tab === 'portal') {
+              if (portalConfig) {
+                return (
+                  <PortalResetModal
+                    embedded
+                    isOpen
+                    title={portalConfig.title}
+                    message={portalConfig.message}
+                    warning={portalConfig.warning}
+                    soulsGained={portalConfig.soulsGained}
+                    currentSouls={souls}
+                    voidAscensions={voidAscensions}
+                    extraBuildingSlots={getStarlightSynergyBonuses(starlightUpgrades).extraPreservationSlots}
+                    rewardText={portalConfig.rewardText}
+                    onConfirm={portalConfig.onConfirm || (() => {})}
+                    onCancel={() => setPortalConfig(null)}
+                    hasRealityAnchor={(industry.inventory['reality_anchor'] || 0) >= 1}
+                    hasPortalStabilizer={(industry.inventory['portal_stabilizer'] || 0) >= 1}
+                    buildings={buildings}
+                    heroes={heroes}
+                    fusionLoops={portalConfig.offerDoctrine ? fusion : undefined}
+                  />
+                );
+              }
+              return (
+                <EternityPortalOverview
+                  souls={souls}
+                  voidAscensions={voidAscensions}
+                  onTriggerRebirth={() => actions.triggerRebirth?.()}
+                />
+              );
+            }
+            if (tab === 'prestige') {
+              return (
+                <PrestigeTreeModal
+                  embedded
+                  isOpen
+                  onClose={closeEternityHub}
+                  souls={souls}
+                  prestigeNodes={prestigeNodes}
+                  onBuyNode={actions.buyPrestigeNode}
+                />
+              );
+            }
+            if (tab === 'void') {
+              return (
+                <VoidModal
+                  embedded
+                  isOpen
+                  onClose={closeEternityHub}
+                  voidMatter={voidMatter}
+                  actions={actions}
+                  voidAscensions={voidAscensions}
+                  voidActive={voidActive}
+                  voidTimer={voidTimer}
+                />
+              );
+            }
+            if (tab === 'stars') {
+              return (
+                <StarChartModal
+                  embedded
+                  isOpen
+                  onClose={closeEternityHub}
+                  divinity={divinity}
+                  constellations={constellations}
+                  actions={actions}
+                />
+              );
+            }
+            return (
+              <StarlightModal
+                embedded
+                isOpen
+                onClose={closeEternityHub}
+                starlight={starlight}
+                upgrades={starlightUpgrades}
+                onBuy={actions.buyStarlightUpgrade}
+                industryInventory={industry.inventory}
+                layerAutomation={{
+                  config: logistics.layerAutomation,
+                  onToggle: logistics.toggleLayerAutomation
+                }}
+                eraAutomations={unlockedEraAutomations}
+              />
+            );
+          }}
         />
       )}
 
@@ -1112,55 +1346,109 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
         />
       )}
 
-      {showElementalResonance && (
-        <ElementalResonanceModal
-          isOpen={showElementalResonance}
-          onClose={() => setShowElementalResonance(false)}
-          elementalResonance={elementalResonance}
-          elementalEssences={elementalEssences}
-          actions={actions}
-        />
-      )}
-
-      {showClassMastery && (
-        <ClassMasteryModal
-          isOpen={showClassMastery}
-          onClose={() => setShowClassMastery(false)}
-          classMastery={classMastery}
-          heroes={heroes}
-          onBuyTalent={actions.buyClassTalent}
-        />
-      )}
-
-      {showRelicChamber && (
-        <RelicChamberModal
-          isOpen={showRelicChamber}
-          onClose={() => setShowRelicChamber(false)}
-          ownedRelics={ownedRelics}
-          equippedRelics={equippedRelics}
-          gold={gold}
-          souls={souls}
-          voidMatter={voidMatter}
-          actions={actions}
-          unpurifiedRelics={unpurifiedRelics}
-          unlockedRiftPerks={unlockedRiftPerks}
-          purifyRelic={purifyRelic}
-          fusionLoops={fusion}
-          curseBuild={analyzeCurseBuild(heroes, synergies, {
-            ...globalModifiers.combat.fusion,
-            skillHealMult: resolveCursedCombatProfile(globalModifiers.combat.fusion.cursedRelics).skillHealMult
-          })}
-        />
-      )}
-
-      {showVoidInfusion && (
-        <VoidInfusionModal
-          isOpen={showVoidInfusion}
-          onClose={() => setShowVoidInfusion(false)}
-          items={items}
-          voidMatter={voidMatter}
-          actions={actions}
-          industryInventory={industry.inventory}
+      {/* HUB UNIFICADO: FORJA & PODER */}
+      {activePowerTab && (
+        <PowerHubModal
+          isOpen
+          activeTab={activePowerTab}
+          onSelectTab={selectPowerTab}
+          onClose={closePowerHub}
+          summary={powerHubSummary}
+          lockedTabs={powerLockedTabs}
+          showLockedSystems={showLockedSystems}
+          renderTab={(tab) => {
+            if (tab === 'forge') {
+              return (
+                <ForgeModal
+                  embedded
+                  resources={resources}
+                  forgeUpgrade={actions.forgeUpgrade}
+                  starlightUpgrades={starlightUpgrades}
+                  onOreMined={actions.recordOreMined}
+                  onClose={closePowerHub}
+                  setResources={setResources}
+                  backroomsFloor={backroomsFloor}
+                  isBackroomsUnlocked={isBackroomsUnlocked}
+                  isMiningFrenzy={isMiningFrenzy}
+                  setIsMiningFrenzy={setIsMiningFrenzy}
+                >
+                  <OfficePostPanel office="forge" offices={offices} heroes={heroes}><ForgeOreSelect offices={offices} /></OfficePostPanel>
+                </ForgeModal>
+              );
+            }
+            if (tab === 'runes') {
+              return (
+                <RuneModal
+                  embedded
+                  isOpen
+                  onClose={closePowerHub}
+                  items={items}
+                  resources={resources}
+                  souls={souls}
+                  actions={{ craftRune, socketRune, combineRunes }}
+                  runes={runes || []}
+                />
+              );
+            }
+            if (tab === 'elemental_resonance') {
+              return (
+                <ElementalResonanceModal
+                  embedded
+                  isOpen
+                  onClose={closePowerHub}
+                  elementalResonance={elementalResonance}
+                  elementalEssences={elementalEssences}
+                  actions={actions}
+                />
+              );
+            }
+            if (tab === 'void_infusion') {
+              return (
+                <VoidInfusionModal
+                  embedded
+                  isOpen
+                  onClose={closePowerHub}
+                  items={items}
+                  voidMatter={voidMatter}
+                  actions={actions}
+                  industryInventory={industry.inventory}
+                />
+              );
+            }
+            if (tab === 'relic_chamber') {
+              return (
+                <RelicChamberModal
+                  embedded
+                  isOpen
+                  onClose={closePowerHub}
+                  ownedRelics={ownedRelics}
+                  equippedRelics={equippedRelics}
+                  gold={gold}
+                  souls={souls}
+                  voidMatter={voidMatter}
+                  actions={actions}
+                  unpurifiedRelics={unpurifiedRelics}
+                  unlockedRiftPerks={unlockedRiftPerks}
+                  purifyRelic={purifyRelic}
+                  fusionLoops={fusion}
+                  curseBuild={analyzeCurseBuild(heroes, synergies, {
+                    ...globalModifiers.combat.fusion,
+                    skillHealMult: resolveCursedCombatProfile(globalModifiers.combat.fusion.cursedRelics).skillHealMult
+                  })}
+                />
+              );
+            }
+            return (
+              <ClassMasteryModal
+                embedded
+                isOpen
+                onClose={closePowerHub}
+                classMastery={classMastery}
+                heroes={heroes}
+                onBuyTalent={actions.buyClassTalent}
+              />
+            );
+          }}
         />
       )}
     </Suspense>
