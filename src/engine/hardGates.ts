@@ -120,7 +120,7 @@ export const HARD_GATES: readonly HardGateDefinition[] = [
         name: 'Backrooms (M.E.G.)',
         icon: '🏢',
         requires: 'town',
-        requirementText: 'Chefe Nv. 30 + construir o Posto M.E.G. na Vila',
+        requirementText: 'Construir o Posto M.E.G. na Vila (libera no Chefe Nv. 30 ou via Tutorial)',
         navigationTarget: 'backrooms',
         checkMilestone: isBackroomsOpen,
         getProgress: (state) => milestoneProgress(safeNonNegative(state.bossLevel), BACKROOMS_BOSS_GATE, isBackroomsOpen(state))
@@ -142,7 +142,7 @@ export const HARD_GATES: readonly HardGateDefinition[] = [
         name: 'Conquista Galáctica',
         icon: '🪐',
         requires: 'industry',
-        requirementText: 'Indústria ativa + Dobra Espacial (M.E.G.) ou Chefe Nv. 100',
+        requirementText: 'Pesquisar Dobra Espacial (M.E.G.) ou liberar Espaço Sideral',
         navigationTarget: 'galaxy',
         checkMilestone: isGalaxyOpen,
         getProgress: (state) => milestoneProgress(safeNonNegative(state.bossLevel), GALAXY_BOSS_GATE, isGalaxyOpen(state))
