@@ -12,11 +12,16 @@ import laplaceSurprisedCutoutImg from '../assets/npc/laplace_meg_surprised_cutou
 import laplaceSteampunkImg from '../assets/npc/laplace_theme_steampunk.webp';
 import laplaceDieselpunkImg from '../assets/npc/laplace_theme_dieselpunk.webp';
 import laplaceRetroFutureImg from '../assets/npc/laplace_theme_retro_future.webp';
+import laplaceRetroFutureHappyImg from '../assets/npc/laplace_theme_retro_future_happy.webp';
 import laplaceModernImg from '../assets/npc/laplace_theme_modern.webp';
 import laplaceCyberpunkImg from '../assets/npc/laplace_theme_cyberpunk.webp';
+import laplaceCyberpunkHappyImg from '../assets/npc/laplace_theme_cyberpunk_happy.webp';
 import laplaceMedievalImg from '../assets/npc/laplace_theme_medieval.webp';
+import laplaceMedievalHappyImg from '../assets/npc/laplace_theme_medieval_happy.webp';
 import laplaceSolarpunkImg from '../assets/npc/laplace_theme_solarpunk.webp';
+import laplaceSolarpunkHappyImg from '../assets/npc/laplace_theme_solarpunk_happy.webp';
 import laplaceNasapunkImg from '../assets/npc/laplace_theme_nasapunk.webp';
+import laplaceNasapunkHappyImg from '../assets/npc/laplace_theme_nasapunk_happy.webp';
 import laplaceCosmopunkImg from '../assets/npc/laplace_theme_cosmopunk.webp';
 import type { LaplaceMood, LaplaceStage } from '../engine/megLaplace';
 import type { LaplaceThemeId, LaplaceThemeSelection } from '../engine/laplaceTheme';
@@ -44,16 +49,73 @@ export const LAPLACE_DISCOVERY_CUTOUTS: Record<LaplaceMood, string> = {
     surprised: laplaceSurprisedCutoutImg,
 };
 
+export const LAPLACE_THEME_MOOD_PORTRAITS: Record<LaplaceThemeId, Record<LaplaceMood, string>> = {
+    steampunk: {
+        neutral: laplaceSteampunkImg,
+        happy: laplaceSteampunkImg,
+        serious: laplaceSteampunkImg,
+        surprised: laplaceSteampunkImg,
+    },
+    dieselpunk: {
+        neutral: laplaceDieselpunkImg,
+        happy: laplaceDieselpunkImg,
+        serious: laplaceDieselpunkImg,
+        surprised: laplaceDieselpunkImg,
+    },
+    retro_future: {
+        neutral: laplaceRetroFutureImg,
+        happy: laplaceRetroFutureHappyImg,
+        serious: laplaceRetroFutureImg,
+        surprised: laplaceRetroFutureImg,
+    },
+    modern: {
+        neutral: laplaceModernImg,
+        happy: laplaceModernImg,
+        serious: laplaceModernImg,
+        surprised: laplaceModernImg,
+    },
+    cyberpunk: {
+        neutral: laplaceCyberpunkImg,
+        happy: laplaceCyberpunkHappyImg,
+        serious: laplaceCyberpunkImg,
+        surprised: laplaceCyberpunkImg,
+    },
+    medieval: {
+        neutral: laplaceMedievalImg,
+        happy: laplaceMedievalHappyImg,
+        serious: laplaceMedievalImg,
+        surprised: laplaceMedievalImg,
+    },
+    solarpunk: {
+        neutral: laplaceSolarpunkImg,
+        happy: laplaceSolarpunkHappyImg,
+        serious: laplaceSolarpunkImg,
+        surprised: laplaceSolarpunkImg,
+    },
+    nasapunk: {
+        neutral: laplaceNasapunkImg,
+        happy: laplaceNasapunkHappyImg,
+        serious: laplaceNasapunkImg,
+        surprised: laplaceNasapunkImg,
+    },
+    cosmopunk: {
+        neutral: laplaceCosmopunkImg,
+        happy: laplaceCosmopunkImg,
+        serious: laplaceCosmopunkImg,
+        surprised: laplaceCosmopunkImg,
+    },
+};
+
 export const LAPLACE_THEME_PORTRAITS: Record<LaplaceThemeId, string> = {
-    steampunk: laplaceSteampunkImg,
-    dieselpunk: laplaceDieselpunkImg,
-    retro_future: laplaceRetroFutureImg,
-    modern: laplaceModernImg,
-    cyberpunk: laplaceCyberpunkImg,
-    medieval: laplaceMedievalImg,
-    solarpunk: laplaceSolarpunkImg,
-    nasapunk: laplaceNasapunkImg,
-    cosmopunk: laplaceCosmopunkImg,
+    steampunk: LAPLACE_THEME_MOOD_PORTRAITS.steampunk.neutral,
+    dieselpunk: LAPLACE_THEME_MOOD_PORTRAITS.dieselpunk.neutral,
+    retro_future: LAPLACE_THEME_MOOD_PORTRAITS.retro_future.neutral,
+    modern: LAPLACE_THEME_MOOD_PORTRAITS.modern.neutral,
+    cyberpunk: LAPLACE_THEME_MOOD_PORTRAITS.cyberpunk.neutral,
+    medieval: LAPLACE_THEME_MOOD_PORTRAITS.medieval.neutral,
+    solarpunk: LAPLACE_THEME_MOOD_PORTRAITS.solarpunk.neutral,
+    nasapunk: LAPLACE_THEME_MOOD_PORTRAITS.nasapunk.neutral,
+    cosmopunk: LAPLACE_THEME_MOOD_PORTRAITS.cosmopunk.neutral,
 };
 
 export const getLaplacePortrait = (stage: LaplaceStage, mood?: LaplaceMood): string => {
@@ -68,11 +130,11 @@ export const getLaplaceDiscoveryCutout = (mood?: LaplaceMood): string => {
     return LAPLACE_DISCOVERY_CUTOUTS[safeMood];
 };
 
-export const getLaplaceThemePortrait = (themeId?: LaplaceThemeId): string => {
-    if (themeId && themeId in LAPLACE_THEME_PORTRAITS) {
-        return LAPLACE_THEME_PORTRAITS[themeId];
-    }
-    return LAPLACE_THEME_PORTRAITS.steampunk;
+export const getLaplaceThemePortrait = (themeId?: LaplaceThemeId, mood?: LaplaceMood): string => {
+    const safeTheme: LaplaceThemeId =
+        themeId && themeId in LAPLACE_THEME_MOOD_PORTRAITS ? themeId : 'steampunk';
+    const safeMood: LaplaceMood = mood && VALID_MOODS.has(mood) ? mood : 'neutral';
+    return LAPLACE_THEME_MOOD_PORTRAITS[safeTheme][safeMood];
 };
 
 export const resolveLaplaceDisplayPortrait = ({
@@ -87,10 +149,10 @@ export const resolveLaplaceDisplayPortrait = ({
     activeThemeId: LaplaceThemeId;
 }): string => {
     if (themeSelection !== 'auto') {
-        return getLaplaceThemePortrait(activeThemeId);
+        return getLaplaceThemePortrait(activeThemeId, mood);
     }
     if (activeThemeId === 'steampunk') {
         return getLaplacePortrait(stage, mood);
     }
-    return getLaplaceThemePortrait(activeThemeId);
+    return getLaplaceThemePortrait(activeThemeId, mood);
 };

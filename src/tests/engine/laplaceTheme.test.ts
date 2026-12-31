@@ -8,6 +8,7 @@ import {
     type LaplaceThemeSelection,
 } from '../../engine/laplaceTheme';
 import {
+    LAPLACE_THEME_MOOD_PORTRAITS,
     LAPLACE_THEME_PORTRAITS,
     getLaplacePortrait,
     getLaplaceThemePortrait,
@@ -159,5 +160,37 @@ describe('laplaceTheme (AAA)', () => {
         expect(autoSteamDirector).toBe(getLaplacePortrait('director', 'neutral'));
         expect(autoDiesel).toBe(LAPLACE_THEME_PORTRAITS.dieselpunk);
         expect(manualSteam).toBe(LAPLACE_THEME_PORTRAITS.steampunk);
+    });
+
+    it('covers all 9 themes x 4 moods in LAPLACE_THEME_MOOD_PORTRAITS with distinct happy variants where generated', () => {
+        // Arrange
+        const moods = ['neutral', 'happy', 'serious', 'surprised'] as const;
+        const withHappyArt: LaplaceThemeId[] = [
+            'cyberpunk',
+            'nasapunk',
+            'medieval',
+            'retro_future',
+            'solarpunk',
+        ];
+
+        // Act & Assert
+        for (const themeId of LAPLACE_THEME_IDS) {
+            for (const mood of moods) {
+                const src = LAPLACE_THEME_MOOD_PORTRAITS[themeId][mood];
+                expect(typeof src).toBe('string');
+                expect(src.length).toBeGreaterThan(0);
+            }
+        }
+        for (const themeId of withHappyArt) {
+            expect(getLaplaceThemePortrait(themeId, 'happy')).not.toBe(
+                getLaplaceThemePortrait(themeId, 'neutral')
+            );
+        }
+        expect(getLaplaceThemePortrait('cyberpunk', 'invalid' as any)).toBe(
+            LAPLACE_THEME_PORTRAITS.cyberpunk
+        );
+        expect(getLaplaceThemePortrait('invalid' as LaplaceThemeId, 'happy')).toBe(
+            LAPLACE_THEME_MOOD_PORTRAITS.steampunk.happy
+        );
     });
 });
