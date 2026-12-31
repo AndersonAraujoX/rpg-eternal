@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { BookOpen, Compass, Film, Lock, MessageSquare, Package, Radio, ShieldCheck, MapPin, Volume2 } from 'lucide-react';
+import { BookOpen, Compass, Film, Lock, MessageSquare, Package, ShieldCheck, MapPin, Volume2 } from 'lucide-react';
 import { getLaplacePortrait } from '../../data/laplacePortraits';
 import { createLaplaceVoiceCuePlayer, type LaplaceVoiceCuePlayer } from '../../engine/laplaceVoiceCue';
 import { LaplaceDiscoveryCutscene } from './LaplaceDiscoveryCutscene';
@@ -100,10 +100,10 @@ export const LaplaceCampPanel: React.FC<LaplaceCampPanelProps> = ({
                 </div>
                 <div className="space-y-1 max-w-md">
                     <h3 className="text-sm font-bold text-stone-200 flex items-center justify-center gap-1.5">
-                        <Radio size={14} className="text-amber-400" aria-hidden /> Transmissão Perdida · {LAPLACE_UNLOCK_FLOOR}º Andar
+                        <Compass size={14} className="text-amber-400" aria-hidden /> Ecos nos Arcos · {LAPLACE_UNLOCK_FLOOR}º Andar
                     </h3>
                     <p className="text-xs text-stone-400 leading-relaxed">
-                        Nossos sensores captaram um sinal antigo vindo do <strong className="text-stone-200">Andar {LAPLACE_UNLOCK_FLOOR}</strong>.
+                        Nossos guias ouviram ecos antigos e marcas de giz vindo do <strong className="text-stone-200">Andar {LAPLACE_UNLOCK_FLOOR}</strong>.
                         Parece ser um sobrevivente veterano preso nas galerias há muito tempo. Alcance o 20º andar para encontrá-lo.
                     </p>
                 </div>

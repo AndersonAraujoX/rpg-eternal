@@ -37,13 +37,13 @@ describe('LaplaceDiscoveryCutscene (AAA)', () => {
         const dialog = screen.getByTestId('laplace-discovery-cutscene');
         const nextBtn = screen.getByTestId('laplace-cutscene-next');
 
-        // Assert phase 1 -> static (no portrait, no voice)
-        expect(dialog).toHaveAttribute('data-phase', 'static');
+        // Assert phase 1 -> echoes (no portrait, no voice)
+        expect(dialog).toHaveAttribute('data-phase', 'echoes');
         expect(screen.queryByTestId('laplace-cutscene-portrait')).toBeNull();
 
-        // Phase 2 -> flashlight (scouts enter corridor)
+        // Phase 2 -> lantern (scouts enter corridor)
         fireEvent.click(nextBtn);
-        expect(dialog).toHaveAttribute('data-phase', 'flashlight');
+        expect(dialog).toHaveAttribute('data-phase', 'lantern');
         expect(screen.getByTestId('laplace-party-scouts')).toHaveStyle({ opacity: '1' });
         expect(screen.queryByTestId('laplace-cutscene-portrait')).toBeNull();
 

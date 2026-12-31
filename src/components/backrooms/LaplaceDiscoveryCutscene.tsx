@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Radio, ArrowRight, FastForward } from 'lucide-react';
+import { Compass, ArrowRight, FastForward } from 'lucide-react';
 import { getLaplaceDiscoveryCutout } from '../../data/laplacePortraits';
 import {
     LAPLACE_DISCOVERY_BEATS,
@@ -21,24 +21,24 @@ export interface LaplaceDiscoveryCutsceneProps {
 const TYPEWRITER_INTERVAL_MS = 20;
 
 const BEAM_POLYGON: Record<LaplaceDiscoveryPhase, string> = {
-    static: '120,165 240,80 280,155 120,185',
-    flashlight: '165,162 415,48 455,190 165,182',
-    silhouette: '198,162 455,34 495,205 198,182',
-    reveal: '198,160 490,18 540,218 198,184',
-    recruit: '198,158 530,10 570,224 198,186',
+    echoes: '120,165 240,80 280,155 120,185',
+    lantern: '180,166 420,48 460,192 180,188',
+    silhouette: '212,166 460,34 500,206 212,188',
+    reveal: '212,164 495,18 545,218 212,190',
+    recruit: '212,162 535,10 575,224 212,192',
 };
 
 const BEAM_OPACITY: Record<LaplaceDiscoveryPhase, number> = {
-    static: 0.04,
-    flashlight: 0.24,
+    echoes: 0.04,
+    lantern: 0.24,
     silhouette: 0.28,
     reveal: 0.34,
     recruit: 0.38,
 };
 
 const PARTY_TRANSLATE_X: Record<LaplaceDiscoveryPhase, number> = {
-    static: -80,
-    flashlight: 18,
+    echoes: -80,
+    lantern: 18,
     silhouette: 52,
     reveal: 56,
     recruit: 62,
@@ -145,11 +145,11 @@ export const LaplaceDiscoveryCutscene: React.FC<LaplaceDiscoveryCutsceneProps> =
         onComplete();
     };
 
-    const showParty = beat.phase !== 'static';
-    const isPartyWalking = beat.phase === 'flashlight' || beat.phase === 'silhouette';
+    const showParty = beat.phase !== 'echoes';
+    const isPartyWalking = beat.phase === 'lantern' || beat.phase === 'silhouette';
     const showPortrait = beat.phase === 'silhouette' || beat.phase === 'reveal' || beat.phase === 'recruit';
     const isRevealed = beat.phase === 'reveal' || beat.phase === 'recruit';
-    const showEquations = beat.phase !== 'static';
+    const showEquations = beat.phase !== 'echoes';
     const portraitSrc = getLaplaceDiscoveryCutout(beat.mood);
 
     return (
@@ -166,39 +166,46 @@ export const LaplaceDiscoveryCutscene: React.FC<LaplaceDiscoveryCutsceneProps> =
                     0%, 100% { transform: translateY(0px); }
                     50% { transform: translateY(-4px); }
                 }
-                @keyframes laplaceBeamSweep {
-                    0%, 100% { transform: rotate(-2.5deg); }
-                    50% { transform: rotate(2.5deg); }
+                @keyframes laplaceLanternFlicker {
+                    0%, 100% { opacity: 0.92; transform: rotate(-1.8deg); }
+                    50% { opacity: 1; transform: rotate(2deg); }
                 }
                 @keyframes laplaceDustDrift {
                     0%, 100% { transform: translate(0px, 0px); opacity: 0.25; }
                     50% { transform: translate(6px, -5px); opacity: 0.7; }
                 }
-                @keyframes laplaceRadioBar {
-                    0%, 100% { transform: scaleY(0.35); }
-                    50% { transform: scaleY(1); }
+                @keyframes laplaceCompassTremble {
+                    0%, 100% { transform: rotate(-18deg); }
+                    25% { transform: rotate(22deg); }
+                    50% { transform: rotate(-8deg); }
+                    75% { transform: rotate(14deg); }
+                }
+                @keyframes laplaceEchoRing {
+                    0% { transform: scale(0.6); opacity: 0.65; }
+                    100% { transform: scale(1.75); opacity: 0; }
                 }
                 .laplace-walk-1 { animation: laplaceScoutWalk 0.55s ease-in-out infinite; }
                 .laplace-walk-2 { animation: laplaceScoutWalk 0.55s ease-in-out 0.18s infinite; }
                 .laplace-walk-3 { animation: laplaceScoutWalk 0.55s ease-in-out 0.34s infinite; }
-                .laplace-beam-sweep { transform-origin: 185px 170px; animation: laplaceBeamSweep 2.6s ease-in-out infinite; }
+                .laplace-beam-sweep { transform-origin: 185px 170px; animation: laplaceLanternFlicker 2.4s ease-in-out infinite; }
                 .laplace-dust { animation: laplaceDustDrift 3.2s ease-in-out infinite; }
-                .laplace-radio-bar { transform-origin: bottom; animation: laplaceRadioBar 0.7s ease-in-out infinite; }
+                .laplace-compass-needle { transform-origin: center; animation: laplaceCompassTremble 1.6s ease-in-out infinite; }
+                .laplace-echo-ring { transform-origin: center; animation: laplaceEchoRing 2.1s ease-out infinite; }
             `}</style>
 
             <div className="w-full max-w-2xl bg-stone-900 border-2 border-stone-700 rounded overflow-hidden flex flex-col">
                 {/* Cabeçalho */}
                 <div className="px-4 py-2.5 bg-stone-950 border-b border-stone-700 flex items-center justify-between text-xs">
                     <span className="font-bold text-amber-400 flex items-center gap-1.5 uppercase tracking-wider">
-                        <Radio size={13} aria-hidden />
-                        Sinal Encontrado · Andar 20 do Limiar
+                        <Compass size={13} aria-hidden />
+                        Ecos nas Galerias · Andar 20 do Limiar
                     </span>
                     <span className="text-stone-400 font-mono">
                         {beatIndex + 1} / {LAPLACE_DISCOVERY_BEATS.length}
                     </span>
                 </div>
 
-                {/* Palco SVG do Corredor Liminar + Equipe do Jogador + Recorte RGBA de Laplace */}
+                {/* Palco SVG da Galeria de Pedra + Equipe com Lampião + Recorte RGBA de Laplace */}
                 <div className="relative h-64 bg-stone-950 overflow-hidden border-b border-stone-700">
                     <svg
                         viewBox="0 0 640 240"
@@ -206,19 +213,19 @@ export const LaplaceDiscoveryCutscene: React.FC<LaplaceDiscoveryCutsceneProps> =
                         preserveAspectRatio="xMidYMid slice"
                         aria-hidden="true"
                     >
-                        {/* Fundo do corredor */}
+                        {/* Fundo da galeria de pedra */}
                         <rect x="0" y="0" width="640" height="240" fill="#1c1917" />
-                        {/* Paredes laterais em perspectiva */}
+                        {/* Paredes laterais de pedra em perspectiva */}
                         <polygon points="0,0 240,42 240,186 0,240" fill="#292524" stroke="#44403c" strokeWidth="1" />
                         <polygon points="640,0 470,42 470,186 640,240" fill="#292524" stroke="#44403c" strokeWidth="1" />
-                        {/* Teto e piso */}
+                        {/* Teto abobadado e piso de pedra */}
                         <polygon points="0,0 640,0 470,42 240,42" fill="#0c0a09" stroke="#292524" strokeWidth="1" />
                         <polygon points="0,240 640,240 470,186 240,186" fill="#171412" stroke="#292524" strokeWidth="1" />
-                        {/* Lâmpadas fluorescentes do Limiar no teto */}
-                        <rect x="295" y="10" width="50" height="4" fill="#d6d3d1" opacity={beat.phase === 'static' ? 0.15 : 0.35} />
-                        <rect x="315" y="26" width="34" height="3" fill="#d6d3d1" opacity={beat.phase === 'static' ? 0.1 : 0.25} />
+                        {/* Arcos de pedra da galeria */}
+                        <path d="M120,210 L120,58 Q320,8 520,58 L520,210" fill="none" stroke="#44403c" strokeWidth="3" opacity="0.55" />
+                        <path d="M210,192 L210,72 Q355,34 490,72 L490,192" fill="none" stroke="#44403c" strokeWidth="2" opacity="0.45" />
 
-                        {/* Porta entreaberta ao fundo (lado direito do centro) */}
+                        {/* Porta de madeira/ferro entreaberta ao fundo */}
                         <rect x="348" y="70" width="96" height="116" fill="#0c0a09" stroke="#57534e" strokeWidth="1.5" />
                         <rect
                             x="352"
@@ -234,24 +241,24 @@ export const LaplaceDiscoveryCutscene: React.FC<LaplaceDiscoveryCutsceneProps> =
                         {/* Equações de giz nas paredes */}
                         {showEquations && (
                             <g fill="#e7e5e4" fontSize="11" fontFamily="monospace" opacity={isRevealed ? 0.5 : 0.28}>
-                                <text x="26" y="92">Σ(x) = Δt</text>
-                                <text x="42" y="118">f(20) → 0</text>
-                                <text x="24" y="146">λ ≈ 404.7</text>
+                                <text x="24" y="92">Σ(x) = Δt</text>
+                                <text x="38" y="118">Andar XX</text>
+                                <text x="22" y="146">N ↑ · 12 passos</text>
                                 <text x="518" y="96">∂ψ/∂t</text>
-                                <text x="506" y="122">20º → 23º</text>
-                                <text x="520" y="148">M.E.G. #01</text>
+                                <text x="506" y="122">XX → XXIII</text>
+                                <text x="520" y="148">Arco VII</text>
                             </g>
                         )}
 
-                        {/* Feixe da lanterna partindo da equipe */}
+                        {/* Clarão do lampião a óleo partindo da equipe */}
                         <polygon
                             points={BEAM_POLYGON[beat.phase]}
                             fill="#fbbf24"
                             opacity={BEAM_OPACITY[beat.phase]}
-                            className={`transition-all duration-700 ${beat.phase === 'flashlight' ? 'laplace-beam-sweep' : ''}`}
+                            className={`transition-all duration-700 ${beat.phase === 'lantern' ? 'laplace-beam-sweep' : ''}`}
                         />
 
-                        {/* Poeira suspensa iluminada pelo feixe */}
+                        {/* Poeira suspensa iluminada pelo lampião */}
                         {showParty && DUST_MOTES.map((m, idx) => (
                             <circle
                                 key={idx}
@@ -277,7 +284,7 @@ export const LaplaceDiscoveryCutscene: React.FC<LaplaceDiscoveryCutsceneProps> =
                             />
                         )}
 
-                        {/* Equipe de Exploradores do Jogador avançando no primeiro plano */}
+                        {/* Equipe de Exploradores (Era do Vapor) avançando no primeiro plano */}
                         <g
                             data-testid="laplace-party-scouts"
                             style={{
@@ -286,16 +293,16 @@ export const LaplaceDiscoveryCutscene: React.FC<LaplaceDiscoveryCutsceneProps> =
                                 transition: 'transform 700ms ease-out, opacity 500ms ease-out',
                             }}
                         >
-                            {/* Explorador 3 (retaguarda — mago/suporte) */}
+                            {/* Explorador 3 (retaguarda — maquinista/herbalista) */}
                             <g className={isPartyWalking ? 'laplace-walk-3' : ''}>
                                 <ellipse cx="44" cy="222" rx="18" ry="5" fill="#000" opacity="0.55" />
                                 <path d="M32,162 L56,162 L62,218 L26,218 Z" fill="#1c1917" stroke="#57534e" strokeWidth="1" />
                                 <circle cx="44" cy="148" r="11" fill="#1c1917" stroke="#57534e" strokeWidth="1" />
                                 <line x1="25" y1="142" x2="29" y2="218" stroke="#78716c" strokeWidth="2.5" />
-                                <circle cx="25" cy="139" r="3" fill="#38bdf8" opacity="0.85" />
+                                <circle cx="25" cy="139" r="3" fill="#d6d3d1" opacity="0.7" />
                             </g>
 
-                            {/* Explorador 2 (meio — guerreiro com escudo) */}
+                            {/* Explorador 2 (meio — vigia com escudo) */}
                             <g className={isPartyWalking ? 'laplace-walk-2' : ''}>
                                 <ellipse cx="92" cy="224" rx="20" ry="5" fill="#000" opacity="0.6" />
                                 <path d="M77,156 L107,156 L112,220 L72,220 Z" fill="#1c1917" stroke="#78716c" strokeWidth="1.2" />
@@ -303,33 +310,40 @@ export const LaplaceDiscoveryCutscene: React.FC<LaplaceDiscoveryCutsceneProps> =
                                 <rect x="103" y="162" width="10" height="32" rx="3" fill="#292524" stroke="#a8a29e" strokeWidth="1" />
                             </g>
 
-                            {/* Explorador 1 (líder com lanterna erguida) */}
+                            {/* Explorador 1 (guia de mina erguendo lampião a óleo) */}
                             <g className={isPartyWalking ? 'laplace-walk-1' : ''}>
                                 <ellipse cx="142" cy="226" rx="22" ry="6" fill="#000" opacity="0.65" />
                                 <path d="M126,150 L158,150 L164,222 L120,222 Z" fill="#0c0a09" stroke="#a8a29e" strokeWidth="1.3" />
                                 <circle cx="142" cy="133" r="13" fill="#0c0a09" stroke="#a8a29e" strokeWidth="1.3" />
-                                {/* Braço estendido segurando a lanterna */}
-                                <line x1="154" y1="164" x2="176" y2="160" stroke="#a8a29e" strokeWidth="3.5" strokeLinecap="round" />
-                                <rect x="174" y="155" width="11" height="8" rx="1.5" fill="#44403c" stroke="#d6d3d1" strokeWidth="1" />
-                                <circle cx="186" cy="159" r="4" fill="#fbbf24" />
+                                {/* Braço erguido segurando alça do lampião a óleo */}
+                                <line x1="154" y1="162" x2="176" y2="156" stroke="#a8a29e" strokeWidth="3.5" strokeLinecap="round" />
+                                <path d="M174,156 Q179,149 184,156" fill="none" stroke="#d6d3d1" strokeWidth="1.5" />
+                                <rect x="174" y="156" width="10" height="14" rx="2" fill="#44403c" stroke="#d6d3d1" strokeWidth="1" />
+                                <ellipse cx="179" cy="163" rx="3" ry="4.5" fill="#fbbf24" />
+                                <ellipse cx="179" cy="164" rx="1.5" ry="2.5" fill="#fef3c7" />
                             </g>
                         </g>
                     </svg>
 
-                    {/* Estática + ondas de rádio na fase inicial */}
-                    {beat.phase === 'static' && (
+                    {/* Bússola tremendo + anéis de eco na fase inicial (Era do Vapor, sem rádio) */}
+                    {beat.phase === 'echoes' && (
                         <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 pointer-events-none">
-                            <div className="flex items-end gap-1 h-10 px-4 py-2 bg-stone-950/90 border border-stone-700 rounded">
-                                {[0.4, 0.9, 0.6, 1, 0.5, 0.85, 0.35, 0.75, 0.5].map((h, i) => (
-                                    <span
-                                        key={i}
-                                        className="w-1.5 bg-amber-500 rounded-sm laplace-radio-bar"
-                                        style={{ height: `${Math.round(h * 26)}px`, animationDelay: `${i * 0.08}s` }}
-                                    />
-                                ))}
+                            <div className="relative flex items-center justify-center w-20 h-20">
+                                <span className="absolute inset-0 rounded-full border border-amber-500/60 laplace-echo-ring" />
+                                <span className="absolute inset-0 rounded-full border border-amber-400/50 laplace-echo-ring" style={{ animationDelay: '0.9s' }} />
+                                <div className="w-12 h-12 rounded-full bg-stone-950 border-2 border-amber-600/80 flex items-center justify-center">
+                                    <svg viewBox="0 0 32 32" className="w-7 h-7" aria-hidden="true">
+                                        <circle cx="16" cy="16" r="13" fill="none" stroke="#57534e" strokeWidth="1.5" />
+                                        <g className="laplace-compass-needle">
+                                            <polygon points="16,4 19,16 13,16" fill="#f59e0b" />
+                                            <polygon points="16,28 19,16 13,16" fill="#78716c" />
+                                        </g>
+                                        <circle cx="16" cy="16" r="2" fill="#e7e5e4" />
+                                    </svg>
+                                </div>
                             </div>
                             <span className="text-[10px] font-mono tracking-widest text-amber-400 uppercase">
-                                SINAL 404.7 MHz · LOCALIZANDO ORIGEM...
+                                ECOS NOS ARCOS · BÚSSOLA INSTÁVEL...
                             </span>
                         </div>
                     )}

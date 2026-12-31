@@ -2,7 +2,7 @@ import { isLaplaceUnlocked, type LaplaceMood } from './megLaplace';
 
 export const LAPLACE_DISCOVERY_STORAGE_KEY = 'eternal_rpg_laplace_discovery_seen';
 
-export type LaplaceDiscoveryPhase = 'static' | 'flashlight' | 'silhouette' | 'reveal' | 'recruit';
+export type LaplaceDiscoveryPhase = 'echoes' | 'lantern' | 'silhouette' | 'reveal' | 'recruit';
 
 export interface LaplaceDiscoveryBeat {
     id: string;
@@ -15,19 +15,19 @@ export interface LaplaceDiscoveryBeat {
 
 export const LAPLACE_DISCOVERY_BEATS: readonly LaplaceDiscoveryBeat[] = [
     {
-        id: 'beat_static',
-        phase: 'static',
-        speaker: 'Rádio M.E.G.',
+        id: 'beat_echoes',
+        phase: 'echoes',
+        speaker: 'Guia de Mina',
         mood: 'serious',
-        text: 'Chiado... frequência 404.7... Há um sinal metálico repetindo coordenadas no fundo do 20º Andar do Limiar.',
+        text: 'Escutem... há batidas metálicas ritmadas ecoando nos arcos do 20º Andar — e a agulha da bússola está tremendo na direção daquela galeria.',
         playVoice: false,
     },
     {
-        id: 'beat_flashlight',
-        phase: 'flashlight',
+        id: 'beat_lantern',
+        phase: 'lantern',
         speaker: 'Equipe de Campo',
         mood: 'neutral',
-        text: 'O feixe da lanterna atravessa o corredor amarelo. Nas paredes úmidas, dezenas de equações feitas a giz apontam para uma porta entreaberta.',
+        text: 'O clarão do lampião a óleo corta a neblina. Nas paredes de pedra úmidas, dezenas de equações feitas a giz apontam para uma porta entreaberta.',
         playVoice: false,
     },
     {
@@ -35,7 +35,7 @@ export const LAPLACE_DISCOVERY_BEATS: readonly LaplaceDiscoveryBeat[] = [
         phase: 'silhouette',
         speaker: 'Voz Desconhecida',
         mood: 'surprised',
-        text: 'Espere... abaixem a luz! Faz tanto tempo que não vejo um uniforme inteiro aqui dentro. Quem são vocês?',
+        text: 'Alto lá! Baixem esse lampião... Faz tanto tempo que não vejo gente de verdade da superfície por aqui. Quem são vocês?',
         playVoice: true,
     },
     {
@@ -43,7 +43,7 @@ export const LAPLACE_DISCOVERY_BEATS: readonly LaplaceDiscoveryBeat[] = [
         phase: 'reveal',
         speaker: 'Laplace',
         mood: 'neutral',
-        text: 'Sou Laplace. Fiquei preso mapeando os ecos destes corredores... e parece que minhas anotações finalmente levaram alguém até mim.',
+        text: 'Sou Laplace. Fiquei preso mapeando os ecos destes arcos a giz... e parece que minhas marcas finalmente trouxeram alguém até mim.',
         playVoice: true,
     },
     {
@@ -51,7 +51,7 @@ export const LAPLACE_DISCOVERY_BEATS: readonly LaplaceDiscoveryBeat[] = [
         phase: 'recruit',
         speaker: 'Laplace',
         mood: 'happy',
-        text: 'Se vamos sobreviver ao Limiar, força bruta não basta. Tragam os dados que eu recalculo a rota — estamos juntos nessa.',
+        text: 'Se vamos sobreviver ao Limiar, força bruta não basta. Tragam suas anotações que eu recalculo a rota — estamos juntos nessa.',
         playVoice: true,
     },
 ];

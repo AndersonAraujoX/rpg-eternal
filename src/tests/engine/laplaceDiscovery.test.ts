@@ -20,7 +20,7 @@ const createMockStorage = (initial: Record<string, string> = {}) => {
 describe('laplaceDiscovery (AAA)', () => {
     it('defines 5 ordered atmospheric beats with valid moods and non-empty text', () => {
         // Arrange
-        const expectedPhases = ['static', 'flashlight', 'silhouette', 'reveal', 'recruit'];
+        const expectedPhases = ['echoes', 'lantern', 'silhouette', 'reveal', 'recruit'];
         const validMoods = new Set(['neutral', 'happy', 'serious', 'surprised']);
 
         // Act
