@@ -4,8 +4,15 @@ import {
     LAPLACE_THEME_IDS,
     getLaplaceTheme,
     resolveLaplaceThemeIdForFloor,
+    type LaplaceThemeId,
     type LaplaceThemeSelection,
 } from '../../engine/laplaceTheme';
+import {
+    LAPLACE_THEME_PORTRAITS,
+    getLaplacePortrait,
+    getLaplaceThemePortrait,
+    resolveLaplaceDisplayPortrait,
+} from '../../data/laplacePortraits';
 
 const BANNED_PATTERNS = [
     'bg-gradient',
@@ -104,5 +111,53 @@ describe('laplaceTheme (AAA)', () => {
         expect(negativeFloor).toBe('steampunk');
         expect(undefinedSelection.id).toBe('dieselpunk');
         expect(invalidSelection.id).toBe('retro_future');
+    });
+
+    it('provides 9 distinct non-empty portrait assets and falls back safely to steampunk', () => {
+        // Arrange
+        const assets = LAPLACE_THEME_IDS.map((id) => LAPLACE_THEME_PORTRAITS[id]);
+
+        // Act
+        const uniqueAssets = new Set(assets);
+        const fallback = getLaplaceThemePortrait('nonexistent' as LaplaceThemeId);
+
+        // Assert
+        expect(assets.every((src) => typeof src === 'string' && src.length > 0)).toBe(true);
+        expect(uniqueAssets.size).toBe(LAPLACE_THEME_IDS.length);
+        expect(fallback).toBe(LAPLACE_THEME_PORTRAITS.steampunk);
+    });
+
+    it('resolves canonical survivor/director portraits in auto steampunk and era portraits otherwise', () => {
+        // Arrange & Act
+        const autoSteamSurvivor = resolveLaplaceDisplayPortrait({
+            stage: 'survivor',
+            mood: 'neutral',
+            themeSelection: 'auto',
+            activeThemeId: 'steampunk',
+        });
+        const autoSteamDirector = resolveLaplaceDisplayPortrait({
+            stage: 'director',
+            mood: 'neutral',
+            themeSelection: 'auto',
+            activeThemeId: 'steampunk',
+        });
+        const autoDiesel = resolveLaplaceDisplayPortrait({
+            stage: 'director',
+            mood: 'happy',
+            themeSelection: 'auto',
+            activeThemeId: 'dieselpunk',
+        });
+        const manualSteam = resolveLaplaceDisplayPortrait({
+            stage: 'survivor',
+            mood: 'neutral',
+            themeSelection: 'steampunk',
+            activeThemeId: 'steampunk',
+        });
+
+        // Assert
+        expect(autoSteamSurvivor).toBe(getLaplacePortrait('survivor', 'neutral'));
+        expect(autoSteamDirector).toBe(getLaplacePortrait('director', 'neutral'));
+        expect(autoDiesel).toBe(LAPLACE_THEME_PORTRAITS.dieselpunk);
+        expect(manualSteam).toBe(LAPLACE_THEME_PORTRAITS.steampunk);
     });
 });

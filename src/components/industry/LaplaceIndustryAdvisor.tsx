@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowRight, ChevronDown, ChevronUp, Compass, MessageSquare, Volume2 } from 'lucide-react';
-import { getLaplacePortrait } from '../../data/laplacePortraits';
+import { resolveLaplaceDisplayPortrait } from '../../data/laplacePortraits';
 import {
     getLaplaceIndustryAdvice,
     type LaplaceIndustryActionTarget,
@@ -66,9 +66,14 @@ export const LaplaceIndustryAdvisor: React.FC<LaplaceIndustryAdvisorProps> = ({
     if (!advice) return null;
 
     const bonuses = getLaplaceLeadershipBonuses(snapshot.backroomsFloor);
-    const portraitSrc = getLaplacePortrait(advice.stage, advice.mood);
     const autoThemeId = resolveLaplaceThemeIdForFloor(snapshot.backroomsFloor);
     const activeTheme = getLaplaceTheme(themeSelection, snapshot.backroomsFloor);
+    const portraitSrc = resolveLaplaceDisplayPortrait({
+        stage: advice.stage,
+        mood: advice.mood,
+        themeSelection,
+        activeThemeId: activeTheme.id,
+    });
 
     const severityBorderOverride =
         advice.severity === 'critical'

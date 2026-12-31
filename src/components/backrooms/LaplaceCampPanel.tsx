@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { BookOpen, Compass, Film, Lock, MessageSquare, Package, ShieldCheck, MapPin, Volume2 } from 'lucide-react';
-import { getLaplacePortrait } from '../../data/laplacePortraits';
+import { resolveLaplaceDisplayPortrait } from '../../data/laplacePortraits';
 import { createLaplaceVoiceCuePlayer, type LaplaceVoiceCuePlayer } from '../../engine/laplaceVoiceCue';
 import {
     LAPLACE_THEMES,
@@ -143,7 +143,12 @@ export const LaplaceCampPanel: React.FC<LaplaceCampPanelProps> = ({
         activeEntry,
         recentAidId,
     });
-    const portraitSrc = getLaplacePortrait(stage, mood);
+    const portraitSrc = resolveLaplaceDisplayPortrait({
+        stage,
+        mood,
+        themeSelection,
+        activeThemeId: activeTheme.id,
+    });
     const isDirector = stage === 'director';
     const dialogue = activeEntry
         ? activeEntry.lines[Math.abs(lineIndex) % activeEntry.lines.length]
