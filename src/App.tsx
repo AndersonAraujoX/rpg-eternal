@@ -25,6 +25,8 @@ import { WeatherOverlays } from './components/WeatherOverlays';
 import { BreachAlertBanner } from './components/BreachAlertBanner';
 import { PowerBreakdownPanel } from './components/PowerBreakdownPanel';
 import { UnlockMilestoneToast } from './components/UnlockMilestoneToast';
+import { OngoingPanel } from './components/OngoingPanel';
+import { getOngoingBoard, getSidePanelWidth, type OngoingTarget } from './engine/ongoing';
 import { getUnlocksState } from './engine/features';
 import { detectNewlyUnlockedFeatures, type UnlockMilestoneNotice } from './engine/unlockNotifications';
 import {
@@ -60,6 +62,7 @@ function App() {
   } = game;
 
   const [scale, setScale] = useState(1);
+  const [sidePanelWidth, setSidePanelWidth] = useState<number | null>(null);
 
   useEffect(() => {
     const handleResize = () => {
@@ -68,7 +71,9 @@ function App() {
       const wScale = window.innerWidth / baseWidth;
       const hScale = (window.innerHeight - 16) / baseHeight;
       const newScale = Math.min(wScale, hScale);
-      setScale(Math.max(0.4, Math.min(1.2, newScale)));
+      const nextScale = Math.max(0.4, Math.min(1.2, newScale));
+      setScale(nextScale);
+      setSidePanelWidth(getSidePanelWidth(window.innerWidth, baseWidth * nextScale));
     };
     window.addEventListener('resize', handleResize);
     handleResize();
@@ -391,6 +396,30 @@ function App() {
     contraband: readyLiminalConvoysCount,
     guild_war: clanAssault.assault !== null,
     class_mastery: countAffordableTalents(game.classMastery)
+  };
+
+  const ongoingBoard = sidePanelWidth === null ? null : getOngoingBoard({
+    now: nowMs,
+    expeditions: game.activeExpeditions,
+    expeditionTimeReduction: globalModifiers?.layer6?.expeditionTimeReduction,
+    gardenPlots,
+    offices: game.offices?.views,
+    missions: fusion?.state?.missions,
+    convoys: liminalMarket?.state?.convoys,
+    dailyQuests: game.dailyQuests,
+    contracts: ariaMissions?.state?.contracts,
+    worldBossCanClaim: game.worldBossCanClaim,
+    assault: clanAssault.assault,
+    territories,
+    // A brecha da fusão já tem o próprio aviso, com as ações, no topo da tela
+    scpBreach: industry.scpFoundation?.activeBreach
+  });
+  const openOngoing = (target: OngoingTarget) => {
+    if (target === 'aria') setIsAriaSidebarOpen(true);
+    else if (target === 'expeditions') setShowExpeditions(true);
+    else if (target === 'offices') setShowOffices(true);
+    else if (target === 'daily_rewards') setShowDailyRewards(true);
+    else handleOpenDockModal(target);
   };
 
   // Notify player visually when a new milestone feature unlocks
@@ -754,6 +783,8 @@ function App() {
         </div>
 
       </div>
+
+      {ongoingBoard && sidePanelWidth !== null && <OngoingPanel board={ongoingBoard} width={sidePanelWidth} onOpen={openOngoing} />}
 
       {/* INDICADOR COMPACTO DE OBJETIVO DA ARIA (substitui o card fixo) */}
       {!activeAriaScene && bottomTab !== 'guide' && !isAriaSidebarOpen && (!storyTutorial?.isStoryComplete || currentTutorialIndex < TUTORIAL_STEPS.length) && (
