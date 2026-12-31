@@ -1,0 +1,68 @@
+{
+  "name": "LaplaceDiscoveryScene",
+  "type": "Scene",
+  "meta": {
+    "background": "#141210",
+    "fogColor": "#171412",
+    "fogDensity": 0.085,
+    "era": "steam"
+  },
+  "children": [
+    { "name": "MainCamera", "type": "PerspectiveCamera", "position": [0, 1.65, 6.2] },
+    { "name": "AmbientLight", "type": "AmbientLight", "meta": { "color": "#44403c", "intensity": 0.45 } },
+    {
+      "name": "CorridorGroup",
+      "type": "Group",
+      "children": [
+        { "name": "Floor", "type": "Mesh", "position": [0, 0, -2], "meta": { "color": "#171412" } },
+        { "name": "Ceiling", "type": "Mesh", "position": [0, 4.2, -2], "meta": { "color": "#0c0a09" } },
+        { "name": "LeftWall", "type": "Mesh", "position": [-3.2, 2.1, -2], "meta": { "color": "#292524" } },
+        { "name": "RightWall", "type": "Mesh", "position": [3.2, 2.1, -2], "meta": { "color": "#292524" } },
+        { "name": "StoneArches", "type": "Group", "meta": { "count": 4 } },
+        { "name": "ChalkEquations", "type": "Group", "meta": { "formulas": "Σ(x)=Δt | Andar XX | ∂ψ/∂t | Arco VII" } },
+        { "name": "DoorPivot", "type": "Group", "position": [0.35, 0, -6.4], "children": [{ "name": "DoorLeaf", "type": "Mesh" }] }
+      ]
+    },
+    {
+      "name": "PartyGroup",
+      "type": "Group",
+      "position": [-1.2, 0, 4.4],
+      "children": [
+        {
+          "name": "Scout1",
+          "type": "Group",
+          "position": [0.55, 0, 0],
+          "children": [
+            { "name": "OilLanternMesh", "type": "Mesh", "position": [0.42, 1.35, -0.35], "meta": { "color": "#fbbf24" } },
+            { "name": "LanternSpotLight", "type": "SpotLight", "position": [0.42, 1.35, -0.4], "meta": { "color": "#fbbf24" } },
+            { "name": "LanternPointLight", "type": "PointLight", "position": [0.42, 1.35, -0.3], "meta": { "color": "#f59e0b" } }
+          ]
+        },
+        { "name": "Scout2", "type": "Group", "position": [-0.25, 0, 0.45] },
+        { "name": "Scout3", "type": "Group", "position": [-0.85, 0, 0.9] }
+      ]
+    },
+    { "name": "DustParticles", "type": "Points", "meta": { "count": 70, "color": "#fde68a" } },
+    {
+      "name": "LaplaceGroup",
+      "type": "Group",
+      "position": [0.95, 0, -5.2],
+      "children": [
+        {
+          "name": "LaplaceBillboard",
+          "type": "Billboard",
+          "position": [0, 1.38, 0],
+          "meta": {
+            "transparent": true,
+            "alphaTest": 0.05,
+            "depthWrite": true,
+            "surprisedAsset": "src/assets/npc/laplace_meg_surprised_cutout.webp",
+            "neutralAsset": "src/assets/npc/laplace_meg_cutout.webp",
+            "happyAsset": "src/assets/npc/laplace_meg_happy_cutout.webp"
+          }
+        },
+        { "name": "ContactShadow", "type": "Mesh", "position": [0, 0.02, 0] }
+      ]
+    }
+  ]
+}

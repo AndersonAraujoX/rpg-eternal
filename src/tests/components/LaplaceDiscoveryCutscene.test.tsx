@@ -15,7 +15,7 @@ describe('LaplaceDiscoveryCutscene (AAA)', () => {
         expect(container.firstChild).toBeNull();
     });
 
-    it('progresses through all 5 phases, triggers voiced cues, and calls onComplete', () => {
+    it('mounts the 3D stage, progresses through all 5 phases, triggers voiced cues, and calls onComplete', () => {
         // Arrange
         const onComplete = vi.fn();
         const voicePlayer = {
@@ -37,7 +37,8 @@ describe('LaplaceDiscoveryCutscene (AAA)', () => {
         const dialog = screen.getByTestId('laplace-discovery-cutscene');
         const nextBtn = screen.getByTestId('laplace-cutscene-next');
 
-        // Assert phase 1 -> echoes (no portrait, no voice)
+        // Assert 3D stage mounted + phase 1 -> echoes (no portrait, no voice)
+        expect(screen.getByTestId('laplace-three-stage')).toBeInTheDocument();
         expect(dialog).toHaveAttribute('data-phase', 'echoes');
         expect(screen.queryByTestId('laplace-cutscene-portrait')).toBeNull();
 
@@ -70,7 +71,7 @@ describe('LaplaceDiscoveryCutscene (AAA)', () => {
         expect(voicePlayer.stop).toHaveBeenCalled();
     });
 
-    it('skips cleanly and respects isSoundOn={false}', () => {
+    it('skips cleanly and respects isSoundOn={false} as well as the in-modal sound toggle', () => {
         // Arrange
         const onComplete = vi.fn();
         const voicePlayer = {
@@ -88,15 +89,44 @@ describe('LaplaceDiscoveryCutscene (AAA)', () => {
                 onComplete={onComplete}
             />
         );
-        // Advance to silhouette (which would normally speak)
-        fireEvent.click(screen.getByTestId('laplace-cutscene-next'));
-        fireEvent.click(screen.getByTestId('laplace-cutscene-next'));
-        fireEvent.click(screen.getByTestId('laplace-cutscene-skip'));
 
-        // Assert
+        const soundBtn = screen.getByTestId('laplace-cutscene-sound-toggle');
+        expect(soundBtn).toHaveAttribute('aria-pressed', 'false');
+
+        // Advance to silhouette while muted -> should not play voice
+        fireEvent.click(screen.getByTestId('laplace-cutscene-next'));
+        fireEvent.click(screen.getByTestId('laplace-cutscene-next'));
         expect(voicePlayer.playCue).not.toHaveBeenCalled();
+
+        // Toggle sound on -> should trigger voice for current voiced phase
+        fireEvent.click(soundBtn);
+        expect(soundBtn).toHaveAttribute('aria-pressed', 'true');
+        expect(voicePlayer.playCue).toHaveBeenCalledWith('surprised');
+
+        // Skip finishes and stops voice
+        fireEvent.click(screen.getByTestId('laplace-cutscene-skip'));
         expect(voicePlayer.stop).toHaveBeenCalled();
         expect(onComplete).toHaveBeenCalledTimes(1);
+    });
+
+    it('completes typewriter text immediately on click when instantText is false', () => {
+        // Arrange & Act
+        render(
+            <LaplaceDiscoveryCutscene
+                isOpen
+                instantText={false}
+                isSoundOn={false}
+                onComplete={vi.fn()}
+            />
+        );
+
+        const nextBtn = screen.getByTestId('laplace-cutscene-next');
+        expect(nextBtn).toHaveTextContent('Completar');
+
+        // First click completes text instead of advancing phase
+        fireEvent.click(nextBtn);
+        expect(screen.getByTestId('laplace-discovery-cutscene')).toHaveAttribute('data-phase', 'echoes');
+        expect(nextBtn).toHaveTextContent('Avançar');
     });
 
     it('resolves transparent cutout assets for all moods with safe fallback', () => {
