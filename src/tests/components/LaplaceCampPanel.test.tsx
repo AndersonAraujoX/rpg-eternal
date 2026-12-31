@@ -161,4 +161,31 @@ describe('LaplaceCampPanel (AAA)', () => {
         expect(screen.getByTestId('laplace-mood-badge').textContent).toContain('Fascinado');
         expect(screen.getByTestId('laplace-dialogue-text').textContent).toContain('supercondutores');
     });
+
+    it('deve aplicar tema automático pela era e permitir troca manual entre os estilos de Laplace', () => {
+        // Arrange
+        render(
+            <LaplaceCampPanel
+                floor={20}
+                dimensionalInstability={10}
+                explorers={INITIAL_BACKROOMS_EXPLORERS}
+                laplaceState={createInitialLaplaceState()}
+                onRequestAid={vi.fn()}
+                now={1_000}
+            />
+        );
+
+        const panel = screen.getByTestId('laplace-panel');
+        const select = screen.getByTestId('laplace-theme-select');
+
+        // Assert: Andar 20 -> Steampunk
+        expect(panel).toHaveAttribute('data-laplace-theme', 'steampunk');
+
+        // Act & Assert: troca manual
+        fireEvent.change(select, { target: { value: 'cyberpunk' } });
+        expect(panel).toHaveAttribute('data-laplace-theme', 'cyberpunk');
+
+        fireEvent.change(select, { target: { value: 'cosmopunk' } });
+        expect(panel).toHaveAttribute('data-laplace-theme', 'cosmopunk');
+    });
 });

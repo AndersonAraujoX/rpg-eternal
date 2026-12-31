@@ -1,0 +1,108 @@
+import { describe, it, expect } from 'vitest';
+import {
+    LAPLACE_THEMES,
+    LAPLACE_THEME_IDS,
+    getLaplaceTheme,
+    resolveLaplaceThemeIdForFloor,
+    type LaplaceThemeSelection,
+} from '../../engine/laplaceTheme';
+
+const BANNED_PATTERNS = [
+    'bg-gradient',
+    'backdrop-blur',
+    'animate-pulse',
+    'animate-bounce',
+    'animate-ping',
+    'rounded-2xl',
+    'bg-clip-text',
+];
+
+describe('laplaceTheme (AAA)', () => {
+    it('defines all 9 themes with complete tokens and zero banned AI-slop classes', () => {
+        // Arrange
+        const expectedIds = [
+            'steampunk',
+            'dieselpunk',
+            'retro_future',
+            'modern',
+            'cyberpunk',
+            'medieval',
+            'solarpunk',
+            'nasapunk',
+            'cosmopunk',
+        ];
+
+        // Act & Assert
+        expect(LAPLACE_THEME_IDS).toEqual(expectedIds);
+        for (const id of LAPLACE_THEME_IDS) {
+            const theme = LAPLACE_THEMES[id];
+            expect(theme).toBeDefined();
+            expect(theme.id).toBe(id);
+            expect(theme.label.length).toBeGreaterThan(0);
+            expect(theme.eraBadge.length).toBeGreaterThan(0);
+
+            const allClasses = [
+                theme.panelClass,
+                theme.insetClass,
+                theme.portraitFrameClass,
+                theme.accentTextClass,
+                theme.badgeClass,
+                theme.primaryButtonClass,
+                theme.secondaryButtonClass,
+                theme.cardClass,
+                theme.cardSelectedClass,
+                theme.dividerClass,
+            ].join(' ');
+
+            expect(allClasses.length).toBeGreaterThan(0);
+            for (const banned of BANNED_PATTERNS) {
+                expect(allClasses).not.toContain(banned);
+            }
+        }
+    });
+
+    it('maps every Limiar era floor range to the matching automatic theme', () => {
+        // Arrange
+        const cases: Array<[number, string]> = [
+            [5, 'medieval'],
+            [20, 'steampunk'],
+            [35, 'dieselpunk'],
+            [50, 'retro_future'],
+            [65, 'modern'],
+            [80, 'cyberpunk'],
+            [95, 'cosmopunk'],
+        ];
+
+        // Act & Assert
+        for (const [floor, expected] of cases) {
+            expect(resolveLaplaceThemeIdForFloor(floor)).toBe(expected);
+            expect(getLaplaceTheme('auto', floor).id).toBe(expected);
+        }
+    });
+
+    it('respects explicit theme overrides including complementary themes', () => {
+        // Arrange & Act
+        const solar = getLaplaceTheme('solarpunk', 20);
+        const nasa = getLaplaceTheme('nasapunk', 20);
+        const cyber = getLaplaceTheme('cyberpunk', 20);
+
+        // Assert
+        expect(solar.id).toBe('solarpunk');
+        expect(nasa.id).toBe('nasapunk');
+        expect(cyber.id).toBe('cyberpunk');
+    });
+
+    it('falls back safely for invalid floors or invalid theme selections', () => {
+        // Arrange & Act
+        const nanFloor = resolveLaplaceThemeIdForFloor(Number.NaN);
+        const negativeFloor = resolveLaplaceThemeIdForFloor(-10);
+        const undefinedSelection = getLaplaceTheme(undefined, 35);
+        const invalidSelection = getLaplaceTheme('invalid_theme' as LaplaceThemeSelection, 50);
+
+        // Assert
+        expect(nanFloor).toBe('steampunk');
+        expect(negativeFloor).toBe('steampunk');
+        expect(undefinedSelection.id).toBe('dieselpunk');
+        expect(invalidSelection.id).toBe('retro_future');
+    });
+});

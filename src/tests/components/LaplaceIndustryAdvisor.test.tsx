@@ -115,4 +115,33 @@ describe('LaplaceIndustryAdvisor & IndustryModal integration (AAA)', () => {
         expect(screen.getByTestId('laplace-industry-voice')).toBeDisabled();
         expect(voicePlayer.playCue).not.toHaveBeenCalled();
     });
+
+    it('auto-selects theme by floor and lets the player switch between all Laplace design themes', () => {
+        // Arrange & Act
+        render(
+            <LaplaceIndustryAdvisor
+                snapshot={{ ...baseSnapshot, backroomsFloor: 35 }}
+                isSoundOn={false}
+            />
+        );
+
+        const panel = screen.getByTestId('laplace-industry-advisor');
+        const select = screen.getByTestId('laplace-industry-theme-select');
+
+        // Assert auto Dieselpunk at floor 35
+        expect(panel).toHaveAttribute('data-laplace-theme', 'dieselpunk');
+
+        // Switch manually through themes
+        fireEvent.change(select, { target: { value: 'retro_future' } });
+        expect(panel).toHaveAttribute('data-laplace-theme', 'retro_future');
+
+        fireEvent.change(select, { target: { value: 'modern' } });
+        expect(panel).toHaveAttribute('data-laplace-theme', 'modern');
+
+        fireEvent.change(select, { target: { value: 'cyberpunk' } });
+        expect(panel).toHaveAttribute('data-laplace-theme', 'cyberpunk');
+
+        fireEvent.change(select, { target: { value: 'solarpunk' } });
+        expect(panel).toHaveAttribute('data-laplace-theme', 'solarpunk');
+    });
 });
