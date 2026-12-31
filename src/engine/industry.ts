@@ -7,7 +7,8 @@ export type MachineType =
     | 'refinery' 
     | 'chemical_plant' 
     | 'centrifuge' 
-    | 'silo';
+    | 'silo'
+    | 'beacon';
 
 export interface IndustryItem {
     id: string;
@@ -61,7 +62,10 @@ export interface MachineNode {
     machineId: string; // references MachineInfo.id
     recipeId: string; // currently active recipe (empty string if none)
     count: number; // how many of this machine are stacked in this node
-    modules?: string[]; // installed module IDs
+    /** Peças encaixadas na linha inteira, uma entrada por peça */
+    modules?: string[];
+    /** Só na Baliza: ids das linhas que ela acelera */
+    targets?: string[];
     /** Quem recebe primeiro quando falta material; sem valor = normal */
     priority?: LinePriority;
 }
@@ -162,9 +166,9 @@ export const INDUSTRY_ITEMS: IndustryItem[] = [
     { id: 'scrap_press', name: 'Compactador de Sucata', description: 'Permite reciclagem sob alta pressão.', emoji: '🗜️', category: 'advanced' },
     { id: 'stellar_receptor', name: 'Painel Receptor Estelar', description: 'Sintoniza ondas cósmicas para coleta offline.', emoji: '📡', category: 'advanced' },
     { id: 'reality_anchor', name: 'Ancorador de Realidade', description: 'Protege heróis e prédios de resets de Rebirth.', emoji: '⚓', category: 'advanced' },
-    { id: 'quantum_inserter', name: 'Inseridor Quântico', description: 'Braço de inserção de velocidade instantânea com zero atrito.', emoji: '🦾', category: 'intermediate' },
-    { id: 'space_matter_belt', name: 'Esteira de Matéria Espacial', description: 'Esteira de transporte ultrarrápido (45 itens/s).', emoji: '🔵', category: 'intermediate' },
-    { id: 'liminal_beacon', name: 'Baliza Liminar', description: 'Transmissor dimensional que acelera máquinas vizinhas em +20%.', emoji: '📡', category: 'advanced' },
+    { id: 'quantum_inserter', name: 'Inseridor Quântico', description: 'Peça de encaixe: +30% de velocidade na máquina, sem gastar mais energia.', emoji: '🦾', category: 'intermediate' },
+    { id: 'space_matter_belt', name: 'Esteira de Matéria Espacial', description: 'Peça de encaixe: +25% de velocidade na máquina, sem gastar mais energia.', emoji: '🔵', category: 'intermediate' },
+    { id: 'liminal_beacon', name: 'Baliza Liminar', description: 'Peça de encaixe: +20% de velocidade na máquina, sem gastar mais energia.', emoji: '📡', category: 'advanced' },
 
     // ── Sinergias Globais ───────────────────────────────────────────────────
     { id: 'portal_stabilizer', name: 'Estabilizador de Portal', description: 'Componente dimensional que mitiga o reset de prestígio.', emoji: '🌀', category: 'advanced' },
@@ -192,7 +196,7 @@ export const MACHINES: MachineInfo[] = [
     { id: 'assembler_1', name: 'Máquina de Montagem 1', description: 'Monta itens a partir de componentes básicos (30 MW).', type: 'assembler', emoji: '🏭', cost: { 'gold': 2500 }, speedMultiplier: 1.0 },
     { id: 'assembler_2', name: 'Máquina de Montagem 2', description: 'Montagem rápida com suporte a fluídos (50 MW).', type: 'assembler', emoji: '🏭', cost: { 'gold': 6000 }, speedMultiplier: 1.75, moduleSlots: 2 },
     { id: 'assembler_3', name: 'Máquina de Montagem 3', description: 'Pico da automação industrial (120 MW, 4 slots de módulos).', type: 'assembler', emoji: '🏭', cost: { 'gold': 18000 }, speedMultiplier: 2.5, moduleSlots: 4 },
-    { id: 'liminal_beacon_station', name: 'Baliza de Frequência Liminar', description: 'Emite ondas ressonantes acelerando todas as máquinas próximas (+20% velocidade).', type: 'assembler', emoji: '📡', cost: { 'gold': 80000 }, speedMultiplier: 2.0, moduleSlots: 2 },
+    { id: 'liminal_beacon_station', name: 'Baliza de Frequência Liminar', description: 'Acelera em +20% até 4 linhas que você escolher (120 MW).', type: 'beacon', emoji: '📡', cost: { 'gold': 80000 } },
 
     // ── Químicos & Nucleares ────────────────────────────────────────────────
     { id: 'oil_refinery', name: 'Refinaria de Petróleo', description: 'Fraciona Petróleo Bruto em Gás de Petróleo e óleos (200 MW).', type: 'refinery', emoji: '🏢', cost: { 'gold': 8000 }, speedMultiplier: 1.0 },
@@ -526,6 +530,79 @@ export interface IndustrySimulationResult {
 export const getPowerDraw = (recipe: Recipe, machine?: MachineInfo): number =>
     machine?.burner && recipe.powerDraw > 0 ? 0 : recipe.powerDraw;
 
+export interface ModuleEffect {
+    speed?: number;
+    power?: number;
+    productivity?: number;
+}
+
+/** Peças que podem ser encaixadas nas máquinas com `moduleSlots`. */
+export const INDUSTRY_MODULES: Record<string, ModuleEffect> = {
+    speed_module_1: { speed: 0.20, power: 0.30 },
+    productivity_module_1: { productivity: 0.04, speed: -0.10 },
+    efficiency_module_1: { power: -0.30 },
+    efficiency_module_3: { power: -0.50 },
+    quantum_inserter: { speed: 0.30 },
+    space_matter_belt: { speed: 0.25 },
+    liminal_beacon: { speed: 0.20 }
+};
+
+export const BEACON_LINES = 4;
+export const BEACON_SPEED_BONUS = 0.20;
+export const BEACON_POWER_MW = 120;
+/** Nem velocidade nem consumo caem abaixo disso, por mais módulos que haja */
+const MIN_EFFECT = 0.2;
+
+const machineTypeOf = (node: MachineNode): MachineType | undefined => MACHINES.find(m => m.id === node.machineId)?.type;
+export const isBeacon = (node: MachineNode): boolean => machineTypeOf(node) === 'beacon';
+
+/** Linhas de produção e laboratórios; gerador e silo não ganham com a Baliza. */
+export const canReceiveBeacon = (node: MachineNode): boolean => {
+    const type = machineTypeOf(node);
+    return type !== undefined && !['beacon', 'generator', 'silo'].includes(type);
+};
+
+const getBeaconTargets = (beacon: MachineNode): string[] => (beacon.targets ?? []).slice(0, beacon.count * BEACON_LINES);
+
+/** Linhas ao alcance de alguma Baliza. Duas Balizas na mesma linha não somam. */
+export const getBoostedLines = (nodes: readonly MachineNode[]): Set<string> => {
+    const reached = new Set(nodes.filter(isBeacon).flatMap(getBeaconTargets));
+    return new Set(nodes.filter(n => reached.has(n.id) && canReceiveBeacon(n)).map(n => n.id));
+};
+
+export const getModuleCapacity = (node: MachineNode): number =>
+    (MACHINES.find(m => m.id === node.machineId)?.moduleSlots ?? 0) * node.count;
+
+export interface LineEffects {
+    /** Multiplicadores: 1 é o normal */
+    speed: number;
+    power: number;
+    /** Fração de produtos grátis */
+    productivity: number;
+}
+
+/** Cada peça vale para uma máquina, então o efeito se dilui pelas máquinas da linha. */
+export function getLineEffects(node: MachineNode, boosted: boolean): LineEffects {
+    const total = (key: keyof ModuleEffect) =>
+        (node.modules ?? []).reduce((sum, id) => sum + (INDUSTRY_MODULES[id]?.[key] ?? 0), 0) / Math.max(1, node.count);
+    return {
+        speed: Math.max(MIN_EFFECT, 1 + total('speed') + (boosted ? BEACON_SPEED_BONUS : 0)),
+        power: Math.max(MIN_EFFECT, 1 + total('power')),
+        productivity: total('productivity')
+    };
+}
+
+/** As primeiras máquinas de cada tipo saem pelo preço de tabela. */
+export const FLAT_PRICE_MACHINES = 5;
+const PRICE_STEP = 0.10;
+
+export const countMachines = (nodes: readonly MachineNode[], machineId: string): number =>
+    nodes.reduce((sum, n) => sum + (n.machineId === machineId ? n.count : 0), 0);
+
+/** Preço da próxima máquina: +10% da tabela para cada igual além das primeiras. */
+export const getMachinePrice = (machine: MachineInfo, owned: number): number =>
+    Math.round((machine.cost.gold ?? 0) * (1 + PRICE_STEP * Math.max(0, owned + 1 - FLAT_PRICE_MACHINES)));
+
 /** Pacotes de ciência que um laboratório consome por segundo. */
 const LAB_PACKS_PER_SECOND = 0.2;
 const LAB_POWER_MW = 60;
@@ -549,23 +626,10 @@ interface LineJob {
 
 function createLineJob(
     node: MachineNode, recipe: Recipe, machine: MachineInfo,
-    inventory: Record<string, number>, deltaSeconds: number, costReduction: number
+    inventory: Record<string, number>, deltaSeconds: number, costReduction: number, effects: LineEffects
 ): LineJob {
-    const has = (moduleId: string) => node.modules?.includes(moduleId) ?? false;
-
-    let speedMult = machine.speedMultiplier || 1.0;
-    if (has('speed_module_1')) speedMult *= 1.20;
-    if (has('quantum_inserter')) speedMult *= 1.30;
-    if (has('space_matter_belt')) speedMult *= 1.25;
-    if (has('liminal_beacon')) speedMult *= 1.20;
-    if (has('productivity_module_1')) speedMult *= 0.90;
-
-    let power = getPowerDraw(recipe, machine) * node.count;
-    if (power > 0) {
-        if (has('efficiency_module_1')) power *= 0.70;
-        if (has('efficiency_module_3')) power *= 0.50;
-        if (has('speed_module_1')) power *= 1.30;
-    }
+    const baseDraw = getPowerDraw(recipe, machine) * node.count;
+    const power = baseDraw > 0 ? baseDraw * effects.power : baseDraw;
 
     const inputs = Object.entries(recipe.inputs).map(([itemId, amount]): [string, number] => {
         if (costReduction > 0 && (recipe.id === 'craft_catapult' || recipe.id === 'craft_plasma_cannon')) {
@@ -579,8 +643,8 @@ function createLineJob(
 
     return {
         node, recipe, inputs, power,
-        cycles: (node.count * speedMult * deltaSeconds) / recipe.time,
-        bonusProductivity: has('productivity_module_1') ? 0.04 : 0,
+        cycles: (node.count * (machine.speedMultiplier || 1) * effects.speed * deltaSeconds) / recipe.time,
+        bonusProductivity: effects.productivity,
         supply: 0
     };
 }
@@ -629,12 +693,15 @@ export function simulateIndustryTick(
         flowPerSecond.set(itemId, (flowPerSecond.get(itemId) || 0) + amount / deltaSeconds);
     };
 
+    const boosted = getBoostedLines(nodes);
+    const effectsOf = (node: MachineNode) => getLineEffects(node, boosted.has(node.id));
+
     const jobs: LineJob[] = [];
     nodes.forEach(node => {
         const machine = MACHINES.find(m => m.id === node.machineId);
-        if (!machine || machine.type === 'lab') return;
+        if (!machine || machine.type === 'lab' || machine.type === 'beacon') return;
         const recipe = RECIPES.find(r => r.id === node.recipeId);
-        if (recipe && node.count > 0) jobs.push(createLineJob(node, recipe, machine, inventory, deltaSeconds, costReduction));
+        if (recipe && node.count > 0) jobs.push(createLineJob(node, recipe, machine, inventory, deltaSeconds, costReduction, effectsOf(node)));
         else lineStatus[node.id] = { rate: 0, reason: 'stopped' };
     });
 
@@ -646,9 +713,11 @@ export function simulateIndustryTick(
     ));
 
     // Laboratórios: só trabalham com pesquisa ativa e pacotes de todos os tipos pedidos
-    const labNodes = nodes.filter(n => n.machineId === 'research_lab');
-    const totalLabCount = labNodes.reduce((acc, n) => acc + n.count, 0);
-    const labPacks = LAB_PACKS_PER_SECOND * totalLabCount * deltaSeconds;
+    const labs = nodes.filter(n => n.machineId === 'research_lab').map(node => {
+        const effects = effectsOf(node);
+        return { node, effects, packs: LAB_PACKS_PER_SECOND * node.count * effects.speed * deltaSeconds };
+    });
+    const labPacks = labs.reduce((sum, lab) => sum + lab.packs, 0);
     const scienceTypes = activeResearchTech ? Object.keys(activeResearchTech.cost) : [];
     const scarcestPack = [...scienceTypes].sort((a, b) => (inventory[a] || 0) - (inventory[b] || 0))[0];
     const labSupply = activeResearchTech && labPacks > 0
@@ -657,10 +726,19 @@ export function simulateIndustryTick(
 
     // 2. Energia: cada linha puxa só na medida em que tem material para trabalhar
     let powerGenerated = 0;
-    let powerConsumed = LAB_POWER_MW * totalLabCount * labSupply;
+    let powerConsumed = labs.reduce((sum, lab) => sum + LAB_POWER_MW * lab.node.count * lab.effects.power * labSupply, 0);
     jobs.forEach(j => {
         if (j.power < 0) powerGenerated -= j.power * j.supply;
         else powerConsumed += j.power * j.supply;
+    });
+    const working = new Set([
+        ...jobs.filter(j => j.supply > 0).map(j => j.node.id),
+        ...(labSupply > 0 ? labs.map(lab => lab.node.id) : [])
+    ]);
+    nodes.filter(isBeacon).forEach(node => {
+        const active = getBeaconTargets(node).some(id => working.has(id));
+        if (active) powerConsumed += BEACON_POWER_MW * node.count;
+        lineStatus[node.id] = active ? { rate: 1, reason: 'full' } : { rate: 0, reason: 'stopped' };
     });
     const powerEfficiency = powerConsumed > 0 ? Math.min(1, powerGenerated / powerConsumed) : 1;
 
@@ -685,11 +763,12 @@ export function simulateIndustryTick(
     // 4. Pesquisa
     let researchPointsGained = 0;
     if (labSupply > 0 && powerEfficiency > 0.1) {
-        researchPointsGained = labPacks * labSupply * powerEfficiency;
-        scienceTypes.forEach(id => addItem(id, -researchPointsGained));
+        const ratio = labSupply * powerEfficiency;
+        researchPointsGained = labs.reduce((sum, lab) => sum + lab.packs * (1 + lab.effects.productivity), 0) * ratio;
+        scienceTypes.forEach(id => addItem(id, -labPacks * ratio));
     }
-    labNodes.forEach(node => {
-        const need = LAB_PACKS_PER_SECOND * node.count;
+    labs.forEach(({ node, packs }) => {
+        const need = packs / deltaSeconds;
         lineStatus[node.id] = !activeResearchTech ? { rate: 0, reason: 'no_research' }
             : powerEfficiency < 1 && powerEfficiency <= labSupply ? { rate: labSupply * powerEfficiency, reason: 'power' }
             : labSupply < 1 ? { rate: labSupply, reason: 'input', itemId: scarcestPack, have: need * labSupply, need }
@@ -703,7 +782,7 @@ export function simulateIndustryTick(
         powerEfficiency, 
         flowPerSecond: Object.fromEntries(flowPerSecond),
         researchPointsGained,
-        labsActiveCount: totalLabCount,
+        labsActiveCount: labs.reduce((sum, lab) => sum + lab.node.count, 0),
         lineStatus
     };
 }

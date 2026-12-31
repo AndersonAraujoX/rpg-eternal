@@ -1109,7 +1109,7 @@ export const BACKROOMS_RESEARCHES: BackroomsResearch[] = [
         name: 'Balizas de Frequência Liminar',
         description: 'Emissores de ressonância dimensional que aceleram máquinas industriais vizinhas.',
         cost: { scrap: 95, almondWater: 3, anomalyParts: 2 },
-        effectText: '🏭 Desbloqueia Balizas Industriais (+20% velocidade em área)',
+        effectText: '🏭 Desbloqueia Balizas Industriais (+20% velocidade em até 4 linhas)',
         minFloor: 28,
         era: 'Era Industrial & Vapor'
     },
@@ -1130,7 +1130,7 @@ export const BACKROOMS_RESEARCHES: BackroomsResearch[] = [
         name: 'Automação Quântica',
         description: 'Inseridores e esteiras sem atrito acelerados por micro-portais gravitacionais.',
         cost: { scrap: 140, almondWater: 4, anomalyParts: 3 },
-        effectText: '🏭 Desbloqueia Inseridores Quânticos e Esteiras de Matéria Espacial (3× velocidade)',
+        effectText: '🏭 Desbloqueia Inseridores Quânticos e Esteiras de Matéria Espacial (+30% e +25% por encaixe)',
         minFloor: 35,
         era: 'Era Atômica & Digital'
     },

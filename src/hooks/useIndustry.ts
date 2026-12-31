@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { simulateIndustryTick, FACTORIO_TECHS, type LineStatus, type MachineNode, type TechNode } from '../engine/industry';
+import { simulateIndustryTick, FACTORIO_TECHS, INDUSTRY_MODULES, getModuleCapacity, type LineStatus, type MachineNode, type TechNode } from '../engine/industry';
 import {
     INITIAL_SCP_STATE,
     simulateScpTick,
@@ -73,7 +73,8 @@ export function useIndustry() {
                             recipeId: String(node.recipeId),
                             count: Number(node.count),
                             ...(node.modules !== undefined ? { modules: Array.isArray(node.modules) ? node.modules.map(String) : [] } : {}),
-                            ...(['high', 'low'].includes(node.priority) ? { priority: node.priority } : {})
+                            ...(['high', 'low'].includes(node.priority) ? { priority: node.priority } : {}),
+                            ...(Array.isArray(node.targets) ? { targets: node.targets.map(String) } : {})
                         }));
                     }
 
@@ -131,10 +132,40 @@ export function useIndustry() {
     }, []);
 
     const removeNode = useCallback((nodeId: string) => {
-        setState(prev => ({
-            ...prev,
-            nodes: prev.nodes.filter(n => n.id !== nodeId)
-        }));
+        setState(prev => {
+            const removed = prev.nodes.find(n => n.id === nodeId);
+            if (!removed) return prev;
+            const inventory = { ...prev.inventory };
+            removed.modules?.forEach(id => { inventory[id] = (inventory[id] || 0) + 1; });
+            return {
+                ...prev,
+                inventory,
+                nodes: prev.nodes.filter(n => n.id !== nodeId)
+                    .map(n => n.targets?.includes(nodeId) ? { ...n, targets: n.targets.filter(id => id !== nodeId) } : n)
+            };
+        });
+    }, []);
+
+    /** Encaixa peças do estoque (delta positivo) ou as devolve (negativo), até onde houver peça e encaixe. */
+    const changeModules = useCallback((nodeId: string, moduleId: string, delta: number) => {
+        setState(prev => {
+            const node = prev.nodes.find(n => n.id === nodeId);
+            if (!node || !INDUSTRY_MODULES[moduleId]) return prev;
+            const installed = node.modules ?? [];
+            const others = installed.filter(id => id !== moduleId);
+            const used = installed.length - others.length;
+            const stock = prev.inventory[moduleId] || 0;
+            const amount = delta > 0
+                ? Math.max(0, Math.min(delta, Math.floor(stock), getModuleCapacity(node) - installed.length))
+                : -Math.min(-delta, used);
+            if (amount === 0) return prev;
+            const modules = [...others, ...Array<string>(used + amount).fill(moduleId)];
+            return {
+                ...prev,
+                inventory: { ...prev.inventory, [moduleId]: stock - amount },
+                nodes: prev.nodes.map(n => n.id === nodeId ? { ...n, modules } : n)
+            };
+        });
     }, []);
 
     const updateNode = useCallback((nodeId: string, updates: Partial<MachineNode>) => {
@@ -381,6 +412,7 @@ export function useIndustry() {
         addNode,
         removeNode,
         updateNode,
+        changeModules,
         startResearch,
         buildRocketPart,
         launchRocket,

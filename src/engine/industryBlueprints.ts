@@ -1,9 +1,12 @@
 import {
     MACHINES,
     RECIPES,
+    countMachines,
+    getMachinePrice,
     getPowerDraw,
     type IndustryItem,
     type MachineInfo,
+    type MachineNode,
     type Recipe,
     type TechNode
 } from './industry';
@@ -33,6 +36,8 @@ export interface BlueprintPowerDelta {
 export interface BlueprintContext {
     gold: number;
     megUnlockedTechs: readonly string[];
+    /** Fábrica atual: as máquinas que já existem encarecem as iguais */
+    nodes?: readonly MachineNode[];
 }
 
 export interface BlueprintDependencies {
@@ -161,15 +166,23 @@ function getStepCount(step: BlueprintStep): number {
 
 export function calculateBlueprintCost(
     blueprint: ProductionBlueprint,
-    machines: readonly MachineInfo[] = MACHINES
+    machines: readonly MachineInfo[] = MACHINES,
+    nodes: readonly MachineNode[] = []
 ): number {
+    const owned = new Map<string, number>();
     return blueprint.steps.reduce((total, step) => {
         const machine = machines.find(m => m.id === step.machineId);
         if (!machine) {
             throw new Error(`Máquina desconhecida no blueprint "${blueprint.id}": ${step.machineId}`);
         }
         const count = getStepCount(step);
-        return total + (machine.cost.gold ?? 0) * count;
+        let stepCost = 0;
+        for (let i = 0; i < count; i++) {
+            const have = owned.get(machine.id) ?? countMachines(nodes, machine.id);
+            stepCost += getMachinePrice(machine, have);
+            owned.set(machine.id, have + 1);
+        }
+        return total + stepCost;
     }, 0);
 }
 
@@ -214,7 +227,7 @@ export function evaluateBlueprint(
     const recipes = deps.recipes ?? RECIPES;
     const resolveMachineLock = deps.resolveMachineLock ?? getMachineLock;
 
-    const totalCost = calculateBlueprintCost(blueprint, machines);
+    const totalCost = calculateBlueprintCost(blueprint, machines, context.nodes);
     const { generatedMW, consumedMW, netMW } = calculateBlueprintPowerDelta(blueprint, machines, recipes);
 
     const seenTechs = new Set<string>();

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Settings, Zap, Package, Beaker, Plus, Trash2, Cpu, Rocket, CheckCircle2, Lock, Play, ShieldAlert, AlertTriangle, Activity, Radio, Wrench, X, Layers, ChevronDown, ChevronUp } from 'lucide-react';
-import { MACHINES, RECIPES, INDUSTRY_ITEMS, FACTORIO_TECHS, getPowerDraw, type LineStatus, type MachineNode, type TechNode } from '../../engine/industry';
+import { MACHINES, RECIPES, INDUSTRY_ITEMS, FACTORIO_TECHS, countMachines, getBoostedLines, getLineEffects, getMachinePrice, getPowerDraw, type LineStatus, type MachineInfo, type MachineNode, type TechNode } from '../../engine/industry';
 import {
     INDUSTRY_BLUEPRINTS,
     deployBlueprint,
@@ -17,6 +17,8 @@ import { DRONE_SPECS, type DroneTier } from '../../engine/logisticsNetwork';
 import type { Scp914Mode, ScpAnomaly } from '../../engine/types';
 import { getLineFix, getRecipeLockText, type LineFix } from '../../engine/industryDiagnosis';
 import { LinePriorityPicker, LineStatusRow } from '../industry/LineStatusRow';
+import { BeaconTargets } from '../industry/BeaconTargets';
+import { ModuleSlots } from '../industry/ModuleSlots';
 import { describeLock, getDroneLock, getMachineLock } from '../../engine/industryMachines';
 import { INITIAL_SCP_STATE, checkScpUnlockCondition, calculateScpPassiveBuffs } from '../../engine/scpFoundation';
 
@@ -28,6 +30,7 @@ interface IndustryModalProps {
         addNode: (machineId: string, recipeId?: string) => void;
         removeNode: (nodeId: string) => void;
         updateNode: (nodeId: string, updates: Partial<MachineNode>) => void;
+        changeModules?: (nodeId: string, moduleId: string, delta: number) => void;
         startResearch: (techId: string) => void;
         buildRocketPart: () => void;
         launchRocket: () => boolean;
@@ -224,6 +227,7 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
         addNode, 
         removeNode, 
         updateNode, 
+        changeModules,
         startResearch, 
         buildRocketPart, 
         launchRocket,
@@ -262,6 +266,8 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
     const recipeAccess = { unlockedTechs, megTechs: backroomsUnlockedTechs, backroomsFloor };
     const isRecipeUnlocked = (recipeId: string) => getRecipeLockText(recipeId, recipeAccess) === null;
 
+    const boostedLines = getBoostedLines(nodes);
+    const priceOf = (machine: MachineInfo) => getMachinePrice(machine, countMachines(nodes, machine.id));
     const lineStatus: Record<string, LineStatus> = metrics.lineStatus ?? {};
     const diagnosis = { ...recipeAccess, nodes, lineStatus, inventory, gold };
     const slowLines = nodes.filter(n => ['input', 'power'].includes(lineStatus[n.id]?.reason)).length;
@@ -290,20 +296,20 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 tabular-nums">
             <div className="bg-stone-900 border-2 border-stone-700 w-full max-w-6xl h-[88vh] p-4 rounded flex flex-col">
                 {/* Header */}
-                <div className="flex justify-between items-center mb-4 border-b border-stone-700 pb-3">
-                    <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center gap-3 mb-4 border-b border-stone-700 pb-3">
+                    <div className="flex items-center gap-3 flex-1 min-w-0">
                         <div className="bg-stone-900 p-2 rounded border border-stone-700">
                             <Cpu className="text-stone-200 w-7 h-7" />
                         </div>
                         <div>
-                            <h2 className="text-2xl font-bold text-stone-200 tabular-nums flex items-center gap-2">
+                            <h2 className="text-lg sm:text-2xl font-bold text-stone-200 tabular-nums flex items-center gap-2">
                                 COMPLEXO INDUSTRIAL
                             </h2>
                             <p className="text-xs text-stone-400 tabular-nums">Automação • Petroquímica • Pesquisa • Foguete Espacial</p>
                         </div>
                     </div>
 
-                    <div className="flex items-center gap-3">
+                    <div className="order-3 sm:order-2 w-full sm:w-auto flex flex-wrap items-center gap-2 sm:gap-3">
                         {assignedPet && (
                             <div className="bg-stone-950 px-3 py-1.5 rounded border border-stone-700 flex flex-col items-center min-w-[130px] justify-center">
                                 <span className="text-[10px] text-stone-200 font-bold tabular-nums">Pet Operário</span>
@@ -317,15 +323,15 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                                 </span>
                             </div>
                         )}
-                        <div className="bg-stone-950 px-3 py-1.5 rounded border border-stone-700 flex flex-col items-center min-w-[110px]">
+                        <div className="bg-stone-950 px-3 py-1.5 rounded border border-stone-700 flex flex-col items-center flex-1 sm:flex-none sm:min-w-[110px]">
                             <span className="text-[10px] text-stone-400 tabular-nums">Geração</span>
                             <span className="text-emerald-400 font-bold tabular-nums text-sm">{metrics.powerGenerated.toFixed(0)} MW</span>
                         </div>
-                        <div className="bg-stone-950 px-3 py-1.5 rounded border border-stone-700 flex flex-col items-center min-w-[110px]">
+                        <div className="bg-stone-950 px-3 py-1.5 rounded border border-stone-700 flex flex-col items-center flex-1 sm:flex-none sm:min-w-[110px]">
                             <span className="text-[10px] text-stone-400 tabular-nums">Consumo</span>
                             <span className="text-red-400 font-bold tabular-nums text-sm">{metrics.powerConsumed.toFixed(0)} MW</span>
                         </div>
-                        <div className="bg-stone-950 px-3 py-1.5 rounded border border-stone-700 flex flex-col items-center min-w-[110px]">
+                        <div className="bg-stone-950 px-3 py-1.5 rounded border border-stone-700 flex flex-col items-center flex-1 sm:flex-none sm:min-w-[110px]">
                             <span className="text-[10px] text-stone-400 tabular-nums">Eficiência</span>
                             <span className={`font-bold tabular-nums text-sm ${(metrics.powerEfficiency * 100) < 100 ? 'text-yellow-400' : 'text-emerald-400'}`}>
                                 {(metrics.powerEfficiency * 100).toFixed(1)}%
@@ -349,14 +355,14 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                         >
                             <Zap size={14} aria-hidden /> Geradores
                         </button>
-                        <button 
-                            onClick={onClose}
-                        aria-label="Fechar"
-                            className="bg-stone-800 hover:bg-stone-700 border border-stone-600 text-stone-300 px-3.5 py-1.5 rounded font-bold text-sm transition-colors"
-                        >
-                            <X size={16} aria-hidden />
-                        </button>
                     </div>
+                    <button
+                        onClick={onClose}
+                        aria-label="Fechar"
+                        className="order-2 sm:order-3 bg-stone-800 hover:bg-stone-700 border border-stone-600 text-stone-300 px-3.5 py-1.5 rounded font-bold text-sm transition-colors"
+                    >
+                        <X size={16} aria-hidden />
+                    </button>
                 </div>
 
                 {/* Tabs */}
@@ -448,7 +454,7 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                                             return (
                                                 <button
                                                     key={machine.id}
-                                                    onClick={() => buyMachine(machine.cost.gold, () => {
+                                                    onClick={() => buyMachine(priceOf(machine), () => {
                                                         const genRecipe = RECIPES.find(r => r.machineType === 'generator' && (
                                                             (machine.id === 'water_wheel' && r.id === 'gen_water') ||
                                                             (machine.id === 'steam_engine' && r.id === 'gen_steam') ||
@@ -460,13 +466,13 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                                                     })}
                                                     className="bg-stone-950 border border-stone-700 p-2.5 rounded min-w-[148px] flex flex-col items-center hover:bg-stone-800 hover:border-amber-600 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                                                     data-testid={`buy-machine-${machine.id}`}
-                                                    disabled={Boolean(lock) || gold < machine.cost.gold}
+                                                    disabled={Boolean(lock) || gold < priceOf(machine)}
                                                 >
                                                     <div className="text-xs font-bold text-emerald-400 text-center">{machine.name}</div>
                                                     {lock ? (
                                                         <div className="text-[10px] text-stone-300 mt-1 text-center leading-tight max-w-[130px]"><Lock size={10} className="inline mr-1" />{describeLock(lock)}</div>
                                                     ) : (
-                                                        <div className="text-[10px] text-yellow-400 tabular-nums mt-1 font-bold">{machine.cost.gold.toLocaleString()}g</div>
+                                                        <div className="text-[10px] text-yellow-400 tabular-nums mt-1 font-bold">{priceOf(machine).toLocaleString('pt-BR')}g</div>
                                                     )}
                                                 </button>
                                             );
@@ -513,11 +519,11 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                                                             )}
                                                         </div>
                                                         <button
-                                                            onClick={() => buyMachine(machine.cost.gold, () => updateNode(node.id, { count: node.count + 1 }))}
-                                                            disabled={Boolean(getMachineLock(machine.id, backroomsUnlockedTechs)) || gold < machine.cost.gold}
+                                                            onClick={() => buyMachine(priceOf(machine), () => updateNode(node.id, { count: node.count + 1 }))}
+                                                            disabled={Boolean(getMachineLock(machine.id, backroomsUnlockedTechs)) || gold < priceOf(machine)}
                                                             className="w-full bg-stone-800 hover:bg-stone-700 border border-stone-600 text-stone-200 text-[11px] py-1.5 rounded flex items-center justify-center gap-1 tabular-nums font-bold transition-colors disabled:opacity-40"
                                                         >
-                                                            <Plus size={12} /> Adicionar Unidade ({machine.cost.gold.toLocaleString()}g)
+                                                            <Plus size={12} /> Adicionar Unidade ({priceOf(machine).toLocaleString('pt-BR')}g)
                                                         </button>
                                                     </div>
                                                 );
@@ -540,7 +546,7 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                                 </div>
                                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
                                     {INDUSTRY_BLUEPRINTS.map(bp => {
-                                        const evaluation = evaluateBlueprint(bp, { gold, megUnlockedTechs: backroomsUnlockedTechs });
+                                        const evaluation = evaluateBlueprint(bp, { gold, megUnlockedTechs: backroomsUnlockedTechs, nodes });
                                         const firstLock = evaluation.missingLocks[0];
                                         return (
                                             <div key={bp.id} className="bg-stone-950 border border-stone-700 rounded p-3 flex flex-col justify-between gap-2.5">
@@ -569,7 +575,7 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                                                 </div>
                                                 <button
                                                     data-testid={`deploy-blueprint-${bp.id}`}
-                                                    onClick={() => deployBlueprint(bp, { buyMachine, addNode }, { gold, megUnlockedTechs: backroomsUnlockedTechs })}
+                                                    onClick={() => deployBlueprint(bp, { buyMachine, addNode }, { gold, megUnlockedTechs: backroomsUnlockedTechs, nodes })}
                                                     disabled={!evaluation.canBuild}
                                                     className="w-full bg-amber-600 hover:bg-amber-500 text-stone-950 font-bold text-[11px] py-1.5 rounded transition-colors disabled:bg-stone-800 disabled:text-stone-500 disabled:cursor-not-allowed"
                                                 >
@@ -672,6 +678,7 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                                         {/* Machines Purchase Bar */}
                                         <div className="space-y-1.5">
                                             <div className="text-xs font-bold text-stone-400 tabular-nums">Comprar Novas Instalações:</div>
+                                            <p className="text-[11px] text-stone-400">As 5 primeiras de cada tipo têm preço fixo; cada máquina igual a mais custa +10% da tabela.</p>
                                             <p className="text-[11px] text-stone-400">
                                                 Só a mineração manual dispensa a ciência da M.E.G.; as outras máquinas chegam com as pesquisas do Limiar.
                                                 {!hasGenerator && ` A Fornalha de Pedra funciona a lenha; montadoras precisam de energia${wheelLock ? `, que começa na Roda d'Água (andar ${wheelLock.floor}).` : `: abra Geradores no topo.`}`}
@@ -682,16 +689,16 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                                                     return (
                                                     <button
                                                         key={machine.id}
-                                                        onClick={() => buyMachine(machine.cost.gold, () => addNode(machine.id))}
+                                                        onClick={() => buyMachine(priceOf(machine), () => addNode(machine.id))}
                                                         className="bg-stone-950 border border-stone-700 p-2 rounded min-w-[130px] flex flex-col items-center hover:bg-stone-800 hover:border-amber-600 transition-colors disabled:opacity-40 disabled:cursor-not-allowed group"
                                                         data-testid={`buy-machine-${machine.id}`}
-                                                        disabled={Boolean(lock) || gold < machine.cost.gold}
+                                                        disabled={Boolean(lock) || gold < priceOf(machine)}
                                                     >
                                                         <div className="text-[11px] font-bold text-stone-200 text-center leading-tight">{machine.name}</div>
                                                         {lock ? (
                                                             <div className="text-[10px] text-stone-300 mt-1 text-center leading-tight max-w-[130px]"><Lock size={10} className="inline mr-1" />{describeLock(lock)}</div>
                                                         ) : (
-                                                            <div className="text-[10px] text-yellow-400 tabular-nums mt-1 font-bold">{machine.cost.gold.toLocaleString()}g</div>
+                                                            <div className="text-[10px] text-yellow-400 tabular-nums mt-1 font-bold">{priceOf(machine).toLocaleString('pt-BR')}g</div>
                                                         )}
                                                     </button>
                                                     );
@@ -727,7 +734,9 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                                                                 </button>
                                                             </div>
 
-                                                            <div className="pt-1">
+                                                            {machine.type === 'beacon' ? (
+                                                                <BeaconTargets node={node} nodes={nodes} onChange={targets => updateNode(node.id, { targets })} />
+                                                            ) : <div className="pt-1">
                                                                 <div className="text-[10px] text-stone-400 mb-1 tabular-nums">Receita de Produção:</div>
                                                                 <select
                                                                     value={node.recipeId}
@@ -743,7 +752,7 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                                                                 {currentRecipe && (
                                                                     <div className="text-[10px] space-y-1 tabular-nums">
                                                                         {getPowerDraw(currentRecipe, machine) > 0 ? (
-                                                                            <div className="text-red-400 font-bold">Gasto no ritmo máximo: {currentRecipe.powerDraw * node.count} MW</div>
+                                                                            <div className="text-red-400 font-bold">Gasto no ritmo máximo: {Math.round(currentRecipe.powerDraw * node.count * getLineEffects(node, false).power)} MW</div>
                                                                         ) : (
                                                                             <div className="text-emerald-400 font-bold">Gasto Elétrico: 0 MW (Autônomo)</div>
                                                                         )}
@@ -767,16 +776,23 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                                                                 {currentRecipe && Object.keys(currentRecipe.inputs).length > 0 && (
                                                                     <LinePriorityPicker value={node.priority} onChange={priority => updateNode(node.id, { priority })} />
                                                                 )}
-                                                            </div>
+                                                                <ModuleSlots
+                                                                    node={node}
+                                                                    effects={getLineEffects(node, boostedLines.has(node.id))}
+                                                                    inventory={inventory}
+                                                                    onChange={(moduleId, delta) => changeModules?.(node.id, moduleId, delta)}
+                                                                />
+                                                                {boostedLines.has(node.id) && <p className="mt-1.5 text-[11px] text-stone-300">Acelerada pela Baliza (+20%)</p>}
+                                                            </div>}
                                                         </div>
 
                                                         <div className="mt-3">
                                                             <button
-                                                                onClick={() => buyMachine(machine.cost.gold, () => updateNode(node.id, { count: node.count + 1 }))}
-                                                                disabled={Boolean(getMachineLock(machine.id, backroomsUnlockedTechs)) || gold < machine.cost.gold}
+                                                                onClick={() => buyMachine(priceOf(machine), () => updateNode(node.id, { count: node.count + 1 }))}
+                                                                disabled={Boolean(getMachineLock(machine.id, backroomsUnlockedTechs)) || gold < priceOf(machine)}
                                                                 className="w-full bg-stone-800 hover:bg-stone-700 border border-stone-600 text-stone-200 text-xs py-1.5 rounded flex items-center justify-center gap-1 tabular-nums font-bold transition-colors disabled:opacity-40"
                                                             >
-                                                                <Plus size={13} /> Expandir Linha (+1 Linha por {machine.cost.gold.toLocaleString()}g)
+                                                                <Plus size={13} /> Expandir Linha (+1 Linha por {priceOf(machine).toLocaleString('pt-BR')}g)
                                                             </button>
                                                         </div>
                                                     </div>

@@ -1,5 +1,5 @@
 import {
-    FACTORIO_TECHS, INDUSTRY_ITEMS, MACHINES, RECIPES,
+    FACTORIO_TECHS, INDUSTRY_ITEMS, MACHINES, RECIPES, countMachines, getMachinePrice,
     type LineStatus, type MachineInfo, type MachineNode, type Recipe
 } from './industry';
 import { RECIPE_MEG_TECHS, describeLock, getMachineLock, getMegTechLock } from './industryMachines';
@@ -60,17 +60,20 @@ export function describeLineStatus(status: LineStatus): string {
     }
 }
 
-const expandNode = (node: MachineNode, machine: MachineInfo): LineFix => {
+const priceOf = (machine: MachineInfo, ctx: DiagnosisContext): number =>
+    getMachinePrice(machine, countMachines(ctx.nodes, machine.id));
+
+const expandNode = (node: MachineNode, machine: MachineInfo, ctx: DiagnosisContext): LineFix => {
     const recipe = RECIPES.find(r => r.id === node.recipeId);
     const product = Object.keys(recipe?.outputs ?? {})[0];
     return {
-        kind: 'expand', nodeId: node.id, count: node.count + 1, cost: machine.cost.gold,
+        kind: 'expand', nodeId: node.id, count: node.count + 1, cost: priceOf(machine, ctx),
         label: product ? `Ampliar ${itemName(product)}` : `Ampliar ${machine.name}`
     };
 };
 
-const cheapest = (machines: MachineInfo[]): MachineInfo | undefined =>
-    [...machines].sort((a, b) => a.cost.gold - b.cost.gold)[0];
+const cheapest = (machines: MachineInfo[], ctx: DiagnosisContext): MachineInfo | undefined =>
+    [...machines].sort((a, b) => priceOf(a, ctx) - priceOf(b, ctx))[0];
 
 function fixPower(ctx: DiagnosisContext, visited: ReadonlySet<string>): LineFix {
     // Gerador sem combustível: o problema é o combustível, não a falta de geradores
@@ -87,19 +90,19 @@ function fixPower(ctx: DiagnosisContext, visited: ReadonlySet<string>): LineFix 
     const options = generators.flatMap(machine => {
         const recipe = RECIPES.find(r => r.id === GENERATOR_RECIPES[machine.id]);
         if (!recipe || getMachineLock(machine.id, ctx.megTechs) || getRecipeLockText(recipe.id, ctx) || !hasFuel(recipe)) return [];
-        return [{ machine, recipe, goldPerMw: machine.cost.gold / -recipe.powerDraw }];
+        return [{ machine, recipe, goldPerMw: priceOf(machine, ctx) / -recipe.powerDraw }];
     }).sort((a, b) => a.goldPerMw - b.goldPerMw);
 
-    const best = options.find(o => o.machine.cost.gold <= ctx.gold) 
-        ?? [...options].sort((a, b) => a.machine.cost.gold - b.machine.cost.gold)[0];
+    const best = options.find(o => priceOf(o.machine, ctx) <= ctx.gold) 
+        ?? [...options].sort((a, b) => priceOf(a.machine, ctx) - priceOf(b.machine, ctx))[0];
     if (!best) {
         const lock = getMachineLock('water_wheel', ctx.megTechs);
         return { kind: 'blocked', label: lock ? `Energia depende de ${describeLock(lock)}` : 'Abra Geradores no topo' };
     }
     const existing = ctx.nodes.find(n => n.machineId === best.machine.id && n.recipeId === best.recipe.id);
     return existing
-        ? expandNode(existing, best.machine)
-        : { kind: 'build', machineId: best.machine.id, recipeId: best.recipe.id, cost: best.machine.cost.gold, label: `Construir ${best.machine.name}` };
+        ? expandNode(existing, best.machine, ctx)
+        : { kind: 'build', machineId: best.machine.id, recipeId: best.recipe.id, cost: priceOf(best.machine, ctx), label: `Construir ${best.machine.name}` };
 }
 
 function fixItem(itemId: string, ctx: DiagnosisContext, visited: ReadonlySet<string>): LineFix {
@@ -111,7 +114,7 @@ function fixItem(itemId: string, ctx: DiagnosisContext, visited: ReadonlySet<str
         const status = ctx.lineStatus[n.id];
         return (!status || status.reason === 'full') && !getMachineLock(n.machineId, ctx.megTechs);
     });
-    if (canGrow) return expandNode(canGrow, machineOf(canGrow)!);
+    if (canGrow) return expandNode(canGrow, machineOf(canGrow)!, ctx);
     for (const node of producers) {
         const status = ctx.lineStatus[node.id];
         if (status?.reason === 'power') return fixPower(ctx, seen);
@@ -124,12 +127,12 @@ function fixItem(itemId: string, ctx: DiagnosisContext, visited: ReadonlySet<str
     if (!recipe) return { kind: 'blocked', label: `${itemName(itemId)} depende de ${getRecipeLockText(recipes[0].id, ctx)}` };
 
     const machines = MACHINES.filter(m => m.type === recipe.machineType);
-    const machine = cheapest(machines.filter(m => !getMachineLock(m.id, ctx.megTechs)));
+    const machine = cheapest(machines.filter(m => !getMachineLock(m.id, ctx.megTechs)), ctx);
     if (!machine) {
-        const lock = getMachineLock(cheapest(machines)!.id, ctx.megTechs)!;
+        const lock = getMachineLock(cheapest(machines, ctx)!.id, ctx.megTechs)!;
         return { kind: 'blocked', label: `${itemName(itemId)} depende de ${describeLock(lock)}` };
     }
-    return { kind: 'build', machineId: machine.id, recipeId: recipe.id, cost: machine.cost.gold, label: `Produzir ${itemName(itemId)}` };
+    return { kind: 'build', machineId: machine.id, recipeId: recipe.id, cost: priceOf(machine, ctx), label: `Produzir ${itemName(itemId)}` };
 }
 
 /** Sobe a cadeia até a causa da lentidão. `null` quando não há o que comprar para resolver. */
