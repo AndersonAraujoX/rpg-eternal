@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Settings, Zap, Package, Beaker, Plus, Trash2, Cpu, Rocket, CheckCircle2, Lock, Play, ShieldAlert, AlertTriangle, Activity, Radio, Wrench, X, Layers, ChevronDown, ChevronUp } from 'lucide-react';
-import { MACHINES, RECIPES, INDUSTRY_ITEMS, FACTORIO_TECHS, getPowerDraw, type MachineNode, type TechNode } from '../../engine/industry';
+import { MACHINES, RECIPES, INDUSTRY_ITEMS, FACTORIO_TECHS, getPowerDraw, type LineStatus, type MachineNode, type TechNode } from '../../engine/industry';
 import {
     INDUSTRY_BLUEPRINTS,
     deployBlueprint,
@@ -15,7 +15,9 @@ import {
 } from '../../hooks/useLogistics';
 import { DRONE_SPECS, type DroneTier } from '../../engine/logisticsNetwork';
 import type { Scp914Mode, ScpAnomaly } from '../../engine/types';
-import { RECIPE_MEG_TECHS, describeLock, getDroneLock, getMachineLock } from '../../engine/industryMachines';
+import { getLineFix, getRecipeLockText, type LineFix } from '../../engine/industryDiagnosis';
+import { LinePriorityPicker, LineStatusRow } from '../industry/LineStatusRow';
+import { describeLock, getDroneLock, getMachineLock } from '../../engine/industryMachines';
 import { INITIAL_SCP_STATE, checkScpUnlockCondition, calculateScpPassiveBuffs } from '../../engine/scpFoundation';
 
 interface IndustryModalProps {
@@ -257,18 +259,15 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
     };
 
     // Receitas anômalas pedem a pesquisa da M.E.G.; as demais, o andar ou a árvore da fábrica
-    const isRecipeUnlocked = (recipeId: string) => {
-        const megTech = RECIPE_MEG_TECHS[recipeId];
-        if (megTech) return backroomsUnlockedTechs.includes(megTech);
-        const recipe = RECIPES.find(r => r.id === recipeId);
-        if (recipe?.requiredBackroomsLevel !== undefined) return backroomsFloor - 1 >= recipe.requiredBackroomsLevel;
-        // Find if a tech unlocks this recipe
-        const techThatUnlocks = FACTORIO_TECHS.find(t => t.unlockedRecipes.includes(recipeId));
-        if (techThatUnlocks) {
-            return unlockedTechs.includes(techThatUnlocks.id);
-        }
-        return true;
-    };
+    const recipeAccess = { unlockedTechs, megTechs: backroomsUnlockedTechs, backroomsFloor };
+    const isRecipeUnlocked = (recipeId: string) => getRecipeLockText(recipeId, recipeAccess) === null;
+
+    const lineStatus: Record<string, LineStatus> = metrics.lineStatus ?? {};
+    const diagnosis = { ...recipeAccess, nodes, lineStatus, inventory, gold };
+    const slowLines = nodes.filter(n => ['input', 'power'].includes(lineStatus[n.id]?.reason)).length;
+    const applyFix = (fix: Exclude<LineFix, { kind: 'blocked' }>) => buyMachine(fix.cost, () => (
+        fix.kind === 'expand' ? updateNode(fix.nodeId, { count: fix.count }) : addNode(fix.machineId, fix.recipeId)
+    ));
 
     const siloLock = rocketPartsBuilt > 0 || rocketsLaunched > 0 ? null : getMachineLock('rocket_silo', backroomsUnlockedTechs);
     const wheelLock = getMachineLock('water_wheel', backroomsUnlockedTechs);
@@ -509,6 +508,9 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                                                                     )}
                                                                 </div>
                                                             )}
+                                                            {lineStatus[node.id]?.reason === 'input' && (
+                                                                <div className="mb-2"><LineStatusRow status={lineStatus[node.id]} fix={getLineFix(node.id, diagnosis)} gold={gold} onFix={applyFix} /></div>
+                                                            )}
                                                         </div>
                                                         <button
                                                             onClick={() => buyMachine(machine.cost.gold, () => updateNode(node.id, { count: node.count + 1 }))}
@@ -647,7 +649,10 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                                     <div className="flex items-center gap-2">
                                         <Wrench size={15} className="text-stone-300" aria-hidden />
                                         <h3 className="text-xs font-bold text-stone-200">Modo Avançado: Máquinas & Linhas Ativas</h3>
-                                        <span className="text-[10px] text-stone-400 tabular-nums">({nodes.length} nós)</span>
+                                        <span className="text-[10px] text-stone-400 tabular-nums">({nodes.length} linhas)</span>
+                                        {slowLines > 0 && (
+                                            <span className="text-[11px] text-amber-400 font-bold tabular-nums">{slowLines === 1 ? '1 linha lenta' : `${slowLines} linhas lentas`}</span>
+                                        )}
                                     </div>
                                     <button
                                         data-testid="toggle-advanced-mode"
@@ -738,7 +743,7 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                                                                 {currentRecipe && (
                                                                     <div className="text-[10px] space-y-1 tabular-nums">
                                                                         {getPowerDraw(currentRecipe, machine) > 0 ? (
-                                                                            <div className="text-red-400 font-bold">Gasto Elétrico: {currentRecipe.powerDraw * node.count} MW</div>
+                                                                            <div className="text-red-400 font-bold">Gasto no ritmo máximo: {currentRecipe.powerDraw * node.count} MW</div>
                                                                         ) : (
                                                                             <div className="text-emerald-400 font-bold">Gasto Elétrico: 0 MW (Autônomo)</div>
                                                                         )}
@@ -757,6 +762,10 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                                                                             }).join(', ')}
                                                                         </div>
                                                                     </div>
+                                                                )}
+                                                                <LineStatusRow status={lineStatus[node.id]} fix={getLineFix(node.id, diagnosis)} gold={gold} onFix={applyFix} />
+                                                                {currentRecipe && Object.keys(currentRecipe.inputs).length > 0 && (
+                                                                    <LinePriorityPicker value={node.priority} onChange={priority => updateNode(node.id, { priority })} />
                                                                 )}
                                                             </div>
                                                         </div>

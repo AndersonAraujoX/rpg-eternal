@@ -50,7 +50,7 @@ export interface MegTechLock {
     floor: number;
 }
 
-const lockFor = (techId: string | undefined, unlockedTechs: readonly string[]): MegTechLock | null => {
+export const getMegTechLock = (techId: string | undefined, unlockedTechs: readonly string[]): MegTechLock | null => {
     if (!techId || unlockedTechs.includes(techId)) return null;
     const tech = BACKROOMS_RESEARCHES.find(t => t.id === techId);
     return { techId, techName: tech?.name ?? techId, floor: tech?.minFloor ?? 0 };
@@ -58,10 +58,10 @@ const lockFor = (techId: string | undefined, unlockedTechs: readonly string[]): 
 
 /** O que falta para construir a máquina; `null` quando ela já está liberada. */
 export const getMachineLock = (machineId: string, unlockedTechs: readonly string[]): MegTechLock | null =>
-    lockFor(MACHINE_TECHS[machineId], unlockedTechs);
+    getMegTechLock(MACHINE_TECHS[machineId], unlockedTechs);
 
 export const getDroneLock = (tier: DroneTier, unlockedTechs: readonly string[]): MegTechLock | null =>
-    lockFor(DRONE_TECHS[tier], unlockedTechs);
+    getMegTechLock(DRONE_TECHS[tier], unlockedTechs);
 
 export const describeLock = (lock: MegTechLock): string => `M.E.G.: ${lock.techName} (andar ${lock.floor})`;
 

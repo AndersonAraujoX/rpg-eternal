@@ -504,7 +504,7 @@ export const GlobalDock: React.FC<GlobalDockProps> = ({
     const [collapsed, setCollapsed] = useState(false);
     const [focusedAxis, setFocusedAxis] = useState<DockAxisId | 'all'>('all');
 
-    const netPower = (industryMetrics.powerGenerated || 0) - (industryMetrics.powerConsumed || 0);
+    const netPower = Math.round((industryMetrics.powerGenerated || 0) - (industryMetrics.powerConsumed || 0));
 
     const axes = useMemo(
         () =>

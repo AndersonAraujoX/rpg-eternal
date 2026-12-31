@@ -1,6 +1,13 @@
 import { expect, test, describe } from 'vitest';
 import { simulateIndustryTick, FACTORIO_TECHS, type MachineNode } from '../../engine/industry';
 
+/** Como no jogo: um tick por segundo, e cada produto segue para a próxima máquina no tick seguinte. */
+const runSeconds = (nodes: MachineNode[], inventory: Record<string, number>, seconds: number) => {
+    let result = simulateIndustryTick(nodes, inventory, 1);
+    for (let i = 1; i < seconds; i++) result = simulateIndustryTick(nodes, result.newInventory, 1);
+    return result;
+};
+
 describe('Factorio Expanded Industry Engine', () => {
     test('Science pack automation chain produces Red and Green science packs', () => {
         const nodes: MachineNode[] = [
@@ -19,7 +26,7 @@ describe('Factorio Expanded Industry Engine', () => {
             'iron_ingot': 10
         };
 
-        const result = simulateIndustryTick(nodes, inventory, 5);
+        const result = runSeconds(nodes, inventory, 5);
 
         expect(result.powerEfficiency).toBe(1);
         expect(result.newInventory['science_red']).toBeGreaterThan(0);
@@ -62,7 +69,7 @@ describe('Factorio Expanded Industry Engine', () => {
             'copper_wire': 50
         };
 
-        const result = simulateIndustryTick(nodes, inventory, 10);
+        const result = runSeconds(nodes, inventory, 10);
 
         expect(result.newInventory['plastic_bar']).toBeGreaterThan(0);
         expect(result.newInventory['advanced_circuit']).toBeGreaterThan(0);

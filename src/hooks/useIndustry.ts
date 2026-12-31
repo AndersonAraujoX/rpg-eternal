@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { simulateIndustryTick, FACTORIO_TECHS, type MachineNode, type TechNode } from '../engine/industry';
+import { simulateIndustryTick, FACTORIO_TECHS, type LineStatus, type MachineNode, type TechNode } from '../engine/industry';
 import {
     INITIAL_SCP_STATE,
     simulateScpTick,
@@ -72,7 +72,8 @@ export function useIndustry() {
                             machineId: String(node.machineId),
                             recipeId: String(node.recipeId),
                             count: Number(node.count),
-                            ...(node.modules !== undefined ? { modules: Array.isArray(node.modules) ? node.modules.map(String) : [] } : {})
+                            ...(node.modules !== undefined ? { modules: Array.isArray(node.modules) ? node.modules.map(String) : [] } : {}),
+                            ...(['high', 'low'].includes(node.priority) ? { priority: node.priority } : {})
                         }));
                     }
 
@@ -108,7 +109,8 @@ export function useIndustry() {
         powerConsumed: 0,
         powerEfficiency: 1.0,
         flowPerSecond: {} as Record<string, number>,
-        labsActiveCount: 0
+        labsActiveCount: 0,
+        lineStatus: {} as Record<string, LineStatus>
     });
 
     useEffect(() => {
@@ -341,7 +343,8 @@ export function useIndustry() {
                 powerConsumed: result.powerConsumed,
                 powerEfficiency: result.powerEfficiency,
                 flowPerSecond: result.flowPerSecond,
-                labsActiveCount: result.labsActiveCount
+                labsActiveCount: result.labsActiveCount,
+                lineStatus: result.lineStatus
             });
 
             // Simulação SCP se desbloqueado

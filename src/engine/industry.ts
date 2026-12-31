@@ -43,12 +43,27 @@ export interface Recipe {
     requiredBackroomsLevel?: number; // Lock based on Limiar exploration
 }
 
+export type LinePriority = 'high' | 'normal' | 'low';
+
+/** Situação de uma linha no último tick: o ritmo real e o que a segura. */
+export interface LineStatus {
+    /** 0 a 1: fração do ritmo máximo */
+    rate: number;
+    reason: 'full' | 'stopped' | 'input' | 'power' | 'no_research';
+    /** Em `input`: o item que falta, quanto recebe e quanto precisaria por segundo */
+    itemId?: string;
+    have?: number;
+    need?: number;
+}
+
 export interface MachineNode {
     id: string;
     machineId: string; // references MachineInfo.id
     recipeId: string; // currently active recipe (empty string if none)
     count: number; // how many of this machine are stacked in this node
     modules?: string[]; // installed module IDs
+    /** Quem recebe primeiro quando falta material; sem valor = normal */
+    priority?: LinePriority;
 }
 
 export interface TechNode {
@@ -503,11 +518,101 @@ export interface IndustrySimulationResult {
     flowPerSecond: Record<string, number>;
     researchPointsGained: number;
     labsActiveCount: number;
+    /** Por id da linha */
+    lineStatus: Record<string, LineStatus>;
 }
 
 /** Consumo real da linha: máquinas a lenha não puxam nada da rede. */
 export const getPowerDraw = (recipe: Recipe, machine?: MachineInfo): number =>
     machine?.burner && recipe.powerDraw > 0 ? 0 : recipe.powerDraw;
+
+/** Pacotes de ciência que um laboratório consome por segundo. */
+const LAB_PACKS_PER_SECOND = 0.2;
+const LAB_POWER_MW = 60;
+const PRIORITY_ORDER: LinePriority[] = ['high', 'normal', 'low'];
+const EPSILON = 1e-9;
+
+interface LineJob {
+    node: MachineNode;
+    recipe: Recipe;
+    /** Ciclos deste tick a pleno ritmo */
+    cycles: number;
+    /** Consumo por ciclo, já com descontos */
+    inputs: Array<[itemId: string, amount: number]>;
+    /** MW a pleno ritmo; negativo gera */
+    power: number;
+    bonusProductivity: number;
+    /** Fração do ritmo que o material permite */
+    supply: number;
+    limitingItem?: string;
+}
+
+function createLineJob(
+    node: MachineNode, recipe: Recipe, machine: MachineInfo,
+    inventory: Record<string, number>, deltaSeconds: number, costReduction: number
+): LineJob {
+    const has = (moduleId: string) => node.modules?.includes(moduleId) ?? false;
+
+    let speedMult = machine.speedMultiplier || 1.0;
+    if (has('speed_module_1')) speedMult *= 1.20;
+    if (has('quantum_inserter')) speedMult *= 1.30;
+    if (has('space_matter_belt')) speedMult *= 1.25;
+    if (has('liminal_beacon')) speedMult *= 1.20;
+    if (has('productivity_module_1')) speedMult *= 0.90;
+
+    let power = getPowerDraw(recipe, machine) * node.count;
+    if (power > 0) {
+        if (has('efficiency_module_1')) power *= 0.70;
+        if (has('efficiency_module_3')) power *= 0.50;
+        if (has('speed_module_1')) power *= 1.30;
+    }
+
+    const inputs = Object.entries(recipe.inputs).map(([itemId, amount]): [string, number] => {
+        if (costReduction > 0 && (recipe.id === 'craft_catapult' || recipe.id === 'craft_plasma_cannon')) {
+            return [itemId, Math.max(1, Math.floor(amount * (1 - costReduction)))];
+        }
+        if (recipe.id === 'craft_reinforced_alloy' && itemId === 'iron_ore' && (inventory['scrap_press'] || 0) >= 1) {
+            return [itemId, Math.max(1, Math.floor(amount * 0.5))];
+        }
+        return [itemId, amount];
+    });
+
+    return {
+        node, recipe, inputs, power,
+        cycles: (node.count * speedMult * deltaSeconds) / recipe.time,
+        bonusProductivity: has('productivity_module_1') ? 0.04 : 0,
+        supply: 0
+    };
+}
+
+/**
+ * Reparte o estoque entre as linhas do grupo, na proporção do que cada uma pede. O que sobra
+ * de quem travou por outro item volta para as demais, por isso as rodadas.
+ */
+function shareStock(jobs: LineJob[], stock: Record<string, number>): void {
+    for (let round = 0; round < 8; round++) {
+        const open = jobs.filter(j => j.supply < 1 - EPSILON && j.inputs.every(([id]) => (stock[id] || 0) > EPSILON));
+        if (open.length === 0) break;
+
+        const demand: Record<string, number> = {};
+        open.forEach(j => j.inputs.forEach(([id, amount]) => {
+            demand[id] = (demand[id] || 0) + amount * j.cycles * (1 - j.supply);
+        }));
+        const gains = open.map(j => (1 - j.supply) * j.inputs.reduce(
+            (min, [id]) => Math.min(min, stock[id] / Math.max(demand[id], EPSILON)), 1
+        ));
+        open.forEach((j, i) => {
+            j.supply = Math.min(1, j.supply + gains[i]);
+            j.inputs.forEach(([id, amount]) => { stock[id] = Math.max(0, stock[id] - amount * j.cycles * gains[i]); });
+        });
+    }
+
+    jobs.forEach(j => {
+        if (j.supply >= 1 - 1e-6) { j.supply = 1; return; }
+        const coverage = (id: string, amount: number) => (stock[id] || 0) / (amount * j.cycles);
+        j.limitingItem = [...j.inputs].sort((a, b) => coverage(...a) - coverage(...b))[0]?.[0];
+    });
+}
 
 export function simulateIndustryTick(
     nodes: MachineNode[], 
@@ -516,148 +621,80 @@ export function simulateIndustryTick(
     costReduction: number = 0,
     activeResearchTech?: TechNode | null
 ): IndustrySimulationResult {
-    let powerGenerated = 0;
-    let powerConsumed = 0;
     const newInventory = { ...inventory };
     const flowPerSecond = new Map<string, number>();
+    const lineStatus: Record<string, LineStatus> = {};
+    const addItem = (itemId: string, amount: number) => {
+        newInventory[itemId] = Math.max(0, (newInventory[itemId] || 0) + amount);
+        flowPerSecond.set(itemId, (flowPerSecond.get(itemId) || 0) + amount / deltaSeconds);
+    };
 
-    // 1. Calculate Power Grid (Generation & Consumption)
+    const jobs: LineJob[] = [];
     nodes.forEach(node => {
-        const recipe = RECIPES.find(r => r.id === node.recipeId);
         const machine = MACHINES.find(m => m.id === node.machineId);
-
-        // Lab power
-        if (machine && machine.type === 'lab') {
-            powerConsumed += 60 * node.count;
-            return;
-        }
-
-        if (!recipe) return;
-
-        if (recipe.powerDraw < 0) {
-            // Generator logic
-            if (Object.keys(recipe.inputs).length === 0 ||
-                Object.entries(recipe.inputs).every(([k, v]) => (newInventory[k] || 0) >= (v / recipe.time) * node.count * deltaSeconds)) {
-                powerGenerated += Math.abs(recipe.powerDraw) * node.count;
-            }
-        } else {
-            // Apply efficiency module reduction if present
-            let effectivePowerDraw = getPowerDraw(recipe, machine);
-            if (node.modules?.includes('efficiency_module_1')) {
-                effectivePowerDraw *= 0.70; // -30% power
-            }
-            if (node.modules?.includes('efficiency_module_3')) {
-                effectivePowerDraw *= 0.50; // -50% power (Supercondutores Liminares)
-            }
-            if (node.modules?.includes('speed_module_1')) {
-                effectivePowerDraw *= 1.30; // +30% power
-            }
-            powerConsumed += effectivePowerDraw * node.count;
-        }
+        if (!machine || machine.type === 'lab') return;
+        const recipe = RECIPES.find(r => r.id === node.recipeId);
+        if (recipe && node.count > 0) jobs.push(createLineJob(node, recipe, machine, inventory, deltaSeconds, costReduction));
+        else lineStatus[node.id] = { rate: 0, reason: 'stopped' };
     });
 
-    // 2. Determine Power Efficiency (0.0 to 1.0)
-    const powerEfficiency = Math.min(1.0, powerGenerated > 0 ? (powerGenerated / Math.max(1, powerConsumed)) : (powerConsumed > 0 ? 0.0 : 1.0));
+    // 1. Material: o combustível dos geradores sai antes; depois, por prioridade
+    const stock = { ...inventory };
+    shareStock(jobs.filter(j => j.power < 0), stock);
+    PRIORITY_ORDER.forEach(priority => shareStock(
+        jobs.filter(j => j.power >= 0 && (j.node.priority ?? 'normal') === priority), stock
+    ));
 
-    // 3. Process Factory Machines
-    nodes.forEach(node => {
-        const recipe = RECIPES.find(r => r.id === node.recipeId);
-        const machine = MACHINES.find(m => m.id === node.machineId);
-        if (!recipe || !machine || machine.type === 'lab') return;
-
-        // Base speed & module multipliers
-        let speedMult = machine.speedMultiplier || 1.0;
-        let bonusProductivity = 0.0;
-
-        if (node.modules?.includes('speed_module_1')) {
-            speedMult *= 1.20;
-        }
-        if (node.modules?.includes('quantum_inserter')) {
-            speedMult *= 1.30; // Automação Quântica instantânea
-        }
-        if (node.modules?.includes('space_matter_belt')) {
-            speedMult *= 1.25; // Esteira de Matéria Espacial
-        }
-        if (node.modules?.includes('liminal_beacon')) {
-            speedMult *= 1.20; // Baliza Liminar de Ressonância
-        }
-        if (node.modules?.includes('productivity_module_1')) {
-            bonusProductivity += 0.04; // +4% free extra output
-            speedMult *= 0.90; // -10% speed
-        }
-
-        const cyclesPerSecond = (1 / recipe.time) * node.count * speedMult;
-        let expectedCycles = cyclesPerSecond * deltaSeconds;
-
-        if (getPowerDraw(recipe, machine) > 0) {
-            expectedCycles *= powerEfficiency;
-        }
-
-        // Check available inputs
-        let possibleCycles = expectedCycles;
-        for (const [inputId, inputAmount] of Object.entries(recipe.inputs)) {
-            let adjustedAmount = inputAmount;
-            if (costReduction > 0 && (recipe.id === 'craft_catapult' || recipe.id === 'craft_plasma_cannon')) {
-                adjustedAmount = Math.max(1, Math.floor(inputAmount * (1 - costReduction)));
-            }
-            if (recipe.id === 'craft_reinforced_alloy' && inputId === 'iron_ore' && (newInventory['scrap_press'] || 0) >= 1) {
-                adjustedAmount = Math.max(1, Math.floor(inputAmount * 0.5));
-            }
-            const missing = ((possibleCycles * adjustedAmount) > (newInventory[inputId] || 0));
-            if (missing) {
-                possibleCycles = (newInventory[inputId] || 0) / adjustedAmount;
-            }
-        }
-
-        // Apply consumption
-        for (const [inputId, inputAmount] of Object.entries(recipe.inputs)) {
-            let adjustedAmount = inputAmount;
-            if (costReduction > 0 && (recipe.id === 'craft_catapult' || recipe.id === 'craft_plasma_cannon')) {
-                adjustedAmount = Math.max(1, Math.floor(inputAmount * (1 - costReduction)));
-            }
-            if (recipe.id === 'craft_reinforced_alloy' && inputId === 'iron_ore' && (newInventory['scrap_press'] || 0) >= 1) {
-                adjustedAmount = Math.max(1, Math.floor(inputAmount * 0.5));
-            }
-            const consumed = possibleCycles * adjustedAmount;
-            newInventory[inputId] = Math.max(0, (newInventory[inputId] || 0) - consumed);
-            flowPerSecond.set(inputId, (flowPerSecond.get(inputId) || 0) - (consumed / deltaSeconds));
-        }
-
-        // Apply production (with bonus productivity)
-        for (const [outputId, outputAmount] of Object.entries(recipe.outputs)) {
-            const produced = possibleCycles * outputAmount * (1 + bonusProductivity);
-            newInventory[outputId] = (newInventory[outputId] || 0) + produced;
-            flowPerSecond.set(outputId, (flowPerSecond.get(outputId) || 0) + (produced / deltaSeconds));
-        }
-    });
-
-    // 4. Process Research Labs (Science Consumption & Points Generation)
-    let researchPointsGained = 0;
+    // Laboratórios: só trabalham com pesquisa ativa e pacotes de todos os tipos pedidos
     const labNodes = nodes.filter(n => n.machineId === 'research_lab');
     const totalLabCount = labNodes.reduce((acc, n) => acc + n.count, 0);
+    const labPacks = LAB_PACKS_PER_SECOND * totalLabCount * deltaSeconds;
+    const scienceTypes = activeResearchTech ? Object.keys(activeResearchTech.cost) : [];
+    const scarcestPack = [...scienceTypes].sort((a, b) => (inventory[a] || 0) - (inventory[b] || 0))[0];
+    const labSupply = activeResearchTech && labPacks > 0
+        ? Math.min(1, scarcestPack ? (inventory[scarcestPack] || 0) / labPacks : 1)
+        : 0;
 
-    if (activeResearchTech && totalLabCount > 0 && powerEfficiency > 0.1) {
-        // Labs consume 1 pack of each required science type per 5 seconds per lab
-        const requiredScienceTypes = Object.keys(activeResearchTech.cost);
-        const labSpeed = 0.2 * totalLabCount * powerEfficiency * deltaSeconds;
+    // 2. Energia: cada linha puxa só na medida em que tem material para trabalhar
+    let powerGenerated = 0;
+    let powerConsumed = LAB_POWER_MW * totalLabCount * labSupply;
+    jobs.forEach(j => {
+        if (j.power < 0) powerGenerated -= j.power * j.supply;
+        else powerConsumed += j.power * j.supply;
+    });
+    const powerEfficiency = powerConsumed > 0 ? Math.min(1, powerGenerated / powerConsumed) : 1;
 
-        // Check science packs available in inventory
-        let possibleLabProgress = labSpeed;
-        for (const sciType of requiredScienceTypes) {
-            const avail = newInventory[sciType] || 0;
-            if (avail < possibleLabProgress) {
-                possibleLabProgress = avail;
-            }
+    // 3. Produção
+    jobs.forEach(j => {
+        const powered = j.power > 0 ? powerEfficiency : 1;
+        const cycles = j.cycles * j.supply * powered;
+        j.inputs.forEach(([id, amount]) => addItem(id, -cycles * amount));
+        Object.entries(j.recipe.outputs).forEach(([id, amount]) => addItem(id, cycles * amount * (1 + j.bonusProductivity)));
+
+        const rate = j.supply * powered;
+        if (powered < 1 && powered <= j.supply) {
+            lineStatus[j.node.id] = { rate, reason: 'power' };
+        } else if (j.supply < 1 && j.limitingItem) {
+            const need = j.inputs.find(([id]) => id === j.limitingItem)![1] * j.cycles / deltaSeconds;
+            lineStatus[j.node.id] = { rate, reason: 'input', itemId: j.limitingItem, have: need * j.supply, need };
+        } else {
+            lineStatus[j.node.id] = { rate, reason: 'full' };
         }
+    });
 
-        if (possibleLabProgress > 0) {
-            for (const sciType of requiredScienceTypes) {
-                newInventory[sciType] = Math.max(0, (newInventory[sciType] || 0) - possibleLabProgress);
-                flowPerSecond.set(sciType, (flowPerSecond.get(sciType) || 0) - (possibleLabProgress / deltaSeconds));
-            }
-            researchPointsGained = possibleLabProgress;
-        }
+    // 4. Pesquisa
+    let researchPointsGained = 0;
+    if (labSupply > 0 && powerEfficiency > 0.1) {
+        researchPointsGained = labPacks * labSupply * powerEfficiency;
+        scienceTypes.forEach(id => addItem(id, -researchPointsGained));
     }
+    labNodes.forEach(node => {
+        const need = LAB_PACKS_PER_SECOND * node.count;
+        lineStatus[node.id] = !activeResearchTech ? { rate: 0, reason: 'no_research' }
+            : powerEfficiency < 1 && powerEfficiency <= labSupply ? { rate: labSupply * powerEfficiency, reason: 'power' }
+            : labSupply < 1 ? { rate: labSupply, reason: 'input', itemId: scarcestPack, have: need * labSupply, need }
+            : { rate: 1, reason: 'full' };
+    });
 
     return { 
         newInventory, 
@@ -666,7 +703,8 @@ export function simulateIndustryTick(
         powerEfficiency, 
         flowPerSecond: Object.fromEntries(flowPerSecond),
         researchPointsGained,
-        labsActiveCount: totalLabCount
+        labsActiveCount: totalLabCount,
+        lineStatus
     };
 }
 

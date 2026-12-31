@@ -351,7 +351,7 @@ export function detectActiveBottlenecks(gameState: any): BottleneckAlert[] {
                 id: 'bottleneck_power_deficit',
                 severity: 'critical',
                 title: 'Déficit Elétrico Industrial',
-                message: `Sua rede está consumindo ${powerConsumed} MW mas gerando apenas ${powerGenerated} MW. Máquinas estão desaceleradas!`,
+                message: `Sua rede está consumindo ${Math.ceil(powerConsumed)} MW mas gerando apenas ${Math.floor(powerGenerated)} MW. Máquinas estão desaceleradas!`,
                 targetModal: 'industry',
                 actionLabel: 'Construir Geradores',
                 icon: '⚡'
