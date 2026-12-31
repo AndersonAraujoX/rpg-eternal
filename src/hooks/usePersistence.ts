@@ -193,6 +193,7 @@ export interface PersistenceProps {
     officesState?: unknown;
     hydrateOffices?: (saved: unknown) => void;
     runOfficesOffline?: (seconds: number) => void;
+    runFactoryOffline?: (seconds: number) => void;
     classMastery: Record<string, ClassMastery>;
     setClassMastery: React.Dispatch<React.SetStateAction<Record<string, ClassMastery>>>;
     town: TownState;
@@ -343,7 +344,7 @@ export const usePersistence = (props: PersistenceProps) => {
         setCurrentTutorialIndex,
         storyTutorialState,
         hydrateStoryTutorial,
-        hydrateOffices, runOfficesOffline,
+        hydrateOffices, runOfficesOffline, runFactoryOffline,
         teamMorale,
         setTeamMorale,
         heroBonds,
@@ -716,6 +717,7 @@ export const usePersistence = (props: PersistenceProps) => {
 
                         setOfflineGains(logMsg);
                         runOfficesOffline?.(secondsOffline);
+                        runFactoryOffline?.(secondsOffline);
                     }
                 }
 

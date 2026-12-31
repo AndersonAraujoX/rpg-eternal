@@ -514,7 +514,7 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
       {victory && <VictoryModal isOpen={victory} playTime={gameStats.playTime} ascensions={voidAscensions} onContinue={() => actions.setVictory(false)} />}
       {showLog && <LogModal isOpen={showLog} onClose={() => setShowLog(false)} logs={logs} />}
       {showHelp && <HelpModal isOpen={showHelp} onClose={() => setShowHelp(false)} />}
-      {offlineGains && <OfflineModal offlineGains={offlineGains} onClose={actions.closeOfflineModal} />}
+      {offlineGains && <OfflineModal offlineGains={offlineGains} factoryReport={industry.offlineReport} onClose={actions.closeOfflineModal} />}
       {showSettings && <SettingsModal isOpen={showSettings} onClose={() => setShowSettings(false)} actions={actions} importString={importString} setImportString={setImportString} autoSellRarity={autoSellRarity} autoSellUnlocked={isComfortUpgradeUnlocked('auto_sell', { starlightUpgrades, highestFloor: tower.maxFloor || 1, industryUnlocked: Boolean(industry.scpFoundation?.unlocked) || (buildings || []).some(b => b.id === 'industry' && b.level > 0), unlockedEraAutomations })} autoFeedPets={autoFeedPets} theme={theme} />}
       {showInventory && <InventoryModal isOpen={true} items={items} onClose={() => setShowInventory(false)} />}
       {showTower && <TowerModal isOpen={showTower} onClose={() => setShowTower(false)} tower={tower} freezeImmune={globalModifiers.combat.fusion.freezeImmune} actions={actions} starlight={starlight} />}
@@ -1332,6 +1332,8 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
           gold={gold}
           buyMachine={(cost, execute) => { if (gold >= cost) { setGold(g => g - cost); execute(); } }}
           assignedPet={pets.find(p => p.assignment === 'industry')}
+          orderClients={{ town: true, guild: Boolean(guild), meg: backroomsFloor > 1 || backroomsUnlockedTechs.length > 0 }}
+          onOrderReward={actions.payIndustryOrder}
           costReduction={town?.relics?.find(r => r.id === 'relic_gear')?.count ? (town.relics.find(r => r.id === 'relic_gear')!.count * 0.10) : 0}
           backroomsFloor={backroomsFloor}
           backroomsUnlockedTechs={backroomsUnlockedTechs}

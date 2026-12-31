@@ -140,6 +140,7 @@ import { getOutpostDefense } from '../engine/clanAssault';
 import { TUTORIAL_STEPS } from '../data/npcTutorial';
 import { useStoryTutorial } from './useStoryTutorial';
 import { useOffices } from './useOffices';
+import { runIndustryOffline } from '../engine/industryProgress';
 import { FED_TRAVEL_BONUS, OFFERING_COST, OFFERING_FAVOR, PURIFY_COST, applyFavor, getPetTripReduction } from '../engine/offices';
 import { tickCookingBuffs } from '../engine/tavernCooking';
 import { computeBossStats, type BossScalingMode } from '../engine/bossScaling';
@@ -1864,6 +1865,19 @@ export const useGame = (
                         addLog(`Poder Desbloqueado: ${node.name} Lv${currentLevel + 1}!`, 'success');
                     }
                 }
+            },
+            payIndustryOrder: ({ gold: paid = 0, guildXp = 0, scrap = 0, almondWater = 0, anomalyParts = 0 }) => {
+                if (paid > 0) setGold(g => g + paid);
+                if (guildXp > 0) guildState.gainGuildXp(guildXp);
+                if (scrap + almondWater + anomalyParts > 0) {
+                    backrooms.setBackroomsResources(r => ({
+                        ...r,
+                        scrap: (r.scrap || 0) + scrap,
+                        almondWater: (r.almondWater || 0) + almondWater,
+                        anomalyParts: (r.anomalyParts || 0) + anomalyParts
+                    }));
+                }
+                addLog('Encomenda da Indústria entregue e paga.', 'success');
             },
             visitTown: () => {
                 setTownVisited(true);
@@ -4465,6 +4479,10 @@ export const useGame = (
         storyTutorialState: storyTutorial.state,
         hydrateStoryTutorial: storyTutorial.hydrate,
         officesState: offices.state, hydrateOffices: offices.hydrate, runOfficesOffline: offices.runOffline,
+        runFactoryOffline: seconds => setIndustryState?.(prev => {
+            const { state, report } = runIndustryOffline(prev, seconds, prev.tickSpeed, prev.tickCostReduction);
+            return { ...state, offlineReport: report };
+        }),
         arenaOpponents, setArenaOpponents, setRaidActive, setOfflineGains,
         classMastery, setClassMastery,
         town, setTown,

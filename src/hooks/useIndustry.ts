@@ -1,26 +1,29 @@
-import { useState, useEffect, useCallback } from 'react';
-import { simulateIndustryTick, FACTORIO_TECHS, INDUSTRY_MODULES, getModuleCapacity, type LineStatus, type MachineNode, type TechNode } from '../engine/industry';
+import { useState, useEffect, useCallback, useRef } from 'react';
+import { FACTORIO_TECHS, INDUSTRY_MODULES, getModuleCapacity, type LineStatus, type MachineNode } from '../engine/industry';
 import {
     INITIAL_SCP_STATE,
     simulateScpTick,
     transmuteWithScp914,
     resolveContainmentBreach
 } from '../engine/scpFoundation';
+import { SPACE_TECH_ID, advanceIndustry, type IndustryOfflineReport, type IndustryProgress } from '../engine/industryProgress';
+import { advanceOrder, sanitizeOrders, type IndustryOrder, type OrderClient, type OrdersState } from '../engine/industryOrders';
+import type { RecipeAccess } from '../engine/industryDiagnosis';
 import type { ScpFoundationState, Scp914Mode, Scp914Result } from '../engine/types';
 
 const INDUSTRY_SAVE_KEY = 'rpg_eternal_industry';
 
-export interface IndustryState {
-    inventory: Record<string, number>;
-    nodes: MachineNode[];
-    unlockedTechs: string[];
-    activeResearch?: string | null;
-    researchProgress?: Record<string, number>;
+export interface IndustryState extends IndustryProgress {
     rocketPartsBuilt?: number;
-    rocketsLaunched?: number;
     selectedBeltTier?: 'yellow' | 'red' | 'blue';
     selectedInserterTier?: 'basic' | 'fast' | 'stack';
     scpFoundation?: ScpFoundationState;
+    orders?: OrdersState;
+    /** Bônus do último segundo com o jogo aberto; valem também para o tempo fora */
+    tickSpeed?: number;
+    tickCostReduction?: number;
+    /** Produção do tempo fora, para o aviso de volta. Não é salva. */
+    offlineReport?: IndustryOfflineReport | null;
 }
 
 export function useIndustry() {
@@ -85,6 +88,14 @@ export function useIndustry() {
                             .map(String);
                     }
 
+                    // Antes a pesquisa espacial ficava concluída, sem efeito; agora conta como o nível 1
+                    const hadSpaceTech = safeState.unlockedTechs.includes(SPACE_TECH_ID);
+                    safeState.unlockedTechs = safeState.unlockedTechs.filter(id => id !== SPACE_TECH_ID);
+                    safeState.spaceProductivityLevel = Math.max(0, Math.floor(Number(parsed.spaceProductivityLevel) || 0)) || (hadSpaceTech ? 1 : 0);
+                    safeState.orders = sanitizeOrders(parsed.orders);
+                    safeState.tickSpeed = Number(parsed.tickSpeed) > 0 ? Number(parsed.tickSpeed) : 1;
+                    safeState.tickCostReduction = Number(parsed.tickCostReduction) > 0 ? Number(parsed.tickCostReduction) : 0;
+
                     safeState.activeResearch = typeof parsed.activeResearch === 'string' ? parsed.activeResearch : null;
                     safeState.researchProgress = parsed.researchProgress && typeof parsed.researchProgress === 'object' ? parsed.researchProgress : {};
                     safeState.rocketPartsBuilt = typeof parsed.rocketPartsBuilt === 'number' ? parsed.rocketPartsBuilt : 0;
@@ -115,8 +126,11 @@ export function useIndustry() {
     });
 
     useEffect(() => {
-        localStorage.setItem(INDUSTRY_SAVE_KEY, JSON.stringify(state));
+        localStorage.setItem(INDUSTRY_SAVE_KEY, JSON.stringify({ ...state, offlineReport: undefined }));
     }, [state]);
+
+    const stateRef = useRef(state);
+    useEffect(() => { stateRef.current = state; }, [state]);
 
     const addNode = useCallback((machineId: string, recipeId: string = '') => {
         setState(prev => ({
@@ -214,14 +228,14 @@ export function useIndustry() {
     }, []);
 
     const launchRocket = useCallback(() => {
-        let success = false;
+        const { rocketPartsBuilt = 0, inventory } = stateRef.current;
+        const success = rocketPartsBuilt >= 100 && (inventory['satellite'] || 0) >= 1;
         setState(prev => {
             const currentParts = prev.rocketPartsBuilt || 0;
             const hasSat = (prev.inventory['satellite'] || 0) >= 1;
 
             if (currentParts < 100 || !hasSat) return prev;
 
-            success = true;
             return {
                 ...prev,
                 inventory: {
@@ -349,25 +363,7 @@ export function useIndustry() {
 
     const processTick = useCallback((deltaSeconds: number, costReduction: number = 0) => {
         setState(prev => {
-            const activeTech = prev.activeResearch ? FACTORIO_TECHS.find(t => t.id === prev.activeResearch) : null;
-            const result = simulateIndustryTick(prev.nodes, prev.inventory, deltaSeconds, costReduction, activeTech);
-
-            let newUnlockedTechs = [...prev.unlockedTechs];
-            let newActiveResearch = prev.activeResearch;
-            const newResearchProgress = { ...(prev.researchProgress || {}) };
-
-            if (activeTech && result.researchPointsGained > 0) {
-                const currentProgress = (newResearchProgress[activeTech.id] || 0) + result.researchPointsGained;
-                newResearchProgress[activeTech.id] = currentProgress;
-
-                if (currentProgress >= activeTech.pointsRequired) {
-                    // Tech Completed!
-                    if (!newUnlockedTechs.includes(activeTech.id)) {
-                        newUnlockedTechs.push(activeTech.id);
-                    }
-                    newActiveResearch = null;
-                }
-            }
+            const { state: advanced, result } = advanceIndustry(prev, deltaSeconds, costReduction);
 
             setMetrics({
                 powerGenerated: result.powerGenerated,
@@ -379,7 +375,7 @@ export function useIndustry() {
             });
 
             // Simulação SCP se desbloqueado
-            let currentInv = result.newInventory;
+            let currentInv = advanced.inventory;
             let updatedScpState = prev.scpFoundation;
 
             if (prev.scpFoundation && prev.scpFoundation.unlocked) {
@@ -396,14 +392,33 @@ export function useIndustry() {
             }
 
             return {
-                ...prev,
+                ...advanced,
                 inventory: currentInv,
-                unlockedTechs: newUnlockedTechs,
-                activeResearch: newActiveResearch,
-                researchProgress: newResearchProgress,
-                scpFoundation: updatedScpState
+                scpFoundation: updatedScpState,
+                tickSpeed: deltaSeconds,
+                tickCostReduction: costReduction
             };
         });
+    }, []);
+
+    // Um clique duplo no mesmo quadro não pode pagar o mesmo pedido duas vezes
+    const lastDelivery = useRef('');
+    /** Tira os itens do estoque e passa ao próximo pedido. `false` se não havia o bastante. */
+    const deliverOrder = useCallback((order: IndustryOrder, access: RecipeAccess): boolean => {
+        const { inventory, orders } = stateRef.current;
+        const key = `${order.client}:${orders?.[order.client]?.done ?? 0}`;
+        if (lastDelivery.current === key || (inventory[order.itemId] || 0) < order.amount) return false;
+        lastDelivery.current = key;
+        setState(prev => ({
+            ...prev,
+            inventory: { ...prev.inventory, [order.itemId]: Math.max(0, (prev.inventory[order.itemId] || 0) - order.amount) },
+            orders: advanceOrder(order.client, prev.orders, access, true)
+        }));
+        return true;
+    }, []);
+
+    const skipOrder = useCallback((client: OrderClient, access: RecipeAccess) => {
+        setState(prev => ({ ...prev, orders: advanceOrder(client, prev.orders, access, false) }));
     }, []);
 
     return {
@@ -424,6 +439,8 @@ export function useIndustry() {
         respondToBreach,
         unlockScpSite,
         processTick,
+        deliverOrder,
+        skipOrder,
         setIndustryState: setState
     };
 }

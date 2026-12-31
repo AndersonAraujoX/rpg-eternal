@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Settings, Zap, Package, Beaker, Plus, Trash2, Cpu, Rocket, CheckCircle2, Lock, Play, ShieldAlert, AlertTriangle, Activity, Radio, Wrench, X, Layers, ChevronDown, ChevronUp } from 'lucide-react';
+import { Settings, Zap, Package, Beaker, Plus, Trash2, Cpu, Rocket, CheckCircle2, Lock, Play, ClipboardList, ShieldAlert, AlertTriangle, Activity, Radio, Wrench, X, Layers, ChevronDown, ChevronUp } from 'lucide-react';
 import { MACHINES, RECIPES, INDUSTRY_ITEMS, FACTORIO_TECHS, countMachines, getBoostedLines, getLineEffects, getMachinePrice, getPowerDraw, type LineStatus, type MachineInfo, type MachineNode, type TechNode } from '../../engine/industry';
 import {
     INDUSTRY_BLUEPRINTS,
@@ -15,7 +15,10 @@ import {
 } from '../../hooks/useLogistics';
 import { DRONE_SPECS, type DroneTier } from '../../engine/logisticsNetwork';
 import type { Scp914Mode, ScpAnomaly } from '../../engine/types';
-import { getLineFix, getRecipeLockText, type LineFix } from '../../engine/industryDiagnosis';
+import { getLineFix, getRecipeLockText, type LineFix, type RecipeAccess } from '../../engine/industryDiagnosis';
+import { ROCKET_SPEED_BONUS, SPACE_PRODUCTIVITY_BONUS, SPACE_TECH_ID, getTechPoints } from '../../engine/industryProgress';
+import { ORDER_CLIENTS, getOrder, type IndustryOrder, type OrderClient, type OrderReward } from '../../engine/industryOrders';
+import { OrdersPanel } from '../industry/OrdersPanel';
 import { LinePriorityPicker, LineStatusRow } from '../industry/LineStatusRow';
 import { BeaconTargets } from '../industry/BeaconTargets';
 import { ModuleSlots } from '../industry/ModuleSlots';
@@ -41,11 +44,16 @@ interface IndustryModalProps {
         executeScp914?: (inputItemId: string, mode: Scp914Mode) => any;
         respondToBreach?: (anomalyId: string, method: 'blast_doors' | 'mtf_strike' | 'sedative', partyPower?: number) => { success: boolean; message: string };
         unlockScpSite?: () => void;
+        deliverOrder?: (order: IndustryOrder, access: RecipeAccess) => boolean;
+        skipOrder?: (client: OrderClient, access: RecipeAccess) => void;
     };
     gold: number;
     buyMachine: (cost: number, execute: () => void) => void;
     assignedPet?: any;
     costReduction?: number;
+    /** Quem já pode fazer encomendas */
+    orderClients?: Record<OrderClient, boolean>;
+    onOrderReward?: (reward: OrderReward) => void;
     backroomsFloor?: number;
     backroomsUnlockedTechs?: string[];
     heroes?: any[];
@@ -194,13 +202,15 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
     buyMachine, 
     assignedPet, 
     costReduction = 0, 
+    orderClients = { town: true, guild: false, meg: false },
+    onOrderReward,
     backroomsFloor = 1,
     backroomsUnlockedTechs = [],
     heroes = [],
     partyPower = 1000,
     logistics
 }) => {
-    const [activeTab, setActiveTab] = useState<'factory' | 'research' | 'scp_site' | 'logistics'>('factory');
+    const [activeTab, setActiveTab] = useState<'factory' | 'orders' | 'research' | 'scp_site' | 'logistics'>('factory');
     const [researchSubTab, setResearchSubTab] = useState<'tree' | 'rocket'>('tree');
     const [showPowerDrawer, setShowPowerDrawer] = useState(false);
     const [showAllInventory, setShowAllInventory] = useState(false);
@@ -247,7 +257,9 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
 
     const activeTech = activeResearch ? FACTORIO_TECHS.find(t => t.id === activeResearch) : null;
     const activeProgress = activeTech ? (researchProgress[activeTech.id] || 0) : 0;
-    const activePercent = activeTech ? Math.min(100, (activeProgress / activeTech.pointsRequired) * 100) : 0;
+    const spaceLevel = industryState.spaceProductivityLevel ?? 0;
+    const activePoints = activeTech ? getTechPoints(activeTech, spaceLevel) : 0;
+    const activePercent = activeTech ? Math.min(100, (activeProgress / activePoints) * 100) : 0;
 
     const formatRate = (val: number) => {
         if (Math.abs(val) < 0.01) return '0.0/s';
@@ -257,7 +269,7 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
     const handleLaunch = () => {
         const success = launchRocket();
         if (success) {
-            setLaunchMessage('FOGUETE LANÇADO COM SUCESSO! +1.000 Ciência Espacial Branca obtida!');
+            setLaunchMessage('FOGUETE LANÇADO COM SUCESSO! +1.000 Ciência Espacial Branca e +2% de velocidade permanente na fábrica!');
             setTimeout(() => setLaunchMessage(null), 6000);
         }
     };
@@ -266,6 +278,10 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
     const recipeAccess = { unlockedTechs, megTechs: backroomsUnlockedTechs, backroomsFloor };
     const isRecipeUnlocked = (recipeId: string) => getRecipeLockText(recipeId, recipeAccess) === null;
 
+    const readyOrders = ORDER_CLIENTS.filter(client => {
+        const order = orderClients[client] ? getOrder(client, industryState.orders, recipeAccess) : null;
+        return order !== null && (inventory[order.itemId] || 0) >= order.amount;
+    }).length;
     const boostedLines = getBoostedLines(nodes);
     const priceOf = (machine: MachineInfo) => getMachinePrice(machine, countMachines(nodes, machine.id));
     const lineStatus: Record<string, LineStatus> = metrics.lineStatus ?? {};
@@ -372,6 +388,15 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                         className={`px-4 py-2 rounded font-bold text-xs flex items-center gap-2 transition-colors ${activeTab === 'factory' ? 'bg-amber-600 text-stone-950' : 'bg-stone-800 text-stone-400 hover:bg-stone-700'}`}
                     >
                         <Settings size={16} /> Fábrica
+                    </button>
+                    <button
+                        onClick={() => setActiveTab('orders')}
+                        className={`px-4 py-2 rounded font-bold text-xs flex items-center gap-2 transition-colors ${activeTab === 'orders' ? 'bg-amber-600 text-stone-950' : 'bg-stone-800 text-stone-400 hover:bg-stone-700'}`}
+                    >
+                        <ClipboardList size={16} aria-hidden /> Encomendas
+                        {readyOrders > 0 && activeTab !== 'orders' && (
+                            <span className="bg-amber-600 text-stone-950 text-[10px] px-1.5 rounded">{readyOrders === 1 ? '1 pronta' : `${readyOrders} prontas`}</span>
+                        )}
                     </button>
                     <button 
                         onClick={() => setActiveTab('research')} 
@@ -806,6 +831,18 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                     )}
 
                     {/* ── LOGÍSTICA ───────────────────────────────────────────────── */}
+                    {activeTab === 'orders' && (
+                        <OrdersPanel
+                            orders={industryState.orders}
+                            access={recipeAccess}
+                            inventory={inventory}
+                            flowPerSecond={metrics.flowPerSecond || {}}
+                            openClients={orderClients}
+                            onDeliver={order => { if (industryState.deliverOrder?.(order, recipeAccess)) onOrderReward?.(order.reward); }}
+                            onSkip={client => industryState.skipOrder?.(client, recipeAccess)}
+                        />
+                    )}
+
                     {activeTab === 'logistics' && logistics && <LogisticsPanel logistics={logistics} megTechs={backroomsUnlockedTechs} />}
 
                     {/* ── TAB 2: PESQUISA & FOGUETE ────────────────────────────────── */}
@@ -874,10 +911,10 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                                                     />
                                                 </div>
                                                 <div className="flex justify-between text-xs tabular-nums text-stone-400">
-                                                    <span>{activeProgress.toFixed(1)} / {activeTech.pointsRequired} Pontos ({activePercent.toFixed(1)}%)</span>
-                                                    <span>Consumo por ciclo: {Object.entries(activeTech.cost).map(([sci, am]) => {
+                                                    <span>{activeProgress.toFixed(1)} / {activePoints} Pontos ({activePercent.toFixed(1)}%)</span>
+                                                    <span>Consumo por ponto: {Object.keys(activeTech.cost).map(sci => {
                                                         const item = INDUSTRY_ITEMS.find(i => i.id === sci);
-                                                        return `${am} ${item?.name || sci}`;
+                                                        return `1 ${item?.name || sci}`;
                                                     }).join(' + ')}</span>
                                                 </div>
                                             </div>
@@ -893,7 +930,8 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                                                 const isCurrent = activeResearch === tech.id;
                                                 const hasPrereqs = tech.prerequisites.every(p => unlockedTechs.includes(p));
                                                 const progress = researchProgress[tech.id] || 0;
-                                                const percent = Math.min(100, (progress / tech.pointsRequired) * 100);
+                                                const points = getTechPoints(tech, spaceLevel);
+                                                const percent = Math.min(100, (progress / points) * 100);
 
                                                 return (
                                                     <div 
@@ -938,12 +976,16 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                                                             )}
 
                                                             <div className="bg-stone-950 p-2 rounded border border-stone-700 text-[10px] tabular-nums text-stone-400 space-y-1 mb-3">
-                                                                <div>Custo: {Object.entries(tech.cost).map(([sci, am]) => {
+                                                                {tech.id === SPACE_TECH_ID && spaceLevel > 0 && (
+                                                                    <div className="text-stone-200">Nível {spaceLevel}: +{Math.round(spaceLevel * SPACE_PRODUCTIVITY_BONUS * 100)}% de produtos</div>
+                                                                )}
+                                                                <div>Custo: {Object.entries(tech.cost).map(([sci, base]) => {
+                                                                    const am = tech.id === SPACE_TECH_ID ? points : base;
                                                                     const item = INDUSTRY_ITEMS.find(i => i.id === sci);
                                                                     return `${am} ${item?.name || sci}`;
                                                                 }).join(' + ')}</div>
                                                                 {!isUnlocked && progress > 0 && (
-                                                                    <div className="text-stone-200">Progresso: {progress.toFixed(0)}/{tech.pointsRequired} ({percent.toFixed(0)}%)</div>
+                                                                    <div className="text-stone-200">Progresso: {progress.toFixed(0)}/{points} ({percent.toFixed(0)}%)</div>
                                                                 )}
                                                             </div>
                                                         </div>
@@ -978,7 +1020,7 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                                         </div>
                                         <h3 className="text-2xl font-bold text-stone-200 tabular-nums">SILO DE LANÇAMENTO ORBITAL</h3>
                                         <p className="text-xs text-stone-400 max-w-md mt-1">
-                                            Construa as 100 Peças de Foguete, insira o Satélite de Telecomunicações e envie cargas espaciais para obter Ciência Branca e multiplicadores globais permanentes!
+                                            Construa as 100 Peças de Foguete, insira o Satélite de Telecomunicações e envie cargas espaciais para obter 1.000 de Ciência Branca. Cada lançamento também acelera a fábrica inteira em +{ROCKET_SPEED_BONUS * 100}%, para sempre.
                                         </p>
 
                                         <div className="w-full mt-6 p-4 space-y-3">
@@ -995,7 +1037,7 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
 
                                             <div className="flex justify-between items-center text-xs tabular-nums pt-2 border-t border-stone-700 text-stone-400">
                                                 <span>Satélites em Estoque: <strong className="text-stone-100">{(inventory['satellite'] || 0)}</strong></span>
-                                                <span>Total de Foguetes Lançados: <strong className="text-stone-200">{rocketsLaunched}</strong></span>
+                                                <span>Total de Foguetes Lançados: <strong className="text-stone-200">{rocketsLaunched}</strong> (+{Math.round(rocketsLaunched * ROCKET_SPEED_BONUS * 100)}% de velocidade)</span>
                                             </div>
                                         </div>
 

@@ -503,14 +503,14 @@ export const FACTORIO_TECHS: TechNode[] = [
     {
         id: 'tech_space_productivity',
         name: 'Produtividade Espacial Infinita',
-        description: 'Pesquisa repetível que aprimora toda a produção global e combate com dados orbitais.',
+        description: 'Pesquisa repetível: os dados dos foguetes fazem a fábrica inteira render mais. Cada nível custa 500 pontos a mais.',
         emoji: '⚪',
         tier: 7,
         cost: { 'science_white': 500 },
         pointsRequired: 500,
         prerequisites: ['tech_rocket_silo'],
         unlockedRecipes: [],
-        bonusDescription: '+5% de Dano Global, +5% de Ouro e +5% de Velocidade da Vila por nível'
+        bonusDescription: '+2% de produtos grátis em toda a fábrica por nível'
     }
 ];
 
@@ -683,7 +683,9 @@ export function simulateIndustryTick(
     inventory: Record<string, number>, 
     deltaSeconds: number, 
     costReduction: number = 0,
-    activeResearchTech?: TechNode | null
+    activeResearchTech?: TechNode | null,
+    /** Produtos grátis em todas as linhas (fração) */
+    globalProductivity: number = 0
 ): IndustrySimulationResult {
     const newInventory = { ...inventory };
     const flowPerSecond = new Map<string, number>();
@@ -694,7 +696,10 @@ export function simulateIndustryTick(
     };
 
     const boosted = getBoostedLines(nodes);
-    const effectsOf = (node: MachineNode) => getLineEffects(node, boosted.has(node.id));
+    const effectsOf = (node: MachineNode) => {
+        const effects = getLineEffects(node, boosted.has(node.id));
+        return { ...effects, productivity: effects.productivity + globalProductivity };
+    };
 
     const jobs: LineJob[] = [];
     nodes.forEach(node => {

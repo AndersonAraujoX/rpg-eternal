@@ -1,3 +1,4 @@
+import type { OrderReward } from './industryOrders';
 import type { WeatherType } from './weather';
 
 export type Stats = {
@@ -866,6 +867,8 @@ export interface GameActions {
     confirmRebirth: (preservedBuildingIds?: string[], preservedHeroId?: string) => void;
     buyPrestigeNode: (nodeId: string) => void;
     visitTown: () => void;
+    /** Pagamento de uma encomenda entregue pela Indústria */
+    payIndustryOrder: (reward: OrderReward) => void;
     triggerAscension: () => void;
     ascendToVoid: () => void;
     enterVoid: () => void;
