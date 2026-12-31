@@ -24,6 +24,9 @@ import { BeaconTargets } from '../industry/BeaconTargets';
 import { ModuleSlots } from '../industry/ModuleSlots';
 import { describeLock, getDroneLock, getMachineLock } from '../../engine/industryMachines';
 import { INITIAL_SCP_STATE, checkScpUnlockCondition, calculateScpPassiveBuffs } from '../../engine/scpFoundation';
+import { LaplaceIndustryAdvisor } from '../industry/LaplaceIndustryAdvisor';
+import type { LaplaceIndustryActionTarget } from '../../engine/laplaceIndustryAdvisor';
+import type { LaplaceVoiceCuePlayer } from '../../engine/laplaceVoiceCue';
 
 interface IndustryModalProps {
     isOpen: boolean;
@@ -60,6 +63,8 @@ interface IndustryModalProps {
     partyPower?: number;
     /** Rede de drones; sem ela a aba Logística não aparece */
     logistics?: Logistics;
+    isSoundOn?: boolean;
+    laplaceVoicePlayer?: Pick<LaplaceVoiceCuePlayer, 'playCue' | 'stop'>;
 }
 
 const LogisticsPanel: React.FC<{ logistics: Logistics; megTechs: string[] }> = ({ logistics, megTechs }) => {
@@ -208,7 +213,9 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
     backroomsUnlockedTechs = [],
     heroes = [],
     partyPower = 1000,
-    logistics
+    logistics,
+    isSoundOn = true,
+    laplaceVoicePlayer,
 }) => {
     const [activeTab, setActiveTab] = useState<'factory' | 'orders' | 'research' | 'scp_site' | 'logistics'>('factory');
     const [researchSubTab, setResearchSubTab] = useState<'tree' | 'rocket'>('tree');
@@ -450,6 +457,38 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
 
                 {/* Content Area */}
                 <div className="flex-1 overflow-y-auto bg-stone-950 p-4 rounded border border-stone-700 custom-scrollbar">
+                    <LaplaceIndustryAdvisor
+                        snapshot={{
+                            backroomsFloor,
+                            powerEfficiency: metrics.powerEfficiency ?? 1,
+                            powerConsumed: metrics.powerConsumed ?? 0,
+                            nodesCount: nodes.length,
+                            slowLines,
+                            readyOrders,
+                            activeResearch: activeResearch ?? null,
+                            rocketPartsBuilt,
+                            rocketsLaunched,
+                            unlockedTechsCount: unlockedTechs.length,
+                            hasActiveBreach: Boolean(isScpUnlocked && scpFoundation.activeBreach),
+                        }}
+                        isSoundOn={isSoundOn}
+                        voicePlayer={laplaceVoicePlayer}
+                        onNavigate={(target: LaplaceIndustryActionTarget) => {
+                            if (target === 'open_power') {
+                                setActiveTab('factory');
+                                setShowPowerDrawer(true);
+                            } else if (target === 'scp_site') {
+                                if (isScpUnlocked) {
+                                    setActiveTab('scp_site');
+                                    if (!scpFoundation.unlocked) {
+                                        unlockScpSite?.();
+                                    }
+                                }
+                            } else {
+                                setActiveTab(target);
+                            }
+                        }}
+                    />
 
                     {/* ── TAB 1: FÁBRICA (BLUEPRINTS + ESTOQUE ATIVO + MODO AVANÇADO) ── */}
                     {activeTab === 'factory' && (
