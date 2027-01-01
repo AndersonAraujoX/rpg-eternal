@@ -1,5 +1,6 @@
 import type { AriaEmotion } from './ariaPortraits';
 import { resolveAriaEra, type AriaEraId } from './ariaEras';
+import { GALAXY_PROJECT_NAME, LAST_PROJECT_STAGE, type GalaxyProjectDefinition } from '../engine/galaxyProject';
 import type { StoryChapter } from './storyTutorial';
 
 export type AriaDialogueMode = 'story' | 'system';
@@ -381,3 +382,15 @@ export const storyChapterToScene = (
         targetModal: chapter.targetModal
     };
 };
+
+/** A fala que fecha cada etapa do Farol da Singularidade. */
+export const galaxyProjectToScene = (def: GalaxyProjectDefinition): AriaDialogueScene => ({
+    id: `galaxy_project_${def.stage}`,
+    mode: 'story',
+    title: def.name,
+    subtitle: GALAXY_PROJECT_NAME,
+    badge: def.stage === LAST_PROJECT_STAGE ? 'Fronteira Cósmica concluída' : `Etapa ${def.stage} de ${LAST_PROJECT_STAGE}`,
+    era: 'cosmic',
+    emotion: def.stage === 2 ? 'surprised' : 'happy',
+    lines: [...def.guideLines]
+});

@@ -894,6 +894,7 @@ function App() {
         setImportString={setImportString}
         showLockedSystems={showLockedSystems}
         onToggleShowLockedSystems={toggleShowLockedSystems}
+        onAriaScene={ariaDialogue.triggerCustomScene}
         modals={{
           showShop, setShowShop,
           showTown, setShowTown,

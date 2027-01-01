@@ -1,6 +1,9 @@
 import { getRocketFleetMult } from '../engine/rocketRewards';
+import {
+    INITIAL_GALAXY_PROJECT, completeStage, deliverOres, sanitizeGalaxyProject, type GalaxyProjectDefinition, type GalaxyProjectState
+} from '../engine/galaxyProject';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { Hero, LogEntry, MarketTrendType, Pet, Spaceship } from '../engine/types';
+import type { GalaxySector, Hero, LogEntry, MarketTrendType, Pet, Spaceship } from '../engine/types';
 import type { BackroomsResources } from '../engine/backrooms';
 import type { WeatherType } from '../engine/weather';
 import type { IndustryState } from './useIndustry';
@@ -29,7 +32,7 @@ import {
 } from '../engine/marketLateGame';
 import {
     MAX_FLEET_SIZE, SECTORS, SHIP_BLUEPRINTS, SPACE_ORES, assembleShip, claimMissionCargo,
-    DREADNOUGHT_TECH_ID, dispatchFleetMission, getOreMult, getPropulsionMult, getVoidPortalLoot, simulateFleetMissionTick, type MiningMission, type SpaceMiningShip
+    DREADNOUGHT_TECH_ID, dispatchFleetMission, getOreMult, getHazardPayout, getPropulsionMult, getVoidPortalLoot, refitShip, simulateFleetMissionTick, type MiningMission, type SpaceMiningShip
 } from '../engine/spaceFleet';
 import { INDUSTRY_ITEMS, getSurplusPrice } from '../engine/industry';
 import { DOCTRINES, getDoctrineEffects, type DoctrineId } from '../data/prestige.constants';
@@ -58,6 +61,8 @@ export interface FusionState {
     ships: SpaceMiningShip[];
     missions: MiningMission[];
     spaceOres: Record<string, number>;
+    /** Farol da Singularidade, o Projeto Final da Galáxia */
+    galaxyProject: GalaxyProjectState;
     /** Doutrina da ascensão atual; vazio antes da primeira escolha */
     doctrine: DoctrineId | '';
     /** Compras de contratos de arbitragem no ciclo atual */
@@ -80,6 +85,7 @@ export const INITIAL_FUSION_STATE: FusionState = {
     ships: [],
     missions: [],
     spaceOres: {},
+    galaxyProject: INITIAL_GALAXY_PROJECT,
     doctrine: '',
     contractPurchases: {},
     clock: 0
@@ -99,8 +105,13 @@ export const hydrateFusionState = (saved: unknown): FusionState => {
         if (sameShape) next[key] = value;
     }
     if (!DOCTRINES.some(d => d.id === next.doctrine)) next.doctrine = '';
-    return next as unknown as FusionState;
+    const state = next as unknown as FusionState;
+    return { ...state, ships: state.ships.map(refitShip), galaxyProject: sanitizeGalaxyProject(state.galaxyProject) };
 };
+
+/** Tudo o que acelera a Frota além do casco: Doutrina, propulsão da M.E.G. e foguetes. */
+export const getFleetSpeed = (doctrine: DoctrineId | '', techs: readonly string[], rocketsLaunched?: number): number =>
+    getDoctrineEffects(doctrine || null).fleetSpeed * getPropulsionMult(techs) * getRocketFleetMult(rocketsLaunched);
 
 export const getEquippedCursedRelics = (state: FusionState): CursedRelic[] =>
     state.ownedCursedRelics.filter(r => state.equippedCursedRelicIds.includes(r.id));
@@ -140,6 +151,11 @@ export interface FusionLoopsContext {
     megTechs?: string[];
     /** Cada foguete lançado pela Indústria melhora a Frota */
     rocketsLaunched?: number;
+    galaxy?: GalaxySector[];
+    /** Paga Luz Estelar já com os bônus do reino; sem ele, credita direto */
+    gainStarlight?: (amount: number) => void;
+    /** Injetável para teste */
+    rng?: () => number;
     addLog: (message: string, type?: LogEntry['type']) => void;
 }
 
@@ -397,10 +413,11 @@ export function useFusionLoops(ctx: FusionLoopsContext) {
         const ship = s.ships.find(sh => sh.id === shipId);
         const sector = SECTORS.find(se => se.id === sectorId);
         if (!ship || !sector) return;
-        const { fleetSpeed } = getDoctrineEffects(s.doctrine || null);
         const { mission, fuelConsumed } = dispatchFleetMission(
-            { ...ship, speedMultiplier: ship.speedMultiplier * fleetSpeed * getPropulsionMult(c.megTechs ?? []) * getRocketFleetMult(c.rocketsLaunched) }, sector, Date.now(), c.spaceship.fuel
+            { ...ship, speedMultiplier: ship.speedMultiplier * getFleetSpeed(s.doctrine, c.megTechs ?? [], c.rocketsLaunched) }, sector, Date.now(), c.spaceship.fuel,
+            { shields: c.spaceship.parts?.shields, rng: c.rng }
         );
+        ctxRef.current = { ...c, spaceship: { ...c.spaceship, fuel: c.spaceship.fuel - fuelConsumed } };
         c.setSpaceship(sp => ({ ...sp, fuel: Math.max(0, sp.fuel - fuelConsumed) }));
         patch({
             ships: s.ships.map(sh => sh.id === shipId ? { ...sh, isBusy: true } : sh),
@@ -416,8 +433,10 @@ export function useFusionLoops(ctx: FusionLoopsContext) {
         const c = ctxRef.current;
         const techs = c.megTechs ?? [];
         const { freedShip, oreGained } = claimMissionCargo(mission, ship);
-        const amount = Math.round(oreGained.amount * getOreMult(techs) * getRocketFleetMult(c.rocketsLaunched));
-        const portal = getVoidPortalLoot(techs, SECTORS.find(se => se.id === mission.sectorId)?.richnessMultiplier ?? 1);
+        const sector = SECTORS.find(se => se.id === mission.sectorId);
+        const payout = getHazardPayout(sector, mission.hazardHit);
+        const amount = Math.round(oreGained.amount * getOreMult(techs) * getRocketFleetMult(c.rocketsLaunched) * payout.oreMult);
+        const portal = getVoidPortalLoot(techs, sector?.richnessMultiplier ?? 1);
         patch({
             ships: s.ships.map(sh => sh.id === ship.id ? freedShip : sh),
             missions: s.missions.filter(m => m.id !== missionId),
@@ -425,7 +444,12 @@ export function useFusionLoops(ctx: FusionLoopsContext) {
         });
         if (portal.cosmicDust > 0) c.setCosmicDust?.(v => v + portal.cosmicDust);
         if (portal.voidMatter > 0) c.setVoidMatter(v => v + portal.voidMatter);
-        c.addLog(`📦 +${amount} ${SPACE_ORES[oreGained.oreType]?.name}. Venda no Mercado.`
+        if (payout.starlight > 0) {
+            if (c.gainStarlight) c.gainStarlight(payout.starlight);
+            else c.setStarlight?.(v => v + payout.starlight);
+        }
+        c.addLog(`📦 +${amount} ${SPACE_ORES[oreGained.oreType]?.name}. ${mission.hazardHit ? `${ship.name} foi atingida e perdeu metade da carga.` : 'Venda no Mercado.'}`
+            + (payout.starlight > 0 ? ' O setor perigoso também rendeu Luz Estelar.' : '')
             + (portal.voidMatter > 0 ? ` O Portal trouxe +${portal.cosmicDust} Poeira Cósmica e +${portal.voidMatter} Matéria do Vazio.` : ''), 'loot');
     }), [attempt, patch]);
 
@@ -449,6 +473,32 @@ export function useFusionLoops(ctx: FusionLoopsContext) {
         if (!oreType || needed <= 0 || current < needed) return false;
         patch({ spaceOres: { ...s.spaceOres, [oreType]: current - needed } });
         return true;
+    }, [patch]);
+
+    const addSpaceOre = useCallback((oreType: string, amount: number) => {
+        if (!(amount > 0)) return;
+        const { spaceOres } = stateRef.current;
+        patch({ spaceOres: { ...spaceOres, [oreType]: (spaceOres[oreType] || 0) + amount } });
+    }, [patch]);
+
+    // ── Projeto Final da Galáxia ─────────────────────────────────────────
+    const deliverProjectOres = useCallback(() => {
+        const s = stateRef.current;
+        const res = deliverOres(s.galaxyProject, s.spaceOres);
+        if (!res) return;
+        patch({ galaxyProject: res.project, spaceOres: res.spaceOres });
+        ctxRef.current.addLog(`Farol da Singularidade: entregou ${Object.entries(res.spent).map(([id, n]) => `${n} ${SPACE_ORES[id]?.name}`).join(' e ')}.`, 'action');
+    }, [patch]);
+
+    /** Devolve a etapa concluída, para a tela contar a história, ou `null` se ainda falta algo. */
+    const completeProjectStage = useCallback((): GalaxyProjectDefinition | null => {
+        const s = stateRef.current;
+        const c = ctxRef.current;
+        const res = completeStage({ project: s.galaxyProject, galaxy: c.galaxy ?? [], rocketsLaunched: c.rocketsLaunched, megTechs: c.megTechs });
+        if (!res) return null;
+        patch({ galaxyProject: res.project });
+        c.addLog(`Farol da Singularidade: ${res.completed.name} concluída! ${res.completed.reward}.`, 'achievement');
+        return res.completed;
     }, [patch]);
 
     const sellSurplus = useCallback((itemId: string, amount: number) => {
@@ -537,7 +587,7 @@ export function useFusionLoops(ctx: FusionLoopsContext) {
                 const sector = SECTORS.find(se => se.id === m.sectorId);
                 if (!ship || !sector) return m;
                 // Pelo relógio real, para que a missão avance com o jogo fechado
-                const drill = { ...ship, miningRatePerSecond: ship.miningRatePerSecond * doctrine.fleetSpeed * getPropulsionMult(c.megTechs ?? []) * getRocketFleetMult(c.rocketsLaunched) };
+                const drill = { ...ship, miningRatePerSecond: ship.miningRatePerSecond * getFleetSpeed(s.doctrine, c.megTechs ?? [], c.rocketsLaunched) };
                 return simulateFleetMissionTick(m, drill, sector, (now - m.startedAt) / 1000 - m.elapsedSeconds);
             });
         }
@@ -609,6 +659,9 @@ export function useFusionLoops(ctx: FusionLoopsContext) {
         claimMission,
         sellSpaceOre,
         consumeSpaceOre,
+        addSpaceOre,
+        deliverProjectOres,
+        completeProjectStage,
         sellSurplus,
         executeContract,
         contractResetSecondsLeft: getContractResetSecondsLeft(state.clock),

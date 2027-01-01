@@ -43,14 +43,14 @@ describe('Modular Space Fleet Engine (Space Asteroid Mining)', () => {
         it('should create an active mission, mark ship as busy, and consume fuel (Happy Path)', () => {
             // Arrange
             const ship = assembleShip('s1', 'Explorer', 'scout_chassis', 'chemical_thruster', 'plasma_cutter');
-            const sector = SECTORS[0]; // distance 50, speed 1.0 -> duration 50s, fuel cost 10
+            const sector = SECTORS[0]; // distância 50, velocidade 3 -> 16s, 10 de combustível
 
             // Act
             const { mission, updatedShip, fuelConsumed } = dispatchFleetMission(ship, sector, 1000, 50);
 
             // Assert
             expect(mission.shipId).toBe('s1');
-            expect(mission.durationSeconds).toBe(50);
+            expect(mission.durationSeconds).toBe(16);
             expect(updatedShip.isBusy).toBe(true);
             expect(fuelConsumed).toBe(10);
             expect(mission.completed).toBe(false);

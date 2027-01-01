@@ -3,12 +3,12 @@ import { Droplets, LogOut, Lock, Swords } from 'lucide-react';
 import { BACKROOMS_RESEARCHES } from '../../engine/backrooms';
 import { getMegHeroSlots } from '../../engine/megHeroes';
 import {
-    COLOSSEUM_LINE_LIMIT, COLOSSEUM_LINE_MULT, calculateArmadaTotalPower, getColosseumPower, getDeepDiveWinChance,
+    COLOSSEUM_LINE_LIMIT, COLOSSEUM_LINE_MULT, getColosseumPower, getDeepDiveWinChance,
     type ChimericInfusion, type ColosseumFormation, type FleetShipClass
 } from '../../engine/liminalInnovations';
 import {
     ARMADA_CAMPAIGNS, CHIMERA_GOLD_COST, DEEP_DIVE_DEPTHS, FRONTIER_DAILY_LIMIT, FRONTIER_TECHS, INFUSIONS,
-    MAX_ARMADA_SIZE, SHIP_COSTS, getColosseumGold, getColosseumOpponentPower, getFrontierEntries, type MegFrontier
+    MAX_ARMADA_SIZE, SHIP_COSTS, getArmadaRating, getColosseumGold, getColosseumOpponentPower, getFrontierEntries, type MegFrontier
 } from '../../hooks/useMegFrontier';
 import type { Hero, Pet } from '../../engine/types';
 
@@ -225,7 +225,7 @@ export const ArmadaPanel: React.FC<PanelProps> = ({ frontier }) => {
         return () => clearInterval(timer);
     }, [campaign]);
     const inv = frontier.industryInventory;
-    const rating = calculateArmadaTotalPower(armada, frontier.heroes).fleetRating;
+    const rating = getArmadaRating(armada, frontier.heroes, frontier.armadaEscort);
     const active = ARMADA_CAMPAIGNS.find(c => c.id === campaign?.id);
     const left = active && campaign ? Math.max(0, Math.ceil(active.seconds - (now - campaign.startedAt) / 1000)) : 0;
 
@@ -234,6 +234,11 @@ export const ArmadaPanel: React.FC<PanelProps> = ({ frontier }) => {
             <div className="flex flex-col gap-4 tabular-nums" data-testid="armada-panel">
                 <Title title="Armada Cósmica" text="Naves de guerra feitas com peças da Indústria. A força da Armada decide quais campanhas ela vence."
                     aside={`Força ${rating.toLocaleString()} · ${armada.length}/${MAX_ARMADA_SIZE} naves`} />
+                <p className="text-xs text-stone-300">
+                    {frontier.armadaEscort > 1
+                        ? `Couraçados da Frota parados na base: +${Math.round((frontier.armadaEscort - 1) * 100)}% de força.`
+                        : 'Cada Couraçado da Frota de Mineração parado na base soma +10% de força à Armada.'}
+                </p>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                     {(Object.keys(SHIP_COSTS) as FleetShipClass[]).map(id => {
                         const cost = SHIP_COSTS[id];

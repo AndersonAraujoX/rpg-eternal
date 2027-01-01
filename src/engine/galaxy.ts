@@ -61,6 +61,25 @@ export const calculateGalaxyIncome = (galaxy: GalaxySector[]) => {
     return income;
 };
 
+/** Os setores pagam a cada ciclo; a Luz Estelar, mais rara, tem o valor contado por minuto. */
+export const GALAXY_INCOME_SECONDS = 10;
+
+/** Renda extra dos setores perigosos (Luz Estelar por minuto, Platina por ciclo): quem investiu em Escudos para tomá-los recebe mais. */
+export const HAZARD_SECTOR_YIELD: Record<NonNullable<GalaxySector['hazardLevel']>, { starlight: number; platinum: number }> = {
+    safe: { starlight: 0, platinum: 0 },
+    low: { starlight: 0, platinum: 0 },
+    medium: { starlight: 0, platinum: 0 },
+    high: { starlight: 1, platinum: 1 },
+    extreme: { starlight: 3, platinum: 3 }
+};
+
+export const getSectorHazardYield = (sector: GalaxySector): { starlight: number; platinum: number } =>
+    HAZARD_SECTOR_YIELD[sector.hazardLevel ?? 'safe'] ?? HAZARD_SECTOR_YIELD.safe;
+
+export const calculateHazardYield = (galaxy: readonly GalaxySector[]): { starlight: number; platinum: number } =>
+    galaxy.filter(s => s.isOwned).map(getSectorHazardYield)
+        .reduce((sum, y) => ({ starlight: sum.starlight + y.starlight, platinum: sum.platinum + y.platinum }), { starlight: 0, platinum: 0 });
+
 export const calculateGalaxyBuffs = (galaxy: GalaxySector[]) => {
     const buffs = { goldMult: 0, damageMult: 0, xpMult: 0, miningSpeed: 0 };
     galaxy.filter(s => s.isOwned).forEach(s => {

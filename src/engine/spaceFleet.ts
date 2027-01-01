@@ -7,6 +7,47 @@ export type ShipHullType = 'scout_chassis' | 'corvette_chassis' | 'dreadnought_c
 export type ShipEngineType = 'chemical_thruster' | 'ion_engine' | 'tachyon_warp_drive';
 export type ShipToolType = 'plasma_cutter' | 'subatomic_drill' | 'tachyon_harvester';
 
+export type SectorHazard = 'low' | 'medium' | 'high' | 'extreme';
+
+/** O papel de cada casco. Carga, velocidade e perigo puxam para lados diferentes: nenhum é o melhor em tudo. */
+export interface HullProfile {
+    label: string;
+    role: string;
+    cargo: number;
+    fuel: number;
+    /** Multiplica a velocidade do motor */
+    speed: number;
+    /** Multiplica a extração da ferramenta */
+    mining: number;
+    /** Multiplica o risco do setor */
+    hazard: number;
+    /** Reforço da Armada por nave parada na base */
+    armada: number;
+}
+
+export const HULL_PROFILES: Record<ShipHullType, HullProfile> = {
+    scout_chassis: {
+        label: 'Batedor', role: 'A mais rápida e a que melhor desvia do perigo. Ideal para buscar Luz Estelar.',
+        cargo: 100, fuel: 10, speed: 3, mining: 3, hazard: 0.4, armada: 0
+    },
+    corvette_chassis: {
+        label: 'Corveta', role: 'Meio-termo entre velocidade, carga e consumo.',
+        cargo: 300, fuel: 25, speed: 1, mining: 1, hazard: 1, armada: 0
+    },
+    dreadnought_chassis: {
+        label: 'Couraçado', role: 'Lento e fácil de atingir, mas com carga enorme. Parado na base, reforça a Armada.',
+        cargo: 2500, fuel: 60, speed: 0.35, mining: 1, hazard: 1.25, armada: 0.1
+    }
+};
+
+export const ENGINE_LABELS: Record<ShipEngineType, string> = {
+    chemical_thruster: 'Propulsor Químico', ion_engine: 'Motor Iônico', tachyon_warp_drive: 'Dobra de Táquions'
+};
+
+export const TOOL_LABELS: Record<ShipToolType, string> = {
+    plasma_cutter: 'Cortador de Plasma', subatomic_drill: 'Broca Subatômica', tachyon_harvester: 'Colhedora de Táquions'
+};
+
 export interface SpaceMiningShip {
     id: string;
     name: string;
@@ -27,6 +68,7 @@ export interface AsteroidSector {
     oreType: string;
     richnessMultiplier: number;
     hazardRisk: number; // 0.0 to 1.0 chance of encounter
+    hazardLevel: SectorHazard;
 }
 
 export interface MiningMission {
@@ -40,6 +82,8 @@ export interface MiningMission {
     completed: boolean;
     collectedOre: number;
     hazardsAvoided: number;
+    /** Sorteado na partida; ausente em missões de saves antigos, que voltam ilesas */
+    hazardHit?: boolean;
     claimed: boolean;
 }
 
@@ -50,7 +94,8 @@ export const SECTORS: AsteroidSector[] = [
         distanceUnits: 50,
         oreType: 'starlight_ore',
         richnessMultiplier: 1.0,
-        hazardRisk: 0.10
+        hazardRisk: 0.10,
+        hazardLevel: 'low'
     },
     {
         id: 'sector_nebula_chasm',
@@ -58,7 +103,8 @@ export const SECTORS: AsteroidSector[] = [
         distanceUnits: 120,
         oreType: 'void_alloy',
         richnessMultiplier: 1.8,
-        hazardRisk: 0.25
+        hazardRisk: 0.25,
+        hazardLevel: 'medium'
     },
     {
         id: 'sector_singularity_rim',
@@ -66,9 +112,41 @@ export const SECTORS: AsteroidSector[] = [
         distanceUnits: 300,
         oreType: 'astral_platinum',
         richnessMultiplier: 3.0,
-        hazardRisk: 0.40
+        hazardRisk: 0.40,
+        hazardLevel: 'high'
+    },
+    {
+        id: 'sector_collapse_core',
+        name: 'Núcleo do Colapso',
+        distanceUnits: 400,
+        oreType: 'astral_platinum',
+        richnessMultiplier: 5.0,
+        hazardRisk: 0.60,
+        hazardLevel: 'extreme'
     }
 ];
+
+/** O que um setor perigoso paga a quem volta ileso: mais minério na mesma carga e Luz Estelar. */
+export const HAZARD_REWARDS: Record<SectorHazard, { oreMult: number; starlight: number }> = {
+    low: { oreMult: 1, starlight: 0 },
+    medium: { oreMult: 1, starlight: 0 },
+    high: { oreMult: 1.5, starlight: 3 },
+    extreme: { oreMult: 2.5, starlight: 10 }
+};
+
+/** Nave atingida: perde metade da carga e todo o prêmio do perigo. */
+export const HAZARD_HIT_CARGO = 0.5;
+export const SHIELD_RISK_REDUCTION = 0.15;
+const MIN_SHIELD_FACTOR = 0.2;
+
+/** Chance de ser atingida. Cada nível de Escudo acima do primeiro corta 15% do risco, até 80%. */
+export const getMissionRisk = (sector: Pick<AsteroidSector, 'hazardRisk'>, hull: ShipHullType, shields = 1): number => {
+    const shieldFactor = Math.max(MIN_SHIELD_FACTOR, 1 - SHIELD_RISK_REDUCTION * Math.max(0, shields - 1));
+    return Math.min(0.95, Math.max(0, sector.hazardRisk * (HULL_PROFILES[hull]?.hazard ?? 1) * shieldFactor));
+};
+
+export const getHazardPayout = (sector: Pick<AsteroidSector, 'hazardLevel'> | undefined, hit: boolean | undefined): { oreMult: number; starlight: number } =>
+    hit ? { oreMult: HAZARD_HIT_CARGO, starlight: 0 } : HAZARD_REWARDS[sector?.hazardLevel ?? 'low'];
 
 /**
  * Assembles a modular mining ship based on chosen chassis, propulsion, and harvesting components.
@@ -84,12 +162,6 @@ export const assembleShip = (
         throw new Error('Valid id and name are required to assemble a ship.');
     }
 
-    const hullStats: Record<ShipHullType, { cargo: number; fuel: number }> = {
-        scout_chassis: { cargo: 100, fuel: 10 },
-        corvette_chassis: { cargo: 300, fuel: 25 },
-        dreadnought_chassis: { cargo: 1000, fuel: 60 }
-    };
-
     const engineStats: Record<ShipEngineType, { speed: number; fuelMult: number }> = {
         chemical_thruster: { speed: 1.0, fuelMult: 1.0 },
         ion_engine: { speed: 1.8, fuelMult: 1.2 },
@@ -102,7 +174,7 @@ export const assembleShip = (
         tachyon_harvester: { rate: 12.0 }
     };
 
-    const h = hullStats[hull];
+    const h = HULL_PROFILES[hull];
     const e = engineStats[engine];
     const t = toolStats[tool];
 
@@ -113,10 +185,36 @@ export const assembleShip = (
         engine,
         tool,
         cargoCapacity: h.cargo,
-        miningRatePerSecond: t.rate,
+        miningRatePerSecond: t.rate * h.mining,
         fuelCostPerMission: Math.floor(h.fuel * e.fuelMult),
-        speedMultiplier: e.speed,
+        speedMultiplier: Math.round(e.speed * h.speed * 10) / 10,
         isBusy: false
+    };
+};
+
+/** Naves de saves antigos guardam os números da época em que foram feitas: recalcula pelos componentes. */
+export const refitShip = (ship: SpaceMiningShip): SpaceMiningShip =>
+    ship?.id && ship.name && ship.hull in HULL_PROFILES && ship.engine in ENGINE_LABELS && ship.tool in TOOL_LABELS
+        ? { ...assembleShip(ship.id, ship.name, ship.hull, ship.engine, ship.tool), isBusy: ship.isBusy === true }
+        : ship;
+
+/** Couraçados parados na base; em missão, não protegem a Armada. */
+export const getArmadaEscort = (ships: readonly SpaceMiningShip[]): number =>
+    1 + ships.reduce((sum, s) => sum + (s.isBusy ? 0 : HULL_PROFILES[s.hull]?.armada ?? 0), 0);
+
+export const getMissionSeconds = (sector: Pick<AsteroidSector, 'distanceUnits'>, speed: number): number =>
+    Math.max(10, Math.floor(sector.distanceUnits / speed));
+
+/** O que esperar de uma missão antes de gastar o combustível. */
+export const previewMission = (
+    ship: SpaceMiningShip, sector: AsteroidSector, { shields = 1, speedMult = 1, oreMult = 1 }: { shields?: number; speedMult?: number; oreMult?: number } = {}
+): { seconds: number; risk: number; ore: number; oreIfHit: number; starlight: number } => {
+    const seconds = getMissionSeconds(sector, ship.speedMultiplier * speedMult);
+    const cargo = Math.min(ship.cargoCapacity, Math.floor(seconds * ship.miningRatePerSecond * speedMult * sector.richnessMultiplier)) * oreMult;
+    const { oreMult: hazardMult, starlight } = HAZARD_REWARDS[sector.hazardLevel];
+    return {
+        seconds, risk: getMissionRisk(sector, ship.hull, shields), starlight,
+        ore: Math.round(cargo * hazardMult), oreIfHit: Math.round(cargo * HAZARD_HIT_CARGO)
     };
 };
 
@@ -127,7 +225,8 @@ export const dispatchFleetMission = (
     ship: SpaceMiningShip,
     sector: AsteroidSector,
     startTime: number,
-    fuelAvailable: number
+    fuelAvailable: number,
+    { shields = 1, rng = Math.random }: { shields?: number; rng?: () => number } = {}
 ): { mission: MiningMission; updatedShip: SpaceMiningShip; fuelConsumed: number } => {
     if (ship.isBusy) {
         throw new Error('Ship is already on an active mission.');
@@ -136,8 +235,8 @@ export const dispatchFleetMission = (
         throw new Error(`Insufficient fuel: requires ${ship.fuelCostPerMission}, available ${fuelAvailable}.`);
     }
 
-    // Base travel time = distanceUnits / speedMultiplier
-    const missionDuration = Math.max(10, Math.floor(sector.distanceUnits / ship.speedMultiplier));
+    const missionDuration = getMissionSeconds(sector, ship.speedMultiplier);
+    const hazardHit = rng() < getMissionRisk(sector, ship.hull, shields);
 
     const mission: MiningMission = {
         id: `mission_${ship.id}_${startTime}`,
@@ -149,7 +248,8 @@ export const dispatchFleetMission = (
         elapsedSeconds: 0,
         completed: false,
         collectedOre: 0,
-        hazardsAvoided: 0,
+        hazardsAvoided: hazardHit ? 0 : 1,
+        hazardHit,
         claimed: false
     };
 

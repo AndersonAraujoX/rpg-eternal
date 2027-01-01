@@ -1,3 +1,4 @@
+import { galaxyProjectToScene, type AriaDialogueScene } from '../data/ariaSystemDialogues';
 import { SIEGE_STRIKES, canPayItems, getFactoryPerks, type SiegeStrikeId } from '../engine/factoryBonuses';
 import { toMegGuildStatus } from '../engine/megAdvisor';
 import { Suspense, useEffect, useState } from 'react';
@@ -182,9 +183,10 @@ export interface ModalHostProps {
   setImportString: (v: string) => void;
   showLockedSystems?: boolean;
   onToggleShowLockedSystems?: () => void;
+  onAriaScene?: (scene: AriaDialogueScene) => void;
 }
 
-export function ModalHost({ game, industry, modals, importString, setImportString, showLockedSystems = false, onToggleShowLockedSystems }: ModalHostProps) {
+export function ModalHost({ game, industry, modals, importString, setImportString, showLockedSystems = false, onToggleShowLockedSystems, onAriaScene }: ModalHostProps) {
   const {
     heroes, boss, logs, gameSpeed, souls, gold, divinity, pets, offlineGains,
     talents, cards, constellations, resources, items, riftFragments,
@@ -701,6 +703,11 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
             setShowGalaxy(false);
             setShowStarForge(true);
           }}
+          onOpenIndustry={() => {
+            setShowGalaxy(false);
+            setShowIndustry(true);
+          }}
+          onProjectStage={(stage) => onAriaScene?.(galaxyProjectToScene(stage))}
         />
       )}
 
@@ -1237,7 +1244,7 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
           onCraft={actions.craftStarForgedItem}
           dailyUsesRemaining={Math.max(0, 5 + (globalModifiers?.industry?.starForgeExtraAttempts || 0) - starForgeDailyUses)}
           maxDailyUses={5 + (globalModifiers?.industry?.starForgeExtraAttempts || 0)}
-          perfectModChanceBonus={(globalModifiers?.industry?.starForgePerfectModChance || 0) + (cosmicCycle?.starForgeSynergy.fleetPerfectBonus || 0)}
+          perfectModChanceBonus={(globalModifiers?.industry?.starForgePerfectModChance || 0) + (cosmicCycle?.starForgeSynergy.fleetPerfectBonus || 0) + (cosmicCycle?.starForgeSynergy.projectPerfectBonus || 0)}
           classMastery={classMastery}
           cosmicCycle={cosmicCycle}
           spaceOres={fusion.state.spaceOres}

@@ -1,5 +1,5 @@
 import { rarityLabel, statLabel, resourceLabel } from '../utils/labels';
-import { ROCKET_FLEET_BONUS, ROCKET_REWARDS, getRocketStarlight, refuelFromRocket } from '../engine/rocketRewards';
+import { ROCKET_FLEET_BONUS, ROCKET_REWARDS, WARP_TECH_ID, getRocketStarlight, refuelFromRocket } from '../engine/rocketRewards';
 import { getGuildClassMult } from '../engine/guild';
 import { getNewRecruits, getRoleBonus } from '../engine/guildChampions';
 import { calculateGuildContrabandDefenseBonus } from '../engine/socialBridges';
@@ -71,6 +71,7 @@ import {
     aggregateProtocolEffects,
     checkGlobalSynergies,
     getProtocolSlotLimit,
+    PROTOCOL_SLOT_CAP,
     hydrateEquippedProtocols,
     resolveActiveProtocols,
     toggleSynergyProtocolSlot,
@@ -123,8 +124,9 @@ import { useHybridAvatar } from './useHybridAvatar';
 import { useExpeditionModes } from './useExpeditionModes';
 import { useLogistics } from './useLogistics';
 import { useMegFrontier } from './useMegFrontier';
-import { getVoidPortalLoot } from '../engine/spaceFleet';
-import { boostGalaxyIncome, isSectorVisible } from '../engine/galaxy';
+import { getArmadaEscort, getVoidPortalLoot } from '../engine/spaceFleet';
+import { getProjectBonuses } from '../engine/galaxyProject';
+import { GALAXY_INCOME_SECONDS, boostGalaxyIncome, calculateGalaxyIncome, calculateHazardYield, isSectorVisible } from '../engine/galaxy';
 import { useAriaMissions } from './useAriaMissions';
 import { useLiminalMarket } from './useLiminalMarket';
 import { useTownEconomy } from './useTownEconomy';
@@ -470,6 +472,7 @@ export const useGame = (
 
     // ── Ciclos fechados: Cozinha, Relíquias Amaldiçoadas, Anomalias e Economia ──
     const marketHallLevel = buildings.find(b => b.id === 'market_hall')?.level || 0;
+    const gainStarlightRef = useRef<(amount: number) => void>(() => undefined);
     const fusion = useFusionLoops({
         gold, souls, voidMatter,
         pets: petsState.pets,
@@ -491,8 +494,11 @@ export const useGame = (
         marketHallLevel,
         megTechs: backrooms.backroomsUnlockedTechs,
         rocketsLaunched,
+        galaxy: galaxyState.galaxy,
+        gainStarlight: (amount) => gainStarlightRef.current(amount),
         addLog
     });
+    const projectBonuses = getProjectBonuses(fusion.state.galaxyProject.stage);
     const { addFishSpecies, addIndustryItem, chooseDoctrine } = fusion;
     const doctrine = fusion.state.doctrine || null;
 
@@ -563,7 +569,6 @@ export const useGame = (
         addFishSpecies: fusion.addFishSpecies, addHerbSpecies: fusion.addHerbSpecies, addLog
     });
 
-    const gainStarlightRef = useRef<(amount: number) => void>(() => undefined);
     const ariaMissions = useAriaMissions({
         bossLevel: boss.level, tower: world.tower, voidAscensions, buildings, outerSpaceUnlocked,
         marketTrendType: marketTrend.type, gold, resources,
@@ -847,8 +852,10 @@ export const useGame = (
 
     /** Luz Estelar é rara: a fração do Observatório acumula em vez de sumir no arredondamento. */
     const starlightFraction = useRef(0);
+    const projectStarlightRef = useRef(1);
+    projectStarlightRef.current = projectBonuses.starlightMult;
     const gainStarlight = useCallback((amount: number) => {
-        const total = amount * permanentRef.current.starlight + starlightFraction.current;
+        const total = amount * permanentRef.current.starlight * projectStarlightRef.current + starlightFraction.current;
         const whole = Math.floor(total + 1e-9);
         starlightFraction.current = Math.max(0, total - whole);
         if (whole > 0) setStarlight(s => s + whole);
@@ -963,6 +970,7 @@ export const useGame = (
     const megFrontier = useMegFrontier({
         heroes: equippedHeroes, gold, floor: backrooms.backroomsFloor, megTechs: backrooms.backroomsUnlockedTechs,
         backroomsResources: backrooms.backroomsResources, industryInventory: finalIndustryInventory,
+        armadaEscort: getArmadaEscort(fusion.state.ships),
         setHeroes, setPets: petsState.setPets, setGold, setGlory, setUnpurifiedRelics,
         setBackroomsResources: backrooms.setBackroomsResources, setIndustryState, addLog
     });
@@ -972,8 +980,9 @@ export const useGame = (
         galaxy: galaxyState.galaxy,
         megTechs: backrooms.backroomsUnlockedTechs,
         ships: fusion.state.ships,
-        missions: fusion.state.missions
-    }), [galaxyState.galaxy, backrooms.backroomsUnlockedTechs, fusion.state.ships, fusion.state.missions]);
+        missions: fusion.state.missions,
+        projectPerfectBonus: projectBonuses.forgePerfectBonus
+    }), [galaxyState.galaxy, backrooms.backroomsUnlockedTechs, fusion.state.ships, fusion.state.missions, projectBonuses.forgePerfectBonus]);
 
     const refineSpaceOre = useCallback((oreId: string) => {
         const res = refineSpaceOreToStarFragments(oreId, fusion.state.spaceOres);
@@ -998,7 +1007,7 @@ export const useGame = (
         try {
             const raw = localStorage.getItem('eternal_rpg_synergy_protocols');
             if (!raw) return [];
-            return hydrateEquippedProtocols(JSON.parse(raw));
+            return hydrateEquippedProtocols(JSON.parse(raw), PROTOCOL_SLOT_CAP);
         } catch {
             return [];
         }
@@ -1008,7 +1017,8 @@ export const useGame = (
         highestFloor: world.tower.maxFloor || 1,
         voidAscensions,
         outerSpaceUnlocked: Boolean(outerSpaceUnlocked),
-    }), [world.tower.maxFloor, voidAscensions, outerSpaceUnlocked]);
+        projectSlots: projectBonuses.protocolSlots,
+    }), [world.tower.maxFloor, voidAscensions, outerSpaceUnlocked, projectBonuses.protocolSlots]);
 
     const availableProtocols = useMemo(() => {
         const unlocks = getUnlocksState({
@@ -1456,16 +1466,18 @@ export const useGame = (
     // Side Effects
     useEffect(() => {
         const timer = setInterval(() => {
-            const rewards = boostGalaxyIncome(galaxyState.galaxyRewards, backrooms.backroomsUnlockedTechs);
-            if (rewards) {
-                if (rewards.gold > 0) setGold(g => g + rewards.gold);
-                if (rewards.mithril > 0) setResources(r => ({ ...r, mithril: r.mithril + (rewards.mithril || 0) }));
-                if (rewards.souls > 0) setSouls(s => s + rewards.souls);
-                if (rewards.starlight > 0) gainStarlight(rewards.starlight);
-            }
-        }, 10000);
+            // Recalcula da galáxia: `galaxyRewards` é um objeto novo a cada render e reiniciava este relógio antes de ele pagar
+            const rewards = boostGalaxyIncome(calculateGalaxyIncome(galaxyState.galaxy), backrooms.backroomsUnlockedTechs);
+            if (rewards.gold > 0) setGold(g => g + rewards.gold);
+            if (rewards.mithril > 0) setResources(r => ({ ...r, mithril: r.mithril + (rewards.mithril || 0) }));
+            if (rewards.souls > 0) setSouls(s => s + rewards.souls);
+            const hazard = calculateHazardYield(galaxyState.galaxy);
+            const starlight = (rewards.starlight + hazard.starlight) * GALAXY_INCOME_SECONDS / 60;
+            if (starlight > 0) gainStarlight(starlight);
+            fusion.addSpaceOre('astral_platinum', hazard.platinum);
+        }, GALAXY_INCOME_SECONDS * 1000);
         return () => clearInterval(timer);
-    }, [galaxyState.galaxyRewards, backrooms.backroomsUnlockedTechs]);
+    }, [galaxyState.galaxy, backrooms.backroomsUnlockedTechs]);
 
     useEffect(() => {
         if (arenaOpponents.length === 0 && fakePlayers.length > 0) {
@@ -2023,7 +2035,7 @@ export const useGame = (
                 setArenaAdrenalineActive(true);
                 addLog("💉 Injeção de Adrenalina preparada para a próxima luta na Arena!", "success");
             },
-            attackSector: (id: string) => galaxyState.attackSector(id),
+            attackSector: (id: string) => galaxyState.attackSector(id, backrooms.backroomsUnlockedTechs.includes(WARP_TECH_ID)),
             upgradeTerritory: (id: string) => {
                 const t = stateRef.current.territories.find((t: any) => t.id === id);
                 if (!t || t.owner !== 'player') return;

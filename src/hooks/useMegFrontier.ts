@@ -45,6 +45,10 @@ export const ARMADA_CAMPAIGNS: ArmadaCampaign[] = [
     { id: 'siege', name: 'Cerco ao Leviatã', rating: 20_000, seconds: 3600, gold: 750_000, voidAlloy: 12 }
 ];
 
+/** Força da Armada com a escolta dos Couraçados da Frota de Mineração. */
+export const getArmadaRating = (armada: FleetShip[], heroes: Hero[], escort = 1): number =>
+    Math.floor(calculateArmadaTotalPower(armada, heroes).fleetRating * escort);
+
 export const SHIP_COSTS: Record<FleetShipClass, { name: string; steel: number; circuits: number; engines: number }> = {
     frigate: { name: 'Fragata', steel: 20, circuits: 10, engines: 2 },
     carrier: { name: 'Porta-Naves', steel: 50, circuits: 25, engines: 5 },
@@ -123,6 +127,8 @@ export interface MegFrontierContext {
     megTechs: string[];
     backroomsResources: BackroomsResources;
     industryInventory: Record<string, number>;
+    /** Multiplicador dos Couraçados parados na base */
+    armadaEscort?: number;
     setHeroes: React.Dispatch<React.SetStateAction<Hero[]>>;
     setPets: React.Dispatch<React.SetStateAction<Pet[]>>;
     setGold: React.Dispatch<React.SetStateAction<number>>;
@@ -307,8 +313,7 @@ export function useMegFrontier(ctx: MegFrontierContext) {
         const c = ctxRef.current;
         const campaign = ARMADA_CAMPAIGNS.find(x => x.id === id);
         if (!campaign || stateRef.current.campaign) return;
-        const { fleetRating } = calculateArmadaTotalPower(stateRef.current.armada, c.heroes);
-        if (fleetRating < campaign.rating) throw new Error(`A campanha exige força ${campaign.rating.toLocaleString()}.`);
+        if (getArmadaRating(stateRef.current.armada, c.heroes, c.armadaEscort) < campaign.rating) throw new Error(`A campanha exige força ${campaign.rating.toLocaleString()}.`);
         patch({ campaign: { id, startedAt: (c.now ?? Date.now)() } });
         c.addLog(`🚀 A Armada partiu: ${campaign.name}.`, 'action');
     }), [attempt, patch]);
@@ -327,6 +332,7 @@ export function useMegFrontier(ctx: MegFrontierContext) {
     return {
         state, hydrate, heroes: ctx.heroes, megTechs: ctx.megTechs, floor: ctx.floor, gold: ctx.gold,
         backroomsResources: ctx.backroomsResources, industryInventory: ctx.industryInventory,
+        armadaEscort: ctx.armadaEscort ?? 1,
         startDeepDive, actDeepDive, infusePets, fightColosseum, buildWarship, assignAdmiral, startCampaign, claimCampaign
     };
 }

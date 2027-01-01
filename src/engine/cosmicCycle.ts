@@ -38,6 +38,8 @@ export interface CosmicCycleInput {
     megTechs?: readonly string[];
     ships?: readonly SpaceMiningShip[];
     missions?: readonly MiningMission[];
+    /** Chance de item perfeito dada pelo Farol da Singularidade */
+    projectPerfectBonus?: number;
 }
 
 export interface CosmicCycleSummary {
@@ -61,6 +63,7 @@ export interface CosmicCycleSummary {
     starForgeSynergy: {
         galaxyQualityBonus: number;
         fleetPerfectBonus: number;
+        projectPerfectBonus: number;
     };
 }
 
@@ -114,7 +117,8 @@ export function computeCosmicCycleSummary(input: CosmicCycleInput): CosmicCycleS
         income,
         starForgeSynergy: {
             galaxyQualityBonus,
-            fleetPerfectBonus
+            fleetPerfectBonus,
+            projectPerfectBonus: input.projectPerfectBonus ?? 0
         }
     };
 }

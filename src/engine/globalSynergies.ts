@@ -69,6 +69,9 @@ export interface ToggleProtocolResult {
 
 export const BASE_PROTOCOL_SLOTS = 2;
 export const MAX_PROTOCOL_SLOTS = 3;
+/** Slot extra que o Farol da Singularidade concede na Galáxia */
+export const MAX_GALAXY_PROJECT_SLOTS = 1;
+export const PROTOCOL_SLOT_CAP = MAX_PROTOCOL_SLOTS + MAX_GALAXY_PROJECT_SLOTS;
 export const EXPEDITION_REDUCTION_CAP = 0.5;
 
 const EMPTY_MODIFIERS: ProtocolModifiers = {
@@ -294,18 +297,19 @@ export const checkGlobalSynergies = (state: GlobalSynergyCheckState): GlobalSyne
 };
 
 /**
- * Define quantos slots simultâneos de Protocolo de Sinergia estão disponíveis (2 ou 3).
+ * Define quantos slots simultâneos de Protocolo de Sinergia estão disponíveis (2 ou 3, mais o do Projeto Final).
  */
 export const getProtocolSlotLimit = (
-    input: { highestFloor?: number; voidAscensions?: number; outerSpaceUnlocked?: boolean } | null | undefined
+    input: { highestFloor?: number; voidAscensions?: number; outerSpaceUnlocked?: boolean; projectSlots?: number } | null | undefined
 ): number => {
     if (!input || typeof input !== 'object') return BASE_PROTOCOL_SLOTS;
     const floor = typeof input.highestFloor === 'number' && Number.isFinite(input.highestFloor) ? input.highestFloor : 0;
     const ascensions = typeof input.voidAscensions === 'number' && Number.isFinite(input.voidAscensions) ? input.voidAscensions : 0;
+    const extra = Math.min(MAX_GALAXY_PROJECT_SLOTS, Math.max(0, Math.floor(Number(input.projectSlots) || 0)));
     if (floor >= 100 || ascensions >= 1 || input.outerSpaceUnlocked === true) {
-        return MAX_PROTOCOL_SLOTS;
+        return MAX_PROTOCOL_SLOTS + extra;
     }
-    return BASE_PROTOCOL_SLOTS;
+    return BASE_PROTOCOL_SLOTS + extra;
 };
 
 /**
@@ -316,7 +320,7 @@ export const hydrateEquippedProtocols = (
     maxSlots: number = MAX_PROTOCOL_SLOTS
 ): GlobalSynergyId[] => {
     if (!Array.isArray(saved) || maxSlots <= 0) return [];
-    const safeLimit = Math.min(MAX_PROTOCOL_SLOTS, Math.max(1, Math.floor(maxSlots)));
+    const safeLimit = Math.min(PROTOCOL_SLOT_CAP, Math.max(1, Math.floor(maxSlots)));
     const result: GlobalSynergyId[] = [];
     for (const item of saved) {
         if (typeof item !== 'string' || !VALID_PROTOCOL_IDS.has(item)) continue;

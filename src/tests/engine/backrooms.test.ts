@@ -32,8 +32,11 @@ describe('Backrooms Simulation Engine', () => {
         const outpost: BackroomsOutpost = { refinery: 1, quarters: 1, sensors: 1 };
         const resources = { scrap: 0, almondWater: 0, anomalyParts: 0 };
 
-        const { updatedExplorers } = simulateBackroomsTick([explorer], outpost, resources, [], 10);
-        
+        const { updatedExplorers } = simulateBackroomsTick(
+            // Sem encontros: um monstro sorteado tiraria mais 10 de sanidade
+            [explorer], outpost, resources, [], 10, undefined, undefined, undefined, { random: () => 0.99 }
+        );
+
         // Nível sec_1 tem drain de 0.08 por segundo. Em 10 segundos -> 0.8 de dreno.
         expect(updatedExplorers[0].sanity).toBeLessThan(100);
         expect(updatedExplorers[0].sanity).toBeCloseTo(99.2, 1);

@@ -1,10 +1,16 @@
 import React, { useState } from 'react';
 import { X, Globe, Rocket, Package } from 'lucide-react';
 import type { GalaxySector, Spaceship } from '../../engine/types';
-import type { FusionLoops } from '../../hooks/useFusionLoops';
-import { DREADNOUGHT_TECH_ID, MAX_FLEET_SIZE, SECTORS, SHIP_BLUEPRINTS, SPACE_ORES } from '../../engine/spaceFleet';
-import { getRocketFleetMult } from '../../engine/rocketRewards';
+import { getFleetSpeed, type FusionLoops } from '../../hooks/useFusionLoops';
+import {
+    DREADNOUGHT_TECH_ID, ENGINE_LABELS, HULL_PROFILES, MAX_FLEET_SIZE, SECTORS, SHIP_BLUEPRINTS, SPACE_ORES, TOOL_LABELS,
+    assembleShip, getOreMult, previewMission, type SectorHazard
+} from '../../engine/spaceFleet';
+import { WARP_TECH_ID, getRocketFleetMult } from '../../engine/rocketRewards';
 import { isSectorVisible } from '../../engine/galaxy';
+import type { GalaxyProjectDefinition } from '../../engine/galaxyProject';
+import { FuelPanel } from '../galaxy/FuelPanel';
+import { GalaxyProjectPanel } from '../galaxy/GalaxyProjectPanel';
 import { computeCosmicCycleSummary, type CosmicCycleSummary } from '../../engine/cosmicCycle';
 import { getJumpRange } from '../../engine/sectorRequirements';
 import { GalaxyMap } from '../galaxy/GalaxyMap';
@@ -30,19 +36,28 @@ interface GalaxyModalProps {
     megFrontier?: MegFrontier;
     cosmicCycle?: CosmicCycleSummary;
     onOpenStarForge?: () => void;
+    onOpenIndustry?: () => void;
+    /** Uma etapa do Farol terminou: o jogo conta a história */
+    onProjectStage?: (stage: GalaxyProjectDefinition) => void;
 }
+
+const HAZARD_LABELS: Record<SectorHazard, string> = { low: 'Baixo', medium: 'Médio', high: 'Alto', extreme: 'Extremo' };
+
 
 export const GalaxyModal: React.FC<GalaxyModalProps> = ({
     isOpen, onClose, galaxy, onConquer, partyPower, starlightUpgrades, spaceship, onUpgradeShip,
     onPreparePlanetaryRun, fusionLoops, industryInventory, megTechs, rocketsLaunched = 0, megFrontier,
-    cosmicCycle, onOpenStarForge
+    cosmicCycle, onOpenStarForge, onOpenIndustry, onProjectStage
 }) => {
-    const [view, setView] = useState<'map' | 'hangar' | 'fleet' | 'armada'>('map');
+    const [view, setView] = useState<'map' | 'hangar' | 'fleet' | 'armada' | 'project'>('map');
     const [shipTargetSectors, setShipTargetSectors] = useState<Record<string, string>>({});
 
     const steelPlates = Math.floor(industryInventory?.steel_plate || 0);
     const fleetShips = fusionLoops?.state.ships ?? [];
     const fleetMissions = fusionLoops?.state.missions ?? [];
+    const shields = spaceship.parts.shields;
+    const techs = megTechs ?? [];
+    const hasWarp = techs.includes(WARP_TECH_ID);
     const fleetFull = fleetShips.length >= MAX_FLEET_SIZE;
 
     if (!isOpen || !galaxy) return null;
@@ -64,7 +79,7 @@ export const GalaxyModal: React.FC<GalaxyModalProps> = ({
     };
 
     const partDescriptions: Record<string, string> = {
-        shields: 'Aumenta resistência a zonas perigosas',
+        shields: 'Abre setores perigosos e corta o risco das missões da Frota (-15%/nível)',
         engine: 'Aumenta o alcance de salto (+25 ly/nível)',
         scanners: 'Reduz o poder exigido pelos setores (-10% por melhoria)'
     };
@@ -73,8 +88,8 @@ export const GalaxyModal: React.FC<GalaxyModalProps> = ({
         <div data-place="eternity" className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 tabular-nums">
             <div className="bg-stone-900 border border-stone-700 rounded w-full max-w-4xl h-[80vh] flex flex-col relative overflow-hidden">
                 {/* Header */}
-                <div className="flex justify-between items-center p-4 border-b border-stone-700 bg-stone-900 z-10">
-                    <div className="flex gap-4">
+                <div className="flex flex-wrap justify-between items-center gap-3 p-4 pr-12 border-b border-stone-700 bg-stone-900 z-10">
+                    <div className="flex flex-wrap gap-2 text-sm">
                         <button
                             onClick={() => setView('map')}
                             className={`flex items-center gap-2 px-4 py-2 rounded ${view === 'map' ? 'bg-amber-600 text-stone-950' : 'bg-stone-800 text-stone-400 hover:text-stone-100'}`}
@@ -103,6 +118,14 @@ export const GalaxyModal: React.FC<GalaxyModalProps> = ({
                                 Armada
                             </button>
                         )}
+                        {fusionLoops && (
+                            <button
+                                onClick={() => setView('project')}
+                                className={`flex items-center gap-2 px-4 py-2 rounded ${view === 'project' ? 'bg-amber-600 text-stone-950' : 'bg-stone-800 text-stone-300 hover:bg-stone-700'}`}
+                            >
+                                Projeto Final
+                            </button>
+                        )}
                     </div>
 
                     <div className="text-sm tabular-nums text-stone-400 flex gap-4">
@@ -110,7 +133,7 @@ export const GalaxyModal: React.FC<GalaxyModalProps> = ({
                         <span title="Casco"><span className={`${spaceship.hull < 20 ? 'text-red-400' : 'text-emerald-400'}`}>Casco {spaceship.hull}/{spaceship.maxHull}</span></span>
                         <span>Alcance: <span className="text-stone-200">{maxRange} ly</span></span>
                     </div>
-                    <button aria-label="Fechar" onClick={onClose} className="text-stone-400 hover:text-stone-100 transition-colors">
+                    <button aria-label="Fechar" onClick={onClose} className="absolute top-4 right-3 text-stone-400 hover:text-stone-100 transition-colors">
                         <X size={24} />
                     </button>
                 </div>
@@ -128,7 +151,7 @@ export const GalaxyModal: React.FC<GalaxyModalProps> = ({
                         <span>Mineração: <strong className="text-stone-100">+{Math.round(cycleSummary.buffs.miningSpeedBonus * 100)}%</strong></span>
                         <span className="text-stone-400">
                             Forja: <strong className="text-stone-200">+{cycleSummary.starForgeSynergy.galaxyQualityBonus} Qual.</strong> /{' '}
-                            <strong className="text-stone-200">+{Math.round(cycleSummary.starForgeSynergy.fleetPerfectBonus * 100)}% Perf.</strong>
+                            <strong className="text-stone-200">+{Math.round((cycleSummary.starForgeSynergy.fleetPerfectBonus + cycleSummary.starForgeSynergy.projectPerfectBonus) * 100)}% Perf.</strong>
                         </span>
                     </div>
                     {onOpenStarForge && (
@@ -163,19 +186,16 @@ export const GalaxyModal: React.FC<GalaxyModalProps> = ({
                             {/* Ship Status */}
                             <div className="bg-stone-800 border border-stone-700 p-4 rounded mb-6 flex gap-6">
                                 <div className="flex-1">
-                                    <div className="text-sm text-stone-400 mb-1">Combustível</div>
-                                    <div className="w-full bg-stone-700 rounded h-4">
-                                        <div className="bg-sky-500 h-4 rounded transition-all" style={{ width: `${(spaceship.fuel / spaceship.maxFuel) * 100}%` }}></div>
-                                    </div>
-                                    <div className="text-xs text-stone-400 mt-1">{spaceship.fuel}/{spaceship.maxFuel} (regenera +5/5s)</div>
-                                </div>
-                                <div className="flex-1">
                                     <div className="text-sm text-stone-400 mb-1">Casco</div>
                                     <div className="w-full bg-stone-700 rounded h-4">
                                         <div className={`h-4 rounded transition-all ${spaceship.hull > 50 ? 'bg-emerald-500' : spaceship.hull > 20 ? 'bg-yellow-400' : 'bg-red-600'}`} style={{ width: `${(spaceship.hull / spaceship.maxHull) * 100}%` }}></div>
                                     </div>
                                     <div className="text-xs text-stone-400 mt-1">{spaceship.hull}/{spaceship.maxHull} (regenera +2/5s)</div>
                                 </div>
+                            </div>
+
+                            <div className="mb-6">
+                                <FuelPanel spaceship={spaceship} hasWarp={hasWarp} rocketsLaunched={rocketsLaunched} onOpenIndustry={onOpenIndustry} />
                             </div>
 
                             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -209,11 +229,10 @@ export const GalaxyModal: React.FC<GalaxyModalProps> = ({
                                     <span className="px-2.5 py-1 rounded bg-stone-800 border border-stone-700 text-stone-200">
                                         Placas de Aço: {steelPlates}
                                     </span>
-                                    <span className="px-2.5 py-1 rounded bg-stone-800 border border-stone-700 text-stone-200">
-                                        Combustível: {spaceship.fuel}
-                                    </span>
                                 </div>
                             </div>
+
+                            <FuelPanel spaceship={spaceship} hasWarp={hasWarp} rocketsLaunched={rocketsLaunched} onOpenIndustry={onOpenIndustry} />
 
                             {/* Build Ships */}
                             <section>
@@ -222,16 +241,21 @@ export const GalaxyModal: React.FC<GalaxyModalProps> = ({
                                     {SHIP_BLUEPRINTS.map(bp => {
                                         const hasSteel = steelPlates >= bp.steelCost;
                                         const locked = bp.id === 'dreadnought' && megTechs !== undefined && !megTechs.includes(DREADNOUGHT_TECH_ID);
+                                        const stats = assembleShip(bp.id, bp.name, bp.hull, bp.engine, bp.tool);
+                                        const risk = Math.round((HULL_PROFILES[bp.hull].hazard - 1) * 100);
                                         const canBuild = !fleetFull && hasSteel && !locked;
                                         return (
                                             <div key={bp.id} className="bg-stone-800 border border-stone-700 rounded p-4 flex flex-col justify-between gap-3">
                                                 <div>
                                                     <div className="font-bold text-stone-100 text-base">{bp.name}</div>
-                                                    <div className="text-[11px] text-stone-400 mt-1 space-y-0.5 tabular-nums">
-                                                        <div>Chassi: {bp.hull}</div>
-                                                        <div>Motor: {bp.engine}</div>
-                                                        <div>Ferramenta: {bp.tool}</div>
-                                                    </div>
+                                                    <p className="text-xs text-stone-300 mt-1">{HULL_PROFILES[bp.hull].role}</p>
+                                                    <dl className="text-[11px] mt-2 grid grid-cols-2 gap-x-3 gap-y-0.5 text-stone-400 tabular-nums">
+                                                        <dt>Velocidade</dt><dd className="text-right text-stone-100">{stats.speedMultiplier}x</dd>
+                                                        <dt>Carga</dt><dd className="text-right text-stone-100">{stats.cargoCapacity.toLocaleString('pt-BR')}</dd>
+                                                        <dt>Risco</dt><dd className={`text-right ${risk < 0 ? 'text-emerald-400' : risk > 0 ? 'text-red-400' : 'text-stone-100'}`}>{risk === 0 ? 'normal' : `${risk > 0 ? '+' : ''}${risk}%`}</dd>
+                                                        <dt>Por missão</dt><dd className="text-right text-stone-100">{stats.fuelCostPerMission} comb.</dd>
+                                                    </dl>
+                                                    <p className="text-[11px] text-stone-400 mt-1">{ENGINE_LABELS[bp.engine]} · {TOOL_LABELS[bp.tool]}</p>
                                                     <div className="mt-2 text-xs tabular-nums space-y-0.5">
                                                         <div className="text-yellow-400">Ouro: {bp.goldCost.toLocaleString()}</div>
                                                         <div className={hasSteel ? 'text-emerald-400' : 'text-red-400'}>
@@ -255,10 +279,9 @@ export const GalaxyModal: React.FC<GalaxyModalProps> = ({
                             {/* Ships List */}
                             <section>
                                 <h4 className="text-sm font-bold text-stone-200 mb-3">Naves da Frota</h4>
-                                <p className="text-xs text-stone-400 mb-3 tabular-nums">
-                                    {rocketsLaunched > 0
-                                        ? `Foguetes da Indústria: +${Math.round((getRocketFleetMult(rocketsLaunched) - 1) * 100)}% de velocidade e de minério.`
-                                        : 'Lance um foguete na Indústria para deixar a Frota mais rápida e render mais minério.'}
+                                <p className="text-xs text-stone-400 mb-3">
+                                    Nave atingida perde metade da carga. Setores de perigo Alto e Extremo pagam muito mais Platina e dão Luz Estelar a quem volta ileso.
+                                    {' '}Escudos nível {shields}: melhore no Hangar para correr menos risco.
                                 </p>
                                 {fleetShips.length === 0 ? (
                                     <div className="text-center py-6 text-xs text-stone-400 bg-stone-800 rounded border border-stone-700">
@@ -268,6 +291,12 @@ export const GalaxyModal: React.FC<GalaxyModalProps> = ({
                                     <div className="space-y-3">
                                         {fleetShips.map(ship => {
                                             const selectedSectorId = shipTargetSectors[ship.id] || SECTORS[0].id;
+                                            const target = SECTORS.find(s => s.id === selectedSectorId) ?? SECTORS[0];
+                                            const preview = previewMission(ship, target, {
+                                                shields, speedMult: getFleetSpeed(fusionLoops.state.doctrine, techs, rocketsLaunched),
+                                                oreMult: getOreMult(techs) * getRocketFleetMult(rocketsLaunched)
+                                            });
+                                            const riskPct = Math.round(preview.risk * 100);
                                             const hasFuel = spaceship.fuel >= ship.fuelCostPerMission;
                                             return (
                                                 <div key={ship.id} className="bg-stone-800 border border-stone-700 rounded p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
@@ -286,9 +315,19 @@ export const GalaxyModal: React.FC<GalaxyModalProps> = ({
                                                             <span>Mineração: {ship.miningRatePerSecond}/s</span>
                                                             <span>Velocidade: {ship.speedMultiplier}x</span>
                                                             <span className={hasFuel ? 'text-stone-200' : 'text-red-400'}>
-                                                                Combustível: {ship.fuelCostPerMission}
+                                                                Combustível: {ship.fuelCostPerMission} por missão
                                                             </span>
                                                         </div>
+                                                        {!ship.isBusy && (
+                                                            <p data-testid={`preview-${ship.id}`} className="text-xs text-stone-300 mt-2 tabular-nums">
+                                                                {preview.seconds} s · {preview.ore.toLocaleString('pt-BR')} {SPACE_ORES[target.oreType]?.name}
+                                                                {preview.starlight > 0 && ` e ${preview.starlight} Luz Estelar`}
+                                                                {' · '}
+                                                                <span className={riskPct >= 30 ? 'text-red-400' : riskPct >= 15 ? 'text-amber-400' : 'text-emerald-400'}>
+                                                                    {riskPct}% de chance de voltar só com {preview.oreIfHit.toLocaleString('pt-BR')}
+                                                                </span>
+                                                            </p>
+                                                        )}
                                                     </div>
                                                     {!ship.isBusy && (
                                                         <div className="flex items-center gap-2 shrink-0">
@@ -300,7 +339,7 @@ export const GalaxyModal: React.FC<GalaxyModalProps> = ({
                                                             >
                                                                 {SECTORS.map(sector => (
                                                                     <option key={sector.id} value={sector.id}>
-                                                                        {sector.name} ({SPACE_ORES[sector.oreType]?.name || sector.oreType})
+                                                                        {sector.name} ({SPACE_ORES[sector.oreType]?.name || sector.oreType}, perigo {HAZARD_LABELS[sector.hazardLevel].toLowerCase()})
                                                                     </option>
                                                                 ))}
                                                             </select>
@@ -346,6 +385,9 @@ export const GalaxyModal: React.FC<GalaxyModalProps> = ({
                                                             <div className="text-xs tabular-nums text-stone-400">
                                                                 {oreMeta?.emoji} {oreMeta?.name || mission.oreType}: {mission.collectedOre} coletado • {Math.floor(mission.elapsedSeconds)}s / {mission.durationSeconds}s ({pct}%)
                                                             </div>
+                                                            {mission.completed && mission.hazardHit && (
+                                                                <div className="text-xs text-red-400">Atingida no caminho: metade da carga se perdeu.</div>
+                                                            )}
                                                         </div>
                                                         <button
                                                             onClick={() => fusionLoops.claimMission(mission.id)}
@@ -367,6 +409,21 @@ export const GalaxyModal: React.FC<GalaxyModalProps> = ({
                                     </div>
                                 )}
                             </section>
+                        </div>
+                    ) : view === 'project' && fusionLoops ? (
+                        <div className="p-6 h-full bg-stone-900 overflow-y-auto">
+                            <GalaxyProjectPanel
+                                project={fusionLoops.state.galaxyProject}
+                                galaxy={galaxy}
+                                rocketsLaunched={rocketsLaunched}
+                                megTechs={megTechs}
+                                spaceOres={fusionLoops.state.spaceOres}
+                                onDeliver={fusionLoops.deliverProjectOres}
+                                onComplete={() => {
+                                    const done = fusionLoops.completeProjectStage();
+                                    if (done) onProjectStage?.(done);
+                                }}
+                            />
                         </div>
                     ) : view === 'armada' && megFrontier ? (
                         <div className="p-6 h-full bg-stone-900 overflow-y-auto"><ArmadaPanel frontier={megFrontier} /></div>

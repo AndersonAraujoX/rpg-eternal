@@ -39,7 +39,7 @@ describe('Recompensas do foguete', () => {
         const fly = (rocketsLaunched: number) => {
             const ctx = {
                 gold: 1e6, souls: 0, voidMatter: 0, pets: [], partyPower: 0, townProsperity: 0, spaceship: { ...INITIAL_SPACESHIP },
-                industryInventory: { steel_plate: 1000 }, backroomsResources: {}, megTechs: [], rocketsLaunched,
+                industryInventory: { steel_plate: 1000 }, backroomsResources: {}, megTechs: [], rocketsLaunched, rng: () => 0.99,
                 setGold: vi.fn(), setSouls: vi.fn(), setVoidMatter: vi.fn(), setHeroes: vi.fn(), setSpaceship: vi.fn(),
                 setBackroomsResources: vi.fn(), setIndustryState: vi.fn(), addLog: vi.fn()
             } as unknown as FusionLoopsContext;
@@ -51,8 +51,8 @@ describe('Recompensas do foguete', () => {
             act(() => result.current.claimMission(mission.id));
             return { seconds: mission.durationSeconds, ore: Object.values(result.current.state.spaceOres)[0] };
         };
-        expect(fly(0)).toEqual({ seconds: 50, ore: 100 });
-        expect(fly(10)).toEqual({ seconds: 33, ore: 150 });
+        expect(fly(0)).toEqual({ seconds: 16, ore: 100 });
+        expect(fly(10)).toEqual({ seconds: 11, ore: 150 });
     });
 
     it('a tela lista as cinco recompensas e avisa o jogo só quando o lançamento dá certo', () => {

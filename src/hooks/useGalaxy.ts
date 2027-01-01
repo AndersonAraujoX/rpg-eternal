@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { GalaxySector, Territory, Spaceship, LogEntry } from '../engine/types';
+import { FUEL_REGEN, getJumpFuelCost } from '../engine/rocketRewards';
 import { soundManager } from '../engine/sound';
 import { INITIAL_GALAXY, calculateGalaxyIncome, calculateGalaxyBuffs } from '../engine/galaxy';
 
@@ -20,7 +21,7 @@ export const useGalaxy = (
         const sector = galaxy.find(s => s.id === sectorId);
         if (!sector || sector.isOwned) return;
 
-        const fuelCost = hasWarpDrive ? 2 : 5;
+        const fuelCost = getJumpFuelCost(hasWarpDrive);
         if (spaceship.fuel < fuelCost) {
             addLog("Combustível insuficiente para o salto! Aguarde a regeneração.", 'error');
             return;
@@ -67,7 +68,7 @@ export const useGalaxy = (
     const refuelShip = () => {
         setSpaceship(prev => ({
             ...prev,
-            fuel: Math.min(prev.maxFuel, prev.fuel + 5),
+            fuel: Math.min(prev.maxFuel, prev.fuel + FUEL_REGEN),
             hull: Math.min(prev.maxHull, prev.hull + 2)
         }));
     };

@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { Check, X } from 'lucide-react';
 import { HIDDEN_SECTOR_IDS } from '../../engine/galaxy';
+import { WARP_TECH_ID, getJumpFuelCost } from '../../engine/rocketRewards';
 import { LAPLACE_THEMES } from '../../engine/laplaceTheme';
 import { describeSectorYield, getJumpRange, getSectorDistance, getSectorRequirements } from '../../engine/sectorRequirements';
 import type { GalaxySector, Spaceship } from '../../engine/types';
@@ -41,8 +42,9 @@ function SectorGlyph({ type, size = 18 }: { type: GalaxySector['type']; size?: n
 export function GalaxyMap({ sectors, spaceship, partyPower, starlightScanner = 0, megTechs, onConquer, onExplore, renderSectorActions }: GalaxyMapProps) {
     const [selectedId, setSelectedId] = useState<string | null>(null);
     const range = getJumpRange(spaceship);
+    const jumpCost = getJumpFuelCost(megTechs?.includes(WARP_TECH_ID) ?? false);
     const entries = sectors.map(sector => {
-        const requirements = getSectorRequirements(sector, spaceship, partyPower, starlightScanner);
+        const requirements = getSectorRequirements(sector, spaceship, partyPower, starlightScanner, jumpCost);
         const missing = requirements.filter(r => !r.met);
         const state: SectorState = sector.isOwned ? 'owned' : !missing.length ? 'ready' : missing.some(r => r.id === 'range') ? 'far' : 'blocked';
         return { sector, requirements, missing, state };
