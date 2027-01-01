@@ -66,7 +66,7 @@ function App() {
     dailyLoginClaimed, checkDailies, synergies, globalSynergies,
     availableProtocols, protocolSlotLimit, protocolEffects, isProtocolSwapLocked, toggleSynergyProtocol,
     voidAscensions, formations, saveFormation, loadFormation, deleteFormation,
-    activeEvent, townVisited, teamMorale, heroBonds, bossTimer,
+    activeEvent, townVisited, teamMorale, heroBonds, bossFight,
     backroomsUnlockedTechs, backroomsFloor, backroomsResources, backroomsExplorers,
     currentTutorialIndex, town, mobaWarState, globalModifiers,
     gardenPlots, spaceship, fusion, marketTrend, powerBreakdown, logistics, ariaMissions, liminalMarket,
@@ -673,7 +673,7 @@ function App() {
           protocolEffects={protocolEffects}
           isProtocolSwapLocked={isProtocolSwapLocked}
           onToggleProtocol={toggleSynergyProtocol}
-          bossTimer={bossTimer}
+          combat={bossFight}
           tower={tower}
           arsenal={{
             arsenal: industry.arsenal,

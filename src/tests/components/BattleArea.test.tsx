@@ -26,8 +26,7 @@ describe('BattleArea Component', () => {
         partyDps: 125000,
         partyPower: 350000,
         combatEvents: [],
-        suggestions: [],
-        bossTimer: 53
+        suggestions: []
     };
 
     it('renders boss details correctly', () => {

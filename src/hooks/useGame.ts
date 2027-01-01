@@ -109,6 +109,8 @@ import {
 } from '../engine/guildWarMoba';
 import type { IndustryState } from './useIndustry';
 import { NEUTRAL_ARSENAL, getArsenalPower, type ArsenalEffects } from '../engine/arsenal';
+import { getStance } from '../engine/combatStance';
+import { useBossFight } from './useBossFight';
 import { INITIAL_TOWN, INITIAL_MARKET_TREND, ANCIENT_RELICS } from '../engine/initialData';
 import { generateRandomTrend, getTrendEconomyEffects, MARKET_TRENDS } from '../engine/marketDynamics';
 import { resolveCursedCombatProfile } from '../engine/cursedRelics';
@@ -128,7 +130,7 @@ import { useTownEconomy } from './useTownEconomy';
 import { useProgression } from './useProgression';
 import { useRebirth } from './useRebirth';
 import {
-    DEFAULT_BOSS_TIMER_SECONDS,
+    ULTIMATE_CHARGE_MAX,
     calculateBossRewards,
     nextUltimateCharge,
     smoothDamageSources,
@@ -261,8 +263,6 @@ export const useGame = (
     const [autoSellRarity, setAutoSellRarity] = useState<'none' | 'common' | 'rare'>('none');
     const [autoFeedPets, setAutoFeedPets] = useState<boolean>(false);
     const [showCampfire, setShowCampfire] = useState(false);
-    const [bossTimer, setBossTimer] = useState<number>(60);
-    const bossTimerRef = useRef<number>(60);
     const [bossFrozenTimeRemaining, setBossFrozenTimeRemaining] = useState<number>(0);
     const bossFrozenTimeRemainingRef = useRef<number>(0);
     useEffect(() => {
@@ -330,6 +330,7 @@ export const useGame = (
         const newLog: LogEntry = { id: (Date.now() + Math.random()).toString(), message, type, timestamp: Date.now() };
         setLogs(prev => [newLog, ...prev].slice(0, 5));
     }, []);
+    const bossFight = useBossFight(addLog);
 
     const resolvedIndustryInventory = useMemo(() => {
         if (industryInventory) return industryInventory;
@@ -3058,7 +3059,11 @@ export const useGame = (
                 }));
             },
             manualAttack: () => {
-                const dmg = Math.max(1, Math.floor(stateRef.current.partyPower * 0.05 * permanentRef.current.clickDamage)); // 5% of party power per click
+                // 5% of party power per click
+                const dmg = bossFight.scaleClick(
+                    stateRef.current.tower.active ? 'tower' : 'world',
+                    Math.max(1, Math.floor(stateRef.current.partyPower * 0.05 * permanentRef.current.clickDamage))
+                );
 
                 // Track click stat
                 setGameStats(s => ({ ...s, clicks: (s.clicks || 0) + 1, totalDamageDealt: (s.totalDamageDealt || 0) + dmg }));
@@ -3262,7 +3267,7 @@ export const useGame = (
 
             const { souls, talents, constellations, artifacts, cards, achievements, pets, activeSynergies, boss, ultimateCharge, gold, gameSpeed, galaxyDamageMult, artifactMultipliers, tower, towerBoss } = stateRef.current;
             const hasCombat = activeHeroes.length > 0 || tower.active;
-            let res: { totalDmg: number; damageSources?: DamageSources; events: any[]; updatedHeroes: any[]; freezeBossDuration?: number; healOverTime?: { turnsRemaining: number; healPerTurn: number } } = { totalDmg: 0, events: [], updatedHeroes: [] };
+            let res: { totalDmg: number; damageSources?: DamageSources; crits?: number; events: any[]; updatedHeroes: any[]; freezeBossDuration?: number; healOverTime?: { turnsRemaining: number; healPerTurn: number } } = { totalDmg: 0, events: [], updatedHeroes: [] };
             let bossDefeated = false;
 
             const monumentMults = getMonumentMultipliers();
@@ -3446,7 +3451,8 @@ export const useGame = (
             const entropyDmgMult = 1 + voidDamageCount * 0.20;
             const legacyMult = calculateDamageMultiplier(lifetimeSoulsRef.current, talents, constellations, artifacts, targetBoss, cards, achievements, pets, galaxyDamageMult);
             const { avatar } = globalMods.combat;
-            const totalDmgMult = legacyMult * artifactMultipliers.damage * moraleDamageMult * monumentMults.attack * fireResMult * entropyDmgMult * (1 + avatar.attackBonus) * permanentAttackMult * worldLeagueBuffsRef.current.damageMult * arsenalRef.current.damageMult;
+            const stance = getStance(bossFight.tacticsRef.current.stance);
+            const totalDmgMult = legacyMult * artifactMultipliers.damage * moraleDamageMult * monumentMults.attack * fireResMult * entropyDmgMult * (1 + avatar.attackBonus) * permanentAttackMult * worldLeagueBuffsRef.current.damageMult * arsenalRef.current.damageMult * stance.damageMult;
             
             // Cópias: os bônus abaixo são somados no próprio objeto
             const synergiesForCombat = activeSynergies.map(s => ({ ...s }));
@@ -3525,12 +3531,17 @@ export const useGame = (
                 : p);
             const floorMutator = isTower ? ((targetBoss as { mutator?: TowerMutator }).mutator || getTowerFloorMutator(tower.floor)) : undefined;
 
-            res = processCombatTurn(
+            const fusionForCombat = {
+                ...globalMods.combat.fusion,
+                freezeImmune: globalMods.combat.fusion.freezeImmune || arsenalRef.current.freezeImmune,
+                reactionMult: globalMods.combat.fusion.reactionMult * stance.reactionMult
+            };
+            const resolveTurn = (isUltimate: boolean) => processCombatTurn(
                 combatHeroes,
                 targetBoss,
                 totalDmgMult,
-                0.1 + avatar.critChanceBonus + permanentBonuses.critChance + arsenalRef.current.critChance,
-                ultimateCharge >= 100,
+                0.1 + avatar.critChanceBonus + permanentBonuses.critChance + arsenalRef.current.critChance + stance.critChance,
+                isUltimate,
                 combatPets,
                 tick,
                 1,
@@ -3546,9 +3557,19 @@ export const useGame = (
                 backrooms.backroomsFloor,
                 isBackroomsUnlocked,
                 globalMods.industry.divineSmiteHealExtension,
-                arsenalRef.current.freezeImmune ? { ...globalMods.combat.fusion, freezeImmune: true } : globalMods.combat.fusion,
+                fusionForCombat,
                 vitalityByHero
             );
+            const { turn, isUltimate, defeated, recoveredHp } = bossFight.playTurn({
+                mode: isTower ? 'tower' : 'world',
+                boss: currentBoss,
+                charge: ultimateCharge,
+                seconds: tick / 1000,
+                clockRate: arsenalRef.current.bossTimerRate,
+                isFrozen: t => (t.freezeBossDuration ?? 0) > 0 || bossFrozenTimeRemainingRef.current > 0,
+                resolve: resolveTurn
+            });
+            res = turn;
             
             if (res.freezeBossDuration && res.freezeBossDuration > 0) {
                 setBossFrozenTimeRemaining(res.freezeBossDuration);
@@ -3582,6 +3603,11 @@ export const useGame = (
                 permanentMult: guildClassMult * permanentAttackMult * (1 + (0.1 + permanentBonuses.critChance) * (1 + permanentBonuses.critDamage)) / 1.1,
                 arsenalMult: getArsenalPower(
                     arsenalRef.current, 0.1 + avatar.critChanceBonus + permanentBonuses.critChance,
+                    synergiesForCombat.find(s => s.type === 'crit_dmg')?.value ?? 0
+                ),
+                stanceMult: getArsenalPower(
+                    { ...NEUTRAL_ARSENAL, damageMult: stance.damageMult, critChance: stance.critChance },
+                    0.1 + avatar.critChanceBonus + permanentBonuses.critChance + arsenalRef.current.critChance,
                     synergiesForCombat.find(s => s.type === 'crit_dmg')?.value ?? 0
                 ),
                 artifactMult: artifactMultipliers.damage,
@@ -3646,13 +3672,14 @@ export const useGame = (
             const petDpsBonus = (pets || []).filter(p => !p.assignment || p.assignment === 'combat').reduce((sum, pet) => sum + (pet.level * 5), 0);
             if (petDpsBonus > 0) damageAccumulator.current += petDpsBonus * (tick / 1000);
 
-            const { nextCharge } = nextUltimateCharge(ultimateCharge, arsenalRef.current.ultimateMult);
-            setUltimateCharge(nextCharge);
+            // No modo manual, a carga cheia espera o clique
+            if (isUltimate || ultimateCharge < ULTIMATE_CHARGE_MAX) {
+                setUltimateCharge(nextUltimateCharge(ultimateCharge, arsenalRef.current.ultimateMult * stance.ultimateMult).nextCharge);
+            }
 
-            bossDefeated = false;
+            bossDefeated = defeated;
 
-            if (res.totalDmg >= currentBoss.stats.hp) {
-                bossDefeated = true;
+            if (defeated) {
                 trackProgress('boss_hunt', 1);
 
                 // Aumenta a moral nas vitórias
@@ -3694,16 +3721,15 @@ export const useGame = (
                     const nextBossData = getNextBoss(nextLevel, 'tower');
                     world.setTower(p => ({ ...p, floor: p.floor + 1, maxFloor: Math.max(p.maxFloor, p.floor + 1) }));
                     world.setTowerBoss({ ...nextBossData, id: `tower-${nextLevel}` });
+                    bossFight.showNextBoss('tower', nextBossData, arsenalRef.current.bossTimerRate);
                     addLog(`Torre Andar ${tower.floor} Concluído! Heróis ganharam ${xpGain} XP. Próximo: ${nextBossData.name}`, 'success');
                 } else {
                     const nextLevel = currentBoss.level + 1;
                     const nextBossData = getNextBoss(nextLevel);
                     setBoss(p => ({ ...p, ...nextBossData }));
+                    bossFight.showNextBoss('world', nextBossData, arsenalRef.current.bossTimerRate);
                     addLog(`Boss ${currentBoss.name} Derrotado! Heróis ganharam ${xpGain} XP. Próximo: ${nextBossData.name}`, 'success');
                 }
-                // Reset timer on boss kill (advance to next level)
-                bossTimerRef.current = DEFAULT_BOSS_TIMER_SECONDS;
-                setBossTimer(DEFAULT_BOSS_TIMER_SECONDS);
 
                 // Award Class Mastery XP
                 const combatClasses = new Set(activeHeroesWithBonusStats.map(h => getBaseClass(h.class)));
@@ -3728,40 +3754,14 @@ export const useGame = (
                     });
                 });
             } else {
-                // Tick the boss timer down proportionally to tick duration
-                const timerDelta = tick / 1000;
-                
-                const isFrozen = bossFrozenTimeRemainingRef.current > 0;
-                if (isFrozen) {
-                    const nextFreeze = Math.max(0, bossFrozenTimeRemainingRef.current - timerDelta);
+                if (bossFrozenTimeRemainingRef.current > 0) {
+                    const nextFreeze = Math.max(0, bossFrozenTimeRemainingRef.current - tick / 1000);
                     setBossFrozenTimeRemaining(nextFreeze);
                     bossFrozenTimeRemainingRef.current = nextFreeze;
-                    
-                    if (isTower) {
-                        world.setTowerBoss(p => ({ ...p, stats: { ...p.stats, hp: p.stats.hp - res.totalDmg } }));
-                    } else {
-                        setBoss(p => ({ ...p, stats: { ...p.stats, hp: p.stats.hp - res.totalDmg } }));
-                    }
-                } else {
-                    const newTimerVal = bossTimerRef.current - timerDelta * arsenalRef.current.bossTimerRate;
-
-                    if (newTimerVal <= 0 && !isTower) {
-                        // Timer expired — boss stays alive, just reset timer for a new attempt
-                        bossTimerRef.current = 60;
-                        setBossTimer(60);
-                        addLog(`⏱️ Tentativa falhou! O ${currentBoss.name} ainda está vivo. Nova tentativa de 60s!`, 'danger');
-                        // Still apply damage from this tick
-                        setBoss(p => ({ ...p, stats: { ...p.stats, hp: p.stats.hp - res.totalDmg } }));
-                    } else {
-                        bossTimerRef.current = Math.max(0, newTimerVal);
-                        setBossTimer(Math.ceil(bossTimerRef.current));
-                        if (isTower) {
-                            world.setTowerBoss(p => ({ ...p, stats: { ...p.stats, hp: p.stats.hp - res.totalDmg } }));
-                        } else {
-                            setBoss(p => ({ ...p, stats: { ...p.stats, hp: p.stats.hp - res.totalDmg } }));
-                        }
-                    }
                 }
+                const hurt = (p: Boss): Boss => ({ ...p, stats: { ...p.stats, hp: p.stats.hp - turn.totalDmg + recoveredHp } });
+                if (isTower) world.setTowerBoss(hurt);
+                else setBoss(hurt);
             }
 
             // Passive Raid Contribution (1% of total DMG)
@@ -4402,6 +4402,7 @@ export const useGame = (
         setBackroomsResources: backrooms.setBackroomsResources,
         backroomsUnlockedTechs: backrooms.backroomsUnlockedTechs,
         setBackroomsUnlockedTechs: backrooms.setBackroomsUnlockedTechs,
+        combatTactics: bossFight.tactics, setCombatTactics: bossFight.setTactics,
         backroomsStudy: backrooms.backroomsStudy,
         setBackroomsStudy: backrooms.setBackroomsStudy,
         containedEntities: backrooms.containedEntities,
@@ -4679,7 +4680,7 @@ export const useGame = (
             worldBoss: worldBossState.worldBoss, worldBossDamage: worldBossState.personalDamage, worldBossCanClaim: worldBossState.canClaim, worldBossCooldownUntil: worldBossState.cooldownUntil, worldBossSiegeShieldUntil: worldBossState.siegeShieldUntil,
             setGameStats,
             titleStats: enrichedTitleStats,
-            bossTimer,
+            bossFight,
 
             // Roguelike State & Actions
             roguelikeRun: roguelike.roguelikeRun,
@@ -4786,7 +4787,7 @@ export const useGame = (
             refineSpaceOre,
             recordBossLevel,
         };
-    }, [mobaWarState, clanAssault, guildDefense, reinforceTerritory, guildExpedition, toggleGuildExpedition, buildings, gold, items, heroes, souls, resources, divinity, activeEvent, starlight, starlightUpgrades, partyPower, artifacts, petsState, guildState, galaxyState, gameStats, activeHeroes, boss.level, lastDailyReset, voidMatter, voidActive, voidTimer, world, worldBossState, classMastery, town, marketTrend, teamMorale, heroBonds, monuments, patronDeity, deityLevel, deityFavor, deityEnergy, runes, roguelike.roguelikeRun, roguelike.emberFragments, roguelike.roguelikeUpgrades, roguelike.startPlanetaryRun, roguelike.preparePlanetaryRun, roguelike.clearPlanetaryExpedition, abandonRoguelikeRun, backrooms.backroomsExplorers, backrooms.backroomsOutpost, backrooms.backroomsResources, backrooms.backroomsLogs, backrooms.backroomsFloor, backrooms.backroomsFloorProgress, backrooms.backroomsBossHp, backrooms.backroomsStudy, backrooms.encounterChoices, fakePlayers, currentTutorialIndex, globalSynergies, cosmicDust, riftFragments, diceLuckUntil, activeSynergies, finalIndustryInventory, setIndustryState, overchargedComboBuff, isMiningFrenzy, starForgeDailyUses, lastStarForgeResetDate, arenaAdrenalineActive, hasDonatedHighTierIndustry, unpurifiedRelics, unlockedRiftPerks, voidOvergrowthActive, mechanizedCardsFused, isWorldBossModalActive, autoFeedPets, fusionInputs, fusion.state, powerBreakdown, combatPowerReport, worldLeagueBuffs, cosmicCycle, refineSpaceOre, hybridAvatar, expeditionModes.state, logistics, offices, ariaMissions, liminalMarket, memoGlobalModifiers, unlockedEraAutomations, progression.gates, megFrontier]);
+    }, [bossFight, mobaWarState, clanAssault, guildDefense, reinforceTerritory, guildExpedition, toggleGuildExpedition, buildings, gold, items, heroes, souls, resources, divinity, activeEvent, starlight, starlightUpgrades, partyPower, artifacts, petsState, guildState, galaxyState, gameStats, activeHeroes, boss.level, lastDailyReset, voidMatter, voidActive, voidTimer, world, worldBossState, classMastery, town, marketTrend, teamMorale, heroBonds, monuments, patronDeity, deityLevel, deityFavor, deityEnergy, runes, roguelike.roguelikeRun, roguelike.emberFragments, roguelike.roguelikeUpgrades, roguelike.startPlanetaryRun, roguelike.preparePlanetaryRun, roguelike.clearPlanetaryExpedition, abandonRoguelikeRun, backrooms.backroomsExplorers, backrooms.backroomsOutpost, backrooms.backroomsResources, backrooms.backroomsLogs, backrooms.backroomsFloor, backrooms.backroomsFloorProgress, backrooms.backroomsBossHp, backrooms.backroomsStudy, backrooms.encounterChoices, fakePlayers, currentTutorialIndex, globalSynergies, cosmicDust, riftFragments, diceLuckUntil, activeSynergies, finalIndustryInventory, setIndustryState, overchargedComboBuff, isMiningFrenzy, starForgeDailyUses, lastStarForgeResetDate, arenaAdrenalineActive, hasDonatedHighTierIndustry, unpurifiedRelics, unlockedRiftPerks, voidOvergrowthActive, mechanizedCardsFused, isWorldBossModalActive, autoFeedPets, fusionInputs, fusion.state, powerBreakdown, combatPowerReport, worldLeagueBuffs, cosmicCycle, refineSpaceOre, hybridAvatar, expeditionModes.state, logistics, offices, ariaMissions, liminalMarket, memoGlobalModifiers, unlockedEraAutomations, progression.gates, megFrontier]);
 
 
     return result;

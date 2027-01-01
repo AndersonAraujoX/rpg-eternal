@@ -1,9 +1,11 @@
 import React from 'react';
-import { Sword, Flame, Droplets, Leaf, Snowflake, Timer } from 'lucide-react';
+import { Sword, Flame, Droplets, Leaf, Snowflake } from 'lucide-react';
 import type { Boss, Artifact, CombatEvent } from '../engine/types';
 import type { Synergy } from '../engine/synergies';
 import { SynergyTracker } from './SynergyTracker';
 import { ArsenalHud, type ArsenalHudProps } from './ArsenalHud';
+import { BossFightHud, CombatControls } from './BossFightHud';
+import type { BossFightControls } from '../hooks/useBossFight';
 import { formatNumber } from '../utils';
 import { resolveCombatModePresentation } from '../engine/combatModeLabels';
 
@@ -35,7 +37,8 @@ interface BattleAreaProps {
     suggestions?: string[];
     tower?: { active: boolean; floor: number; maxFloor: number };
     voidActive?: boolean;
-    bossTimer?: number; // Countdown timer (seconds) to kill the boss
+    /** Duelo com o Chefe: relógio, Carapaça, postura e Ultimate */
+    combat?: Pick<BossFightControls, 'view' | 'tactics' | 'setStance' | 'setAutoUltimate' | 'releaseUltimate'>;
     /** Linhas do Arsenal que a fábrica leva à luta */
     arsenal?: ArsenalHudProps;
 }
@@ -56,7 +59,9 @@ interface Particle {
     age: number;
 }
 
-export const BattleArea: React.FC<BattleAreaProps> = ({ boss, ultimateCharge, artifacts, actions, partyDps = 0, partyPower = 0, combatEvents = [], suggestions = [], synergies = [], globalSynergies = [], availableProtocols, protocolSlotLimit, protocolEffects, isProtocolSwapLocked = false, onToggleProtocol, tower, voidActive = false, bossTimer = 60, arsenal }) => {
+export const BattleArea: React.FC<BattleAreaProps> = ({ boss, ultimateCharge, artifacts, actions, partyDps = 0, partyPower = 0, combatEvents = [], suggestions = [], synergies = [], globalSynergies = [], availableProtocols, protocolSlotLimit, protocolEffects, isProtocolSwapLocked = false, onToggleProtocol, tower, voidActive = false, combat, arsenal }) => {
+    const fight = combat?.view ?? null;
+    const hpPercent = Math.max(0, Math.min(100, (boss.stats.hp / boss.stats.maxHp) * 100));
     const [particles, setParticles] = React.useState<Particle[]>([]);
     const [showSynergyTracker, setShowSynergyTracker] = React.useState(false);
     const [shake, setShake] = React.useState(false);
@@ -130,7 +135,7 @@ export const BattleArea: React.FC<BattleAreaProps> = ({ boss, ultimateCharge, ar
 
     return (
         <div
-            className={`flex-1 relative flex flex-col justify-between items-center gap-1 p-2 overflow-hidden ${getBackgroundClass()} ${victory ? 'victory-glow' : ''}`}
+            className={`flex-1 min-h-fit relative flex flex-col justify-between items-center gap-1 p-2 overflow-hidden ${getBackgroundClass()} ${victory ? 'victory-glow' : ''}`}
             id="battle-field"
         >
             {/* Absolute background and decoration elements */}
@@ -166,7 +171,9 @@ export const BattleArea: React.FC<BattleAreaProps> = ({ boss, ultimateCharge, ar
                     <span className="font-bold text-stone-100">{modeInfo.modeName}</span>
                     <span className="text-stone-400">·</span>
                     <span className={isTower ? 'text-amber-400 font-semibold' : 'text-stone-300'}>{modeInfo.progressLabel}</span>
-                    <span className="text-stone-500 hidden sm:inline">({modeInfo.roleSummary})</span>
+                    {fight?.milestone
+                        ? <span className="text-amber-300 font-semibold">Chefe de marco</span>
+                        : <span className="text-stone-500 hidden sm:inline">({modeInfo.roleSummary})</span>}
                 </div>
                 
                 <div className="flex items-center gap-2">
@@ -190,54 +197,46 @@ export const BattleArea: React.FC<BattleAreaProps> = ({ boss, ultimateCharge, ar
                 </div>
 
                 {/* Boss Health Bar */}
-                <div className="w-64 h-4 bg-stone-950 border border-stone-700 mt-1 relative rounded overflow-hidden">
-                    <div className="h-full bg-red-700 transition-all duration-300" style={{ width: `${(boss.stats.hp / boss.stats.maxHp) * 100}%` }} />
+                <div className={`w-64 h-4 bg-stone-950 border mt-1 relative rounded overflow-hidden ${fight?.shellLeft ? 'border-sky-400' : fight?.vulnerableLeft ? 'border-amber-400' : 'border-stone-700'}`}>
+                    {/* Rastro: em crítico ou Ultimate, a vida perdida fica clara por um instante */}
+                    <div
+                        data-testid="hp-trail"
+                        className={`absolute inset-y-0 left-0 bg-amber-200 ${fight?.heavyHit ? 'transition-[width] duration-500 delay-300 ease-out motion-reduce:transition-none' : ''}`}
+                        style={{ width: `${hpPercent}%` }}
+                    />
+                    <div className={`absolute inset-y-0 left-0 ${fight?.shellLeft ? 'bg-slate-600' : 'bg-red-700'} ${fight?.heavyHit ? '' : 'transition-[width] duration-300'}`} style={{ width: `${hpPercent}%` }} />
                     <div className="absolute inset-0 flex items-center justify-center text-[11px] leading-none font-semibold text-stone-100 z-10 tabular-nums">{formatBossHp(boss.stats.hp)}/{formatBossHp(boss.stats.maxHp)}</div>
                 </div>
 
-                {/* Boss Timer */}
-                {!tower?.active && (
-                    <div className="w-64 mt-1">
-                        <div
-                            className={`w-full h-1.5 rounded overflow-hidden ${
-                                bossTimer <= 10 ? 'bg-red-950'
-                                : bossTimer <= 20 ? 'bg-yellow-950'
-                                : 'bg-stone-800'
-                            }`}
-                        >
-                            <div
-                                className={`h-full transition-all duration-1000 ease-linear ${
-                                    bossTimer <= 10 ? 'bg-red-500 animate-pulse'
-                                    : bossTimer <= 20 ? 'bg-yellow-400'
-                                    : 'bg-stone-400'
-                                }`}
-                                style={{ width: `${(bossTimer / 60) * 100}%` }}
-                            />
-                        </div>
-                        <div className={`flex justify-between items-center mt-0.5 tabular-nums ${
-                            bossTimer <= 10 ? 'text-red-400 font-bold' :
-                            bossTimer <= 20 ? 'text-yellow-400' :
-                            'text-stone-300'
-                        } text-[10px]`}>
-                            <span className="flex items-center gap-1"><Timer size={12} aria-hidden /> {bossTimer}s</span>
-                            <span className="text-stone-400">matar em 60s</span>
-                        </div>
-                    </div>
+                {combat && (
+                    <BossFightHud
+                        view={fight}
+                        element={boss.element}
+                        ultimateCharge={ultimateCharge}
+                    />
                 )}
-
-                {/* Ultimate Charge Bar */}
-                <div className="w-64 h-1.5 bg-stone-800 mt-1 relative rounded overflow-hidden" title={`Ultimate: ${Math.floor(ultimateCharge)}%`}>
-                    <div className={`h-full transition-all duration-100 ${ultimateCharge >= 100 ? 'bg-sky-400' : 'bg-sky-700'}`} style={{ width: `${ultimateCharge}%` }}></div>
-                </div>
 
                 {arsenal && <ArsenalHud {...arsenal} />}
             </div>
 
             {/* 2. Party DPS Meter & Tactical Info Footer */}
-            <div className="w-full flex justify-between items-end z-10">
+            <div className="w-full flex flex-wrap justify-between items-end gap-1 z-10">
                 <div className="bg-stone-950 border border-stone-700 px-2 py-1 rounded text-xs tabular-nums text-stone-100">
                     DPS: {formatNumber(partyDps || 0)} | PODER: {formatNumber(partyPower || 0)}
                 </div>
+
+                {combat && (
+                    <div className="order-first basis-full md:order-none md:basis-auto">
+                        <CombatControls
+                            shellUp={(fight?.shellLeft ?? 0) > 0}
+                            tactics={combat.tactics}
+                            ultimateCharge={ultimateCharge}
+                            onStance={combat.setStance}
+                            onAutoUltimate={combat.setAutoUltimate}
+                            onUltimate={combat.releaseUltimate}
+                        />
+                    </div>
+                )}
 
                 <div className="flex gap-1 items-end">
                     <button

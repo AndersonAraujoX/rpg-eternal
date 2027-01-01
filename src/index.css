@@ -132,6 +132,16 @@ h1, h2, .font-retro {
   animation: impactFlash 0.2s ease-out;
 }
 
+/* Reação Elemental: acende e some sozinha em pouco mais de 1 s */
+@keyframes reactionCallout {
+  0%, 70% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+.reaction-callout {
+  animation: reactionCallout 1.4s ease-out forwards;
+}
+
 @keyframes victoryGlow {
   0% {
     box-shadow: 0 0 0px 0px rgba(255, 255, 255, 0);

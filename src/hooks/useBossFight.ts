@@ -1,0 +1,113 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+    EMPTY_DPS, FAILED_ATTEMPT_RECOVERY, BREAK_CLOCK_BONUS, VULNERABLE_SECONDS, breakShell, describeBossFight, endBossTurn, getDamageTakenMult,
+    getReaction, getTrackedDps, scaleTurnDamage, shouldReleaseUltimate, startBossFight, syncBossFight, trackDps, type BossFight, type BossFightView,
+    type DpsTracker, type FightMode
+} from '../engine/bossFight';
+import { DEFAULT_TACTICS, getStance, type CombatStanceId, type CombatTactics } from '../engine/combatStance';
+import type { Boss, CombatEvent, LogEntry } from '../engine/types';
+
+interface EngineTurn {
+    totalDmg: number;
+    damageSources?: { heroes: number; reactions: number; pets: number };
+    events: CombatEvent[];
+    crits?: number;
+}
+
+interface TurnOptions<T> {
+    mode: FightMode;
+    boss: Boss;
+    /** Carga do Ultimate antes do turno */
+    charge: number;
+    seconds: number;
+    /** Ritmo do relógio fora da postura (Arsenal) */
+    clockRate: number;
+    isFrozen: (turn: T) => boolean;
+    /** Calcula o dano do turno sem Carapaça nem vulnerabilidade */
+    resolve: (isUltimate: boolean) => T;
+}
+
+/** Postura, Ultimate e duelo com o Chefe. O laço do jogo chama `playTurn` a cada turno. */
+export function useBossFight(addLog: (message: string, type?: LogEntry['type']) => void) {
+    const [tactics, setTactics] = useState<CombatTactics>(DEFAULT_TACTICS);
+    const tacticsRef = useRef(tactics);
+    useEffect(() => { tacticsRef.current = tactics; }, [tactics]);
+    const [view, setView] = useState<BossFightView | null>(null);
+
+    // Uma luta por modo: sair da Torre e voltar não zera o relógio do outro Chefe
+    const fights = useRef<Partial<Record<FightMode, BossFight>>>({});
+    const dps = useRef<DpsTracker>(EMPTY_DPS);
+    const ultimateRequested = useRef(false);
+
+    const playTurn = useCallback(<T extends EngineTurn>({ mode, boss, charge, seconds, clockRate, isFrozen, resolve }: TurnOptions<T>) => {
+        const { hp, maxHp } = boss.stats;
+        const isUltimate = shouldReleaseUltimate(charge, tacticsRef.current.autoUltimate, ultimateRequested.current);
+        // Um pedido vale só para a carga atual: clique repetido não guarda o próximo Ultimate
+        ultimateRequested.current = false;
+
+        const { fight, broke } = breakShell(syncBossFight(fights.current[mode], mode, boss.level, hp), isUltimate);
+        if (broke) addLog(`💥 Carapaça quebrada! ${boss.name} fica vulnerável por ${VULNERABLE_SECONDS}s e o relógio ganha ${BREAK_CLOCK_BONUS}s.`, 'success');
+
+        const raw = resolve(isUltimate);
+        dps.current = trackDps(dps.current, raw.totalDmg, seconds);
+        const turn = scaleTurnDamage(raw, getDamageTakenMult(fight));
+        const defeated = turn.totalDmg >= hp;
+        const rate = clockRate * getStance(tacticsRef.current.stance).clockRate;
+
+        let recoveredHp = 0;
+        let next = fight;
+        if (!defeated) {
+            const outcome = endBossTurn(fight, { hp: hp - turn.totalDmg, maxHp, seconds, clockRate: rate, frozen: isFrozen(turn) });
+            next = outcome.fight;
+            recoveredHp = outcome.recoveredHp;
+            if (outcome.shellRaised) addLog(`🛡️ ${boss.name} ergueu a Carapaça! Solte o Ultimate agora para quebrá-la.`, 'danger');
+            if (outcome.expired) {
+                addLog(fight.milestone
+                    ? `⏱️ O tempo acabou! ${boss.name} recuperou ${FAILED_ATTEMPT_RECOVERY * 100}% do dano desta tentativa.`
+                    : `⏱️ Tentativa falhou! O ${boss.name} ainda está vivo. Nova tentativa de 60s!`, 'danger');
+            }
+        }
+        fights.current[mode] = defeated ? undefined : next;
+        setView(describeBossFight(next, {
+            hp: defeated ? 0 : hp - turn.totalDmg + recoveredHp, maxHp, dps: getTrackedDps(dps.current), clockRate: rate,
+            heavyHit: isUltimate || (turn.crits ?? 0) > 0, reaction: getReaction(turn.events)
+        }));
+        return { turn, isUltimate, defeated, recoveredHp };
+    }, [addLog]);
+
+    /** Chefe que acabou de chegar: relógio cheio já no primeiro quadro */
+    const showNextBoss = useCallback((mode: FightMode, boss: Boss, clockRate: number) => {
+        const { hp, maxHp } = boss.stats;
+        setView(describeBossFight(startBossFight(mode, boss.level, hp), {
+            hp, maxHp, dps: getTrackedDps(dps.current), clockRate: clockRate * getStance(tacticsRef.current.stance).clockRate, heavyHit: false, reaction: null
+        }));
+    }, []);
+
+    /** Dano de clique também respeita a Carapaça e a vulnerabilidade */
+    const scaleClick = useCallback((mode: FightMode, damage: number) => {
+        const fight = fights.current[mode];
+        return fight ? Math.max(1, Math.floor(damage * getDamageTakenMult(fight))) : damage;
+    }, []);
+
+    const setStance = useCallback((stance: CombatStanceId) => {
+        const from = getStance(tacticsRef.current.stance).damageMult;
+        // A previsão responde na hora; os próximos turnos corrigem o resto
+        dps.current = { ...dps.current, sum: dps.current.sum * (getStance(stance).damageMult / from) };
+        tacticsRef.current = { ...tacticsRef.current, stance };
+        setTactics(tacticsRef.current);
+    }, []);
+
+    const setAutoUltimate = useCallback((autoUltimate: boolean) => {
+        ultimateRequested.current = false;
+        tacticsRef.current = { ...tacticsRef.current, autoUltimate };
+        setTactics(tacticsRef.current);
+    }, []);
+
+    const releaseUltimate = useCallback(() => { ultimateRequested.current = true; }, []);
+
+    return useMemo(() => ({
+        tactics, setTactics, tacticsRef, view, playTurn, showNextBoss, scaleClick, setStance, setAutoUltimate, releaseUltimate
+    }), [tactics, view, playTurn, showNextBoss, scaleClick, setStance, setAutoUltimate, releaseUltimate]);
+}
+
+export type BossFightControls = ReturnType<typeof useBossFight>;
