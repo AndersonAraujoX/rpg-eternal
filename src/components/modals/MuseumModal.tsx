@@ -1,4 +1,5 @@
 
+import { heroClassNote, itemTypeLabel, monsterLabel, statLabel } from '../../utils/labels';
 import { UiIcon } from '../common/UiIcon';
 import { useState } from 'react';
 import { X, Trophy, User, Ghost, Book, Search } from 'lucide-react';
@@ -40,7 +41,7 @@ export function MuseumModal({ onClose, heroes, pets, cards, items, relics = [], 
         const percent = typeof total === 'number' ? Math.min(100, Math.floor((current / total) * 100)) : 0;
         return (
             <div className="flex items-center gap-2 text-xs mb-4">
-                <span className="text-stone-400">Progress:</span>
+                <span className="text-stone-400">Progresso:</span>
                 <div className="flex-1 h-2 bg-stone-800 rounded overflow-hidden">
                     <div className="h-full bg-yellow-400 transition-all duration-1000" style={{ width: `${percent}%` }} />
                 </div>
@@ -59,9 +60,9 @@ export function MuseumModal({ onClose, heroes, pets, cards, items, relics = [], 
                 <div className="p-6 border-b border-stone-700">
                     <h2 className="text-2xl font-bold flex items-center gap-3 text-stone-100">
                         <Book className="w-8 h-8" />
-                        The Museum
+                        O Museu
                     </h2>
-                    <div className="text-xs text-stone-400 mt-1">A collection of your discoveries and conquests across the realms.</div>
+                    <div className="text-xs text-stone-400 mt-1">A coleção das suas descobertas e conquistas pelos reinos.</div>
                     {collectionBonus && (
                         <div className="mt-3 flex flex-wrap items-center gap-3 text-xs tabular-nums bg-stone-950/70 border border-stone-700 rounded px-3 py-1.5">
                             <span className="text-stone-400 font-semibold uppercase tracking-wide">Bônus Passivo:</span>
@@ -78,19 +79,19 @@ export function MuseumModal({ onClose, heroes, pets, cards, items, relics = [], 
                 {/* Tabs */}
                 <div className="flex border-b border-stone-700">
                     <button onClick={() => setActiveTab('heroes')} className={`flex-1 py-3 text-sm font-bold flex items-center justify-center gap-2 ${activeTab === 'heroes' ? 'text-yellow-400 border-b-2 border-yellow-500 bg-stone-800' : 'text-stone-400 hover:text-stone-300'}`}>
-                        <User className="w-4 h-4" /> Hall of Heroes
+                        <User className="w-4 h-4" /> Salão dos Heróis
                     </button>
                     <button onClick={() => setActiveTab('pets')} className={`flex-1 py-3 text-sm font-bold flex items-center justify-center gap-2 ${activeTab === 'pets' ? 'text-stone-200 border-b-2 border-stone-700 bg-stone-800' : 'text-stone-400 hover:text-stone-300'}`}>
-                        <Ghost className="w-4 h-4" /> Menagerie
+                        <Ghost className="w-4 h-4" /> Mascotes
                     </button>
                     <button onClick={() => setActiveTab('cards')} className={`flex-1 py-3 text-sm font-bold flex items-center justify-center gap-2 ${activeTab === 'cards' ? 'text-stone-200 border-b-2 border-stone-700 bg-stone-800' : 'text-stone-400 hover:text-stone-300'}`}>
-                        <Search className="w-4 h-4" /> Library (Cards)
+                        <Search className="w-4 h-4" /> Biblioteca (Cartas)
                     </button>
                     <button onClick={() => setActiveTab('artifacts')} className={`flex-1 py-3 text-sm font-bold flex items-center justify-center gap-2 ${activeTab === 'artifacts' ? 'text-stone-200 border-b-2 border-amber-600 bg-stone-800' : 'text-stone-400 hover:text-stone-300'}`}>
-                        <Trophy className="w-4 h-4" /> Artifacts
+                        <Trophy className="w-4 h-4" /> Artefatos
                     </button>
                     <button onClick={() => setActiveTab('champions')} className={`flex-1 py-3 text-sm font-bold flex items-center justify-center gap-2 ${activeTab === 'champions' ? 'text-yellow-400 border-b-2 border-yellow-400 bg-stone-800' : 'text-stone-400 hover:text-stone-300'}`}>
-                        Hall of Fame
+                        Hall da Fama
                     </button>
                     <button onClick={() => setActiveTab('relics')} className={`flex-1 py-3 text-sm font-bold flex items-center justify-center gap-2 ${activeTab === 'relics' ? 'text-stone-200 border-b-2 border-amber-600 bg-stone-800' : 'text-stone-400 hover:text-stone-300'}`}>
                         Relíquias
@@ -109,8 +110,8 @@ export function MuseumModal({ onClose, heroes, pets, cards, items, relics = [], 
                                     return (
                                         <div key={idx} className={`p-3 rounded border flex flex-col items-center gap-2 text-center transition-colors ${isOwned ? 'bg-stone-800 border-stone-600' : 'bg-stone-950 border-stone-700 grayscale opacity-50'}`}>
                                             <div className="text-2xl">{isOwned ? <User size={20} aria-hidden /> : '?'}</div>
-                                            <div className="text-sm font-bold truncate w-full">{isOwned ? h.name : 'Unknown'}</div>
-                                            <div className="text-[10px] text-stone-400">{h.class}</div>
+                                            <div className="text-sm font-bold truncate w-full">{isOwned ? h.name : 'Desconhecido'}</div>
+                                            <div className="text-[10px] text-stone-400">{heroClassNote(h)}</div>
                                         </div>
                                     );
                                 })}
@@ -127,7 +128,7 @@ export function MuseumModal({ onClose, heroes, pets, cards, items, relics = [], 
                                     return (
                                         <div key={idx} className={`p-3 rounded border flex flex-col items-center gap-2 text-center transition-colors ${isOwned ? 'bg-stone-900 border-stone-700' : 'bg-stone-950 border-stone-700 grayscale opacity-50'}`}>
                                             <div className="text-2xl">{isOwned ? p.emoji : '?'}</div>
-                                            <div className="text-sm font-bold truncate w-full">{isOwned ? p.name : 'Unknown'}</div>
+                                            <div className="text-sm font-bold truncate w-full">{isOwned ? p.name : 'Desconhecido'}</div>
                                             <div className="text-[10px] text-stone-400">{p.ability}</div>
                                         </div>
                                     );
@@ -150,8 +151,8 @@ export function MuseumModal({ onClose, heroes, pets, cards, items, relics = [], 
                                     const card = cards.find(c => c.monsterName === m.name);
                                     return (
                                         <div key={idx} className={`p-3 rounded border flex flex-col items-center gap-2 text-center relative overflow-hidden ${card ? 'bg-stone-900 border-stone-700' : 'bg-stone-950 border-stone-700 grayscale opacity-40'}`}>
-                                            <div className="text-xl font-bold z-10">{card ? m.name : '???'}</div>
-                                            {card && <div className="text-[10px] text-stone-200 z-10">Count: {card.count} • {card.stat.toUpperCase()} +{card.value}</div>}
+                                            <div className="text-xl font-bold z-10">{card ? monsterLabel(m.name) : '???'}</div>
+                                            {card && <div className="text-[10px] text-stone-200 z-10">{card.count}x • {statLabel(card.stat)} +{card.value}</div>}
                                         </div>
                                     );
                                 })}
@@ -162,19 +163,19 @@ export function MuseumModal({ onClose, heroes, pets, cards, items, relics = [], 
                     {activeTab === 'artifacts' && (
                         <div>
                             {/* Use collectedLegendaries in UI */}
-                            {renderProgress(collectedLegendaries, "Unknown")}
+                            {renderProgress(collectedLegendaries, "?")}
                             <div className="text-xs text-stone-400 mb-4 bg-stone-800 p-2 rounded">
-                                Showing currently owned Legendary items.
+                                Itens Lendários que você tem agora.
                             </div>
                             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
                                 {items.filter(i => i.rarity === 'legendary').length > 0 ? items.filter(i => i.rarity === 'legendary').map((item, idx) => (
                                     <div key={idx} className="p-3 rounded border border-amber-600 bg-stone-900 flex flex-col items-center text-center gap-2">
                                         <div className="text-sm font-bold text-stone-200">{item.name}</div>
-                                        <div className="text-[10px] text-stone-200">{item.type}</div>
+                                        <div className="text-[10px] text-stone-200">{itemTypeLabel(item.type)}</div>
                                     </div>
                                 )) : (
                                     <div className="col-span-full text-center text-stone-400 py-10">
-                                        No legendary artifacts discovered yet. Continue your adventure!
+                                        Nenhum artefato lendário descoberto ainda. Continue a aventura!
                                     </div>
                                 )}
                             </div>
@@ -199,7 +200,7 @@ export function MuseumModal({ onClose, heroes, pets, cards, items, relics = [], 
                                                 <div className="text-4xl z-10"><UiIcon glyph={h.emoji} size={36} /></div>
                                                 <div className="flex-1 z-10">
                                                     <div className="font-bold text-yellow-400 text-lg">{h.name}</div>
-                                                    <div className="text-xs text-yellow-400 font-semibold mb-1">{h.awakeningTitle ?? 'Desperto'} • {h.class}</div>
+                                                    <div className="text-xs text-yellow-400 font-semibold mb-1">{h.awakeningTitle ?? 'Desperto'} • {heroClassNote(h)}</div>
                                                     <div className="grid grid-cols-3 gap-1 text-[10px] text-stone-300">
                                                         <span>HP {Math.floor(h.stats.maxHp)}</span>
                                                         <span>ATQ {Math.floor(h.stats.attack)}</span>

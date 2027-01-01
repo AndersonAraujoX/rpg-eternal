@@ -535,7 +535,7 @@ export const AriaSidebar: React.FC<AriaSidebarProps> = ({
                             data-testid="aria-journey-action-btn"
                             className="w-full py-2 px-3 rounded bg-amber-600 hover:bg-amber-500 text-stone-950 font-bold text-xs flex items-center justify-center gap-2 transition-colors transform"
                         >
-                            <span>Ir para {journey.currentStep.actionLabel}</span>
+                            <span>{journey.currentStep.actionLabel}</span>
                             <ArrowRight className="w-4 h-4" />
                         </button>
                     </div>

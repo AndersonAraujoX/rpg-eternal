@@ -1,3 +1,4 @@
+import { elementLabel, statLabel } from '../utils/labels';
 import React from 'react';
 import {
     Ghost, Coins, Crown, Hammer, Briefcase, Castle, Building as BuildingIcon, Skull,
@@ -669,21 +670,21 @@ export const Header: React.FC<HeaderProps> = ({
 
                                 <div className="grid grid-cols-2 gap-x-2 gap-y-1">
                                     {WEATHER_DATA[weather].bonus.value > 0 && (
-                                        <div className="text-emerald-400 col-span-2">+{Math.round(WEATHER_DATA[weather].bonus.value * 100)}% {WEATHER_DATA[weather].bonus.stat.toUpperCase()}</div>
+                                        <div className="text-emerald-400 col-span-2">+{Math.round(WEATHER_DATA[weather].bonus.value * 100)}% {statLabel(WEATHER_DATA[weather].bonus.stat)}</div>
                                     )}
                                     {WEATHER_DATA[weather].bonus.value < 0 && (
-                                        <div className="text-red-400 col-span-2">{Math.round(WEATHER_DATA[weather].bonus.value * 100)}% {WEATHER_DATA[weather].bonus.stat.toUpperCase()}</div>
+                                        <div className="text-red-400 col-span-2">{Math.round(WEATHER_DATA[weather].bonus.value * 100)}% {statLabel(WEATHER_DATA[weather].bonus.stat)}</div>
                                     )}
 
                                     {Object.entries(WEATHER_DATA[weather].elementModifiers).map(([el, mult]) => (
                                         <div key={el} className={mult > 1 ? 'text-emerald-400' : 'text-red-400'}>
-                                            {el}: {mult > 1 ? '+' : ''}{Math.round((mult - 1) * 100)}% Dano
+                                            {elementLabel(el)}: {mult > 1 ? '+' : ''}{Math.round((mult - 1) * 100)}% Dano
                                         </div>
                                     ))}
 
                                     {WEATHER_DATA[weather].guildWarBonus.value !== 0 && (
                                         <div className={`col-span-2 mt-1 ${WEATHER_DATA[weather].guildWarBonus.value > 0 ? 'text-emerald-400' : 'text-red-400'}`}>
-                                            Guerra: {WEATHER_DATA[weather].guildWarBonus.value > 0 ? '+' : ''}{Math.round(WEATHER_DATA[weather].guildWarBonus.value * 100)}% {WEATHER_DATA[weather].guildWarBonus.stat.toUpperCase()}
+                                            Guerra: {WEATHER_DATA[weather].guildWarBonus.value > 0 ? '+' : ''}{Math.round(WEATHER_DATA[weather].guildWarBonus.value * 100)}% {statLabel(WEATHER_DATA[weather].guildWarBonus.stat)}
                                         </div>
                                     )}
                                 </div>

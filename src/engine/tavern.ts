@@ -17,22 +17,33 @@ export interface TavernResult {
     nextPetPity?: number;
 }
 
-/** Mascotes que podem sair na Taverna e no Ovo Misterioso do Mercado */
+const OLD_PET_NAMES: Record<string, string> = {
+    'Wolf Pup': 'Lobinho', 'Cat Spirit': 'Felino Espiritual', 'Bat': 'Morcego', 'Dire Wolf': 'Lobo Atroz', 'Fairy': 'Fada', 'Mimic': 'Mímico', 'Rock Golem': 'Golem de Pedra', 'Ghost': 'Fantasma', 'Unicorn': 'Unicórnio', 'Griffin': 'Grifo', 'Fire Lizard': 'Lagarto de Fogo', 'Phoenix Chick': 'Fênix Filhote'
+};
+
+/** Pets repetidos viram XP pelo nome, então saves de antes da tradução precisam do nome novo. */
+export const renameSavedPets = (pets: Pet[]): Pet[] =>
+    pets.map(p => (OLD_PET_NAMES[p.name] ? { ...p, name: OLD_PET_NAMES[p.name] } : p));
+
+/**
+ * Mascotes que podem sair na Taverna e no Ovo Misterioso do Mercado.
+ * `bonus` fica em inglês: o combate lê esse texto. Na tela, use `petBonusLabel`.
+ */
 export const TAVERN_PETS: Pet[] = [
-    { id: 'p1', name: 'Wolf Pup', type: 'pet', emoji: '🐺', rarity: 'common', level: 1, xp: 0, maxXp: 100, bonus: '+5% Attack', stats: { hp: 0, maxHp: 0, mp: 0, maxMp: 0, attack: 5, defense: 0, magic: 0, speed: 1 }, isDead: false, element: 'nature' },
-    { id: 'p2', name: 'Cat Spirit', type: 'pet', emoji: '🐱', rarity: 'common', level: 1, xp: 0, maxXp: 100, bonus: '+5% Speed', stats: { hp: 0, maxHp: 0, mp: 0, maxMp: 0, attack: 2, defense: 0, magic: 2, speed: 5 }, isDead: false, element: 'neutral' },
+    { id: 'p1', name: 'Lobinho', type: 'pet', emoji: '🐺', rarity: 'common', level: 1, xp: 0, maxXp: 100, bonus: '+5% Attack', stats: { hp: 0, maxHp: 0, mp: 0, maxMp: 0, attack: 5, defense: 0, magic: 0, speed: 1 }, isDead: false, element: 'nature' },
+    { id: 'p2', name: 'Felino Espiritual', type: 'pet', emoji: '🐱', rarity: 'common', level: 1, xp: 0, maxXp: 100, bonus: '+5% Speed', stats: { hp: 0, maxHp: 0, mp: 0, maxMp: 0, attack: 2, defense: 0, magic: 2, speed: 5 }, isDead: false, element: 'neutral' },
     { id: 'p3', name: 'Slime', type: 'pet', emoji: '💧', rarity: 'common', level: 1, xp: 0, maxXp: 100, bonus: '+5% HP', stats: { hp: 20, maxHp: 20, mp: 0, maxMp: 0, attack: 1, defense: 1, magic: 0, speed: 0 }, isDead: false, element: 'water' },
-    { id: 'p4', name: 'Bat', type: 'pet', emoji: '🦇', rarity: 'common', level: 1, xp: 0, maxXp: 100, bonus: '+2% Life Steal', stats: { hp: 0, maxHp: 0, mp: 0, maxMp: 0, attack: 3, defense: 0, magic: 0, speed: 3 }, isDead: false, element: 'dark' },
-    { id: 'p5', name: 'Dire Wolf', type: 'pet', emoji: '🐺', rarity: 'rare', level: 1, xp: 0, maxXp: 100, bonus: '+10% Crit Chance', stats: { hp: 0, maxHp: 0, mp: 0, maxMp: 0, attack: 12, defense: 0, magic: 0, speed: 2 }, isDead: false, element: 'nature' },
-    { id: 'p6', name: 'Fairy', type: 'pet', emoji: '🧚', rarity: 'rare', level: 1, xp: 0, maxXp: 100, bonus: '+5 HP/sec Regen', stats: { hp: 0, maxHp: 0, mp: 0, maxMp: 0, attack: 2, defense: 0, magic: 10, speed: 0 }, isDead: false, element: 'light' },
-    { id: 'p7', name: 'Mimic', type: 'pet', emoji: '📦', rarity: 'epic', level: 1, xp: 0, maxXp: 100, bonus: '+15% Magic Find', stats: { hp: 0, maxHp: 0, mp: 0, maxMp: 0, attack: 5, defense: 5, magic: 0, speed: 0 }, isDead: false, element: 'neutral' },
-    { id: 'p8', name: 'Rock Golem', type: 'pet', emoji: '🗿', rarity: 'rare', level: 1, xp: 0, maxXp: 100, bonus: '+20% Defense', stats: { hp: 0, maxHp: 0, mp: 0, maxMp: 0, attack: 5, defense: 20, magic: 0, speed: -1 }, isDead: false, element: 'nature' },
-    { id: 'p9', name: 'Ghost', type: 'pet', emoji: '👻', rarity: 'rare', level: 1, xp: 0, maxXp: 100, bonus: '+10% Evasion', stats: { hp: 0, maxHp: 0, mp: 0, maxMp: 0, attack: 0, defense: 0, magic: 10, speed: 5 }, isDead: false, element: 'dark' },
-    { id: 'p10', name: 'Unicorn', type: 'pet', emoji: '🦄', rarity: 'epic', level: 1, xp: 0, maxXp: 100, bonus: '+10% Magic', stats: { hp: 0, maxHp: 0, mp: 0, maxMp: 0, attack: 5, defense: 5, magic: 15, speed: 2 }, isDead: false, element: 'light' },
-    { id: 'p11', name: 'Griffin', type: 'pet', emoji: '🦅', rarity: 'epic', level: 1, xp: 0, maxXp: 100, bonus: '+10% Speed', stats: { hp: 0, maxHp: 0, mp: 0, maxMp: 0, attack: 10, defense: 5, magic: 0, speed: 10 }, isDead: false, element: 'neutral' },
+    { id: 'p4', name: 'Morcego', type: 'pet', emoji: '🦇', rarity: 'common', level: 1, xp: 0, maxXp: 100, bonus: '+2% Life Steal', stats: { hp: 0, maxHp: 0, mp: 0, maxMp: 0, attack: 3, defense: 0, magic: 0, speed: 3 }, isDead: false, element: 'dark' },
+    { id: 'p5', name: 'Lobo Atroz', type: 'pet', emoji: '🐺', rarity: 'rare', level: 1, xp: 0, maxXp: 100, bonus: '+10% Crit Chance', stats: { hp: 0, maxHp: 0, mp: 0, maxMp: 0, attack: 12, defense: 0, magic: 0, speed: 2 }, isDead: false, element: 'nature' },
+    { id: 'p6', name: 'Fada', type: 'pet', emoji: '🧚', rarity: 'rare', level: 1, xp: 0, maxXp: 100, bonus: '+5 HP/sec Regen', stats: { hp: 0, maxHp: 0, mp: 0, maxMp: 0, attack: 2, defense: 0, magic: 10, speed: 0 }, isDead: false, element: 'light' },
+    { id: 'p7', name: 'Mímico', type: 'pet', emoji: '📦', rarity: 'epic', level: 1, xp: 0, maxXp: 100, bonus: '+15% Magic Find', stats: { hp: 0, maxHp: 0, mp: 0, maxMp: 0, attack: 5, defense: 5, magic: 0, speed: 0 }, isDead: false, element: 'neutral' },
+    { id: 'p8', name: 'Golem de Pedra', type: 'pet', emoji: '🗿', rarity: 'rare', level: 1, xp: 0, maxXp: 100, bonus: '+20% Defense', stats: { hp: 0, maxHp: 0, mp: 0, maxMp: 0, attack: 5, defense: 20, magic: 0, speed: -1 }, isDead: false, element: 'nature' },
+    { id: 'p9', name: 'Fantasma', type: 'pet', emoji: '👻', rarity: 'rare', level: 1, xp: 0, maxXp: 100, bonus: '+10% Evasion', stats: { hp: 0, maxHp: 0, mp: 0, maxMp: 0, attack: 0, defense: 0, magic: 10, speed: 5 }, isDead: false, element: 'dark' },
+    { id: 'p10', name: 'Unicórnio', type: 'pet', emoji: '🦄', rarity: 'epic', level: 1, xp: 0, maxXp: 100, bonus: '+10% Magic', stats: { hp: 0, maxHp: 0, mp: 0, maxMp: 0, attack: 5, defense: 5, magic: 15, speed: 2 }, isDead: false, element: 'light' },
+    { id: 'p11', name: 'Grifo', type: 'pet', emoji: '🦅', rarity: 'epic', level: 1, xp: 0, maxXp: 100, bonus: '+10% Speed', stats: { hp: 0, maxHp: 0, mp: 0, maxMp: 0, attack: 10, defense: 5, magic: 0, speed: 10 }, isDead: false, element: 'neutral' },
     { id: 'p12', name: 'Kraken', type: 'pet', emoji: '🦑', rarity: 'legendary', level: 1, xp: 0, maxXp: 100, bonus: '+15% Attack', stats: { hp: 0, maxHp: 0, mp: 0, maxMp: 0, attack: 20, defense: 5, magic: 0, speed: -2 }, isDead: false, element: 'water' },
-    { id: 'p13', name: 'Fire Lizard', type: 'pet', emoji: '🦎', rarity: 'common', level: 1, xp: 0, maxXp: 100, bonus: '+5% Fire Damage', stats: { hp: 0, maxHp: 0, mp: 0, maxMp: 0, attack: 4, defense: 0, magic: 1, speed: 2 }, isDead: false, element: 'fire' },
-    { id: 'p14', name: 'Phoenix Chick', type: 'pet', emoji: '🔥', rarity: 'legendary', level: 1, xp: 0, maxXp: 100, bonus: '+15% Fire Damage', stats: { hp: 10, maxHp: 10, mp: 5, maxMp: 5, attack: 15, defense: 2, magic: 15, speed: 5 }, isDead: false, element: 'fire' }
+    { id: 'p13', name: 'Lagarto de Fogo', type: 'pet', emoji: '🦎', rarity: 'common', level: 1, xp: 0, maxXp: 100, bonus: '+5% Fire Damage', stats: { hp: 0, maxHp: 0, mp: 0, maxMp: 0, attack: 4, defense: 0, magic: 1, speed: 2 }, isDead: false, element: 'fire' },
+    { id: 'p14', name: 'Fênix Filhote', type: 'pet', emoji: '🔥', rarity: 'legendary', level: 1, xp: 0, maxXp: 100, bonus: '+15% Fire Damage', stats: { hp: 10, maxHp: 10, mp: 5, maxMp: 5, attack: 15, defense: 2, magic: 15, speed: 5 }, isDead: false, element: 'fire' }
 ];
 
 export const calculateTavernCost = (amount: number, currentPurchases: number) => {

@@ -68,7 +68,7 @@ describe('GuildWarMap - Liminal Rifts & M.E.G. Modules (AAA Pattern)', () => {
 
             // Assert
             expect(screen.getByText(/Fenda Liminar Ativa/i)).toBeDefined();
-            expect(screen.getByText(/Rift Lv.2/i)).toBeDefined();
+            expect(screen.getByText(/Fenda Nv. 2/i)).toBeDefined();
             expect(screen.getByText('+4')).toBeDefined(); // Fluido/min
             expect(screen.getByText('+2')).toBeDefined(); // Liga Vazio/min
             expect(screen.getByText('+20')).toBeDefined(); // Sucata/min

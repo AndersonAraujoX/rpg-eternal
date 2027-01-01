@@ -41,8 +41,8 @@ export const generateTownEvent = (gameStage: number, _activeEvents: TownEvent[])
     const baseEvent: TownEvent = {
         id,
         type,
-        name: 'Unknown Event',
-        description: 'Something is happening in town...',
+        name: 'Evento Desconhecido',
+        description: 'Algo está acontecendo na Vila...',
         duration,
         startTime: Date.now(),
         rarity: Math.random() > 0.8 ? 'rare' : 'common'
@@ -55,7 +55,7 @@ export const generateTownEvent = (gameStage: number, _activeEvents: TownEvent[])
         for (let i = 0; i < stockSize; i++) {
             items.push({
                 id: `merc-item-${Date.now()}-${i}`,
-                name: `Mysterious Artifact ${i + 1}`,
+                name: `Artefato Misterioso ${i + 1}`,
                 type: 'accessory',
                 stat: 'magic',
                 value: gameStage * 15,
@@ -65,25 +65,25 @@ export const generateTownEvent = (gameStage: number, _activeEvents: TownEvent[])
             });
         }
 
-        baseEvent.name = 'Traveling Merchant';
-        baseEvent.description = 'A merchant has arrived with rare goods!';
+        baseEvent.name = 'Mercador Viajante';
+        baseEvent.description = 'Um mercador chegou com itens raros!';
         baseEvent.items = items;
     } else if (type === 'festival') {
         const buffRoll = Math.random();
-        baseEvent.name = 'Town Festival';
-        baseEvent.description = 'Morale is high! Gains are increased.';
+        baseEvent.name = 'Festival da Vila';
+        baseEvent.description = 'Moral em alta! Os ganhos aumentaram.';
         if (buffRoll < 0.33) {
             baseEvent.buffType = 'gold';
             baseEvent.buffValue = 0.2; // +20%
-            baseEvent.name = 'Market Festival';
+            baseEvent.name = 'Festival do Mercado';
         } else if (buffRoll < 0.66) {
             baseEvent.buffType = 'xp';
             baseEvent.buffValue = 0.2;
-            baseEvent.name = 'Knowledge Fair';
+            baseEvent.name = 'Feira do Conhecimento';
         } else {
             baseEvent.buffType = 'damage';
             baseEvent.buffValue = 0.1;
-            baseEvent.name = 'Warrior Tournament';
+            baseEvent.name = 'Torneio dos Guerreiros';
         }
         baseEvent.rarity = 'rare';
     } else if (type === 'circus') {

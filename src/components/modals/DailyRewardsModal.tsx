@@ -1,3 +1,4 @@
+import { resourceLabel } from '../../utils/labels';
 import React, { useState } from 'react';
 import { X, Calendar, Check, Gift } from 'lucide-react';
 import type { DailyQuest, GameStats } from '../../engine/types';
@@ -162,7 +163,7 @@ export const DailyRewardsModal: React.FC<DailyRewardsModalProps> = ({
                                             </div>
                                             <div className="flex justify-between text-xs text-stone-400 mt-1">
                                                 <span>{formatNumber(quest.current)} / {formatNumber(quest.target)}</span>
-                                                <span className="text-stone-200">Recompensa: {formatNumber(quest.reward.amount)} {quest.reward.type.toUpperCase()}</span>
+                                                <span className="text-stone-200">Recompensa: {formatNumber(quest.reward.amount)} {resourceLabel(quest.reward.type)}</span>
                                             </div>
                                         </div>
 

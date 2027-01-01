@@ -97,7 +97,7 @@ export const DevToolsModal: React.FC<DevToolsModalProps> = ({
     };
 
     const hardReset = () => {
-        if (confirm("REALLY reset everything? This will wipe your save!")) {
+        if (confirm("Apagar TUDO? O seu save será perdido!")) {
             localStorage.clear();
             window.location.reload();
         }
@@ -110,7 +110,7 @@ export const DevToolsModal: React.FC<DevToolsModalProps> = ({
                 <div className="bg-red-950 p-4 border-b border-red-800 flex justify-between items-center">
                     <div className="flex items-center gap-2 text-red-400">
                         <ShieldAlert size={20} />
-                        <h2 className="text-xl font-bold">DEVELOPER TOOLS</h2>
+                        <h2 className="text-xl font-bold">FERRAMENTAS DE DESENVOLVEDOR</h2>
                     </div>
                     <button aria-label="Fechar" onClick={onClose} className="text-red-400 hover:text-stone-100 transition-colors">
                         <X size={24} />
@@ -122,24 +122,24 @@ export const DevToolsModal: React.FC<DevToolsModalProps> = ({
                     {/* Resources Section */}
                     <section>
                         <h3 className="text-sm font-semibold text-stone-400 mb-4 flex items-center gap-2">
-                            <Zap size={14} /> Resources
+                            <Zap size={14} /> Recursos
                         </h3>
                         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                             <button onClick={() => addResource('gold', 1000000)} className="bg-stone-800 hover:bg-stone-700 p-3 rounded border border-stone-700 flex flex-col items-center gap-2 transition-colors">
                                 <DollarSign size={20} className="text-yellow-400" />
-                                <span className="text-xs">+1M Gold</span>
+                                <span className="text-xs">+1M Ouro</span>
                             </button>
                             <button onClick={() => addResource('souls', 10000)} className="bg-stone-800 hover:bg-stone-700 p-3 rounded border border-stone-700 flex flex-col items-center gap-2 transition-colors">
                                 <Ghost size={20} className="text-stone-200" />
-                                <span className="text-xs">+10k Souls</span>
+                                <span className="text-xs">+10k Almas</span>
                             </button>
                             <button onClick={() => addResource('divinity', 1000)} className="bg-stone-800 hover:bg-stone-700 p-3 rounded border border-stone-700 flex flex-col items-center gap-2 transition-colors">
                                 <Star size={20} className="text-stone-200" />
-                                <span className="text-xs">+1k Divinity</span>
+                                <span className="text-xs">+1k Divindade</span>
                             </button>
                             <button onClick={() => addResource('starlight', 500)} className="bg-stone-800 hover:bg-stone-700 p-3 rounded border border-stone-700 flex flex-col items-center gap-2 transition-colors">
                                 <Star size={20} className="text-stone-200" />
-                                <span className="text-xs">+500 Star</span>
+                                <span className="text-xs">+500 Luz Estelar</span>
                             </button>
                         </div>
                     </section>
@@ -147,26 +147,26 @@ export const DevToolsModal: React.FC<DevToolsModalProps> = ({
                     {/* Heroes Section */}
                     <section>
                         <h3 className="text-sm font-semibold text-stone-400 mb-4 flex items-center gap-2">
-                            <UserPlus size={14} /> Heroes & Power
+                            <UserPlus size={14} /> Heróis & Poder
                         </h3>
                         <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                             <button onClick={unlockAllHeroes} className="bg-stone-800 hover:bg-stone-700 p-3 rounded border border-stone-700 text-xs transition-colors">
-                                Unlock All Heroes
+                                Liberar Todos os Heróis
                             </button>
                             <button onClick={maxLevelHeroes} className="bg-stone-800 hover:bg-stone-700 p-3 rounded border border-stone-700 text-xs transition-colors">
-                                Max Level All (100)
+                                Todos no Nível 100
                             </button>
                             <button onClick={resetFatigue} className="bg-stone-800 hover:bg-stone-700 p-3 rounded border border-stone-700 text-xs transition-colors">
-                                Reset Fatigue
+                                Zerar Fadiga
                             </button>
                             <button onClick={unlockAchievements} className="bg-stone-800 hover:bg-stone-700 p-3 rounded border border-stone-700 text-xs transition-colors">
-                                Unlock Achievements
+                                Liberar Títulos
                             </button>
                             <button onClick={maxBuildings} className="bg-stone-800 hover:bg-stone-700 p-3 rounded border border-stone-700 text-xs transition-colors">
-                                Max Buildings
+                                Prédios no Máximo
                             </button>
                             <button onClick={addLoot} className="bg-stone-800 hover:bg-stone-700 p-3 rounded border border-stone-700 text-xs transition-colors">
-                                Add 3 Dev Items
+                                +3 Itens de Teste
                             </button>
                         </div>
                     </section>
@@ -174,7 +174,7 @@ export const DevToolsModal: React.FC<DevToolsModalProps> = ({
                     {/* Game State Section */}
                     <section>
                         <h3 className="text-sm font-semibold text-stone-400 mb-4 flex items-center gap-2">
-                            <TrendingUp size={14} /> Game Speed ({gameSpeed}x)
+                            <TrendingUp size={14} /> Velocidade do Jogo ({gameSpeed}x)
                         </h3>
                         <div className="flex gap-2">
                             {[1, 2, 5, 10, 20].map(speed => (
@@ -190,11 +190,11 @@ export const DevToolsModal: React.FC<DevToolsModalProps> = ({
                     </section>
                     <section>
                         <h3 className="text-sm font-semibold text-stone-400 mb-4 flex items-center gap-2">
-                            <Star size={14} /> Features
+                            <Star size={14} /> Sistemas
                         </h3>
                         <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                             <button onClick={() => setOuterSpaceUnlocked(true)} className="bg-stone-800 hover:bg-stone-700 p-3 rounded border border-stone-700 text-xs transition-colors">
-                                Unlock Galaxy & Roguelike
+                                Liberar Galáxia e Fendas
                             </button>
                             {onToggleShowLockedSystems && (
                                 <button
@@ -218,11 +218,11 @@ export const DevToolsModal: React.FC<DevToolsModalProps> = ({
                     <section className="pt-4 border-t border-red-800">
                         <div className="bg-red-950 border border-red-800 rounded p-4 flex justify-between items-center">
                             <div>
-                                <h4 className="text-red-400 font-bold text-sm">DANGER ZONE</h4>
-                                <p className="text-stone-400 text-xs">These actions cannot be undone.</p>
+                                <h4 className="text-red-400 font-bold text-sm">ZONA DE PERIGO</h4>
+                                <p className="text-stone-400 text-xs">Estas ações não podem ser desfeitas.</p>
                             </div>
                             <button onClick={hardReset} className="bg-red-950 hover:bg-red-800 text-stone-100 px-4 py-2 rounded flex items-center gap-2 text-sm transition-colors">
-                                <Trash2 size={16} /> WIPE SAVE
+                                <Trash2 size={16} /> APAGAR SAVE
                             </button>
                         </div>
                     </section>
@@ -230,7 +230,7 @@ export const DevToolsModal: React.FC<DevToolsModalProps> = ({
 
                 {/* Footer */}
                 <div className="p-4 bg-stone-950 text-stone-400 text-[10px] text-center">
-                    Eternal RPG Debug Interface v1.0 • Use with caution
+                    Painel de testes • Use com cuidado
                 </div>
             </div>
         </div>

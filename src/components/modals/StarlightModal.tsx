@@ -220,7 +220,7 @@ export const StarlightModal: React.FC<StarlightModalProps> = ({ isOpen, onClose,
                                         ) : (
                                             <>
                                                 {canAfford ? <ArrowUpCircle size={20} /> : <Lock size={18} />}
-                                                {canAfford ? 'UPGRADE' : 'LOCKED'}
+                                                {canAfford ? 'MELHORAR' : 'BLOQUEADO'}
                                                 <span className="flex items-center gap-1 ml-2 bg-stone-950 px-2 py-0.5 rounded text-sm">
                                                     <Star size={14} className={canAfford ? "text-yellow-400" : "text-stone-400"} />
                                                     {cost.toLocaleString()}

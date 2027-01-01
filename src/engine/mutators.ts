@@ -10,38 +10,38 @@ export interface TowerMutator {
 export const MUTATORS: TowerMutator[] = [
     {
         id: 'mana_flow',
-        name: 'Mana Flow',
-        description: '+50% MP Regeneration for all heroes.',
+        name: 'Fluxo de Mana',
+        description: '+50% de regeneração de Mana para todos os heróis.',
         effectType: 'regen',
         stat: 'mp',
         value: 0.5
     },
     {
         id: 'bloodthirst',
-        name: 'Bloodthirst',
-        description: 'Healing skills deal damage instead.',
+        name: 'Sede de Sangue',
+        description: 'Habilidades de cura causam dano.',
         effectType: 'damage_conversion',
         value: 1
     },
     {
         id: 'glass_cannon',
-        name: 'Glass Cannon',
-        description: '+200% Damage Dealt, but -50% Max HP.',
+        name: 'Canhão de Vidro',
+        description: '+200% de dano causado, mas -50% de Vida Máxima.',
         effectType: 'stat_mod',
         stat: 'attack',
         value: 2.0 // Also handled as special case for HP reduction
     },
     {
         id: 'elemental_chaos',
-        name: 'Elemental Chaos',
-        description: 'Random Element Damage +100%.',
+        name: 'Caos Elemental',
+        description: '+100% de dano de um elemento aleatório.',
         effectType: 'element_boost',
         value: 1.0
     },
     {
         id: 'iron_wall',
-        name: 'Iron Wall',
-        description: '+100% Defense, -50% Speed.',
+        name: 'Muralha de Ferro',
+        description: '+100% de Defesa, -50% de Velocidade.',
         effectType: 'stat_mod',
         stat: 'defense',
         value: 1.0

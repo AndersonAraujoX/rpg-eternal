@@ -13,8 +13,8 @@ export const calculateBreedingResult = (parent1: Pet, parent2: Pet): Pet => {
 
     // 30% chance for a unique "Void" or "Cosmic" prefix if generation is high
     let prefix = "";
-    if (generation > 1 && Math.random() < 0.3) prefix = "Void-";
-    if (generation > 3 && Math.random() < 0.3) prefix = "Cosmic ";
+    if (generation > 1 && Math.random() < 0.3) prefix = "Vazio-";
+    if (generation > 3 && Math.random() < 0.3) prefix = "Astro-";
 
     const name = `${prefix}${p1Name}-${p2Name}`;
 
@@ -57,7 +57,7 @@ export const calculateBreedingResult = (parent1: Pet, parent2: Pet): Pet => {
         level: 1, // Reset level but keep high base stats
         stats: newStats,
         bonus: newBonus,
-        ability: parent1.ability || parent2.ability || 'Genetic Harmony',
+        ability: parent1.ability || parent2.ability || 'Harmonia Genética',
         emoji: emoji,
         xp: 0,
         maxXp: 100 * generation, // Harder to level up higher gens

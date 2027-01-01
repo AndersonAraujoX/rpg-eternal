@@ -1,3 +1,4 @@
+import { monsterLabel, statLabel } from '../../utils/labels';
 import React from 'react';
 import { BookOpen, Skull, Layers, X, HelpCircle } from 'lucide-react';
 import { MONSTERS } from '../../engine/bestiary';
@@ -82,7 +83,7 @@ export const BestiaryModal: React.FC<BestiaryModalProps> = ({ isOpen, onClose, m
                                             {isDiscovered ? monster.emoji : '?'}
                                         </div>
                                         <h3 className={`font-bold text-lg text-center ${isDiscovered ? 'text-stone-100' : 'text-stone-400'}`}>
-                                            {isDiscovered ? monster.name : 'Desconhecido'}
+                                            {isDiscovered ? monsterLabel(monster.name) : 'Desconhecido'}
                                         </h3>
                                     </div>
 
@@ -113,7 +114,7 @@ export const BestiaryModal: React.FC<BestiaryModalProps> = ({ isOpen, onClose, m
 
                                             {hasCard && (
                                                 <div className="text-[10px] text-center text-stone-200 mt-1">
-                                                    +{Math.round(card.value * 100 * card.count)}% {card.stat.toUpperCase()}
+                                                    +{Math.round(card.value * 100 * card.count)}% {statLabel(card.stat)}
                                                 </div>
                                             )}
                                         </div>

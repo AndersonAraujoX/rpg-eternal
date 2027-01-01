@@ -15,15 +15,15 @@ export const generateLoot = (level: number): Item => {
     if (rand < 0.33) {
         itemSlot = 'weapon';
         itemStat = 'attack';
-        itemName = 'Sword';
+        itemName = 'Machado';
     } else if (rand < 0.66) {
         itemSlot = 'armor';
         itemStat = 'defense';
-        itemName = 'Plate';
+        itemName = 'Escudo';
     } else {
         itemSlot = 'accessory';
         itemStat = Math.random() < 0.5 ? 'hp' : 'magic';
-        itemName = 'Ring';
+        itemName = 'Anel';
     }
 
     // Set Item Logic (10% chance)
@@ -31,7 +31,7 @@ export const generateLoot = (level: number): Item => {
     if (Math.random() < 0.1) {
         const set = ITEM_SETS[Math.floor(Math.random() * ITEM_SETS.length)];
         setId = set.id;
-        itemName = `${set.name} ${itemName}`;
+        itemName = `${itemName} (${set.name})`;
         itemValue = Math.floor(itemValue * 1.5); // Set items are stronger
     } else {
         // Normal Affixes
@@ -40,7 +40,7 @@ export const generateLoot = (level: number): Item => {
 
         if (hasPrefix) {
             const prefix = PREFIXES[Math.floor(Math.random() * PREFIXES.length)];
-            itemName = `${prefix.name} ${itemName}`;
+            itemName = `${itemName} ${prefix.name}`;
             if (prefix.stat === itemStat) itemValue = Math.floor(itemValue * prefix.multiplier);
         }
 

@@ -1,3 +1,4 @@
+import { rarityLabel } from '../../utils/labels';
 import { UiIcon } from '../common/UiIcon';
 import { CARD_FUSION_COST } from '../../engine/factoryBonuses';
 import React, { useState, useEffect } from 'react';
@@ -499,7 +500,7 @@ export const RiftModal: React.FC<RiftModalProps> = ({
                                                             blessing.rarity === 'rare' ? 'bg-blue-500/20 text-blue-300' :
                                                                 'bg-stone-700 text-stone-400'}
                                                     `}>
-                                                        {blessing.rarity}
+                                                        {rarityLabel(blessing.rarity)}
                                                     </span>
                                                 </div>
                                             </div>

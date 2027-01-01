@@ -1,3 +1,4 @@
+import { heroClassLabel } from '../../utils/labels';
 import { HERO_CRESTS } from '../../data/heroCrests';
 import { UiIcon } from '../common/UiIcon';
 import React from 'react';
@@ -69,7 +70,7 @@ export const HeroDetailModal: React.FC<HeroDetailModalProps> = ({ isOpen, onClos
                                 </span>
                             ) : (
                                 <span className="text-[10px] text-red-400 font-bold bg-red-950 border border-red-800 px-1 rounded flex items-center gap-0.5">
-                                    Lvl {node.requiredLevel}
+                                    Nvl {node.requiredLevel}
                                 </span>
                             )}
                         </div>
@@ -90,7 +91,7 @@ export const HeroDetailModal: React.FC<HeroDetailModalProps> = ({ isOpen, onClos
                             </>
                         ) : (
                             <div className="text-[10px] text-stone-400 leading-tight flex items-center gap-1 py-0.5">
-                                Libera no Lvl {node.requiredLevel}
+                                Libera no Nvl {node.requiredLevel}
                             </div>
                         )}
                     </div>
@@ -176,7 +177,7 @@ export const HeroDetailModal: React.FC<HeroDetailModalProps> = ({ isOpen, onClos
                         )}
                         <div className="text-stone-400 text-sm flex items-center gap-2 mt-1">
                             {hero.isAwakened && <span className="text-yellow-400 font-bold px-2 py-0.5 bg-stone-900 rounded border border-stone-700">{hero.awakeningTitle}</span>}
-                            <span>{hero.class} - Nível {hero.level || 1}</span>
+                            <span>{heroClassLabel(hero.class)} - Nível {hero.level || 1}</span>
                         </div>
                     </div>
                     {hero.level >= 100 && !hero.isAwakened && (
@@ -310,7 +311,7 @@ export const HeroDetailModal: React.FC<HeroDetailModalProps> = ({ isOpen, onClos
                                     ))}
                                 </div>
                             ) : (
-                                <div className="text-center text-stone-400 text-sm py-2">Nenhuma habilabilidade ativa desbloqueada.</div>
+                                <div className="text-center text-stone-400 text-sm py-2">Nenhuma habilidade ativa desbloqueada.</div>
                             )}
                         </div>
 
@@ -350,7 +351,7 @@ export const HeroDetailModal: React.FC<HeroDetailModalProps> = ({ isOpen, onClos
                                 onClick={() => setTreeTab('milestones')}
                                 className={`px-2.5 py-1 rounded text-xs font-bold transition-colors ${treeTab === 'milestones' ? 'bg-amber-600 text-stone-950' : 'bg-stone-800 text-stone-400 hover:text-stone-100 border border-stone-700'}`}
                             >
-                                Marcos & Stats
+                                Marcos & Atributos
                             </button>
                         </div>
                     </div>
@@ -433,7 +434,7 @@ export const HeroDetailModal: React.FC<HeroDetailModalProps> = ({ isOpen, onClos
                                                             ? 'bg-stone-900 border-yellow-400 text-yellow-400' 
                                                             : 'bg-stone-900 border-stone-700 text-stone-400'
                                                         }`}
-                                                    title={`${milestone.name} (Lvl ${milestone.level}): ${milestone.description}`}
+                                                    title={`${milestone.name} (Nvl ${milestone.level}): ${milestone.description}`}
                                                 >
                                                     {milestone.level}
                                                 </div>

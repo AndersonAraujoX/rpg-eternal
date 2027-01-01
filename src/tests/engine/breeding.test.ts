@@ -89,7 +89,7 @@ describe('Breeding Engine - calculateBreedingResult', () => {
 
         // Generation = 2. prefix logic: if generation > 1 && random < 0.3 -> 'Void-'
         expect(result.fusionCount).toBe(2);
-        expect(result.name).toBe('Void-Shadow-Light');
+        expect(result.name).toBe('Vazio-Shadow-Light');
     });
 
     it('should add Cosmic prefix when generation > 3 and random < 0.3', () => {
@@ -112,7 +112,7 @@ describe('Breeding Engine - calculateBreedingResult', () => {
 
         // Generation = 4.
         expect(result.fusionCount).toBe(4);
-        expect(result.name).toBe('Cosmic Star-Moon');
+        expect(result.name).toBe('Astro-Star-Moon');
     });
 
     it('should fallback to default ability and neutral element if parents lack them', () => {
@@ -123,7 +123,7 @@ describe('Breeding Engine - calculateBreedingResult', () => {
 
         const result = calculateBreedingResult(parent1, parent2);
 
-        expect(result.ability).toBe('Genetic Harmony');
+        expect(result.ability).toBe('Harmonia Genética');
         expect(result.element).toBe('neutral');
     });
 });

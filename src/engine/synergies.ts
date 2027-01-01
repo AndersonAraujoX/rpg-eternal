@@ -1,3 +1,4 @@
+import { elementLabel, heroClassLabel } from '../utils/labels';
 import { getBaseClass } from './classes';
 import type { Hero, ElementType } from './types';
 
@@ -34,8 +35,8 @@ export const SYNERGY_DEFINITIONS: SynergyDefinition[] = [
     // --- CLASS FORMATIONS ---
     {
         id: 'iron_phalanx',
-        name: 'Iron Phalanx',
-        description: '2+ Warriors/Paladins: +20% Damage Mitigation',
+        name: 'Falange de Ferro',
+        description: '2+ Guerreiros/Paladinos: +20% de redução de dano',
         icon: '🛡️',
         type: 'mitigation',
         value: 0.2,
@@ -44,8 +45,8 @@ export const SYNERGY_DEFINITIONS: SynergyDefinition[] = [
     },
     {
         id: 'arcane_resonance',
-        name: 'Arcane Resonance',
-        description: '2+ Mages/Sorcerers: -20% Skill Cooldowns',
+        name: 'Ressonância Arcana',
+        description: '2+ Magos/Feiticeiros: -20% de recarga das habilidades',
         icon: '🔮',
         type: 'cd_reduction',
         value: 0.2,
@@ -54,8 +55,8 @@ export const SYNERGY_DEFINITIONS: SynergyDefinition[] = [
     },
     {
         id: 'shadow_strike',
-        name: 'Shadow Strike',
-        description: '2+ Rogues/Assassins: +50% Crit Damage',
+        name: 'Golpe Sombrio',
+        description: '2+ Ladinos/Assassinos: +50% de dano crítico',
         icon: '🗡️',
         type: 'crit_dmg',
         value: 0.5,
@@ -66,8 +67,8 @@ export const SYNERGY_DEFINITIONS: SynergyDefinition[] = [
     // --- ELEMENTAL REACTIONS ---
     {
         id: 'reaction_burn',
-        name: 'Inferno (Fire + Nature)',
-        description: 'Burn: Deals 5% Max HP/sec to Boss',
+        name: 'Inferno (Fogo + Natureza)',
+        description: 'Queimadura: 5% da Vida Máxima do Chefe por segundo',
         icon: '🔥',
         type: 'burn',
         value: 0.05,
@@ -75,8 +76,8 @@ export const SYNERGY_DEFINITIONS: SynergyDefinition[] = [
     },
     {
         id: 'reaction_steam',
-        name: 'Steam Cloud (Fire + Water)',
-        description: 'Blind: Boss Hit Chance reduced by 20%',
+        name: 'Nuvem de Vapor (Fogo + Água)',
+        description: 'Cegueira: o Chefe erra 20% mais',
         icon: '☁️',
         type: 'blind',
         value: 0.2,
@@ -84,8 +85,8 @@ export const SYNERGY_DEFINITIONS: SynergyDefinition[] = [
     },
     {
         id: 'reaction_freeze',
-        name: 'Permafrost (Water + Nature)',
-        description: 'Freeze: Boss Speed reduced by 30%',
+        name: 'Permafrost (Água + Natureza)',
+        description: 'Congelamento: -30% de velocidade do Chefe',
         icon: '❄️',
         type: 'freeze',
         value: 0.3,
@@ -93,7 +94,7 @@ export const SYNERGY_DEFINITIONS: SynergyDefinition[] = [
     },
     {
         id: 'reaction_lightning',
-        name: 'Sobrecarga de Raio (Light + Nature)',
+        name: 'Sobrecarga de Raio (Luz + Natureza)',
         description: 'Raio: Chance de curar aliados em reações elementais de raio.',
         icon: '⚡',
         type: 'overload',
@@ -104,8 +105,8 @@ export const SYNERGY_DEFINITIONS: SynergyDefinition[] = [
     // --- ELEMENTAL RESONANCE ---
     {
         id: 'resonance_pyro',
-        name: 'Pyro Resonance',
-        description: '3+ Fire Heroes: +20% Attack Speed',
+        name: 'Ressonância do Fogo',
+        description: '3+ heróis de Fogo: +20% de velocidade de ataque',
         icon: '🔥',
         type: 'attackSpeed',
         value: 0.2,
@@ -114,8 +115,8 @@ export const SYNERGY_DEFINITIONS: SynergyDefinition[] = [
     },
     {
         id: 'resonance_hydro',
-        name: 'Hydro Resonance',
-        description: '3+ Water Heroes: +20% Vampirism',
+        name: 'Ressonância da Água',
+        description: '3+ heróis de Água: +20% de vampirismo',
         icon: '💧',
         type: 'vampirism',
         value: 0.2,
@@ -124,8 +125,8 @@ export const SYNERGY_DEFINITIONS: SynergyDefinition[] = [
     },
     {
         id: 'resonance_terra',
-        name: 'Terra Resonance',
-        description: '3+ Nature Heroes: +20% Mitigation',
+        name: 'Ressonância da Natureza',
+        description: '3+ heróis de Natureza: +20% de redução de dano',
         icon: '🛡️',
         type: 'mitigation',
         value: 0.2,
@@ -136,8 +137,8 @@ export const SYNERGY_DEFINITIONS: SynergyDefinition[] = [
     // --- LEGACY / GENERAL ---
     {
         id: 'divine_five',
-        name: 'Divine Five',
-        description: '5 Active Heroes: +10% Gold & XP',
+        name: 'Cinco Divinos',
+        description: '5 heróis ativos: +10% de Ouro e XP',
         icon: '✨',
         type: 'resources',
         value: 0.1,
@@ -207,7 +208,7 @@ export const getSynergySuggestions = (heroes: Hero[]): string[] => {
             const count = activeHeroes.filter(h => def.classSet?.includes(getBaseClass(h.class))).length;
             if (count > 0 && count === def.classSetCount - 1) {
                 // Determine which class names to show (mocking a "Class Group" name would be better, but listing works)
-                suggestions.push(`Add 1 ${def.classSet[0]} type to trigger ${def.name}`);
+                suggestions.push(`Falta 1 ${heroClassLabel(def.classSet[0])} para ativar ${def.name}`);
             }
         }
 
@@ -216,7 +217,7 @@ export const getSynergySuggestions = (heroes: Hero[]): string[] => {
             const count = activeHeroes.filter(h => def.elementSet?.includes(h.element)).length;
             if (count > 0 && count === def.elementSetCount - 1) {
                 const elem = def.elementSet[0];
-                suggestions.push(`Add 1 ${elem.charAt(0).toUpperCase() + elem.slice(1)} Hero for ${def.name}`);
+                suggestions.push(`Falta 1 herói de ${elementLabel(elem)} para ${def.name}`);
             }
         }
 
@@ -227,9 +228,9 @@ export const getSynergySuggestions = (heroes: Hero[]): string[] => {
             const hasE2 = (activeElements.get(e2) || 0) > 0;
 
             if (hasE1 && !hasE2) {
-                suggestions.push(`Add ${e2.toUpperCase()} Hero to trigger ${def.name}`);
+                suggestions.push(`Falta um herói de ${elementLabel(e2)} para ativar ${def.name}`);
             } else if (!hasE1 && hasE2) {
-                suggestions.push(`Add ${e1.toUpperCase()} Hero to trigger ${def.name}`);
+                suggestions.push(`Falta um herói de ${elementLabel(e1)} para ativar ${def.name}`);
             }
         }
     });

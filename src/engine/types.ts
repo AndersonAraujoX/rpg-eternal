@@ -589,9 +589,9 @@ export interface ActivePotion {
 }
 
 export const POTIONS: Potion[] = [
-    { id: 'pot_heal', name: 'Health Potion', description: 'Restores 500 HP', effect: 'heal', value: 500, duration: 0, cost: [{ type: 'herbs', amount: 5 }], emoji: '🧪' },
-    { id: 'pot_str', name: 'Elixir of Strength', description: '+20% Attack for 5m', effect: 'attack', value: 0.2, duration: 300, cost: [{ type: 'herbs', amount: 10 }, { type: 'fish', amount: 1 }], emoji: '💪' },
-    { id: 'pot_xp', name: 'Wisdom Draught', description: '+20% XP for 5m', effect: 'xp', value: 0.2, duration: 300, cost: [{ type: 'herbs', amount: 10 }, { type: 'mithril', amount: 1 }], emoji: '🧠' },
+    { id: 'pot_heal', name: 'Poção de Vida', description: 'Restaura 500 de Vida', effect: 'heal', value: 500, duration: 0, cost: [{ type: 'herbs', amount: 5 }], emoji: '🧪' },
+    { id: 'pot_str', name: 'Elixir da Força', description: '+20% de Ataque por 5 min', effect: 'attack', value: 0.2, duration: 300, cost: [{ type: 'herbs', amount: 10 }, { type: 'fish', amount: 1 }], emoji: '💪' },
+    { id: 'pot_xp', name: 'Gole da Sabedoria', description: '+20% de XP por 5 min', effect: 'xp', value: 0.2, duration: 300, cost: [{ type: 'herbs', amount: 10 }, { type: 'mithril', amount: 1 }], emoji: '🧠' },
     { id: 'pot_sedative', name: 'Sedativo Alquímico', description: 'Contém brechas de anomalias e estabiliza genomas de pets.', effect: 'sedative', value: 1, duration: 0, cost: [{ type: 'herbs', amount: 8 }, { type: 'fish', amount: 2 }], emoji: '💉' }
 ];
 
@@ -700,9 +700,9 @@ export interface Seed {
 }
 
 export const SEEDS: Record<SeedType, Seed> = {
-    moonleaf: { id: 'moonleaf', name: 'Moonleaf Seed', description: 'Grows in moonlight.', growthTime: 60, harvestYield: { min: 2, max: 5 }, cost: 100, emoji: '🌱' },
-    starbloom: { id: 'starbloom', name: 'Starbloom Seed', description: 'Radiant petals.', growthTime: 300, harvestYield: { min: 5, max: 10 }, cost: 500, emoji: '🌟' },
-    fireweed: { id: 'fireweed', name: 'Fireweed Seed', description: 'Warm to the touch.', growthTime: 600, harvestYield: { min: 10, max: 20 }, cost: 1200, emoji: '🔥' }
+    moonleaf: { id: 'moonleaf', name: 'Semente de Folha-da-Lua', description: 'Cresce ao luar.', growthTime: 60, harvestYield: { min: 2, max: 5 }, cost: 100, emoji: '🌱' },
+    starbloom: { id: 'starbloom', name: 'Semente de Flor-Estelar', description: 'Pétalas radiantes.', growthTime: 300, harvestYield: { min: 5, max: 10 }, cost: 500, emoji: '🌟' },
+    fireweed: { id: 'fireweed', name: 'Semente de Erva-de-Fogo', description: 'Morna ao toque.', growthTime: 600, harvestYield: { min: 10, max: 20 }, cost: 1200, emoji: '🔥' }
 };
 
 export interface GardenPlot {

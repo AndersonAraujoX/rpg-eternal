@@ -1,3 +1,4 @@
+import { statLabel } from '../utils/labels';
 import React from 'react';
 import { ShoppingBag, ShieldAlert, PartyPopper, X, Clock } from 'lucide-react';
 import type { TownEvent } from '../engine/types';
@@ -55,7 +56,7 @@ export const TownEventWidget: React.FC<TownEventWidgetProps> = ({ event, actions
                                     <span className="text-[10px] text-stone-400">
                                         {item.name.includes('Convite') ? 'Recruta um herói bloqueado' :
                                          item.name.includes('Saco') ? 'Almas, Ouro ou Pet raro!' :
-                                         `+${item.value} ${item.stat}`}
+                                         `+${item.value} ${statLabel(item.stat)}`}
                                     </span>
                                 </div>
                                 <div className="flex items-center gap-1 text-[10px] font-bold text-yellow-400 bg-stone-900 px-1 rounded">
@@ -78,21 +79,21 @@ export const TownEventWidget: React.FC<TownEventWidgetProps> = ({ event, actions
                             onClick={() => actions.interactWithEvent(event.id, 'defend')}
                             className="w-full py-2 bg-red-700 hover:bg-red-600 text-stone-100 rounded font-bold text-xs transition-colors flex items-center justify-center gap-2"
                         >
-                            <ShieldAlert size={14} /> DEFEND TOWN!
+                            <ShieldAlert size={14} /> DEFENDER A VILA!
                         </button>
                     </div>
                 )}
 
                 {event.type === 'festival' && (
                     <div className="bg-stone-900 p-2 rounded border border-stone-700 text-center">
-                        <span className="text-[10px] font-bold text-stone-200">Gaining bonus XP & GOLD!</span>
+                        <span className="text-[10px] font-bold text-stone-200">Ganhando bônus de XP e Ouro!</span>
                     </div>
                 )}
             </div>
 
             <div className="mt-3 flex items-center justify-center gap-1 text-[10px] tabular-nums text-stone-400">
                 <Clock size={10} />
-                <span>Expires in {isNaN(event.duration) || !event.duration ? 0 : Math.floor(event.duration)}s</span>
+                <span>Acaba em {isNaN(event.duration) || !event.duration ? 0 : Math.floor(event.duration)}s</span>
             </div>
         </div>
     );

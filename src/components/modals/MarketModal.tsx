@@ -283,7 +283,7 @@ export const MarketModal: React.FC<MarketModalProps> = ({
                                     Estoque: {resources.copper || 0}
                                 </div>
                                 <div className={`text-xs tabular-nums mt-1 ${isWarEconomyActive ? 'text-red-400' : 'text-yellow-400'}`}>
-                                    Preço: {Math.floor(10 * totalOreMultiplier)} Gold
+                                    Preço: {Math.floor(10 * totalOreMultiplier)} Ouro
                                     
                                 </div>
                             </div>
@@ -315,7 +315,7 @@ export const MarketModal: React.FC<MarketModalProps> = ({
                                     Estoque: {resources.iron || 0}
                                 </div>
                                 <div className={`text-xs tabular-nums mt-1 ${isWarEconomyActive ? 'text-red-400' : 'text-yellow-400'}`}>
-                                    Preço: {Math.floor(20 * totalOreMultiplier)} Gold
+                                    Preço: {Math.floor(20 * totalOreMultiplier)} Ouro
                                     
                                 </div>
                             </div>
@@ -650,7 +650,7 @@ export const MarketModal: React.FC<MarketModalProps> = ({
 
                 {/* Footer */}
                 <div className="p-3 bg-stone-950 border-t border-stone-700 text-center text-xs text-stone-400 tabular-nums">
-                    "No refunds. No questions."
+                    "Sem reembolso. Sem perguntas."
                 </div>
 
         </div>

@@ -5,6 +5,7 @@ import type { HybridAvatarState } from './useHybridAvatar';
 import type { ExpeditionModesState } from './useExpeditionModes';
 import type { LogisticsState } from './useLogistics';
 import type { MegFrontierState } from './useMegFrontier';
+import { renameSavedPets } from '../engine/tavern';
 import { mergeGalaxy } from '../engine/galaxy';
 import type { AriaMissionsState } from './useAriaMissions';
 import type { LiminalMarketState } from './useLiminalMarket';
@@ -489,7 +490,7 @@ export const usePersistence = (props: PersistenceProps) => {
                 }
                 setDivinity(state.divinity || 0);
                 if (state.pets) {
-                    setPets(state.pets);
+                    setPets(renameSavedPets(state.pets));
                 } else if (state.pet) {
                     // Migration: Single to Array
                     setPets([{ ...INITIAL_PET_DATA, ...state.pet }]);

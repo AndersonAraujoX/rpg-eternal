@@ -1,3 +1,4 @@
+import { petBonusLabel, rarityLabel } from '../../utils/labels';
 import { useState } from 'react';
 import { X, Heart, Sparkles, Dna, Info } from 'lucide-react';
 import type { Pet } from '../../engine/types';
@@ -84,10 +85,10 @@ export function BreedingModal({ isOpen, onClose, pets, breedPets, gold, hybridAv
                 {!embedded && (
                     <h2 className="text-3xl font-bold flex items-center gap-3 text-stone-200">
                         <Dna className="w-8 h-8" />
-                        Chimera Fusion Lab
+                        Laboratório de Quimeras
                     </h2>
                 )}
-                <p className="text-stone-400 text-xs mt-1">Fuse two pets to create a powerful Chimera. <span className="text-red-400 font-bold">WARNING: Parents will be consumed!</span></p>
+                <p className="text-stone-400 text-xs mt-1">Funda dois pets para criar uma Quimera poderosa. <span className="text-red-400 font-bold">ATENÇÃO: os pais são consumidos!</span></p>
                     {tabs.length > 1 && (
                         <div className="flex gap-2 mt-4">
                             {tabs.map(([id, label]) => (
@@ -114,7 +115,7 @@ export function BreedingModal({ isOpen, onClose, pets, breedPets, gold, hybridAv
                 <div className={showAltar || showChimera ? 'hidden' : 'grid grid-cols-1 md:grid-cols-3 gap-8 flex-1 overflow-hidden'}>
                     {/* Parent Selection */}
                     <div className="col-span-1 flex flex-col min-h-0 bg-stone-950 rounded p-4 border border-stone-700">
-                        <h3 className="font-bold text-stone-300 mb-3 flex items-center gap-2"><Sparkles size={16} /> Select Specimens</h3>
+                        <h3 className="font-bold text-stone-300 mb-3 flex items-center gap-2"><Sparkles size={16} /> Escolha os Espécimes</h3>
                         <div className="overflow-y-auto space-y-2 pr-2 flex-1 custom-scroll">
                             {pets.filter(p => !p.isDead).map(pet => {
                                 const isSelected = parent1?.id === pet.id || parent2?.id === pet.id;
@@ -142,8 +143,8 @@ export function BreedingModal({ isOpen, onClose, pets, breedPets, gold, hybridAv
                                                                 pet.rarity === 'legendary' ? 'bg-orange-900 text-orange-300' :
                                                                     'bg-stone-900 text-stone-200 border border-stone-700'
                                                     }
-                                                `}>{pet.rarity}</span>
-                                                <span>Lvl {pet.level}</span>
+                                                `}>{rarityLabel(pet.rarity)}</span>
+                                                <span>Nvl {pet.level}</span>
                                             </div>
                                         </div>
                                         {isSelected && <div className="absolute right-2 top-2 w-3 h-3 bg-emerald-500 rounded-full" />}
@@ -179,7 +180,7 @@ export function BreedingModal({ isOpen, onClose, pets, breedPets, gold, hybridAv
                                 <div className="h-px w-12 sm:w-32 bg-stone-800 my-2 relative">
                                     {canBreed && <div className="absolute inset-0 bg-amber-600" />}
                                 </div>
-                                <span className="text-[10px] text-stone-400 font-bold">Fusion Node</span>
+                                <span className="text-[10px] text-stone-400 font-bold">Fusão</span>
                             </div>
 
                             {/* Parent 2 Slot */}
@@ -228,29 +229,29 @@ export function BreedingModal({ isOpen, onClose, pets, breedPets, gold, hybridAv
                             <div className="relative z-10 -mt-4 duration-500">
                                 <div className="bg-stone-900 border border-stone-700 p-6 rounded relative w-80 text-center group">
                                     <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-amber-600 text-stone-950 text-[10px] font-bold px-3 py-1 rounded">
-                                        Predicted Result
+                                        Resultado Previsto
                                     </div>
 
                                     <div className="text-6xl mb-4">{preview.emoji}</div>
                                     <h3 className="text-2xl font-bold text-stone-100 mb-1">{preview.name}</h3>
-                                    <div className="text-xs text-stone-200 mb-4 tabular-nums">{preview.bonus}</div>
+                                    <div className="text-xs text-stone-200 mb-4 tabular-nums">{petBonusLabel(preview.bonus)}</div>
 
                                     <div className="grid grid-cols-2 gap-2 text-left p-3">
-                                        <StatPreview label="Attack" val={preview.stats.attack} oldVal={Math.floor((parent1!.stats.attack + parent2!.stats.attack) / 2)} />
-                                        <StatPreview label="HP" val={preview.stats.hp} oldVal={Math.floor((parent1!.stats.hp + parent2!.stats.hp) / 2)} />
-                                        <StatPreview label="Speed" val={preview.stats.speed} oldVal={Math.floor((parent1!.stats.speed + parent2!.stats.speed) / 2)} />
-                                        <StatPreview label="Defense" val={preview.stats.defense} oldVal={Math.floor((parent1!.stats.defense + parent2!.stats.defense) / 2)} />
+                                        <StatPreview label="Ataque" val={preview.stats.attack} oldVal={Math.floor((parent1!.stats.attack + parent2!.stats.attack) / 2)} />
+                                        <StatPreview label="Vida" val={preview.stats.hp} oldVal={Math.floor((parent1!.stats.hp + parent2!.stats.hp) / 2)} />
+                                        <StatPreview label="Velocidade" val={preview.stats.speed} oldVal={Math.floor((parent1!.stats.speed + parent2!.stats.speed) / 2)} />
+                                        <StatPreview label="Defesa" val={preview.stats.defense} oldVal={Math.floor((parent1!.stats.defense + parent2!.stats.defense) / 2)} />
                                     </div>
 
                                     <div className="mt-2 text-[10px] text-stone-400">
-                                        Stats are estimated based on fusion multiplier.
+                                        Atributos estimados pelo multiplicador da fusão.
                                     </div>
                                 </div>
                             </div>
                         ) : (
                             <div className="text-center text-stone-400 flex flex-col items-center">
                                 <Info size={48} className="mb-2 opacity-50" />
-                                <p>Select two pets to preview fusion results.</p>
+                                <p>Escolha dois pets para ver o resultado da fusão.</p>
                             </div>
                         )}
 
@@ -267,13 +268,13 @@ export function BreedingModal({ isOpen, onClose, pets, breedPets, gold, hybridAv
                                 <div className="absolute inset-0 bg-white translate-y-full transition-transform duration-300" />
                                 <Sparkles className={`w-6 h-6 ${canBreed ? '' : ''}`} />
                                 <div className="flex flex-col items-start leading-tight">
-                                    <span>{canBreed ? 'INITIATE FUSION' : 'Start Fusion'}</span>
-                                    <span className="text-[10px] font-normal opacity-80">{breedingCost} Gold Cost</span>
+                                    <span>{canBreed ? 'INICIAR FUSÃO' : 'Iniciar Fusão'}</span>
+                                    <span className="text-[10px] font-normal opacity-80">Custa {breedingCost} de Ouro</span>
                                 </div>
                             </button>
                         </div>
                         {gold < breedingCost && parent1 && parent2 && (
-                            <div className="text-red-400 text-sm font-bold mt-4">Insufficient Resources: Need {breedingCost} Gold</div>
+                            <div className="text-red-400 text-sm font-bold mt-4">Ouro insuficiente: precisa de {breedingCost}</div>
                         )}
                     </div>
                 </div>

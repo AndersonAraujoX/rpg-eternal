@@ -1,22 +1,22 @@
 import type { ItemAffix } from './types';
 
 const PREFIXES: ItemAffix[] = [
-    { id: 'p1', tier: 1, type: 'stats', name: 'Burning', value: 0.1, stat: 'attack' },
-    { id: 'p2', tier: 1, type: 'stats', name: 'Frozen', value: 0.1, stat: 'defense' },
-    { id: 'p3', tier: 1, type: 'stats', name: 'Void', value: 0.15, stat: 'magic' },
-    { id: 'p4', tier: 1, type: 'stats', name: 'Stellar', value: 0.1, stat: 'speed' },
-    { id: 'p5', tier: 1, type: 'stats', name: 'Cosmic', value: 0.05, stat: 'hp' }, // 5% all stats logic handled elsewhere or specific stat
-    { id: 'p6', tier: 1, type: 'stats', name: 'Radiant', value: 0.15, stat: 'hp' },
-    { id: 'p7', tier: 1, type: 'effect', name: 'Unstable', value: 0.2, stat: 'attack' } // High risk high reward? For now just stats
+    { id: 'p1', tier: 1, type: 'stats', name: 'Ardente', value: 0.1, stat: 'attack' },
+    { id: 'p2', tier: 1, type: 'stats', name: 'Gélida', value: 0.1, stat: 'defense' },
+    { id: 'p3', tier: 1, type: 'stats', name: 'do Vazio', value: 0.15, stat: 'magic' },
+    { id: 'p4', tier: 1, type: 'stats', name: 'Estelar', value: 0.1, stat: 'speed' },
+    { id: 'p5', tier: 1, type: 'stats', name: 'Cósmica', value: 0.05, stat: 'hp' }, // 5% all stats logic handled elsewhere or specific stat
+    { id: 'p6', tier: 1, type: 'stats', name: 'Radiante', value: 0.15, stat: 'hp' },
+    { id: 'p7', tier: 1, type: 'effect', name: 'Instável', value: 0.2, stat: 'attack' } // High risk high reward? For now just stats
 ];
 
 const SUFFIXES: ItemAffix[] = [
-    { id: 's1', tier: 1, type: 'stats', name: 'of the Comet', value: 0.1, stat: 'speed' },
-    { id: 's2', tier: 1, type: 'stats', name: 'of the Nebula', value: 0.15, stat: 'mp' },
-    { id: 's3', tier: 1, type: 'stats', name: 'of the Black Hole', value: 0.05, stat: 'attack' }, // Crit logic later
-    { id: 's4', tier: 1, type: 'stats', name: 'of the Supernova', value: 0.2, stat: 'attack' },
-    { id: 's5', tier: 1, type: 'stats', name: 'of the Pulsar', value: 0.1, stat: 'magic' },
-    { id: 's6', tier: 1, type: 'stats', name: 'of the Titan', value: 0.2, stat: 'defense' }
+    { id: 's1', tier: 1, type: 'stats', name: 'do Cometa', value: 0.1, stat: 'speed' },
+    { id: 's2', tier: 1, type: 'stats', name: 'da Nebulosa', value: 0.15, stat: 'mp' },
+    { id: 's3', tier: 1, type: 'stats', name: 'do Buraco Negro', value: 0.05, stat: 'attack' }, // Crit logic later
+    { id: 's4', tier: 1, type: 'stats', name: 'da Supernova', value: 0.2, stat: 'attack' },
+    { id: 's5', tier: 1, type: 'stats', name: 'do Pulsar', value: 0.1, stat: 'magic' },
+    { id: 's6', tier: 1, type: 'stats', name: 'do Titã', value: 0.2, stat: 'defense' }
 ];
 
 export const generateAffixes = (_itemLevel: number, _rarity: string, perfectModChanceBonus: number = 0): { prefix?: ItemAffix, suffix?: ItemAffix } => {

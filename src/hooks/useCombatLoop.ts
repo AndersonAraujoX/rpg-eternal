@@ -1,3 +1,4 @@
+import { monsterLabel } from '../utils/labels';
 import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import type {
     Boss,
@@ -558,7 +559,7 @@ export function useCombatLoop(ctx: CombatLoopContext, options: CombatLoopOptions
         setBossTimer(Math.ceil(result.bossTimerSeconds));
 
         if (result.bossTimerExpired) {
-            c.addLog(`⏱️ Tentativa falhou! O ${c.boss.name} ainda está vivo. Nova tentativa de ${DEFAULT_BOSS_TIMER_SECONDS}s!`, 'danger');
+            c.addLog(`⏱️ Tentativa falhou! O ${monsterLabel(c.boss.name)} ainda está vivo. Nova tentativa de ${DEFAULT_BOSS_TIMER_SECONDS}s!`, 'danger');
         }
 
         if (c.voidActive) {

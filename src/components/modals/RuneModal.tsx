@@ -1,3 +1,4 @@
+import { rarityLabel, statLabel } from '../../utils/labels';
 import React, { useState } from 'react';
 import { Hammer, Zap, Gem, Sparkles, RefreshCw, X } from 'lucide-react';
 import type { Item, Rune, Resources } from '../../engine/types';
@@ -89,13 +90,13 @@ export const RuneModal: React.FC<RuneModalProps> = ({ isOpen, onClose, items, re
                         onClick={() => setActiveTab('forge')}
                         className={`px-4 py-2 rounded font-bold text-sm flex items-center gap-2 transition-colors ${activeTab === 'forge' ? 'bg-amber-600 text-stone-950' : 'bg-stone-800 text-stone-400 hover:bg-stone-700'}`}
                     >
-                        <Hammer size={16} /> FORGE & BIND
+                        <Hammer size={16} /> FORJAR & ENCAIXAR
                     </button>
                     <button
                         onClick={() => setActiveTab('fusion')}
                         className={`px-4 py-2 rounded font-bold text-sm flex items-center gap-2 transition-colors ${activeTab === 'fusion' ? 'bg-amber-600 text-stone-950' : 'bg-stone-800 text-stone-400 hover:bg-stone-700'}`}
                     >
-                        <Sparkles size={16} /> RUNE FUSION
+                        <Sparkles size={16} /> FUSÃO DE RUNAS
                     </button>
                 </div>
 
@@ -103,24 +104,24 @@ export const RuneModal: React.FC<RuneModalProps> = ({ isOpen, onClose, items, re
                     <div className="flex-1 flex gap-4 overflow-hidden">
                         {/* LEFT: CRAFTING */}
                         <div className="w-1/3 border-r border-stone-700 pr-4 flex flex-col">
-                            <h2 className="text-stone-200 text-lg font-bold mb-4 flex items-center gap-2"><Hammer size={18} /> RUNE FORGE</h2>
+                            <h2 className="text-stone-200 text-lg font-bold mb-4 flex items-center gap-2"><Hammer size={18} /> FORJA DE RUNAS</h2>
 
                             <div className="flex-1 bg-stone-800 p-4 rounded mb-4 flex flex-col items-center justify-center text-center">
                                 <Gem size={44} className="text-stone-200 mb-2" />
-                                <div className="text-stone-300 font-bold text-sm">Unstable Rune Core</div>
-                                <div className="text-xs text-stone-400 mt-2">Random Rarity & Stat</div>
+                                <div className="text-stone-300 font-bold text-sm">Núcleo Rúnico Instável</div>
+                                <div className="text-xs text-stone-400 mt-2">Raridade e atributo aleatórios</div>
                             </div>
 
-                            <div className="text-xs text-stone-400 mb-2">Cost: {CRAFT_COST.mithril} Mithril, {CRAFT_COST.souls} Souls</div>
+                            <div className="text-xs text-stone-400 mb-2">Custo: {CRAFT_COST.mithril} Mithril, {CRAFT_COST.souls} Almas</div>
                             <button
                                 onClick={actions.craftRune}
                                 disabled={!canCraft}
                                 className={`w-full py-2 rounded font-bold border text-sm ${canCraft ? 'bg-amber-600 border-amber-500 hover:bg-amber-500 text-stone-950' : 'bg-stone-800 border-stone-600 text-stone-500 cursor-not-allowed'}`}
                             >
-                                CRAFT RUNE
+                                CRIAR RUNA
                             </button>
 
-                            <h3 className="text-stone-100 font-bold mt-4 mb-2 text-sm">INVENTORY ({runes.length})</h3>
+                            <h3 className="text-stone-100 font-bold mt-4 mb-2 text-sm">INVENTÁRIO ({runes.length})</h3>
                             <div className="flex-1 overflow-y-auto space-y-2 pr-1 custom-scrollbar">
                                 {runes.map(r => (
                                     <div
@@ -131,7 +132,7 @@ export const RuneModal: React.FC<RuneModalProps> = ({ isOpen, onClose, items, re
                                         <div className={`font-bold ${r.rarity === 'legendary' ? 'text-orange-400' : r.rarity === 'epic' ? 'text-purple-400' : r.rarity === 'rare' ? 'text-blue-400' : 'text-stone-300'}`}>
                                             {r.emoji} {r.name}
                                         </div>
-                                        <div className="text-[10px] text-emerald-400">+{r.value} {r.stat}</div>
+                                        <div className="text-[10px] text-emerald-400">+{r.value} {statLabel(r.stat)}</div>
                                     </div>
                                 ))}
                             </div>
@@ -139,12 +140,12 @@ export const RuneModal: React.FC<RuneModalProps> = ({ isOpen, onClose, items, re
 
                         {/* RIGHT: SOCKETING */}
                         <div className="w-2/3 flex flex-col">
-                            <h2 className="text-stone-200 text-lg font-bold mb-4 flex items-center gap-2"><Zap size={18} /> RUNE BINDING</h2>
+                            <h2 className="text-stone-200 text-lg font-bold mb-4 flex items-center gap-2"><Zap size={18} /> ENCAIXE DE RUNAS</h2>
 
                             <div className="flex gap-4 h-full overflow-hidden">
                                 {/* ITEM LIST */}
                                 <div className="w-1/2 overflow-y-auto custom-scrollbar pr-2">
-                                    <div className="text-stone-400 text-[10px] mb-2">Select Item to Socket</div>
+                                    <div className="text-stone-400 text-[10px] mb-2">Escolha o item para encaixar</div>
                                     {items.filter(i => i.rarity !== 'common').map(i => (
                                         <div
                                             key={i.id}
@@ -152,7 +153,7 @@ export const RuneModal: React.FC<RuneModalProps> = ({ isOpen, onClose, items, re
                                             className={`p-2 mb-2 rounded border cursor-pointer text-xs ${selectedItem?.id === i.id ? 'bg-stone-900 border-amber-600' : 'bg-stone-800 border-stone-600 hover:bg-stone-700'} relative`}
                                         >
                                             <div className={`font-bold ${getRarityColor(i.rarity).split(' ')[0]}`}>{i.name}</div>
-                                            <div className="text-[10px] text-stone-400">Sockets: {i.runes?.length || 0} / {i.sockets || 0}</div>
+                                            <div className="text-[10px] text-stone-400">Encaixes: {i.runes?.length || 0} / {i.sockets || 0}</div>
                                             <div className="flex gap-1 mt-1">
                                                 {Array.from({ length: i.sockets || 0 }).map((_, idx) => (
                                                     <div key={idx} className={`w-2.5 h-2.5 rounded-full border ${i.runes?.[idx] ? 'bg-amber-600 border-amber-600' : 'bg-stone-950 border-stone-600'}`}></div>
@@ -176,7 +177,7 @@ export const RuneModal: React.FC<RuneModalProps> = ({ isOpen, onClose, items, re
                                                                 {selectedItem.runes?.[idx] ? <Gem size={10} className="text-stone-200" /> : null}
                                                             </div>
                                                             <span className="text-stone-300 truncate">
-                                                                {selectedItem.runes?.[idx] ? `${selectedItem.runes[idx].emoji || ''} ${selectedItem.runes[idx].name} (+${selectedItem.runes[idx].value} ${selectedItem.runes[idx].stat})` : 'Empty Socket'}
+                                                                {selectedItem.runes?.[idx] ? `${selectedItem.runes[idx].emoji || ''} ${selectedItem.runes[idx].name} (+${selectedItem.runes[idx].value} ${statLabel(selectedItem.runes[idx].stat)})` : 'Encaixe vazio'}
                                                             </span>
                                                         </div>
                                                     ))}
@@ -186,7 +187,7 @@ export const RuneModal: React.FC<RuneModalProps> = ({ isOpen, onClose, items, re
                                             {(selectedItem.runes?.length || 0) < (selectedItem.sockets || 0) ? (
                                                 <div className="w-full mt-auto">
                                                     <div className="text-xs text-center mb-2 text-stone-400">
-                                                        {selectedRune ? `Socket ${selectedRune.name}?` : 'Select a Rune from Inventory'}
+                                                        {selectedRune ? `Encaixar ${selectedRune.name}?` : 'Escolha uma runa do inventário'}
                                                     </div>
                                                     <button
                                                         onClick={() => {
@@ -198,15 +199,15 @@ export const RuneModal: React.FC<RuneModalProps> = ({ isOpen, onClose, items, re
                                                         disabled={!selectedRune}
                                                         className={`w-full py-2 rounded font-bold text-sm ${selectedRune ? 'bg-amber-600 hover:bg-amber-500 text-stone-950' : 'bg-stone-800 text-stone-500 cursor-not-allowed'}`}
                                                     >
-                                                        BIND RUNE
+                                                        ENCAIXAR RUNA
                                                     </button>
                                                 </div>
                                             ) : (
-                                                <div className="text-red-400 font-bold text-xs mt-auto">NO EMPTY SOCKETS</div>
+                                                <div className="text-red-400 font-bold text-xs mt-auto">SEM ENCAIXES VAZIOS</div>
                                             )}
                                         </>
                                     ) : (
-                                        <div className="text-stone-400 mt-10 text-xs text-center">Select an item to view sockets</div>
+                                        <div className="text-stone-400 mt-10 text-xs text-center">Escolha um item para ver os encaixes</div>
                                     )}
                                 </div>
                             </div>
@@ -218,12 +219,12 @@ export const RuneModal: React.FC<RuneModalProps> = ({ isOpen, onClose, items, re
                     <div className="flex-1 flex gap-4 overflow-hidden">
                         {/* LEFT: INVENTORY SELECTOR */}
                         <div className="w-1/2 border-r border-stone-700 pr-4 flex flex-col h-full">
-                            <h2 className="text-stone-200 text-lg font-bold mb-2 flex items-center gap-2"><Sparkles size={18} /> RUNE LIST ({runes.length})</h2>
-                            <p className="text-[10px] text-stone-400 mb-3">Select exactly 3 runes of the same rarity (Common, Rare, or Epic) to fuse them into a higher-tier rune.</p>
+                            <h2 className="text-stone-200 text-lg font-bold mb-2 flex items-center gap-2"><Sparkles size={18} /> LISTA DE RUNAS ({runes.length})</h2>
+                            <p className="text-[10px] text-stone-400 mb-3">Escolha 3 runas da mesma raridade (Comum, Rara ou Épica) para fundi-las em uma runa superior.</p>
 
                             <div className="flex-1 overflow-y-auto space-y-2 pr-1 custom-scrollbar">
                                 {runes.length === 0 ? (
-                                    <div className="text-center text-xs text-stone-400 mt-10">No runes available. Craft some in the Forge!</div>
+                                    <div className="text-center text-xs text-stone-400 mt-10">Nenhuma runa. Crie algumas na Forja!</div>
                                 ) : (
                                     runes.map(r => {
                                         const isSelected = selectedFusionRunes.includes(r.id);
@@ -243,10 +244,10 @@ export const RuneModal: React.FC<RuneModalProps> = ({ isOpen, onClose, items, re
                                                         <span>{r.emoji || <Gem size={14} aria-hidden />}</span>
                                                         <span>{r.name}</span>
                                                     </div>
-                                                    <div className="text-[10px] text-emerald-400 tabular-nums mt-0.5">+{r.value} {r.stat}</div>
+                                                    <div className="text-[10px] text-emerald-400 tabular-nums mt-0.5">+{r.value} {statLabel(r.stat)}</div>
                                                 </div>
                                                 <span className={`px-2 py-0.5 rounded text-[10px] border tabular-nums font-bold ${rarityColor}`}>
-                                                    {r.rarity}
+                                                    {rarityLabel(r.rarity)}
                                                 </span>
                                             </div>
                                         );
@@ -255,11 +256,11 @@ export const RuneModal: React.FC<RuneModalProps> = ({ isOpen, onClose, items, re
                             </div>
                         </div>
 
-                        {/* RIGHT: ALTAR OF FUSION */}
+                        {/* RIGHT: ALTAR DA FUSÃO */}
                         <div className="w-1/2 flex flex-col justify-between bg-stone-800 rounded p-5 border border-stone-700">
                             <div className="text-center">
                                 <h3 className="text-stone-100 text-md font-bold mb-6 flex items-center justify-center gap-2">
-                                    <RefreshCw className="text-stone-200" style={{ animationDuration: '8s' }} size={16} /> ALTAR OF FUSION
+                                    <RefreshCw className="text-stone-200" style={{ animationDuration: '8s' }} size={16} /> ALTAR DA FUSÃO
                                 </h3>
 
                                 {/* 3 Slots + Upgraded Slot Graphic */}
@@ -276,7 +277,7 @@ export const RuneModal: React.FC<RuneModalProps> = ({ isOpen, onClose, items, re
                                                             ? `border-amber-600 bg-stone-900 text-stone-100 hover:border-red-500` 
                                                             : 'border-dashed border-stone-600 bg-stone-800 text-stone-400 hover:border-stone-500'
                                                     }`}
-                                                    title={runeInSlot ? 'Click to remove' : 'Select a rune from the list'}
+                                                    title={runeInSlot ? 'Clique para remover' : 'Escolha uma runa da lista'}
                                                 >
                                                     {runeInSlot ? (
                                                         <>
@@ -303,7 +304,7 @@ export const RuneModal: React.FC<RuneModalProps> = ({ isOpen, onClose, items, re
                                             <>
                                                 <Sparkles className="text-stone-200 text-xl" />
                                                 <span className="text-[10px] tabular-nums font-bold mt-1 text-stone-200">
-                                                    {nextRarity} RUNE
+                                                    RUNA {rarityLabel(nextRarity)}
                                                 </span>
                                             </>
                                         ) : (
@@ -315,14 +316,14 @@ export const RuneModal: React.FC<RuneModalProps> = ({ isOpen, onClose, items, re
                                 {/* Guidance / Warning Messages */}
                                 <div className="h-12 flex flex-col items-center justify-center text-center px-4 bg-stone-900 rounded border border-stone-700">
                                     {!isThreeSelected ? (
-                                        <span className="text-xs text-stone-400">Select exactly <strong className="text-stone-200">3 runes</strong> from the inventory list to begin.</span>
+                                        <span className="text-xs text-stone-400">Escolha <strong className="text-stone-200">3 runas</strong> da lista para começar.</span>
                                     ) : !sameRarity ? (
-                                        <span className="text-xs text-red-400 font-bold">Rarity Mismatch! All 3 runes must be identical in rarity.</span>
+                                        <span className="text-xs text-red-400 font-bold">Raridades diferentes! As 3 runas precisam ter a mesma raridade.</span>
                                     ) : !isFusible ? (
-                                        <span className="text-xs text-stone-200 font-bold">Legendary runes cannot be fused further!</span>
+                                        <span className="text-xs text-stone-200 font-bold">Runas lendárias não podem ser fundidas!</span>
                                     ) : (
                                         <span className="text-xs text-emerald-400 font-bold flex items-center gap-1">
-                                            Ready! Yields 1 random <span className="uppercase">{nextRarity}</span> Rune.
+                                            Pronto! Rende 1 runa <span className="uppercase">{rarityLabel(nextRarity)}</span> aleatória.
                                         </span>
                                     )}
                                 </div>
@@ -331,8 +332,8 @@ export const RuneModal: React.FC<RuneModalProps> = ({ isOpen, onClose, items, re
                             {/* Action Area */}
                             <div className="w-full mt-4">
                                 <div className="flex justify-between items-center text-xs text-stone-400 mb-2 px-1">
-                                    <span>Cost: {FUSION_SOULS_COST} Souls</span>
-                                    <span>Your Souls: {souls}</span>
+                                    <span>Custo: {FUSION_SOULS_COST} Almas</span>
+                                    <span>Suas Almas: {souls}</span>
                                 </div>
                                 <button
                                     onClick={executeFusion}
@@ -343,7 +344,7 @@ export const RuneModal: React.FC<RuneModalProps> = ({ isOpen, onClose, items, re
                                             : 'bg-stone-800 text-stone-500 border border-stone-700 cursor-not-allowed'
                                     }`}
                                 >
-                                    FUSE RUNES
+                                    FUNDIR RUNAS
                                 </button>
                             </div>
                         </div>

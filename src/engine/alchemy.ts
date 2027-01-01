@@ -33,8 +33,8 @@ export const transmuteResources = (from: keyof Resources, to: keyof Resources, a
 export const ELIXIRS = {
     ELIXIR_OF_ETERNITY: {
         id: 'pot_eternity',
-        name: 'Elixir of Eternity',
-        description: 'Permanently increases Max HP by 5',
+        name: 'Elixir da Eternidade',
+        description: 'Aumenta a Vida Máxima em 5 para sempre',
         stat: 'maxHp' as keyof Stats,
         value: 5,
         limit: 10,

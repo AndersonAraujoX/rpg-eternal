@@ -4,38 +4,38 @@ export const MARKET_TRENDS: Record<MarketTrendType, Omit<MarketTrend, 'endTime'>
     neutral: {
         type: 'neutral',
         multiplier: 1.0,
-        name: 'Stable Market',
-        description: 'No major shifts in the market.'
+        name: 'Mercado Estável',
+        description: 'Nenhuma grande mudança no mercado.'
     },
     bull: {
         type: 'bull',
         multiplier: 1.25,
-        name: 'Bull Market',
-        description: 'High demand! Items are more expensive to buy.'
+        name: 'Mercado em Alta',
+        description: 'Procura alta! Comprar itens está mais caro.'
     },
     bear: {
         type: 'bear',
         multiplier: 0.75,
-        name: 'Bear Market',
-        description: 'Low demand. Items are cheaper to buy.'
+        name: 'Mercado em Baixa',
+        description: 'Procura baixa. Comprar itens está mais barato.'
     },
     volatile: {
         type: 'volatile',
         multiplier: 1.5,
-        name: 'Volatile Fluctuations',
-        description: 'Prices are all over the place!'
+        name: 'Oscilação Forte',
+        description: 'Os preços sobem e descem sem parar!'
     },
     crash: {
         type: 'crash',
         multiplier: 0.5,
-        name: 'Market Crash',
-        description: 'Economic disaster! Everything is half price.'
+        name: 'Quebra do Mercado',
+        description: 'Desastre econômico! Tudo pela metade do preço.'
     },
     boom: {
         type: 'boom',
         multiplier: 2.0,
-        name: 'Economic Boom',
-        description: 'Hyper-inflation! Prices have skyrocketed.'
+        name: 'Explosão Econômica',
+        description: 'Hiperinflação! Os preços dispararam.'
     },
     monopoly: {
         type: 'monopoly',

@@ -88,7 +88,7 @@ const MILESTONES_LIST: MilestoneDef[] = [
         floor: 65,
         title: 'Sorte Estabilizada por Dados',
         description: 'Previsão quântica de probabilidades de cassino e apostas.',
-        effect: '+12% Modificador de Sorte no Dice Game',
+        effect: '+12% Modificador de Sorte nos Dados',
         category: 'Minijogos',
         icon: <Dices size={16} />,
         color: 'text-stone-200 border-stone-700 bg-stone-900'
@@ -124,7 +124,7 @@ const MILESTONES_LIST: MilestoneDef[] = [
         floor: 100,
         title: 'Protocolo de Comando de Titãs',
         description: 'Acesso total à autoridade suprema contra monstros cósmicos.',
-        effect: '+20% Dano Adicional contra Chefes Mundiais (World Boss)',
+        effect: '+20% Dano Adicional contra Chefes Mundiais',
         category: 'Combate',
         icon: <Skull size={16} />,
         color: 'text-red-400 border-red-800 bg-red-950'

@@ -1,3 +1,4 @@
+import { monsterLabel } from '../utils/labels';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
     EMPTY_DPS, FAILED_ATTEMPT_RECOVERY, BREAK_CLOCK_BONUS, VULNERABLE_SECONDS, breakShell, describeBossFight, endBossTurn, getDamageTakenMult,
@@ -46,7 +47,7 @@ export function useBossFight(addLog: (message: string, type?: LogEntry['type']) 
         ultimateRequested.current = false;
 
         const { fight, broke } = breakShell(syncBossFight(fights.current[mode], mode, boss.level, hp), isUltimate);
-        if (broke) addLog(`💥 Carapaça quebrada! ${boss.name} fica vulnerável por ${VULNERABLE_SECONDS}s e o relógio ganha ${BREAK_CLOCK_BONUS}s.`, 'success');
+        if (broke) addLog(`💥 Carapaça quebrada! ${monsterLabel(boss.name)} fica vulnerável por ${VULNERABLE_SECONDS}s e o relógio ganha ${BREAK_CLOCK_BONUS}s.`, 'success');
 
         const raw = resolve(isUltimate);
         dps.current = trackDps(dps.current, raw.totalDmg, seconds);
@@ -60,11 +61,11 @@ export function useBossFight(addLog: (message: string, type?: LogEntry['type']) 
             const outcome = endBossTurn(fight, { hp: hp - turn.totalDmg, maxHp, seconds, clockRate: rate, frozen: isFrozen(turn) });
             next = outcome.fight;
             recoveredHp = outcome.recoveredHp;
-            if (outcome.shellRaised) addLog(`🛡️ ${boss.name} ergueu a Carapaça! Solte o Ultimate agora para quebrá-la.`, 'danger');
+            if (outcome.shellRaised) addLog(`🛡️ ${monsterLabel(boss.name)} ergueu a Carapaça! Solte o Ultimate agora para quebrá-la.`, 'danger');
             if (outcome.expired) {
                 addLog(fight.milestone
-                    ? `⏱️ O tempo acabou! ${boss.name} recuperou ${FAILED_ATTEMPT_RECOVERY * 100}% do dano desta tentativa.`
-                    : `⏱️ Tentativa falhou! O ${boss.name} ainda está vivo. Nova tentativa de 60s!`, 'danger');
+                    ? `⏱️ O tempo acabou! ${monsterLabel(boss.name)} recuperou ${FAILED_ATTEMPT_RECOVERY * 100}% do dano desta tentativa.`
+                    : `⏱️ Tentativa falhou! O ${monsterLabel(boss.name)} ainda está vivo. Nova tentativa de 60s!`, 'danger');
             }
         }
         fights.current[mode] = defeated ? undefined : next;

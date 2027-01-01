@@ -88,13 +88,13 @@ describe('luta com o Chefe', () => {
 describe('dano e Ultimate', () => {
     it('escala o total, as fontes e os números na tela', () => {
         const events = [
-            { id: 'a', type: 'damage', text: '101' }, { id: 'b', type: 'damage', text: 'COMBO: X!' }, { id: 'c', type: 'reaction', text: 'BURN!', value: 50 }, { id: 'd', type: 'heal', text: 'HEAL', value: 9 }
+            { id: 'a', type: 'damage', text: '101' }, { id: 'b', type: 'damage', text: 'COMBO: X!' }, { id: 'c', type: 'reaction', text: 'QUEIMADURA!', value: 50 }, { id: 'd', type: 'heal', text: 'HEAL', value: 9 }
         ] as CombatEvent[];
         const input = { totalDmg: 151, damageSources: { heroes: 101, reactions: 50, pets: 0 }, events };
         const half = scaleTurnDamage(input, 0.5);
         expect(half.totalDmg).toBe(75);
         expect(half.damageSources).toEqual({ heroes: 50, reactions: 25, pets: 0 });
-        expect(half.events.map(e => [e.text, e.value])).toEqual([['50', undefined], ['COMBO: X!', undefined], ['BURN!', 25], ['HEAL', 9]]);
+        expect(half.events.map(e => [e.text, e.value])).toEqual([['50', undefined], ['COMBO: X!', undefined], ['QUEIMADURA!', 25], ['HEAL', 9]]);
         expect(scaleTurnDamage(input, 1)).toBe(input);
     });
 
@@ -145,7 +145,7 @@ describe('previsão', () => {
     });
 
     it('pega a última reação do turno', () => {
-        expect(getReaction([{ id: '1', type: 'reaction', text: 'BURN!', value: 3 }, { id: '2', type: 'damage', text: '9' }])).toEqual({ id: '1', text: 'Queimadura', value: 3 });
+        expect(getReaction([{ id: '1', type: 'reaction', text: 'QUEIMADURA!', value: 3 }, { id: '2', type: 'damage', text: '9' }])).toEqual({ id: '1', text: 'Queimadura', value: 3 });
         expect(getReaction([])).toBeNull();
     });
 });

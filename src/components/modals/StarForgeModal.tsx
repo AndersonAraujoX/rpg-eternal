@@ -1,3 +1,4 @@
+import { heroClassLabel, statLabel } from '../../utils/labels';
 import React, { useState, useEffect, useRef } from 'react';
 import { X, Hammer, Star, Flame, Swords, Shield } from 'lucide-react';
 import type { Item, HeroClass } from '../../engine/types';
@@ -108,7 +109,7 @@ export const StarForgeModal: React.FC<StarForgeModalProps> = ({
 
         const newItem: Item = {
             id: `forged-${Date.now()}`,
-            name: 'Starforged Item', // Temp
+            name: 'Item Estelar', // Temp
             type: selectedType,
             rarity: 'legendary',
             stat: selectedType === 'weapon' ? 'attack' : 'defense',
@@ -123,8 +124,8 @@ export const StarForgeModal: React.FC<StarForgeModalProps> = ({
         };
 
         // Construct Name
-        let name = `${selectedType === 'weapon' ? 'Blade' : 'Plate'}`;
-        if (newItem.prefix) name = `${newItem.prefix.name} ${name}`;
+        let name = selectedType === 'weapon' ? 'Lâmina' : 'Couraça';
+        if (newItem.prefix) name = `${name} ${newItem.prefix.name}`;
         if (newItem.suffix) name = `${name} ${newItem.suffix.name}`;
         newItem.name = name;
 
@@ -175,13 +176,13 @@ export const StarForgeModal: React.FC<StarForgeModalProps> = ({
                                     <option value="">Nenhuma</option>
                                     {Object.keys(classMastery || {}).map(cls => (
                                         <option key={cls} value={cls}>
-                                            {cls} (Nvl {(classMastery?.[cls]?.level || 1)})
+                                            {heroClassLabel(cls)} (Nvl {(classMastery?.[cls]?.level || 1)})
                                         </option>
                                     ))}
                                 </select>
                                 {selectedClass && (classMastery?.[selectedClass]?.level || 1) >= 3 && (
                                     <div className="mt-2 text-xs text-emerald-400 font-bold flex items-center justify-center gap-1">
-                                        Maestria Nvl {(classMastery?.[selectedClass]?.level || 1)}: +15% Modificador Perfeito & +50% Extra Slot
+                                        Maestria Nvl {(classMastery?.[selectedClass]?.level || 1)}: +15% Modificador Perfeito & +50% de Encaixe Extra
                                     </div>
                                 )}
                             </div>
@@ -307,19 +308,19 @@ export const StarForgeModal: React.FC<StarForgeModalProps> = ({
                                             <span className={`${resultItem.quality! > 90 ? 'text-yellow-400' : 'text-stone-200'} font-bold`}>{resultItem.quality}%</span>
                                         </div>
                                         <div className="flex justify-between items-center text-lg font-bold">
-                                            <span className="capitalize">{resultItem.stat}</span>
+                                            <span>{statLabel(resultItem.stat)}</span>
                                             <span>+{Math.round(resultItem.value)}</span>
                                         </div>
                                         {resultItem.prefix && (
                                             <div className="flex justify-between text-sm text-emerald-400">
                                                 <span>{resultItem.prefix.name}</span>
-                                                <span>+{((resultItem.prefix.value || resultItem.prefix.multiplier) || 0) * 100}% {resultItem.prefix.stat}</span>
+                                                <span>+{((resultItem.prefix.value || resultItem.prefix.multiplier) || 0) * 100}% {statLabel(resultItem.prefix.stat)}</span>
                                             </div>
                                         )}
                                         {resultItem.suffix && (
                                             <div className="flex justify-between text-sm text-emerald-400">
                                                 <span>{resultItem.suffix.name}</span>
-                                                <span>+{((resultItem.suffix.value || resultItem.suffix.multiplier) || 0) * 100}% {resultItem.suffix.stat}</span>
+                                                <span>+{((resultItem.suffix.value || resultItem.suffix.multiplier) || 0) * 100}% {statLabel(resultItem.suffix.stat)}</span>
                                             </div>
                                         )}
                                     </div>

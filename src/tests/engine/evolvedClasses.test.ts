@@ -19,7 +19,7 @@ describe('classes evoluídas mantêm os efeitos da classe original', () => {
         expect(synergies('Archmage', 'Lich')).toContain('arcane_resonance');
         expect(synergies('Shadowblade', 'Shinobi')).toContain('shadow_strike');
         expect(synergies('Warlord', 'Archmage')).toEqual([]);
-        expect(getSynergySuggestions([hero('Warlord')]).join()).toContain('Iron Phalanx');
+        expect(getSynergySuggestions([hero('Warlord')]).join()).toContain('Falange de Ferro');
     });
 
     it('combos com classe', () => {

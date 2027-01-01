@@ -1,3 +1,4 @@
+import { heroClassNote, statLabel } from '../../utils/labels';
 import { UiIcon } from '../common/UiIcon';
 import { type SiegeStrikeId } from '../../engine/factoryBonuses';
 import { useState } from 'react';
@@ -290,7 +291,7 @@ export function GuildWarModal({
                                                 <span className="text-xl"><UiIcon glyph={hero.emoji || '🗡️'} size={20} /></span>
                                                 <div className="overflow-hidden">
                                                     <div className="font-bold text-xs text-stone-100 truncate">{hero.name}</div>
-                                                    <div className="text-[10px] text-stone-400 tabular-nums">Lv.{hero.level} {hero.class}</div>
+                                                    <div className="text-[10px] text-stone-400 tabular-nums">Nv. {hero.level} {heroClassNote(hero)}</div>
                                                 </div>
                                             </div>
                                         ))}
@@ -314,7 +315,7 @@ export function GuildWarModal({
                                             >
                                                 {enemyTerritories.map(t => (
                                                     <option key={t.id} value={t.id}>
-                                                        {t.name} (Poder: {formatNumber(t.difficulty)} | Bônus: +{(t.bonus.value * 100).toFixed(0)}% {t.bonus.type.toUpperCase()})
+                                                        {t.name} (Poder: {formatNumber(t.difficulty)} | Bônus: +{(t.bonus.value * 100).toFixed(0)}% {statLabel(t.bonus.type)})
                                                     </option>
                                                 ))}
                                             </select>

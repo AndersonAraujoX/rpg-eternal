@@ -75,7 +75,7 @@ describe('PetsHubModal (AAA)', () => {
         const { rerender } = render(<PetsHubModal {...makeBaseProps({ activeTab: 'breeding' })} />);
 
         // Assert - breeding tab content
-        expect(screen.getByText(/Fuse two pets to create a powerful Chimera/i)).toBeInTheDocument();
+        expect(screen.getByText(/Funda dois pets para criar uma Quimera poderosa/i)).toBeInTheDocument();
 
         // Act - switch to genetics tab with empty pet list
         rerender(<PetsHubModal {...makeBaseProps({ activeTab: 'genetics', pets: [] })} />);
@@ -110,7 +110,7 @@ describe('PetsHubModal (AAA)', () => {
         fireEvent.click(screen.getByTestId('pets-hub-tab-breeding'));
         fireEvent.click(screen.getByTestId('pets-hub-tab-genetics'));
         fireEvent.click(screen.getByRole('button', { name: /100 Almas/i }));
-        fireEvent.click(screen.getByRole('button', { name: /Auto-Feed: OFF/i }));
+        fireEvent.click(screen.getByRole('button', { name: /Comida automática: Desligada/i }));
         fireEvent.click(screen.getByRole('button', { name: 'Fechar' }));
 
         // Assert

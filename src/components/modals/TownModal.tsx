@@ -1,3 +1,4 @@
+import { heroClassLabel } from '../../utils/labels';
 import { UiIcon } from '../common/UiIcon';
 import { DEITY_OFFERING, canPayItems } from '../../engine/factoryBonuses';
 import React, { useState } from 'react';
@@ -409,7 +410,7 @@ export const TownModal: React.FC<TownModalProps> = ({
 
                                         <div className="w-full flex justify-between items-center text-[10px] text-stone-400 tabular-nums pt-2 border-t border-stone-700 px-1">
                                             <span className="flex items-center gap-1 text-stone-200">
-                                                Pavimentação: <strong className="text-stone-100">{townMetrics.roadTier.replace('_', ' ')}</strong>
+                                                Pavimentação: <strong className="text-stone-100">{{ dirt: 'terra batida', cobblestone: 'pedra rústica', stone_paved: 'pedra lavrada', imperial_marble: 'mármore imperial' }[townMetrics.roadTier]}</strong>
                                             </span>
                                             <span className="flex items-center gap-1 text-stone-400">
                                                 Chafariz Central Ativo
@@ -880,7 +881,7 @@ export const TownModal: React.FC<TownModalProps> = ({
 
                                                     <div>
                                                         <h4 className="text-xl font-bold text-stone-100">{hero.name}</h4>
-                                                        <p className="text-xs text-stone-400 font-semibold">{hero.class} Desperto</p>
+                                                        <p className="text-xs text-stone-400 font-semibold">{heroClassLabel(hero.class)} Desperto</p>
                                                     </div>
 
                                                     <div className="inline-flex items-center gap-2 bg-stone-950 px-4 py-2 rounded border border-stone-700">
@@ -962,7 +963,7 @@ export const TownModal: React.FC<TownModalProps> = ({
                                                                         {availableHero.name}
                                                                     </div>
                                                                     <div className="text-[10px] text-stone-400 font-semibold">
-                                                                        {availableHero.class} (Lvl {availableHero.level})
+                                                                        {heroClassLabel(availableHero.class)} (Nv. {availableHero.level})
                                                                     </div>
                                                                 </div>
                                                             </div>

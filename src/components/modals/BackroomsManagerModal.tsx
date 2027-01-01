@@ -811,7 +811,7 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
                                 <div className="border-2 border-amber-600 bg-stone-950 rounded p-3 flex flex-col gap-2 h-64 md:h-[42vh]">
                                     <div className="flex justify-between items-center text-[10px] font-bold text-stone-200 border-b border-stone-700 pb-1">
                                         <span className="flex items-center gap-1.5">
-                                            <Radio size={12} className="text-stone-300" /> {hasComputers ? 'LIVE RADAR FEED' : 'Diário da expedição'}
+                                            <Radio size={12} className="text-stone-300" /> {hasComputers ? 'RADAR AO VIVO' : 'Diário da expedição'}
                                         </span>
                                         {hasComputers && (
                                             <span className="flex items-center gap-1 text-emerald-400">

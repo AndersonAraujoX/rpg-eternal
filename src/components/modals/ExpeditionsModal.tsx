@@ -1,3 +1,4 @@
+import { resourceLabel } from '../../utils/labels';
 import React from 'react';
 import { Share2, Clock, Trophy, Map, X, Shield, Lock, AlertCircle } from 'lucide-react';
 import type { Expedition, Hero } from '../../engine/types';
@@ -133,7 +134,7 @@ export const ExpeditionsPanel: React.FC<ExpeditionsPanelProps> = ({
                                 key={i}
                                 className="text-xs px-2 py-1 bg-stone-900 rounded text-stone-300 border border-stone-700 tabular-nums"
                             >
-                                {r.type.toUpperCase()}: {r.min}-{r.max}
+                                {resourceLabel(r.type)}: {r.min}-{r.max}
                             </span>
                         ))}
                     </div>

@@ -25,7 +25,7 @@ export const CARD_TACTICAL_BLESSINGS: RiftBlessing[] = [
     {
         id: 'deck_vanguard',
         name: 'Vanguarda do Baralho',
-        description: '+25% Attack and +15% Defense',
+        description: '+25% Ataque e +15% Defesa',
         rarity: 'rare',
         source: 'card',
         effect: (s) => ({
@@ -38,7 +38,7 @@ export const CARD_TACTICAL_BLESSINGS: RiftBlessing[] = [
     {
         id: 'holographic_overclock',
         name: 'Sobrecarga Holográfica',
-        description: '+25% Speed and +20% Magic',
+        description: '+25% Velocidade e +20% Magia',
         rarity: 'rare',
         source: 'card',
         effect: (s) => ({
@@ -51,7 +51,7 @@ export const CARD_TACTICAL_BLESSINGS: RiftBlessing[] = [
     {
         id: 'starlight_gambit',
         name: 'Gambito da Luz Estelar',
-        description: '+45% Attack, +45% Magic and +20% Max HP',
+        description: '+45% Ataque, +45% Magia e +20% Vida Máxima',
         rarity: 'legendary',
         source: 'card',
         effect: (s) => ({
@@ -183,56 +183,56 @@ export const RIFT_EVENTS_POOL: RiftEvent[] = [
 const BLESSINGS_POOL: RiftBlessing[] = [
     {
         id: 'temporal_might',
-        name: 'Temporal Might',
-        description: '+20% Attack Damage',
+        name: 'Força Temporal',
+        description: '+20% de Dano de Ataque',
         rarity: 'common',
         effect: (s) => ({ ...s, attack: Math.floor(s.attack * 1.2) }),
         icon: '⚔️'
     },
     {
         id: 'chrono_shield',
-        name: 'Chrono Shield',
-        description: '+20% Defense',
+        name: 'Escudo do Tempo',
+        description: '+20% Defesa',
         rarity: 'common',
         effect: (s) => ({ ...s, defense: Math.floor(s.defense * 1.2) }),
         icon: '🛡️'
     },
     {
         id: 'warp_speed',
-        name: 'Warp Speed',
-        description: '+15% Speed',
+        name: 'Velocidade de Dobra',
+        description: '+15% Velocidade',
         rarity: 'common',
         effect: (s) => ({ ...s, speed: Math.floor(s.speed * 1.15) }),
         icon: '⚡'
     },
     {
         id: 'timeless_vitality',
-        name: 'Timeless Vitality',
-        description: '+25% Max HP',
+        name: 'Vitalidade Atemporal',
+        description: '+25% Vida Máxima',
         rarity: 'common',
         effect: (s) => ({ ...s, maxHp: Math.floor(s.maxHp * 1.25), hp: Math.floor(s.hp * 1.25) }),
         icon: '❤️'
     },
     {
         id: 'echo_strike',
-        name: 'Echo Strike',
-        description: '+50% Attack, -10% Def',
+        name: 'Golpe Ecoante',
+        description: '+50% Ataque, -10% Defesa',
         rarity: 'rare',
         effect: (s) => ({ ...s, attack: Math.floor(s.attack * 1.5), defense: Math.floor(s.defense * 0.9) }),
         icon: '🌠'
     },
     {
         id: 'void_essence',
-        name: 'Void Essence',
-        description: '+40% Magic, +10% MP',
+        name: 'Essência do Vazio',
+        description: '+40% Magia, +10% Mana',
         rarity: 'rare',
         effect: (s) => ({ ...s, magic: Math.floor(s.magic * 1.4), maxMp: Math.floor(s.maxMp * 1.1) }),
         icon: '🔮'
     },
     {
         id: 'singularity',
-        name: 'Singularity',
-        description: '+100% All Stats, but Set HP to 1',
+        name: 'Singularidade',
+        description: '+100% em todos os atributos, mas a Vida vai a 1',
         rarity: 'legendary',
         effect: (s) => ({ ...s, attack: s.attack * 2, defense: s.defense * 2, magic: s.magic * 2, speed: s.speed * 2, maxHp: 1, hp: 1 }),
         icon: '🌌'

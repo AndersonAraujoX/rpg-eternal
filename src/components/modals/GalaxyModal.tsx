@@ -239,7 +239,7 @@ export const GalaxyModal: React.FC<GalaxyModalProps> = ({
                                             </span>
                                             {selectedSector.hazardLevel && (
                                                 <span className={`${spaceship.parts.shields >= getHazardValue(selectedSector.hazardLevel) ? 'text-emerald-400' : 'text-stone-300 font-bold'}`}>
-                                                    Perigo: {selectedSector.hazardLevel.toUpperCase()} {spaceship.parts.shields < getHazardValue(selectedSector.hazardLevel) && '(ESCUDOS FRACOS)'}
+                                                    Perigo: {{ safe: 'SEGURO', low: 'BAIXO', medium: 'MÉDIO', high: 'ALTO', extreme: 'EXTREMO' }[selectedSector.hazardLevel]} {spaceship.parts.shields < getHazardValue(selectedSector.hazardLevel) && '(ESCUDOS FRACOS)'}
                                                 </span>
                                             )}
                                         </div>

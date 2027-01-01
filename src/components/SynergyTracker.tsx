@@ -67,13 +67,13 @@ export const SynergyTracker: React.FC<SynergyTrackerProps> = ({
         <div className={`absolute top-16 right-4 w-80 max-h-[75vh] overflow-y-auto bg-stone-900 border border-stone-700 rounded p-4 z-50 tabular-nums ${className}`}>
             <div className="flex justify-between items-center mb-3 border-b border-stone-700 pb-2">
                 <h3 className="text-stone-200 font-bold text-xs flex items-center gap-1">
-                    <Cpu size={12} aria-hidden /> TACTICAL INTEL
+                    <Cpu size={12} aria-hidden /> INFORME TÁTICO
                 </h3>
-                <button onClick={onClose} className="text-stone-400 hover:text-stone-200 text-xs">[CLOSE]</button>
+                <button onClick={onClose} className="text-stone-400 hover:text-stone-200 text-xs">[FECHAR]</button>
             </div>
 
             {activeSynergies.length === 0 && protocolList.length === 0 && suggestions.length === 0 && (
-                <div className="text-stone-400 text-xs text-center py-4">No active synergies detected.</div>
+                <div className="text-stone-400 text-xs text-center py-4">Nenhuma sinergia ativa.</div>
             )}
 
             {summaryBadges.length > 0 && (
@@ -91,7 +91,7 @@ export const SynergyTracker: React.FC<SynergyTrackerProps> = ({
 
             {reactions.length > 0 && (
                 <div className="mb-4">
-                    <h4 className="text-stone-400 text-xs font-bold mb-2">Elemental Reactions</h4>
+                    <h4 className="text-stone-400 text-xs font-bold mb-2">Reações Elementais</h4>
                     <div className="space-y-2">
                         {reactions.map(s => (
                             <div key={s.id} className="bg-stone-950 p-2 rounded flex items-center gap-2 border-l-2 border-amber-600">
@@ -191,7 +191,7 @@ export const SynergyTracker: React.FC<SynergyTrackerProps> = ({
 
             {classBonuses.length > 0 && (
                 <div className="mb-4">
-                    <h4 className="text-stone-400 text-xs font-bold mb-2">Formation Bonuses</h4>
+                    <h4 className="text-stone-400 text-xs font-bold mb-2">Bônus de Formação</h4>
                     <div className="space-y-2">
                         {classBonuses.map(s => (
                             <div key={s.id} className="bg-stone-950 p-2 rounded flex items-center gap-2 border-l-2 border-stone-700">
@@ -209,7 +209,7 @@ export const SynergyTracker: React.FC<SynergyTrackerProps> = ({
             {suggestions.length > 0 && (
                 <div>
                     <h4 className="text-emerald-400 text-xs font-bold mb-2 flex items-center gap-1">
-                        <Zap size={12} aria-hidden /> Opportunities
+                        <Zap size={12} aria-hidden /> Oportunidades
                     </h4>
                     <div className="space-y-2">
                         {suggestions.map((s, idx) => (
@@ -223,7 +223,7 @@ export const SynergyTracker: React.FC<SynergyTrackerProps> = ({
 
             {(activeSynergies.length > 0 || globalSynergies.length > 0) && suggestions.length === 0 && (
                 <div className="mt-4 text-[10px] text-center text-stone-400 tabular-nums">
-                    Max synergy efficiency reached?
+                    Todas as sinergias possíveis estão ativas.
                 </div>
             )}
         </div>

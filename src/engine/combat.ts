@@ -183,7 +183,7 @@ export const processCombatTurn = (
             events.push({
                 id: `burn-${Date.now()}-${Math.random()}`,
                 type: 'reaction',
-                text: 'BURN!',
+                text: 'QUEIMADURA!',
                 value: actualBurn,
                 element: 'fire',
                 x: 50 + (Math.random() * 10 - 5),
@@ -197,7 +197,7 @@ export const processCombatTurn = (
             events.push({
                 id: `freeze-${Date.now()}-${Math.random()}`,
                 type: 'status',
-                text: 'FROZEN',
+                text: 'CONGELADO',
                 element: 'water',
                 x: 50,
                 y: 30
@@ -334,14 +334,14 @@ export const processCombatTurn = (
         if (newInsanity >= 75) {
             if (Math.random() < 0.2) {
                 skipTurn = true;
-                events.push({ id: `madness-${h.id}-${Date.now()}`, type: 'status', text: 'MADNESS', element: 'dark', x: 50, y: 50, value: 0 });
+                events.push({ id: `madness-${h.id}-${Date.now()}`, type: 'status', text: 'LOUCURA', element: 'dark', x: 50, y: 50, value: 0 });
             }
         }
 
         if (!skipTurn && newInsanity >= 50) {
             if (Math.random() < 0.1) {
                 attackAlly = true;
-                events.push({ id: `betrayal-${h.id}-${Date.now()}`, type: 'damage', text: 'BETRAYAL!', element: 'dark', x: 50, y: 50, value: 0 });
+                events.push({ id: `betrayal-${h.id}-${Date.now()}`, type: 'damage', text: 'TRAIÇÃO!', element: 'dark', x: 50, y: 50, value: 0 });
             }
         }
 

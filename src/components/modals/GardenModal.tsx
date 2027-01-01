@@ -1,3 +1,4 @@
+import { rarityLabel } from '../../utils/labels';
 import React, { useState, useEffect } from 'react';
 import { X, Sprout, Lock, Zap } from 'lucide-react';
 import type { GardenPlot, SeedType, Resources, Rune, Item } from '../../engine/types';
@@ -104,7 +105,7 @@ export const GardenModal: React.FC<GardenModalProps> = ({
                     onVoidHarvest(runeFragment, mineralItem);
                 }
 
-                setLastVoidReward(`Colheita do Vazio! +${runeFragment.name} (${rarity.toUpperCase()}) & Minério do Vazio!`);
+                setLastVoidReward(`Colheita do Vazio! +${runeFragment.name} (${rarityLabel(rarity)}) & Minério do Vazio!`);
                 setTimeout(() => setLastVoidReward(null), 4000);
 
                 // Desativar Void Overgrowth após a colheita
@@ -134,7 +135,7 @@ export const GardenModal: React.FC<GardenModalProps> = ({
                         ? ''
                         : ''}`}>
                     {voidOvergrowthActive ? <Zap className="text-stone-200" /> : <Sprout className="text-emerald-400" />}
-                    {voidOvergrowthActive ? 'The Corrupted Garden' : 'The Great Garden'}
+                    {voidOvergrowthActive ? 'O Jardim Corrompido' : 'O Grande Jardim'}
                 </h2>
 
                 {/* Void Overgrowth Status Banner */}
@@ -142,7 +143,7 @@ export const GardenModal: React.FC<GardenModalProps> = ({
                     <div className="mb-4 p-3 bg-stone-900 border border-stone-700 rounded">
                         <div className="flex items-center gap-2 text-stone-200 font-bold text-sm mb-1">
                             <Zap size={14} />
-                            <span>VOID OVERGROWTH ATIVO</span>
+                            <span>CRESCIMENTO DO VAZIO ATIVO</span>
                         </div>
                         <p className="text-xs text-stone-200">
                             O Vazio corrompeu o solo! A maturação está <span className="text-red-400 font-bold">2x mais lenta</span>,
@@ -164,7 +165,7 @@ export const GardenModal: React.FC<GardenModalProps> = ({
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
                     {/* Seed Selector */}
                     <div className="bg-stone-800 p-4 rounded border border-stone-700 col-span-1">
-                        <h3 className="text-lg font-bold text-stone-100 mb-4">Seed Bag</h3>
+                        <h3 className="text-lg font-bold text-stone-100 mb-4">Bolsa de Sementes</h3>
                         <div className="space-y-3">
                             {(Object.keys(SEEDS) as SeedType[]).map((seedKey) => {
                                 const seed = SEEDS[seedKey];
@@ -177,10 +178,10 @@ export const GardenModal: React.FC<GardenModalProps> = ({
                                         <div className="text-2xl">{seed.emoji}</div>
                                         <div>
                                             <div className="font-bold text-stone-200">{seed.name}</div>
-                                            <div className="text-xs text-yellow-400">{seed.cost} Gold</div>
+                                            <div className="text-xs text-yellow-400">{seed.cost} Ouro</div>
                                             {voidOvergrowthActive && (
                                                 <div className="text-xs text-stone-200 mt-0.5">
-                                                    {Math.round(seed.growthTime * 2)}s (Void)
+                                                    {Math.round(seed.growthTime * 2)}s (Vazio)
                                                 </div>
                                             )}
                                         </div>
@@ -189,9 +190,9 @@ export const GardenModal: React.FC<GardenModalProps> = ({
                             })}
                         </div>
                         <div className="mt-6 p-3">
-                            <div className="text-xs text-stone-400 tabular-nums">RESOURCES</div>
+                            <div className="text-xs text-stone-400 tabular-nums">RECURSOS</div>
                             <div className="flex justify-between items-center mt-1">
-                                <span className="text-emerald-400">Herbs: {resources.herbs}</span>
+                                <span className="text-emerald-400">Ervas: {resources.herbs}</span>
                                 <span className="text-yellow-400">Ouro {gold}</span>
                             </div>
                         </div>
@@ -204,12 +205,12 @@ export const GardenModal: React.FC<GardenModalProps> = ({
                                 return (
                                     <div key={i} className="aspect-square bg-stone-950 rounded border-2 border-dashed border-stone-700 flex flex-col items-center justify-center p-4 group relative overflow-hidden">
                                         <Lock className="text-stone-400 mb-2" size={32} />
-                                        <div className="text-stone-400 font-bold mb-2">Locked Plot</div>
+                                        <div className="text-stone-400 font-bold mb-2">Canteiro Bloqueado</div>
                                         <button
                                             onClick={() => handleUnlock(i)}
                                             className="px-4 py-2 bg-amber-600 hover:bg-amber-500 text-stone-950 text-xs font-bold rounded transition-colors"
                                         >
-                                            Unlock ({UNLOCK_COSTS[i]}g)
+                                            Liberar ({UNLOCK_COSTS[i]}g)
                                         </button>
                                     </div>
                                 );
@@ -239,7 +240,7 @@ export const GardenModal: React.FC<GardenModalProps> = ({
                                             </div>
 
                                             <div className={`text-xs tabular-nums mb-2 ${voidOvergrowthActive ? 'text-stone-200' : 'text-stone-400'}`}>
-                                                {plot.growth >= 100 ? (voidOvergrowthActive ? 'Corrompida!' : 'Ready!') : `${Math.floor(plot.growth)}%`}
+                                                {plot.growth >= 100 ? (voidOvergrowthActive ? 'Corrompida!' : 'Pronta!') : `${Math.floor(plot.growth)}%`}
                                             </div>
 
                                             {plot.growth >= 100 ? (
@@ -247,11 +248,11 @@ export const GardenModal: React.FC<GardenModalProps> = ({
                                                     onClick={() => handleHarvest(i)}
                                                     className={`px-4 py-1 text-xs font-bold rounded bg-amber-600 hover:bg-amber-500 text-stone-950`}
                                                 >
-                                                    {voidOvergrowthActive ? 'Colher' : 'Harvest'}
+                                                    {voidOvergrowthActive ? 'Colher' : 'Colher'}
                                                 </button>
                                             ) : (
                                                 <div className={`text-[10px] ${voidOvergrowthActive ? 'text-stone-300' : 'text-stone-400'}`}>
-                                                    {voidOvergrowthActive ? 'Corrompendo...' : 'Growing...'}
+                                                    {voidOvergrowthActive ? 'Corrompendo...' : 'Crescendo...'}
                                                 </div>
                                             )}
                                         </>
@@ -265,7 +266,7 @@ export const GardenModal: React.FC<GardenModalProps> = ({
                                                 disabled={gold < SEEDS[selectedSeed].cost}
                                                 className={`px-3 py-1 text-xs font-bold rounded transition-colors ${gold >= SEEDS[selectedSeed].cost ? 'bg-amber-600 hover:bg-amber-500 text-stone-950' : 'bg-stone-800 text-stone-500 cursor-not-allowed'}`}
                                             >
-                                                Plant {SEEDS[selectedSeed].name.split(' ')[0]}
+                                                Plantar {SEEDS[selectedSeed].name.replace('Semente de ', '')}
                                             </button>
                                         </>
                                     )}

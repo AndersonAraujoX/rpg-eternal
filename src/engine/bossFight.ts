@@ -181,7 +181,7 @@ export interface BossFightView {
     reaction: { id: string; text: string; value: number } | null;
 }
 
-const REACTION_LABELS: Record<string, string> = { 'BURN!': 'Queimadura' };
+const REACTION_LABELS: Record<string, string> = { 'QUEIMADURA!': 'Queimadura' };
 
 export const getReaction = (events: readonly CombatEvent[]): BossFightView['reaction'] => {
     const event = events.filter(e => e.type === 'reaction').at(-1);

@@ -1,3 +1,4 @@
+import { rarityLabel, statLabel } from '../../utils/labels';
 import React from 'react';
 import { Briefcase, Shield, Sword, Zap, Heart } from 'lucide-react';
 import type { Item } from '../../engine/types';
@@ -68,7 +69,7 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({ isOpen, onClose,
                 <div className="flex gap-2 flex-wrap mb-5">
                     {RARITY_ORDER.map(r => rarityCounts[r] > 0 && (
                         <span key={r} className={`px-2 py-0.5 rounded text-xs font-bold ${RARITY_COLORS[r]}`}>
-                            {rarityCounts[r]} {r.charAt(0).toUpperCase() + r.slice(1)}
+                            {rarityCounts[r]} {rarityLabel(r)}
                         </span>
                     ))}
                     {items.length === 0 && <span className="text-stone-400 text-sm">Sem itens</span>}
@@ -102,7 +103,7 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({ isOpen, onClose,
                             {topLegendaries.map(item => (
                                 <div key={item.id} className="flex items-center justify-between text-sm">
                                     <span className="text-stone-200 truncate max-w-[200px]">{item.name}</span>
-                                    <span className="text-stone-200 tabular-nums text-xs">+{item.value} {item.stat}</span>
+                                    <span className="text-stone-200 tabular-nums text-xs">+{item.value} {statLabel(item.stat)}</span>
                                 </div>
                             ))}
                         </div>
@@ -128,10 +129,10 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({ isOpen, onClose,
                                                 item.rarity === 'rare' ? 'text-blue-400' :
                                                     'text-stone-300'
                                             }`}>{item.name}</span>
-                                        <span className="text-[10px] text-stone-400">{item.rarity}</span>
+                                        <span className="text-[10px] text-stone-400">{rarityLabel(item.rarity)}</span>
                                     </div>
                                     <div className="text-right">
-                                        <span className="text-emerald-400 tabular-nums text-xs">+{item.value} {item.stat}</span>
+                                        <span className="text-emerald-400 tabular-nums text-xs">+{item.value} {statLabel(item.stat)}</span>
                                     </div>
                                 </div>
                             ))

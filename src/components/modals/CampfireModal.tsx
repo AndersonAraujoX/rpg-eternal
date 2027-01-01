@@ -1,3 +1,4 @@
+import { heroClassNote } from '../../utils/labels';
 import React from 'react';
 import type { Hero } from '../../engine/types';
 import type { SocialBridgesResult } from '../../engine/socialBridges';
@@ -48,7 +49,7 @@ export const CampfireModal: React.FC<CampfireModalProps> = ({ isOpen, onClose, h
                                 <div className="flex justify-between items-start mb-2">
                                     <div>
                                         <div className="font-bold text-lg text-stone-200">{hero.name}</div>
-                                        <div className="text-xs text-stone-400">Nvl {hero.level} {hero.class}</div>
+                                        <div className="text-xs text-stone-400">Nvl {hero.level} {heroClassNote(hero)}</div>
                                     </div>
                                     {isResting && <Tent className="w-5 h-5 text-stone-200" />}
                                 </div>
@@ -67,8 +68,8 @@ export const CampfireModal: React.FC<CampfireModalProps> = ({ isOpen, onClose, h
                                             style={{ width: `${fatiguePercent}%` }}
                                         />
                                     </div>
-                                    {fatiguePercent >= 80 && <div className="text-[10px] text-red-400 mt-1">Penalidade Grave de Stats (-30%)</div>}
-                                    {fatiguePercent >= 50 && fatiguePercent < 80 && <div className="text-[10px] text-yellow-400 mt-1">Penalidade Leve de Stats (-10%)</div>}
+                                    {fatiguePercent >= 80 && <div className="text-[10px] text-red-400 mt-1">Penalidade Grave de Atributos (-30%)</div>}
+                                    {fatiguePercent >= 50 && fatiguePercent < 80 && <div className="text-[10px] text-yellow-400 mt-1">Penalidade Leve de Atributos (-10%)</div>}
                                 </div>
 
                                 <div className="flex gap-2">

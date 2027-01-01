@@ -1,3 +1,4 @@
+import { petBonusLabel } from '../utils/labels';
 import React from 'react';
 import { PawPrint, Utensils, Zap, Power } from 'lucide-react';
 import type { Pet } from '../engine/types';
@@ -99,7 +100,7 @@ export const PetList: React.FC<PetListProps> = ({ pets, actions, gold, souls, au
                         {/* Passive Bonus Description */}
                         <div className="bg-stone-950 px-2 py-1.5 rounded border border-stone-700 text-left">
                             <span className="text-[10px] text-stone-400 font-semibold block tabular-nums">Bônus Passivo</span>
-                            <span className="text-[10px] text-emerald-400 font-bold block mt-0.5">{pet.bonus}</span>
+                            <span className="text-[10px] text-emerald-400 font-bold block mt-0.5">{petBonusLabel(pet.bonus)}</span>
                         </div>
 
                         {/* Actions Panel */}

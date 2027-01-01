@@ -1,3 +1,4 @@
+import { rarityLabel, statLabel, resourceLabel } from '../utils/labels';
 import { ROCKET_FLEET_BONUS, ROCKET_REWARDS, getRocketStarlight, refuelFromRocket } from '../engine/rocketRewards';
 import { getGuildClassMult } from '../engine/guild';
 import { getNewRecruits, getRoleBonus } from '../engine/guildChampions';
@@ -2159,13 +2160,13 @@ export const useGame = (
                 if (![p1, p2].every(p => stateRef.current.pets.some(x => x.id === p.id))) return;
                 const cost = 1000;
                 if (stateRef.current.gold < cost) {
-                    addLog(`Not enough gold to breed pets! Need ${cost} Gold.`, 'error');
+                    addLog(`Ouro insuficiente para fundir pets! Precisa de ${cost}.`, 'error');
                     return;
                 }
                 setGold(g => g - cost);
                 const newPet = calculateBreedingResult(p1, p2);
                 petsState.setPets(prev => [...prev.filter(p => p.id !== p1.id && p.id !== p2.id), newPet]);
-                addLog(`Successfully fused ${p1.name} and ${p2.name} into ${newPet.name}!`, 'achievement');
+                addLog(`${p1.name} e ${p2.name} se fundiram em ${newPet.name}!`, 'achievement');
                 soundManager.playLevelUp();
             },
             feedPet: (type: 'gold' | 'souls', id?: string) => {
@@ -2297,7 +2298,7 @@ export const useGame = (
                     };
 
                     setRunes(prev => [...prev, newRune]);
-                    addLog(`🔮 Runa Criada: ${newRune.name} (${newRune.rarity.toUpperCase()}) +${newRune.value} ${newRune.stat}!`, 'success');
+                    addLog(`🔮 Runa Criada: ${newRune.name} (${rarityLabel(newRune.rarity)}) +${newRune.value} ${statLabel(newRune.stat)}!`, 'success');
                 } else {
                     addLog('Recursos insuficientes para forjar uma runa.', 'error');
                 }
@@ -2418,7 +2419,7 @@ export const useGame = (
                 // ── Sinergia 2: Sorte do Conquistador — bônus de fusão ──
                 const hasLuckBuff = stateRef.current.diceLuckUntil && Date.now() < stateRef.current.diceLuckUntil;
                 const bonusText = hasLuckBuff ? ' 🎲 [+Sorte do Conquistador]' : '';
-                addLog(`🔮 Fusão de Runas Concluída: ${newRune.name} (${newRune.rarity.toUpperCase()}) +${newRune.value} ${newRune.stat}!${bonusText}`, 'success');
+                addLog(`🔮 Fusão de Runas Concluída: ${newRune.name} (${rarityLabel(newRune.rarity)}) +${newRune.value} ${statLabel(newRune.stat)}!${bonusText}`, 'success');
             },
             invokeWeather: (weatherType: import('../engine/weather').WeatherType) => {
                 const hasAltar = buildings.find(b => b.id === 'altar_deities' && b.level > 0);
@@ -2536,7 +2537,7 @@ export const useGame = (
                 if (reward.type === 'gold') setGold(g => g + reward.amount);
                 else if (reward.type === 'souls') setSouls(s => s + reward.amount);
                 else if (reward.type === 'starlight') gainStarlight(reward.amount);
-                addLog(`Missão Diária concluída! Recompensa: +${reward.amount} ${reward.type.toUpperCase()}`, 'success');
+                addLog(`Missão Diária concluída! Recompensa: +${reward.amount} ${resourceLabel(reward.type)}`, 'success');
             },
             checkDailies: () => {
                 const now = Date.now();

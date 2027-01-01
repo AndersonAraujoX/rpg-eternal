@@ -1,3 +1,4 @@
+import { statLabel } from '../../utils/labels';
 import { SIEGE_STRIKES, canPayItems, type SiegeStrikeId } from '../../engine/factoryBonuses';
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { DoorOpen, Sword, Shield, Flag, Coins, Activity, TrendingUp, Star, Radio, Droplets, ShieldAlert, Orbit, Target, Zap } from 'lucide-react';
@@ -290,7 +291,7 @@ export function GuildWarMap({
                             {bonusIcon(selected.bonus.type)}
                             <div>
                                 <div className="text-stone-100 font-bold">
-                                    +{((selected.owner === 'player' ? getTerritoryBonus(territories, selected) : selected.bonus.value) * 100).toFixed(1)}% {selected.bonus.type.toUpperCase()}
+                                    +{((selected.owner === 'player' ? getTerritoryBonus(territories, selected) : selected.bonus.value) * 100).toFixed(1)}% {statLabel(selected.bonus.type)}
                                 </div>
                                 <div className="text-xs text-stone-400">Bônus Global Passivo</div>
                             </div>
@@ -319,7 +320,7 @@ export function GuildWarMap({
                                         Fenda Liminar Ativa
                                     </span>
                                     <span className="text-[10px] bg-stone-900 text-stone-200 px-2 py-0.5 rounded tabular-nums font-bold border border-stone-700">
-                                        Rift Lv.{selected.riftLevel || 1}
+                                        Fenda Nv. {selected.riftLevel || 1}
                                     </span>
                                 </div>
                                 <p className="text-[11px] text-stone-200 leading-relaxed">

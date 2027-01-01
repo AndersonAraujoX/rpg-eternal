@@ -352,7 +352,7 @@ describe('useTownEconomy', () => {
             expect(nextPotions).toEqual([
                 {
                     id: 'pot_str',
-                    name: 'Elixir of Strength',
+                    name: 'Elixir da Força',
                     effect: 'attack',
                     value: 0.2,
                     endTime: fixedNow + 300_000

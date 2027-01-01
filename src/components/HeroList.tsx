@@ -1,3 +1,4 @@
+import { heroClassNote } from '../utils/labels';
 import { UiIcon } from './common/UiIcon';
 import { getBaseClass } from '../engine/classes';
 import React, { useState } from 'react';
@@ -97,7 +98,7 @@ export const HeroList: React.FC<HeroListProps> = ({ heroes, actions, activeSyner
                                         )}
                                     </div>
                                     <div className="flex items-center gap-1">
-                                        <span className="text-[10px] text-stone-400">{hero.class} (Nvl {hero.level}{hero.isAwakened ? ', Desperto' : ''})</span>
+                                        <span className="text-[10px] text-stone-400">{[heroClassNote(hero), `Nvl ${hero.level}`, hero.isAwakened && 'Desperto'].filter(Boolean).join(' · ')}</span>
                                         {hero.isAwakened && <Zap size={10} className="text-yellow-400" />}
                                         {hero.isMutated && (
                                             <span className="text-[10px] bg-red-950 text-red-400 border border-red-600 px-1 rounded font-bold">

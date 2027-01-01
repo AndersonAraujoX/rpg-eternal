@@ -1,3 +1,4 @@
+import { elementLabel, petBonusLabel, rarityLabel } from '../../utils/labels';
 import React, { useState } from 'react';
 import { Heart, Sword, Shield, Star, Zap, PawPrint, TrendingUp, RefreshCw, Coins } from 'lucide-react';
 import type { Pet } from '../../engine/types';
@@ -90,7 +91,7 @@ export const PetSpaceModal: React.FC<PetSpaceModalProps> = ({
                                 title="Alimentação Automática (-100 Ouro/s)"
                             >
                                 <Zap size={11} className={autoFeedPets ? 'text-emerald-400' : ''} />
-                                Auto-Feed: {autoFeedPets ? 'ON' : 'OFF'}
+                                Comida automática: {autoFeedPets ? 'Ligada' : 'Desligada'}
                             </button>
                         )}
                     </div>
@@ -118,7 +119,7 @@ export const PetSpaceModal: React.FC<PetSpaceModalProps> = ({
                             >
                                 <div className="text-xl text-center">{p.emoji || '🐾'}</div>
                                 <div className="text-xs font-bold text-stone-100 truncate">{p.name}</div>
-                                <div className="text-[10px] text-stone-400">Lv{p.level} · {p.rarity} {p.element ? `· ${p.element.toUpperCase()}` : ''}</div>
+                                <div className="text-[10px] text-stone-400">Nvl {p.level} · {rarityLabel(p.rarity)} {p.element ? `· ${elementLabel(p.element)}` : ''}</div>
                                 {p.assignment && p.assignment !== 'combat' && (
                                     <div className="text-[10px] text-stone-200 bg-stone-950 px-1 py-0.5 rounded text-center mt-1 font-bold">
                                         {p.assignment === 'industry' ? 'Indústria' : 'Expedição'}
@@ -308,8 +309,8 @@ export const PetSpaceModal: React.FC<PetSpaceModalProps> = ({
                                     <span className="text-4xl">{pet.emoji || '🐾'}</span>
                                     <div className="flex-1">
                                         <div className="font-bold text-stone-100 text-base">{pet.name}</div>
-                                        <div className="text-xs text-stone-400">{pet.rarity} · Nível {pet.level} {pet.element ? `· Elemento: ${pet.element.toUpperCase()}` : ''}</div>
-                                        {pet.bonus && <div className="text-xs text-emerald-400 mt-0.5">{pet.bonus}</div>}
+                                        <div className="text-xs text-stone-400">{rarityLabel(pet.rarity)} · Nível {pet.level} {pet.element ? `· Elemento: ${elementLabel(pet.element)}` : ''}</div>
+                                        {pet.bonus && <div className="text-xs text-emerald-400 mt-0.5">{petBonusLabel(pet.bonus)}</div>}
                                         {pet.assignment && pet.assignment !== 'combat' && (
                                             <div className="text-xs font-bold text-stone-200 mt-0.5">
                                                 Atribuição: {pet.assignment === 'industry' ? 'Indústria' : 'Expedição'}

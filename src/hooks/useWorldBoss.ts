@@ -97,7 +97,7 @@ export const useWorldBoss = (
             };
         });
 
-        if (isCrit) addLog(`CRITICAL HIT! You dealt ${damage} damage to the World Boss!`, 'action');
+        if (isCrit) addLog(`ACERTO CRÍTICO! Você causou ${damage} de dano ao Chefe Mundial!`, 'action');
     }, [addLog]);
 
     // Global Tick Simulation
@@ -114,7 +114,7 @@ export const useWorldBoss = (
                 // Check if boss died
                 if (finalHp <= 0) {
                     if (!prev.isDead) {
-                        addLog(`WORLD BOSS DEFEATED! The ${prev.name} has fallen!`, 'achievement');
+                        addLog(`CHEFE MUNDIAL DERROTADO! ${prev.name} caiu!`, 'achievement');
                         setCanClaim(true);
                     }
                     return { ...updatedBoss, isDead: true, globalHp: 0 };

@@ -1,3 +1,4 @@
+import { heroClassLabel } from '../../utils/labels';
 import React from 'react';
 import { Check, X } from 'lucide-react';
 import type { ClassMastery, ClassTalent, Hero, HeroClass } from '../../engine/types';
@@ -112,8 +113,8 @@ const ClassProgress: React.FC<{ cls: string; names: string; mastery: ClassMaster
     <div>
         <div className="flex items-baseline justify-between gap-3">
             <div className="min-w-0 truncate">
-                <span className="font-bold text-stone-100">{cls}</span>
-                {names && <span className="text-xs text-stone-400"> {names}</span>}
+                <span className="font-bold text-stone-100">{heroClassLabel(cls)}</span>
+                {names && names !== heroClassLabel(cls) && <span className="text-xs text-stone-400"> {names}</span>}
             </div>
             <span className={`text-xs whitespace-nowrap ${mastery.points > 0 ? 'text-amber-500 font-bold' : 'text-stone-400'}`}>
                 {pointsLabel(mastery.points)}

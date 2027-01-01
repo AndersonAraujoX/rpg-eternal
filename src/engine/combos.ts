@@ -16,7 +16,7 @@ export const COMBO_DEFINITIONS: ComboDefinition[] = [
     {
         id: 'firestorm',
         name: 'INFERNO',
-        description: 'Fire + Air: Creates a firestorm that incinerates enemies.',
+        description: 'Fogo + Ar: uma tempestade de fogo incinera os inimigos.',
         elements: ['fire', 'air'],
         multiplier: 8,
         effect: 'burn',
@@ -24,8 +24,8 @@ export const COMBO_DEFINITIONS: ComboDefinition[] = [
     },
     {
         id: 'blizzard',
-        name: 'ABSOLUTE ZERO',
-        description: 'Ice + Water: Flash freezes everything instantenously.',
+        name: 'ZERO ABSOLUTO',
+        description: 'Gelo + Água: congela tudo num instante.',
         elements: ['ice', 'water'],
         multiplier: 7,
         effect: 'freeze',
@@ -33,8 +33,8 @@ export const COMBO_DEFINITIONS: ComboDefinition[] = [
     },
     {
         id: 'divine_smite',
-        name: 'DIVINE JUDGEMENT',
-        description: 'Light + Paladin: A massive strike effectively healing allies.',
+        name: 'JULGAMENTO DIVINO',
+        description: 'Luz + Paladino: um golpe enorme que também cura os aliados.',
         elements: ['light'],
         classes: ['Paladin'],
         multiplier: 6,
@@ -43,8 +43,8 @@ export const COMBO_DEFINITIONS: ComboDefinition[] = [
     },
     {
         id: 'void_strike',
-        name: 'VOID ASSASSINATION',
-        description: 'Dark + Rogue: A strike from the shadows with lethal precision.',
+        name: 'ASSASSINATO DO VAZIO',
+        description: 'Trevas + Ladino: um golpe das sombras com precisão letal.',
         elements: ['dark'],
         classes: ['Rogue'],
         multiplier: 10,
@@ -53,8 +53,8 @@ export const COMBO_DEFINITIONS: ComboDefinition[] = [
     },
     {
         id: 'overgrowth',
-        name: 'VERDANT STORM',
-        description: 'Nature + Earth: Nature reclaims the battlefield.',
+        name: 'TEMPESTADE VERDEJANTE',
+        description: 'Natureza + Terra: a natureza retoma o campo de batalha.',
         elements: ['nature', 'earth'],
         multiplier: 7,
         visualColor: 'text-green-500'

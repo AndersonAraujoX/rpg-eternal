@@ -29,8 +29,8 @@ export const QuestModal: React.FC<QuestModalProps> = ({ quests, onClose, onClaim
                             <Scroll className="text-yellow-400" size={28} />
                         </div>
                         <div>
-                            <h2 className="text-2xl font-bold text-stone-100">Daily Quests</h2>
-                            <p className="text-stone-400 text-sm">Valid for the next 24 hours</p>
+                            <h2 className="text-2xl font-bold text-stone-100">Missões do Dia</h2>
+                            <p className="text-stone-400 text-sm">Valem pelas próximas 24 horas</p>
                         </div>
                     </div>
                     <button aria-label="Fechar"
@@ -46,7 +46,7 @@ export const QuestModal: React.FC<QuestModalProps> = ({ quests, onClose, onClaim
                     {sortedQuests.length === 0 ? (
                         <div className="text-center py-10 text-stone-400 bg-stone-800 rounded border border-stone-700 border-dashed">
                             <AlertCircle className="mx-auto mb-2 opacity-50" size={32} />
-                            No active quests available. Come back tomorrow!
+                            Nenhuma missão ativa. Volte amanhã!
                         </div>
                     ) : (
                         sortedQuests.map((quest) => (
@@ -67,10 +67,10 @@ export const QuestModal: React.FC<QuestModalProps> = ({ quests, onClose, onClaim
                                     <h4 className={`text-lg font-bold mb-1 flex items-center gap-2 ${quest.isClaimed ? 'text-stone-400' : 'text-stone-100'}`}>
                                         {quest.description}
                                         {quest.isCompleted && !quest.isClaimed && (
-                                            <span className="text-xs bg-stone-900 text-emerald-400 px-2 py-0.5 rounded border border-stone-700 tabular-nums">COMPLETE</span>
+                                            <span className="text-xs bg-stone-900 text-emerald-400 px-2 py-0.5 rounded border border-stone-700 tabular-nums">CONCLUÍDA</span>
                                         )}
                                         {quest.isClaimed && (
-                                            <span className="text-xs bg-stone-700 text-stone-400 px-2 py-0.5 rounded tabular-nums">CLAIMED</span>
+                                            <span className="text-xs bg-stone-700 text-stone-400 px-2 py-0.5 rounded tabular-nums">RESGATADA</span>
                                         )}
                                     </h4>
 
@@ -90,12 +90,12 @@ export const QuestModal: React.FC<QuestModalProps> = ({ quests, onClose, onClaim
                                     <div className="mt-2 flex items-center gap-4 text-xs">
                                         <div className="flex items-center gap-1 text-yellow-400 bg-stone-900 px-2 py-0.5 rounded border border-stone-700">
                                             <Trophy size={12} />
-                                            Reward:
+                                            Recompensa:
                                         </div>
                                         <div className="text-stone-300">
-                                            {quest.reward.type === 'gold' && <span className="text-yellow-400 font-bold flex items-center gap-1"><Coins size={10} /> {quest.reward.amount} Gold</span>}
-                                            {quest.reward.type === 'souls' && <span className="text-stone-200 font-bold flex items-center gap-1"><Sparkles size={10} /> {quest.reward.amount} Souls</span>}
-                                            {quest.reward.type === 'voidMatter' && <span className="text-stone-200 font-bold flex items-center gap-1">{quest.reward.amount} Void Matter</span>}
+                                            {quest.reward.type === 'gold' && <span className="text-yellow-400 font-bold flex items-center gap-1"><Coins size={10} /> {quest.reward.amount} Ouro</span>}
+                                            {quest.reward.type === 'souls' && <span className="text-stone-200 font-bold flex items-center gap-1"><Sparkles size={10} /> {quest.reward.amount} Almas</span>}
+                                            {quest.reward.type === 'voidMatter' && <span className="text-stone-200 font-bold flex items-center gap-1">{quest.reward.amount} Matéria do Vazio</span>}
                                         </div>
                                     </div>
                                 </div>
@@ -112,11 +112,11 @@ export const QuestModal: React.FC<QuestModalProps> = ({ quests, onClose, onClaim
                                             className="bg-amber-600 hover:bg-amber-500 text-stone-950 font-bold py-2 px-6 rounded transition-transform flex items-center gap-2"
                                         >
                                             <Trophy size={18} />
-                                            Claim
+                                            Resgatar
                                         </button>
                                     ) : (
                                         <div className="text-stone-400 tabular-nums text-xs text-center w-24">
-                                            In Progress...
+                                            Em andamento...
                                         </div>
                                     )}
                                 </div>
@@ -126,7 +126,7 @@ export const QuestModal: React.FC<QuestModalProps> = ({ quests, onClose, onClaim
                 </div>
 
                 <div className="mt-6 text-center text-xs text-stone-400 tabular-nums border-t border-stone-700 pt-4">
-                    New quests arrive daily at 00:00 UTC
+                    Novas missões chegam todo dia à 00:00 UTC
                 </div>
         </div>
     );

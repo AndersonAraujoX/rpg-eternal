@@ -401,7 +401,7 @@ export const IsometricTownGrid: React.FC<IsometricTownGridProps> = ({
 
                             {/* Building Level Badge */}
                             <span className={`absolute -top-1.5 -right-1.5 text-[10px] px-1 py-0.2 rounded border tabular-nums z-40 ${levelBadgeColor}`}>
-                                Lvl {building.level}
+                                Nvl {building.level}
                             </span>
                         </div>
                     );

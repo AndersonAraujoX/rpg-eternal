@@ -1,3 +1,4 @@
+import { heroClassLabel } from '../../utils/labels';
 import React, { useEffect, useState } from 'react';
 import { Activity, AlertTriangle, Radio, Settings, ShieldAlert, Wrench } from 'lucide-react';
 import type { Scp914Mode, Scp914Result, ScpFoundationState } from '../../engine/types';
@@ -281,7 +282,7 @@ export const ScpSitePanel: React.FC<ScpSitePanelProps> = ({ site, heroes = [], p
                                             <option value="">Nenhum Oficial Designado</option>
                                             {heroes.map(hero => (
                                                 <option key={hero.id} value={hero.id}>
-                                                    {hero.name} ({hero.class || 'Herói'})
+                                                    {hero.name} ({heroClassLabel(hero.class) || 'Herói'})
                                                 </option>
                                             ))}
                                         </select>

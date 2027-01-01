@@ -16,7 +16,7 @@ export const usePets = (
     const breedPets = (parent1: Pet, parent2: Pet) => {
         const cost = 1000; // Base cost for breeding
         if (gold < cost) {
-            addLog(`Not enough gold to breed pets! Need ${cost} Gold.`, 'error');
+            addLog(`Ouro insuficiente para fundir pets! Precisa de ${cost}.`, 'error');
             return;
         }
 
@@ -27,7 +27,7 @@ export const usePets = (
         // The basic logic for consuming parents and adding the new pet is centralized here.
         setPets(prev => [...prev.filter(p => p.id !== parent1.id && p.id !== parent2.id), newPet]);
 
-        addLog(`Successfully fused ${parent1.name} and ${parent2.name} into ${newPet.name}!`, 'achievement');
+        addLog(`${parent1.name} e ${parent2.name} se fundiram em ${newPet.name}!`, 'achievement');
         soundManager.playLevelUp();
     };
 
@@ -67,7 +67,7 @@ export const usePets = (
             return p;
         }));
 
-        addLog(`Fed ${targetPet.name} with ${foodType}!`, 'action');
+        addLog(`${targetPet.name} comeu ${foodType === 'gold' ? 'Ouro' : 'Almas'}!`, 'action');
     };
 
     return {

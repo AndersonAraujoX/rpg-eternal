@@ -1,3 +1,4 @@
+import { resourceLabel, statLabel } from '../../utils/labels';
 import React from 'react';
 import { FlaskConical, Sparkles, X } from 'lucide-react';
 import { POTIONS } from '../../engine/types';
@@ -45,9 +46,9 @@ export const AlchemyModal: React.FC<AlchemyModalProps> = ({ isOpen, onClose, res
                     </div>
                     <div>
                         <h2 className="text-2xl font-bold text-stone-100">
-                            Alchemist's Lab
+                            Laboratório do Alquimista
                         </h2>
-                        <p className="text-stone-400 text-sm">Brew potent elixirs from gathered materials.</p>
+                        <p className="text-stone-400 text-sm">Prepare elixires potentes com os materiais coletados.</p>
                     </div>
                 </div>
 
@@ -55,12 +56,12 @@ export const AlchemyModal: React.FC<AlchemyModalProps> = ({ isOpen, onClose, res
                 {activePotions.length > 0 && (
                     <div className="mb-6 p-4 bg-stone-900 rounded border border-stone-700">
                         <h3 className="text-sm font-semibold text-stone-200 mb-2 flex items-center gap-2">
-                            <Sparkles className="w-4 h-4" /> Active Effects
+                            <Sparkles className="w-4 h-4" /> Efeitos Ativos
                         </h3>
                         <div className="space-y-1">
                             {activePotions.map(p => (
                                 <div key={p.id} className="text-xs flex justify-between text-stone-200">
-                                    <span>{p.name} (+{(p.value * 100).toFixed(0)}% {p.effect.toUpperCase()})</span>
+                                    <span>{p.name} (+{(p.value * 100).toFixed(0)}% {statLabel(p.effect)})</span>
                                     <span>{Math.ceil((p.endTime - now) / 1000)}s</span>
                                 </div>
                             ))}
@@ -85,7 +86,7 @@ export const AlchemyModal: React.FC<AlchemyModalProps> = ({ isOpen, onClose, res
                                                 ? 'bg-stone-700 text-stone-300 border-stone-600'
                                                 : 'bg-red-950 text-red-400 border-red-800'
                                                 }`}>
-                                                {c.amount} {c.type}
+                                                {c.amount} {resourceLabel(c.type)}
                                             </span>
                                         ))}
                                     </div>
@@ -99,7 +100,7 @@ export const AlchemyModal: React.FC<AlchemyModalProps> = ({ isOpen, onClose, res
                                     : 'bg-stone-800 text-stone-500 cursor-not-allowed'
                                     }`}
                             >
-                                Brew
+                                Preparar
                             </button>
                         </div>
                     ))}

@@ -1,3 +1,4 @@
+import { rarityLabel, statLabel } from '../../utils/labels';
 import { VOID_STABILIZER_COST } from '../../engine/factoryBonuses';
 import React, { useState } from 'react';
 import { X, Activity } from 'lucide-react';
@@ -113,7 +114,7 @@ export const VoidInfusionModal: React.FC<VoidInfusionModalProps> = ({
                                                 </h4>
                                                 <div className="flex gap-2 items-center mt-1">
                                                     <span className={`text-[10px] px-1.5 py-0.2 rounded border font-bold ${rarityColor}`}>
-                                                        {item.rarity}
+                                                        {rarityLabel(item.rarity)}
                                                     </span>
                                                     {item.voidAffix && (
                                                         <span className="text-[10px] bg-stone-900 border border-stone-700 text-stone-200 px-1.5 py-0.2 rounded font-bold">
@@ -124,7 +125,7 @@ export const VoidInfusionModal: React.FC<VoidInfusionModalProps> = ({
                                             </div>
                                             <div className="text-right">
                                                 <span className="text-emerald-400 tabular-nums text-xs font-bold">
-                                                    +{formatNumber(item.value)} {item.stat?.toUpperCase() || ''}
+                                                    +{formatNumber(item.value)} {statLabel(item.stat)}
                                                 </span>
                                             </div>
                                         </button>
@@ -146,7 +147,7 @@ export const VoidInfusionModal: React.FC<VoidInfusionModalProps> = ({
                                     <span className="text-[10px] text-stone-200 font-bold block">Item Selecionado</span>
                                     <h3 className="font-bold text-stone-200 text-base">{selectedItem.name}</h3>
                                     <p className="text-xs text-stone-400 mt-1">
-                                        Atributo Base: <span className="text-emerald-400 font-bold">+{selectedItem.value} {selectedItem.stat?.toUpperCase() || ''}</span>
+                                        Atributo Base: <span className="text-emerald-400 font-bold">+{selectedItem.value} {statLabel(selectedItem.stat)}</span>
                                     </p>
                                     {selectedItem.voidAffix && (
                                         <div className="mt-2.5 p-2 bg-stone-900 border border-stone-700 rounded text-xs text-stone-200">

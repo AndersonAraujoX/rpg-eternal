@@ -1,3 +1,4 @@
+import { elementLabel } from '../utils/labels';
 import React from 'react';
 import { Sword, Flame, Droplets, Leaf, Snowflake } from 'lucide-react';
 import type { Boss, Artifact, CombatEvent } from '../engine/types';
@@ -183,14 +184,14 @@ export const BattleArea: React.FC<BattleAreaProps> = ({ boss, ultimateCharge, ar
                     >
                         {boss.emoji}
                     </div>
-                    <div className="text-white opacity-50" title={`Elemento: ${boss.element}`}>{getElementIcon(boss.element)}</div>
+                    <div className="text-white opacity-50" title={`Elemento: ${elementLabel(boss.element)}`}>{getElementIcon(boss.element)}</div>
                     
                     {/* Status Icons */}
                     <div className="flex gap-1">
-                        {combatEvents?.some(e => e.type === 'reaction' && e.text.includes('BURN') && (Date.now() - parseInt(e.id.split('-')[1] || '0')) < 3000) && (
+                        {combatEvents?.some(e => e.type === 'reaction' && e.id.startsWith('burn-') && (Date.now() - parseInt(e.id.split('-')[1] || '0')) < 3000) && (
                             <span title="Queimando"><Flame size={16} className="text-orange-500" /></span>
                         )}
-                        {combatEvents?.some(e => e.type === 'status' && e.text.includes('FROZEN') && (Date.now() - parseInt(e.id.split('-')[1] || '0')) < 3000) && (
+                        {combatEvents?.some(e => e.type === 'status' && e.id.startsWith('freeze-') && (Date.now() - parseInt(e.id.split('-')[1] || '0')) < 3000) && (
                             <span title="Congelado"><Snowflake size={16} className="text-sky-400" /></span>
                         )}
                     </div>

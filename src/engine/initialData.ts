@@ -191,8 +191,8 @@ export const INITIAL_TOWN: TownState = {
 export const INITIAL_MARKET_TREND: MarketTrend = {
     type: 'neutral',
     multiplier: 1.0,
-    name: 'Stable Market',
-    description: 'No major shifts in the market.',
+    name: 'Mercado Estável',
+    description: 'Nenhuma grande mudança no mercado.',
     endTime: Date.now() + 3600000 // 1 hour
 };
 
