@@ -99,9 +99,10 @@ export const PetSpaceModal: React.FC<PetSpaceModalProps> = ({
                     )}
                 </div>
 
-                <div className="flex overflow-hidden" style={{ maxHeight: '70vh' }}>
+                {/* No celular a lista vira uma faixa no topo; dentro do hub, quem rola é o próprio hub */}
+                <div className={`flex flex-col overflow-hidden sm:flex-row sm:max-h-[70vh] ${embedded ? '' : 'max-h-[70vh]'}`}>
                     {/* Pet list */}
-                    <div className="w-40 border-r border-stone-700 overflow-y-auto overflow-x-hidden custom-scroll p-2 space-y-1 shrink-0">
+                    <div data-testid="pet-list" className="flex gap-2 overflow-x-auto border-b border-stone-700 custom-scroll p-2 shrink-0 sm:w-40 sm:flex-col sm:gap-1 sm:overflow-x-hidden sm:overflow-y-auto sm:border-b-0 sm:border-r">
                         {pets.length === 0 && (
                             <p className="text-stone-400 text-xs text-center p-4">Sem pets</p>
                         )}
@@ -109,8 +110,9 @@ export const PetSpaceModal: React.FC<PetSpaceModalProps> = ({
                             <button
                                 key={p.id}
                                 onClick={() => setSelectedId(p.id)}
-                                className={`w-full p-2 rounded border text-left transition-colors ${p.id === (selectedId ?? pets[0]?.id)
-                                    ? 'border-stone-700 bg-stone-900'
+                                aria-pressed={p.id === (selectedId ?? pets[0]?.id)}
+                                className={`w-32 shrink-0 sm:w-full p-2 rounded border text-left transition-colors ${p.id === (selectedId ?? pets[0]?.id)
+                                    ? 'border-amber-600 bg-stone-800'
                                     : `${RARITY_STYLE[p.rarity] || RARITY_STYLE.common} `
                                     }`}
                             >
@@ -127,7 +129,7 @@ export const PetSpaceModal: React.FC<PetSpaceModalProps> = ({
                     </div>
 
                     {/* Detail + aggregate */}
-                    <div className="flex-1 overflow-y-auto overflow-x-hidden custom-scroll p-4 space-y-4">
+                    <div className="min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden custom-scroll p-3 sm:p-4 space-y-4">
                         {/* Internal Section Tabs */}
                         {!forcedTab && (
                             <div className="flex gap-2 border-b border-stone-700 pb-2">

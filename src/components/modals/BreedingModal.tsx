@@ -154,12 +154,12 @@ export function BreedingModal({ isOpen, onClose, pets, breedPets, gold, hybridAv
                     </div>
 
                     {/* Fusion Chamber */}
-                    <div className="col-span-1 md:col-span-2 flex flex-col items-center justify-center bg-stone-950 rounded p-8 border border-stone-700 relative overflow-hidden">
+                    <div className="col-span-1 md:col-span-2 flex flex-col items-center justify-center bg-stone-950 rounded p-4 sm:p-8 border border-stone-700 relative overflow-hidden">
 
-                                                <div className="flex items-center gap-8 mb-12 z-10 w-full justify-center">
+                                                <div className="flex items-center gap-3 sm:gap-8 mb-8 sm:mb-12 z-10 w-full justify-center">
                             {/* Parent 1 Slot */}
                             <div className="flex flex-col items-center gap-2">
-                                <div className={`w-28 h-28 rounded-full border-2 flex items-center justify-center text-5xl relative transition-colors duration-300
+                                <div className={`w-20 h-20 sm:w-28 sm:h-28 rounded-full border-2 flex items-center justify-center text-4xl sm:text-5xl relative transition-colors duration-300
                                     ${parent1
                                         ? 'border-stone-700 bg-stone-900 scale-105'
                                         : 'border-stone-700 bg-stone-900 border-dashed'}
@@ -176,7 +176,7 @@ export function BreedingModal({ isOpen, onClose, pets, breedPets, gold, hybridAv
 
                             <div className="flex flex-col items-center">
                                 <Heart className={`w-10 h-10 ${canBreed ? 'text-stone-300' : 'text-stone-400'}`} />
-                                <div className="h-px w-32 bg-stone-800 my-2 relative">
+                                <div className="h-px w-12 sm:w-32 bg-stone-800 my-2 relative">
                                     {canBreed && <div className="absolute inset-0 bg-amber-600" />}
                                 </div>
                                 <span className="text-[10px] text-stone-400 font-bold">Fusion Node</span>
@@ -184,7 +184,7 @@ export function BreedingModal({ isOpen, onClose, pets, breedPets, gold, hybridAv
 
                             {/* Parent 2 Slot */}
                             <div className="flex flex-col items-center gap-2">
-                                <div className={`w-28 h-28 rounded-full border-2 flex items-center justify-center text-5xl relative transition-colors duration-300
+                                <div className={`w-20 h-20 sm:w-28 sm:h-28 rounded-full border-2 flex items-center justify-center text-4xl sm:text-5xl relative transition-colors duration-300
                                     ${parent2
                                         ? 'border-stone-700 bg-stone-900 scale-105'
                                         : 'border-stone-700 bg-stone-900 border-dashed'}
