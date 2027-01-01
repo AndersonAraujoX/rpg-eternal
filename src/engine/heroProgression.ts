@@ -33,7 +33,7 @@ export function gainHeroXp(hero: Partial<HeroXp>, amount: number): HeroXp {
     return { level, xp, maxXp, statPoints };
 }
 
-/** Devolve o herói ao estado de fábrica. Vale para Renascimento e Ascensão do Vazio. */
+/** Devolve o herói ao estado de fábrica. Vale para Renascer e Ascender. */
 export function resetHero(hero: Hero, template: Hero | undefined, level = 1): Hero {
     const base = template ?? hero;
     return {

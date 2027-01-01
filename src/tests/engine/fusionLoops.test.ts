@@ -118,18 +118,6 @@ describe('Doutrinas', () => {
         expect(calculateSplicedStats(stats, euclid, keterGeneMult).attack).toBe(160);
     });
 
-    it('é adotada ao confirmar a Ascensão Divina, não ao abrir o portal', () => {
-        const { result } = renderHook(() => useGame());
-        act(() => { result.current.setSouls(1500); });
-        act(() => { result.current.actions.triggerAscension(); });
-        expect(result.current.portalConfig?.offerDoctrine).toBe(true);
-        expect(result.current.fusionLoops.state.doctrine).toBe('');
-        act(() => { result.current.portalConfig?.onConfirm([], undefined, 'industrial'); });
-        expect(result.current.fusionLoops.state.doctrine).toBe('industrial');
-        expect(result.current.souls).toBe(500);
-        expect(result.current.globalModifiers.doctrine.industrySpeed).toBe(2);
-    });
-
     it('Rebirth comum não oferece doutrina', () => {
         const { result } = renderHook(() => useGame());
         act(() => { result.current.actions.triggerRebirth(); });

@@ -177,7 +177,7 @@ export const SYSTEM_INTRO_DIALOGUES: Record<string, SystemIntroEntry> = {
     },
     prestige: {
         systemId: 'prestige',
-        title: 'Árvore de Prestígio',
+        title: 'Árvore Eterna',
         emotion: 'neutral',
         lines: [
             'Recomeçar mais forte é o segredo das lendas. Invista suas melhorias permanentes aqui.'
