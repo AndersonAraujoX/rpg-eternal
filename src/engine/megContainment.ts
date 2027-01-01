@@ -3,6 +3,7 @@ import {
     type BackroomsClass, type BackroomsExplorer, type BackroomsResearch, type BackroomsResources, type ContainedEntity
 } from './backrooms';
 import { MEG_ROLE_LABELS } from './megEras';
+import { getStudiedCost } from './megSquadRoles';
 
 interface ContainmentRule {
     /** Pessoas da equipe necessárias */
@@ -99,15 +100,18 @@ export interface MegResearchState {
     resources: BackroomsResources;
     unlockedTechs: string[];
     contained: ContainedEntity[];
+    /** Estudo acumulado pelos pesquisadores (0 a 100), que barateia a tecnologia */
+    study?: number;
 }
 
 /** Única regra de pesquisa: tela, conselheira e ação consultam daqui. Null quando pode pesquisar. */
-export function getResearchBlock(tech: BackroomsResearch, { floor, resources, unlockedTechs, contained }: MegResearchState): string | null {
+export function getResearchBlock(tech: BackroomsResearch, { floor, resources, unlockedTechs, contained, study = 0 }: MegResearchState): string | null {
     if (unlockedTechs.includes(tech.id)) return `${tech.name} já foi pesquisada.`;
     if (floor < tech.minFloor) return `${tech.name} exige o andar ${tech.minFloor}.`;
     const creature = getMissingCreature(tech, contained);
     if (creature) return `Contenha ${creature.name} para estudar ${tech.name}.`;
-    if (resources.scrap < tech.cost.scrap || resources.almondWater < tech.cost.almondWater || resources.anomalyParts < tech.cost.anomalyParts) {
+    const cost = getStudiedCost(tech.cost, study);
+    if (resources.scrap < cost.scrap || resources.almondWater < cost.almondWater || resources.anomalyParts < cost.anomalyParts) {
         return `Recursos de pesquisa insuficientes para ${tech.name}.`;
     }
     return null;

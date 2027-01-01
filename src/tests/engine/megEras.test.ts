@@ -49,16 +49,17 @@ describe('automação por era', () => {
     const before = agent({ status: 'exploring', assignedLevel: 'sec_1' });
     const weak = { ...before, hp: 20 };
 
-    it('só recua sozinho a partir da Era Digital', () => {
+    it('recua com 10% no começo e com 25% a partir da Era Digital', () => {
         expect(applyMegAutomation([before], [weak], 45).explorers[0].status).toBe('exploring');
+        expect(applyMegAutomation([before], [{ ...before, hp: 10 }], 45).explorers[0]).toMatchObject({ status: 'resting', returnSector: 'sec_1' });
         expect(applyMegAutomation([before], [weak], 46).explorers[0]).toMatchObject({ status: 'resting', returnSector: 'sec_1' });
     });
 
-    it('volta ao setor depois de descansar a partir do Laboratório', () => {
+    it('volta ao setor depois de descansar em qualquer era, se tiver posto', () => {
         const resting = { ...before, status: 'resting' as const, assignedLevel: null, returnSector: 'sec_1' };
         const rested = { ...resting, status: 'idle' as const };
-        expect(applyMegAutomation([resting], [rested], 60).explorers[0].status).toBe('idle');
-        expect(applyMegAutomation([resting], [rested], 61).explorers[0]).toMatchObject({ status: 'exploring', assignedLevel: 'sec_1' });
+        expect(applyMegAutomation([resting], [{ ...rested, returnSector: null }], 61).explorers[0].status).toBe('idle');
+        expect(applyMegAutomation([resting], [rested], 1).explorers[0]).toMatchObject({ status: 'exploring', assignedLevel: 'sec_1' });
     });
 
     it('a âncora temporal impede que alguém se perca', () => {

@@ -365,7 +365,8 @@ export const useGame = (
 
         const blocked = getResearchBlock(tech, {
             floor: backrooms.backroomsFloor, resources: backrooms.backroomsResources,
-            unlockedTechs: backrooms.backroomsUnlockedTechs, contained: backrooms.containedEntities
+            unlockedTechs: backrooms.backroomsUnlockedTechs, contained: backrooms.containedEntities,
+            study: backrooms.backroomsStudy
         });
 
         backrooms.researchTech(techId);
@@ -395,7 +396,7 @@ export const useGame = (
                 addLog("🌀 Singularidade Inter-Dimensional ativada! Vitória dimensional suprema alcançada!", "achievement");
             }
         }
-    }, [backrooms.backroomsUnlockedTechs, backrooms.backroomsResources, backrooms.backroomsFloor, backrooms.containedEntities, backrooms.researchTech, setOuterSpaceUnlocked, addLog, setVictory]);
+    }, [backrooms.backroomsUnlockedTechs, backrooms.backroomsResources, backrooms.backroomsFloor, backrooms.containedEntities, backrooms.backroomsStudy, backrooms.researchTech, setOuterSpaceUnlocked, addLog, setVictory]);
 
     useEffect(() => {
         if (backrooms.backroomsUnlockedTechs.includes('space_tech') || backrooms.backroomsUnlockedTechs.includes('space_warp')) {
@@ -4401,6 +4402,8 @@ export const useGame = (
         setBackroomsResources: backrooms.setBackroomsResources,
         backroomsUnlockedTechs: backrooms.backroomsUnlockedTechs,
         setBackroomsUnlockedTechs: backrooms.setBackroomsUnlockedTechs,
+        backroomsStudy: backrooms.backroomsStudy,
+        setBackroomsStudy: backrooms.setBackroomsStudy,
         containedEntities: backrooms.containedEntities,
         setContainedEntities: backrooms.setContainedEntities,
         sectorModules: backrooms.sectorModules,
@@ -4705,6 +4708,9 @@ export const useGame = (
             sendExplorer: backrooms.sendExplorer,
             recallExplorer: backrooms.recallExplorer,
             restExplorer: backrooms.restExplorer,
+            adjustSector: backrooms.adjustSector,
+            requestEmergencyRescue: backrooms.requestEmergencyRescue,
+            backroomsStudy: backrooms.backroomsStudy,
             useAlmondWater: backrooms.useAlmondWater,
             upgradeOutpost: backrooms.upgradeOutpost,
             craftGear: backrooms.craftGear,
@@ -4780,7 +4786,7 @@ export const useGame = (
             refineSpaceOre,
             recordBossLevel,
         };
-    }, [mobaWarState, clanAssault, guildDefense, reinforceTerritory, guildExpedition, toggleGuildExpedition, buildings, gold, items, heroes, souls, resources, divinity, activeEvent, starlight, starlightUpgrades, partyPower, artifacts, petsState, guildState, galaxyState, gameStats, activeHeroes, boss.level, lastDailyReset, voidMatter, voidActive, voidTimer, world, worldBossState, classMastery, town, marketTrend, teamMorale, heroBonds, monuments, patronDeity, deityLevel, deityFavor, deityEnergy, runes, roguelike.roguelikeRun, roguelike.emberFragments, roguelike.roguelikeUpgrades, roguelike.startPlanetaryRun, roguelike.preparePlanetaryRun, roguelike.clearPlanetaryExpedition, abandonRoguelikeRun, backrooms.backroomsExplorers, backrooms.backroomsOutpost, backrooms.backroomsResources, backrooms.backroomsLogs, backrooms.backroomsFloor, backrooms.backroomsFloorProgress, backrooms.backroomsBossHp, backrooms.encounterChoices, fakePlayers, currentTutorialIndex, globalSynergies, cosmicDust, riftFragments, diceLuckUntil, activeSynergies, finalIndustryInventory, setIndustryState, overchargedComboBuff, isMiningFrenzy, starForgeDailyUses, lastStarForgeResetDate, arenaAdrenalineActive, hasDonatedHighTierIndustry, unpurifiedRelics, unlockedRiftPerks, voidOvergrowthActive, mechanizedCardsFused, isWorldBossModalActive, autoFeedPets, fusionInputs, fusion.state, powerBreakdown, combatPowerReport, worldLeagueBuffs, cosmicCycle, refineSpaceOre, hybridAvatar, expeditionModes.state, logistics, offices, ariaMissions, liminalMarket, memoGlobalModifiers, unlockedEraAutomations, progression.gates, megFrontier]);
+    }, [mobaWarState, clanAssault, guildDefense, reinforceTerritory, guildExpedition, toggleGuildExpedition, buildings, gold, items, heroes, souls, resources, divinity, activeEvent, starlight, starlightUpgrades, partyPower, artifacts, petsState, guildState, galaxyState, gameStats, activeHeroes, boss.level, lastDailyReset, voidMatter, voidActive, voidTimer, world, worldBossState, classMastery, town, marketTrend, teamMorale, heroBonds, monuments, patronDeity, deityLevel, deityFavor, deityEnergy, runes, roguelike.roguelikeRun, roguelike.emberFragments, roguelike.roguelikeUpgrades, roguelike.startPlanetaryRun, roguelike.preparePlanetaryRun, roguelike.clearPlanetaryExpedition, abandonRoguelikeRun, backrooms.backroomsExplorers, backrooms.backroomsOutpost, backrooms.backroomsResources, backrooms.backroomsLogs, backrooms.backroomsFloor, backrooms.backroomsFloorProgress, backrooms.backroomsBossHp, backrooms.backroomsStudy, backrooms.encounterChoices, fakePlayers, currentTutorialIndex, globalSynergies, cosmicDust, riftFragments, diceLuckUntil, activeSynergies, finalIndustryInventory, setIndustryState, overchargedComboBuff, isMiningFrenzy, starForgeDailyUses, lastStarForgeResetDate, arenaAdrenalineActive, hasDonatedHighTierIndustry, unpurifiedRelics, unlockedRiftPerks, voidOvergrowthActive, mechanizedCardsFused, isWorldBossModalActive, autoFeedPets, fusionInputs, fusion.state, powerBreakdown, combatPowerReport, worldLeagueBuffs, cosmicCycle, refineSpaceOre, hybridAvatar, expeditionModes.state, logistics, offices, ariaMissions, liminalMarket, memoGlobalModifiers, unlockedEraAutomations, progression.gates, megFrontier]);
 
 
     return result;

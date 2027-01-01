@@ -3,6 +3,7 @@ import React, { useState, useMemo } from 'react';
 import { Cpu, CheckCircle2, Lock, Sparkles, Zap, Search, Layers, Compass, Atom, Rocket, Eye, Castle, Settings, Monitor, Microscope, Orbit, FlaskConical, Sprout, Pickaxe, Wind, Factory, Mountain, RadioTower, Radiation, Bot, Laptop, TestTube, Satellite, CircuitBoard, Shield, Gauge, Gem, CircleDot, EyeOff, Dna, Landmark, Wrench, Droplets, Bug } from 'lucide-react';
 import type { BackroomsResearch, BackroomsResources, ContainedEntity } from '../../engine/backrooms';
 import { BACKROOMS_ENTITIES, BACKROOMS_RESEARCHES } from '../../engine/backrooms';
+import { getStudiedCost, getStudyDiscount } from '../../engine/megSquadRoles';
 import { getMissingCreature } from '../../engine/megContainment';
 import { getIndustryUnlockText } from '../../engine/industryMachines';
 
@@ -18,6 +19,8 @@ export interface BackroomsTechTreeProps {
     containedEntities?: ContainedEntity[];
     onShowCreatures?: () => void;
     onResearchTech: (techId: string) => void;
+    /** Estudo dos pesquisadores, de 0 a 100 */
+    study?: number;
 }
 
 // Visual metadata for Era branding and categories
@@ -146,31 +149,35 @@ export const BackroomsTechTree: React.FC<BackroomsTechTreeProps> = ({
     floor,
     resources,
     unlockedTechs,
+    study = 0,
     containedEntities = [],
     onShowCreatures,
     onResearchTech
 }) => {
+    // Os custos já aparecem com o desconto do estudo
+    const researches = useMemo(() => BACKROOMS_RESEARCHES.map(t => ({ ...t, cost: getStudiedCost(t.cost, study) })), [study]);
+    const discount = Math.round(getStudyDiscount(study) * 100);
     const [viewMode, setViewMode] = useState<'tree' | 'matrix'>('tree');
     const [selectedEra, setSelectedEra] = useState<string>('all');
     const [selectedCategory, setSelectedCategory] = useState<string>('all');
     const [searchQuery, setSearchQuery] = useState<string>('');
-    const [selectedTechId, setSelectedTechId] = useState<string>(BACKROOMS_RESEARCHES[0]?.id || '');
+    const [selectedTechId, setSelectedTechId] = useState<string>(researches[0]?.id || '');
 
     const eras = Object.keys(ERA_CONFIG);
 
     // Selected tech object
     const selectedTech = useMemo(() => {
-        return BACKROOMS_RESEARCHES.find(t => t.id === selectedTechId) || BACKROOMS_RESEARCHES[0];
-    }, [selectedTechId]);
+        return researches.find(t => t.id === selectedTechId) || researches[0];
+    }, [researches, selectedTechId]);
 
     // Progress statistics
-    const totalTechs = BACKROOMS_RESEARCHES.length;
+    const totalTechs = researches.length;
     const completedTechs = unlockedTechs.length;
     const progressPercent = Math.round((completedTechs / totalTechs) * 100);
 
     // Filtered techs
     const filteredTechs = useMemo(() => {
-        return BACKROOMS_RESEARCHES.filter(tech => {
+        return researches.filter(tech => {
             const matchesEra = selectedEra === 'all' || tech.era === selectedEra;
             const meta = TECH_META[tech.id];
             const matchesCategory = selectedCategory === 'all' || (meta && meta.category === selectedCategory);
@@ -180,7 +187,7 @@ export const BackroomsTechTree: React.FC<BackroomsTechTreeProps> = ({
                 tech.effectText.toLowerCase().includes(searchQuery.toLowerCase());
             return matchesEra && matchesCategory && matchesSearch;
         });
-    }, [selectedEra, selectedCategory, searchQuery]);
+    }, [researches, selectedEra, selectedCategory, searchQuery]);
 
     // Check afford status
     const canAfford = (tech: BackroomsResearch) => {
@@ -211,6 +218,7 @@ export const BackroomsTechTree: React.FC<BackroomsTechTreeProps> = ({
                         </div>
                         <p className="text-[10px] text-stone-300 mt-0.5">
                             Avance pelas Eras dimensionais estudando as criaturas que a equipe contém.
+                            {discount > 0 && ` O estudo dos pesquisadores já poupa ${discount}% na próxima.`}
                         </p>
                     </div>
                 </div>
@@ -273,8 +281,8 @@ export const BackroomsTechTree: React.FC<BackroomsTechTreeProps> = ({
                         TODAS AS ERAS
                     </button>
                     {eras.map(era => {
-                        const countInEra = BACKROOMS_RESEARCHES.filter(t => t.era === era).length;
-                        const unlockedInEra = BACKROOMS_RESEARCHES.filter(t => t.era === era && unlockedTechs.includes(t.id)).length;
+                        const countInEra = researches.filter(t => t.era === era).length;
+                        const unlockedInEra = researches.filter(t => t.era === era && unlockedTechs.includes(t.id)).length;
                         const isEraComplete = countInEra > 0 && unlockedInEra === countInEra;
                         const cfg = ERA_CONFIG[era];
 
@@ -339,7 +347,7 @@ export const BackroomsTechTree: React.FC<BackroomsTechTreeProps> = ({
                         <div className="flex flex-col gap-6 bg-stone-950 border border-stone-700 rounded p-4 max-h-[62vh] overflow-y-auto custom-scroll relative">
                             {eras.filter(e => selectedEra === 'all' || e === selectedEra).map(era => {
                                 const cfg = ERA_CONFIG[era];
-                                const techsInEra = BACKROOMS_RESEARCHES.filter(t => t.era === era);
+                                const techsInEra = researches.filter(t => t.era === era);
                                 const eraCompleted = techsInEra.every(t => unlockedTechs.includes(t.id));
 
                                 return (

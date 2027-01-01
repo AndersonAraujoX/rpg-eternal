@@ -18,6 +18,7 @@ import { migrateGuild } from '../engine/guild';
 import { restoreClanAssault, type ClanAssaultState } from '../engine/clanAssault';
 import { restoreGuildExpedition, type GuildExpeditionState } from '../engine/guildExpedition';
 import { migrateFoundEntrances } from '../engine/megAdvisor';
+import { postLegacyGuards, sanitizeSquad, sanitizeStudy } from '../engine/megSquadRoles';
 import { sanitizeEncounterChoices, type EncounterChoices } from '../engine/megEncounters';
 import { mergeSavedAchievements } from '../engine/titles';
 import { hydrateLaplaceState, type LaplaceState } from '../engine/megLaplace';
@@ -164,6 +165,8 @@ export interface PersistenceProps {
     setBackroomsResources: React.Dispatch<React.SetStateAction<BackroomsResources>>;
     backroomsUnlockedTechs: string[];
     setBackroomsUnlockedTechs: React.Dispatch<React.SetStateAction<string[]>>;
+    backroomsStudy: number;
+    setBackroomsStudy: React.Dispatch<React.SetStateAction<number>>;
     containedEntities: ContainedEntity[];
     setContainedEntities: React.Dispatch<React.SetStateAction<ContainedEntity[]>>;
     sectorModules: Record<string, SectorModules>;
@@ -325,6 +328,7 @@ export const usePersistence = (props: PersistenceProps) => {
         setBackroomsResources,
         backroomsUnlockedTechs,
         setBackroomsUnlockedTechs,
+        setBackroomsStudy,
         setContainedEntities,
         setSectorModules,
         setBackroomsFloor,
@@ -589,7 +593,12 @@ export const usePersistence = (props: PersistenceProps) => {
                 if (state.bossRushMaxWave) setBossRushMaxWave(state.bossRushMaxWave);
                 if (state.emberFragments !== undefined) setEmberFragments(state.emberFragments);
                 if (state.roguelikeUpgrades) setRoguelikeUpgrades(state.roguelikeUpgrades);
-                if (state.backroomsExplorers) setBackroomsExplorers(migrateExplorersToEra(state.backroomsExplorers, state.backroomsFloor));
+                if (state.backroomsExplorers) {
+                    const squad = migrateExplorersToEra(sanitizeSquad(state.backroomsExplorers, state.backroomsFloor), state.backroomsFloor);
+                    // Sem o campo de estudo, o save é anterior aos papéis por setor
+                    setBackroomsExplorers(state.backroomsStudy === undefined ? postLegacyGuards(squad) : squad);
+                }
+                setBackroomsStudy(sanitizeStudy(state.backroomsStudy));
                 if (Array.isArray(state.containedEntities)) setContainedEntities(state.containedEntities);
                 if (state.sectorModules) setSectorModules(state.sectorModules);
                 if (state.backroomsOutpost) setBackroomsOutpost(state.backroomsOutpost);
@@ -788,6 +797,7 @@ export const usePersistence = (props: PersistenceProps) => {
                 backroomsOutpost: p.backroomsOutpost,
                 backroomsResources: p.backroomsResources,
                 backroomsUnlockedTechs: p.backroomsUnlockedTechs,
+                backroomsStudy: p.backroomsStudy,
                 containedEntities: p.containedEntities,
                 sectorModules: p.sectorModules,
                 backroomsFloor: p.backroomsFloor,

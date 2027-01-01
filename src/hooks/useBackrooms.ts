@@ -10,7 +10,7 @@ import {
     unlockExplorerTalent as engineUnlockExplorerTalent
 } from '../engine/backrooms';
 import {
-    DRONE_SCRAP_MULT, MEG_ROLE_LABELS, applyMegAutomation, getFeatureFloor, getMegEra, isMegFeatureUnlocked
+    DRONE_SCRAP_MULT, MEG_ROLE_LABELS, SHIFT_READY_RATIO, applyMegAutomation, getFeatureFloor, getMegEra, isMegFeatureUnlocked
 } from '../engine/megEras';
 import { getClueProgressMult, resolveEncounter, type EncounterChoices } from '../engine/megEncounters';
 import { applyContainmentToll, getResearchBlock, planContainment } from '../engine/megContainment';
@@ -23,9 +23,15 @@ import {
     applyLaplaceAid,
     createInitialLaplaceState,
     getLaplaceLeadershipBonuses,
+    isLaplaceUnlocked,
     type LaplaceAidId,
     type LaplaceState,
 } from '../engine/megLaplace';
+
+import {
+    advanceRescues, assignPost, findFreeAgent, findPostedAgent, getLostQueue, getStudiedCost, getStudyDiscount, needsEmergencyRescue,
+    sanitizeStudy, sendToRest, startEmergencyRescue
+} from '../engine/megSquadRoles';
 
 export function useBackrooms() {
     const [backroomsExplorers, setBackroomsExplorers] = useState<BackroomsExplorer[]>(INITIAL_BACKROOMS_EXPLORERS);
@@ -33,6 +39,8 @@ export function useBackrooms() {
     const [backroomsResources, setBackroomsResources] = useState<BackroomsResources>(INITIAL_BACKROOMS_RESOURCES);
 
     const [backroomsUnlockedTechs, setBackroomsUnlockedTechs] = useState<string[]>([]);
+    /** Estudo dos pesquisadores (0 a 100): desconto na próxima tecnologia */
+    const [backroomsStudy, setBackroomsStudy] = useState<number>(0);
     const [backroomsFloor, setBackroomsFloor] = useState<number>(1);
     const [backroomsFloorProgress, setBackroomsFloorProgress] = useState<number>(0);
     const [backroomsBossHp, setBackroomsBossHp] = useState<number | null>(null);
@@ -109,46 +117,39 @@ export function useBackrooms() {
             return;
         }
 
-        setBackroomsExplorers(prev => prev.map(exp => {
-            if (exp.id === explorerId) {
-                addLog(`🧭 ${exp.name} enviado para explorar ${lvl.name}.`);
-                return {
-                    ...exp,
-                    status: 'exploring',
-                    assignedLevel: levelId
-                };
-            }
-            return exp;
-        }));
+        const explorer = backroomsExplorers.find(e => e.id === explorerId);
+        if (!explorer || explorer.status === 'lost') return;
+        setBackroomsExplorers(prev => prev.map(e => e.id === explorerId ? assignPost(e, levelId) : e));
+        addLog(`🧭 ${explorer.name} foi para o ${lvl.name}.`);
     };
 
     const recallExplorer = (explorerId: string) => {
-        setBackroomsExplorers(prev => prev.map(exp => {
-            if (exp.id === explorerId) {
-                addLog(`🎒 ${exp.name} retornou ao Posto Avançado.`);
-                return {
-                    ...exp,
-                    status: 'idle',
-                    assignedLevel: null,
-                    returnSector: null
-                };
-            }
-            return exp;
-        }));
+        const explorer = backroomsExplorers.find(e => e.id === explorerId);
+        if (!explorer || explorer.status === 'lost') return;
+        setBackroomsExplorers(prev => prev.map(e => e.id === explorerId ? assignPost(e, null) : e));
+        addLog(`🎒 ${explorer.name} deixou o setor.`);
+    };
+
+    /** Põe ou tira uma pessoa da função no setor, sem escolher quem. */
+    const adjustSector = (levelId: string, role: BackroomsClass, change: 1 | -1) => {
+        const agent = change > 0 ? findFreeAgent(backroomsExplorers, role) : findPostedAgent(backroomsExplorers, role, levelId);
+        if (!agent) return;
+        if (change > 0) sendExplorer(agent.id, levelId);
+        else recallExplorer(agent.id);
+    };
+
+    const requestEmergencyRescue = () => {
+        if (!needsEmergencyRescue(backroomsExplorers)) return;
+        setBackroomsExplorers(startEmergencyRescue);
+        const names = getLostQueue(backroomsExplorers).map(e => e.name).join(', ');
+        addLog(`🧭 Busca de emergência iniciada: ${names}.`);
     };
 
     const restExplorer = (explorerId: string) => {
-        setBackroomsExplorers(prev => prev.map(exp => {
-            if (exp.id === explorerId) {
-                addLog(`⛺ ${exp.name} entrou nos dormitórios para descansar.`);
-                return {
-                    ...exp,
-                    status: 'resting',
-                    assignedLevel: null
-                };
-            }
-            return exp;
-        }));
+        const explorer = backroomsExplorers.find(e => e.id === explorerId);
+        if (!explorer || explorer.status === 'lost' || explorer.status === 'rescuing') return;
+        setBackroomsExplorers(prev => prev.map(e => e.id === explorerId ? sendToRest(e) : e));
+        addLog(`⛺ ${explorer.name} entrou nos dormitórios para descansar.`);
     };
 
     const useAlmondWater = (explorerId: string) => {
@@ -156,7 +157,8 @@ export function useBackrooms() {
             setBackroomsResources(prev => ({ ...prev, almondWater: prev.almondWater - 1 }));
             setBackroomsExplorers(prev => prev.map(exp => {
                 if (exp.id === explorerId) {
-                    const recovery = 35 + (backroomsOutpost.refinery * 5);
+                    const distill = exp.talents?.includes('scientist_efficient_distill') ? 1.5 : 1;
+                    const recovery = Math.round((35 + backroomsOutpost.refinery * 5) * distill);
                     const newSanity = Math.min(exp.maxSanity, exp.sanity + recovery);
                     addLog(`🧴 ${exp.name} bebeu Água de Amêndoa e recuperou ${recovery} de Sanidade.`);
                     return {
@@ -231,21 +233,25 @@ export function useBackrooms() {
         if (!tech) return;
 
         const block = getResearchBlock(tech, {
-            floor: backroomsFloor, resources: backroomsResources, unlockedTechs: backroomsUnlockedTechs, contained: containedEntities
+            floor: backroomsFloor, resources: backroomsResources, unlockedTechs: backroomsUnlockedTechs, contained: containedEntities,
+            study: backroomsStudy
         });
         if (block) {
             addLog(`❌ ${block}`);
             return;
         }
 
+        const cost = getStudiedCost(tech.cost, backroomsStudy);
+        const discount = Math.round(getStudyDiscount(backroomsStudy) * 100);
+        setBackroomsStudy(0);
         setBackroomsResources(prev => ({
             ...prev,
-            scrap: Math.max(0, prev.scrap - tech.cost.scrap),
-            almondWater: Math.max(0, prev.almondWater - tech.cost.almondWater),
-            anomalyParts: Math.max(0, prev.anomalyParts - tech.cost.anomalyParts)
+            scrap: Math.max(0, prev.scrap - cost.scrap),
+            almondWater: Math.max(0, prev.almondWater - cost.almondWater),
+            anomalyParts: Math.max(0, prev.anomalyParts - cost.anomalyParts)
         }));
         setBackroomsUnlockedTechs(prev => [...prev, techId]);
-        addLog(`🔬 Tecnologia Pesquisada: ${tech.name}!`);
+        addLog(`🔬 Tecnologia Pesquisada: ${tech.name}!${discount > 0 ? ` O estudo dos pesquisadores poupou ${discount}% do custo.` : ''}`);
         const slots = getMegHeroSlots([...backroomsUnlockedTechs, techId]);
         if (slots > getMegHeroSlots(backroomsUnlockedTechs)) addLog(`🛡️ Vaga aberta: a M.E.G. agora aceita ${slots} heróis.`);
     };
@@ -349,7 +355,7 @@ export function useBackrooms() {
 
             const { 
                 updatedExplorers, gainedResources, newLogs, progressGained, bossHpDamage,
-                noclipTriggered, instabilityDelta
+                noclipTriggered, instabilityDelta, studyGained
             } = simulateBackroomsTick(
                 prevExplorers,
                 backroomsOutpost,
@@ -364,11 +370,15 @@ export function useBackrooms() {
                     sectorModules,
                     dimensionalInstability,
                     activeNoclipEvent,
-                    noclipEnabled: isMegFeatureUnlocked('noclip', backroomsFloor)
+                    noclipEnabled: isMegFeatureUnlocked('noclip', backroomsFloor),
+                    shiftReadyRatio: isMegFeatureUnlocked('autoReturn', backroomsFloor) ? SHIFT_READY_RATIO : 1
                 }
             );
             const automation = applyMegAutomation(prevExplorers, updatedExplorers, backroomsFloor);
             automation.logs.forEach(addLog);
+            const rescues = advanceRescues(automation.explorers, { deltaSeconds, laplaceActive: isLaplaceUnlocked(backroomsFloor) });
+            rescues.logs.forEach(addLog);
+            if (studyGained > 0) setBackroomsStudy(prev => sanitizeStudy(prev + studyGained));
             if (gainedResources.scrap && isMegFeatureUnlocked('supportDrones', backroomsFloor)) {
                 gainedResources.scrap = Math.round(gainedResources.scrap * DRONE_SCRAP_MULT);
             }
@@ -497,7 +507,7 @@ export function useBackrooms() {
                 });
             }
 
-            return automation.explorers;
+            return rescues.explorers;
         });
     }, [
         backroomsFloor, backroomsFloorProgress, backroomsBossHp, backroomsOutpost, backroomsResources,
@@ -557,6 +567,8 @@ export function useBackrooms() {
         setBackroomsResources,
         backroomsUnlockedTechs,
         setBackroomsUnlockedTechs,
+        backroomsStudy,
+        setBackroomsStudy,
         backroomsLogs,
         setBackroomsLogs,
         backroomsFloor,
@@ -591,6 +603,8 @@ export function useBackrooms() {
         sendExplorer,
         recallExplorer,
         restExplorer,
+        adjustSector,
+        requestEmergencyRescue,
         useAlmondWater,
         upgradeOutpost,
         craftGear,

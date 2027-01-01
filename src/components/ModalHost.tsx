@@ -206,7 +206,7 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
     roguelikeRun,
     preparePlanetaryRun, clearPlanetaryExpedition,
     backroomsExplorers, backroomsOutpost, backroomsResources, backroomsLogs,
-    recruitExplorer, enlistMegHero, dismissMegHero, sendExplorer, recallExplorer, restExplorer, useAlmondWater,
+    recruitExplorer, enlistMegHero, dismissMegHero, sendExplorer, recallExplorer, restExplorer, adjustSector, requestEmergencyRescue, backroomsStudy, useAlmondWater,
     upgradeOutpost, craftGear, backroomsUnlockedTechs, researchTech,
     backroomsFloor, isBackroomsUnlocked, backroomsFloorProgress, backroomsBossHp, foundEntrances, encounterChoices, chooseEncounter,
     clanAssault, guildDefense, reinforceTerritory, guildExpedition, toggleGuildExpedition,
@@ -1410,6 +1410,7 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
           resources={backroomsResources}
           logs={backroomsLogs}
           unlockedTechs={backroomsUnlockedTechs}
+          study={backroomsStudy}
           floor={backroomsFloor}
           floorProgress={backroomsFloorProgress}
           bossHp={backroomsBossHp}
@@ -1438,6 +1439,8 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
             sendExplorer,
             recallExplorer,
             restExplorer,
+            adjustSector,
+            requestEmergencyRescue,
             useAlmondWater,
             upgradeOutpost,
             craftGear,

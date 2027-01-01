@@ -51,7 +51,9 @@ describe('Vagas de herói da M.E.G.', () => {
 
     it('herói esgotado volta a descansar em vez de se perder', () => {
         const dying = INITIAL_BACKROOMS_EXPLORERS.map(e => ({ ...e, status: 'exploring' as const, assignedLevel: 'sec_1', sanity: 0.0001, hp: 0 }));
-        const { updatedExplorers } = simulateBackroomsTick(dying, INITIAL_BACKROOMS_OUTPOST, INITIAL_BACKROOMS_RESOURCES, [], 1);
+        const { updatedExplorers } = simulateBackroomsTick(dying, INITIAL_BACKROOMS_OUTPOST, INITIAL_BACKROOMS_RESOURCES, [], 1, 1, null, false,
+            // No pior sorteio nem a escolta do herói segura os colegas
+            { random: () => 0 });
         expect(updatedExplorers.find(e => e.heroId)?.status).toBe('resting');
         expect(updatedExplorers.filter(e => !e.heroId).every(e => e.status === 'lost')).toBe(true);
     });

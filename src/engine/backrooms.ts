@@ -1,8 +1,12 @@
 import { MEG_LEADER, createMegHero } from './megHeroes';
+import {
+    ESCORT_ENCOUNTER_MULT, ESCORT_LOSS_MULT, getFrontShare, getGuardProgress, getLossChance, getReconSanityMult, getSectorYield,
+    isEscorted, markLost, rollGain, sendToRest, surveySquads
+} from './megSquadRoles';
 import { createPeriodName, getMegEra, type MegEraId } from './megEras';
 
 export type BackroomsClass = 'scout' | 'soldier' | 'scientist';
-export type ExplorerStatus = 'idle' | 'exploring' | 'resting' | 'lost';
+export type ExplorerStatus = 'idle' | 'exploring' | 'resting' | 'lost' | 'rescuing';
 
 export interface BackroomsExplorer {
     id: string;
@@ -25,12 +29,20 @@ export interface BackroomsExplorer {
     talents?: string[];
     /** Época em que a pessoa foi recrutada; define a profissão exibida */
     eraId?: MegEraId;
-    /** Setor para onde volta depois de um recuo automático */
+    /** Setor que a pessoa retoma depois de descansar, resgatar ou ser encontrada */
     returnSector?: string | null;
     /** Herói da equipe principal ocupando uma vaga da M.E.G. */
     heroId?: string;
     /** Herói fora da equipe, com nível e equipamento guardados */
     benched?: boolean;
+    /** Quem este explorador está buscando */
+    rescueTargetId?: string;
+    /** Busca por esta pessoa perdida, de 0 a 100 */
+    rescueProgress?: number;
+    /** Momento em que se perdeu; define a fila de resgate */
+    lostAt?: number;
+    /** Está na busca de emergência, sem explorador */
+    emergencyRescue?: boolean;
 }
 
 export interface BackroomsLevel {
@@ -425,11 +437,11 @@ export interface ExplorerTalentDef {
 
 export const EXPLORER_TALENTS: ExplorerTalentDef[] = [
     { id: 'scout_light_step', name: 'Passos Leves', classType: 'scout', requiredLevel: 3, description: 'Reduz em 50% o dano de perigos ambientais.' },
-    { id: 'scout_detector', name: 'Detector de Sucata', classType: 'scout', requiredLevel: 5, description: '+40% de sucata encontrada em todas as explorações.' },
-    { id: 'soldier_mental_shield', name: 'Escudo Mental', classType: 'soldier', requiredLevel: 3, description: 'Reduz em 40% a perda de sanidade do esquadrão.' },
+    { id: 'scout_detector', name: 'Detector de Sucata', classType: 'scout', requiredLevel: 5, description: 'Os pesquisadores do mesmo setor encontram +40% de sucata.' },
+    { id: 'soldier_mental_shield', name: 'Escudo Mental', classType: 'soldier', requiredLevel: 3, description: 'Reduz em 40% a perda de sanidade de todos no mesmo setor.' },
     { id: 'soldier_precision_shot', name: 'Tiro de Precisão', classType: 'soldier', requiredLevel: 5, description: '+75% de dano contra entidades e chefes de transição.' },
     { id: 'scientist_efficient_distill', name: 'Destilador Eficiente', classType: 'scientist', requiredLevel: 3, description: '+50% de recuperação ao consumir Água de Amêndoa.' },
-    { id: 'scientist_anomaly_engineer', name: 'Engenheiro de Anomalias', classType: 'scientist', requiredLevel: 5, description: '+50% de chance de extrair Peças de Anomalia ao derrotar entidades.' }
+    { id: 'scientist_anomaly_engineer', name: 'Engenheiro de Anomalias', classType: 'scientist', requiredLevel: 5, description: '+50% de Peças de Anomalia encontradas.' }
 ];
 
 export interface BackroomsBoss {
@@ -647,7 +659,18 @@ export interface BackroomsSimulationOptions {
     activeNoclipEvent?: NoclipEvent | null;
     /** Salas secretas só aparecem quando a era permite */
     noclipEnabled?: boolean;
+    /** Fração de vida e sanidade com que quem tem posto volta do descanso; 1 = inteiro */
+    shiftReadyRatio?: number;
+    /** Sorteio e relógio, trocáveis nos testes */
+    random?: () => number;
+    now?: () => number;
 }
+
+/** Golpe de um guarda sem lanterna; só eles enfrentam os chefes. */
+const GUARD_BOSS_DAMAGE = 36;
+/** Cada achado traz de 1 a 5 sucatas */
+const AVERAGE_SCRAP_FIND = 3;
+const SCOUT_WATER_PER_SECOND = 0.006;
 
 export function simulateBackroomsTick(
     explorers: BackroomsExplorer[],
@@ -667,7 +690,11 @@ export function simulateBackroomsTick(
     bossHpDamage: number;
     noclipTriggered?: NoclipEvent | null;
     instabilityDelta: number;
+    /** Pontos de estudo para a próxima tecnologia */
+    studyGained: number;
 } {
+    const random = options?.random ?? Math.random;
+    const now = options?.now ?? Date.now;
     const updatedExplorers = [...explorers];
     const gainedResources: BackroomsResources = {
         scrap: 0,
@@ -679,6 +706,8 @@ export function simulateBackroomsTick(
     const newLogs: string[] = [];
     let progressGained = 0;
     let bossHpDamage = 0;
+    let studyGained = 0;
+    const squads = surveySquads(explorers);
     let noclipTriggered: NoclipEvent | null = null;
 
     const pushLog = (msg: string) => {
@@ -696,7 +725,7 @@ export function simulateBackroomsTick(
 
     // Bônus passivo de Entidades Contidas
     // Deathmoth goteja Almond Water
-    if (hasEntity('deathmoth') && Math.random() < 0.1 * deltaSeconds) {
+    if (hasEntity('deathmoth') && random() < 0.1 * deltaSeconds) {
         gainedResources.almondWater = (gainedResources.almondWater || 0) + 1;
         pushLog(`🦋 [Mariposa da Morte Contida] Névoa condensada produziu +1 Água de Amêndoa.`);
     }
@@ -710,7 +739,8 @@ export function simulateBackroomsTick(
         explorer.xp = explorer.xp || 0;
         explorer.talents = explorer.talents || [];
 
-        if (explorer.status === 'lost') {
+        // Perdidos e quem está em resgate não gastam vida nem sanidade
+        if (explorer.status === 'lost' || explorer.status === 'rescuing') {
             continue;
         }
 
@@ -724,7 +754,9 @@ export function simulateBackroomsTick(
             explorer.sanity = Math.min(explorer.maxSanity, explorer.sanity + sanityGain);
             explorer.hp = Math.min(explorer.maxHp, explorer.hp + hpGain);
 
-            if (explorer.sanity >= explorer.maxSanity && explorer.hp >= explorer.maxHp) {
+            // Com escala de turnos, quem tem posto volta antes de estar inteiro
+            const ready = explorer.returnSector ? options?.shiftReadyRatio ?? 1 : 1;
+            if (explorer.sanity >= explorer.maxSanity * ready && explorer.hp >= explorer.maxHp * ready) {
                 explorer.status = 'idle';
                 pushLog(`${explorer.emoji} ${explorer.name} terminou de descansar e está pronto.`);
             }
@@ -733,7 +765,6 @@ export function simulateBackroomsTick(
         }
 
         if (explorer.status === 'exploring' && explorer.assignedLevel) {
-            activeExplorersCount++;
             const lvl = BACKROOMS_LEVELS.find(l => l.id === explorer.assignedLevel);
             if (!lvl) {
                 explorer.status = 'idle';
@@ -742,6 +773,11 @@ export function simulateBackroomsTick(
                 continue;
             }
 
+            activeExplorersCount++;
+            const isScout = explorer.classType === 'scout';
+            const isGuard = explorer.classType === 'soldier';
+            const squad = squads.get(explorer.assignedLevel);
+            const escorted = !isGuard && isEscorted(squad);
             const sectorMod = options?.sectorModules?.[explorer.assignedLevel];
             const hasTalent = (tId: string) => (explorer.talents || []).includes(tId);
 
@@ -759,17 +795,9 @@ export function simulateBackroomsTick(
                 pushLog(`⭐ ${explorer.emoji} ${explorer.name} avançou para o Nível ${explorer.level}! (+10 Max HP/Sanidade)`);
             }
 
-            // Cura passiva por talento Scientist Field Medic
-            if (hasTalent('scientist_field_medic')) {
-                explorer.hp = Math.min(explorer.maxHp, explorer.hp + 1.2 * deltaSeconds);
-            }
-
             // Equipamento & Bônus
             const flashlightBonus = explorer.equipment.flashlight * 0.15;
             let suitReduction = explorer.equipment.suit * 0.22; // Nível 3 = 66% de redução
-            if (hasTalent('soldier_iron_skin')) {
-                suitReduction = Math.min(0.85, suitReduction + 0.30);
-            }
             if (hasEntity('smiler')) {
                 suitReduction = Math.min(0.90, suitReduction + 0.15);
             }
@@ -790,26 +818,28 @@ export function simulateBackroomsTick(
             let envSanity = 0;
             
             // Floor 31-75: Ar Tóxico (Exige traje nível >= 2)
-            if (currentFloor >= 31 && currentFloor <= 75) {
+            if (lvl.minFloor >= 31 && lvl.maxFloor <= 75) {
                 if (explorer.equipment.suit < 2) {
                     envDmg = 1.2;
                     envSanity = 1.5;
                 }
             }
             // Floor 76-100: Vácuo (Exige traje nível >= 3)
-            if (currentFloor >= 76) {
+            if (lvl.minFloor >= 76) {
                 if (explorer.equipment.suit < 3) {
                     envDmg = 3.5;
                     envSanity = 4.0;
                 }
             }
 
+            if (hasTalent('scout_light_step')) envDmg *= 0.5;
+
             // Aplicar dano ambiental mitigado por suit level
             if (envDmg > 0) {
                 const finalEnvDmg = Math.max(0.5, envDmg * (1 - suitReduction));
                 explorer.hp = Math.max(0, explorer.hp - finalEnvDmg * deltaSeconds);
                 explorer.sanity = Math.max(0, explorer.sanity - envSanity * (1 - trackerReduction) * deltaSeconds);
-                if (Math.random() < 0.05) {
+                if (random() < 0.05) {
                     pushLog(`⚠️ ${explorer.emoji} ${explorer.name} está sofrendo com a pressão ambiental extrema!`);
                 }
             }
@@ -819,9 +849,8 @@ export function simulateBackroomsTick(
             let finalSanityDrain = baseSanityDrain;
             if (finalSanityDrain > 0) {
                 let classMult = explorer.classType === 'scientist' ? 0.65 : 1.0;
-                if (hasTalent('scientist_rationality')) {
-                    classMult *= 0.60;
-                }
+                classMult *= getReconSanityMult(squad, explorer.classType);
+                if (squad?.talents.has('soldier_mental_shield')) classMult *= 0.60;
                 if (hasEntity('faceling')) {
                     classMult *= 0.80; // Faceling diminui dreno de sanidade
                 }
@@ -833,35 +862,28 @@ export function simulateBackroomsTick(
             }
             explorer.sanity = Math.max(0, Math.min(explorer.maxSanity, explorer.sanity - finalSanityDrain * deltaSeconds));
 
-            // Acumular progresso de exploração (Scout ajuda)
-            let speedMult = explorer.classType === 'scout' ? 1.4 : 1.0;
-            if (hasTalent('scout_cartography')) {
-                speedMult += 0.25;
-            }
-            let progTick = (0.2 + (explorer.equipment.tracker * 0.1)) * speedMult * deltaSeconds;
-            if (isExploradoresOcultosActive) {
-                progTick *= 1.1765;
-            }
-            progTick *= 1 + fieldBonus('progress');
-            progressGained += progTick;
+            // Só os guardas abrem caminho
+            const progTick = getGuardProgress(explorer, currentFloor) * deltaSeconds * (isExploradoresOcultosActive ? 1.1765 : 1);
+            progressGained += progTick * (1 + fieldBonus('progress'));
 
             // Bônus do Condensador de Água do Setor
-            if (sectorMod && sectorMod.waterCondenser > 0 && Math.random() < sectorMod.waterCondenser * 0.04 * deltaSeconds) {
+            if (sectorMod && sectorMod.waterCondenser > 0 && random() < sectorMod.waterCondenser * 0.04 * deltaSeconds) {
                 gainedResources.almondWater = (gainedResources.almondWater || 0) + 1;
                 pushLog(`💧 Condensador do setor purificou +1 Água de Amêndoa.`);
             }
 
             // Ações de Exploração ou Combate com Chefe
             const isTransitionFloor = getTransitionBoss(currentFloor) !== null;
+            const dropMult = isExploradoresOcultosActive ? 1.15 : 1.0;
             
-            if (isTransitionFloor && bossHp !== null && bossHp > 0) {
+            if (isGuard && isTransitionFloor && bossHp !== null && bossHp > 0) {
                 const boss = getTransitionBoss(currentFloor);
                 if (boss) {
-                    const combatChance = 0.20 * deltaSeconds;
-                    if (Math.random() < combatChance) {
-                        let explorerDmg = Math.max(5, (explorer.classType === 'soldier' ? 25 : 12) + (explorer.equipment.flashlight * 8));
-                        if (hasTalent('soldier_heavy_strike')) {
-                            explorerDmg = Math.floor(explorerDmg * 1.5);
+                    const combatChance = 0.20 * deltaSeconds * getFrontShare(explorer.assignedLevel, currentFloor);
+                    if (random() < combatChance) {
+                        let explorerDmg = GUARD_BOSS_DAMAGE + explorer.equipment.flashlight * 8;
+                        if (hasTalent('soldier_precision_shot')) {
+                            explorerDmg = Math.floor(explorerDmg * 1.75);
                         }
                         if (hasEntity('hound')) {
                             explorerDmg = Math.floor(explorerDmg * 1.2);
@@ -869,7 +891,7 @@ export function simulateBackroomsTick(
                         explorerDmg = Math.floor(explorerDmg * (1 + fieldBonus('bossDamage')));
                         bossHpDamage += explorerDmg;
                         
-                        const bossDmg = Math.max(1, Math.floor(boss.attack * (explorer.classType === 'soldier' ? 0.6 : 1.0) * (1 - suitReduction)));
+                        const bossDmg = Math.max(1, Math.floor(boss.attack * 0.6 * (1 - suitReduction)));
                         explorer.hp = Math.max(0, explorer.hp - bossDmg);
                         explorer.sanity = Math.max(0, explorer.sanity - 8);
 
@@ -877,110 +899,107 @@ export function simulateBackroomsTick(
                     }
                 }
             } else {
-                // Ações normais de exploração
-                const actionChance = 0.08 * deltaSeconds;
-                if (Math.random() < actionChance) {
-                    const roll = Math.random();
-                    const dropMult = isExploradoresOcultosActive ? 1.15 : 1.0;
+                // Criaturas: guardas encaram de frente, e a escolta afasta boa parte das demais
+                const encounterRate = lvl.entityRate * (1 - trackerReduction) * (escorted ? ESCORT_ENCOUNTER_MULT : 1);
+                if (random() < 0.08 * deltaSeconds * encounterRate) {
+                    const baseDamage = lvl.dangerLevel === 'deadly' ? 40 : lvl.dangerLevel === 'high' ? 22 : 10;
+                    const finalDamage = Math.max(1, Math.floor(baseDamage * (isGuard ? 0.55 : 1.0) * (1 - suitReduction)));
+                    explorer.hp = Math.max(0, explorer.hp - finalDamage);
+                    explorer.sanity = Math.max(0, explorer.sanity - 10);
+                    pushLog(`⚠️ ${explorer.emoji} ${explorer.name} encontrou uma Entidade no ${lvl.name} e perdeu ${finalDamage} HP!`);
 
-                    // 1. Encontro com Entidade Comum
-                    if (roll < lvl.entityRate * (1 - trackerReduction)) {
-                        const dodged = hasTalent('scout_evasion') && Math.random() < 0.25;
-                        if (dodged) {
-                            pushLog(`💨 ${explorer.emoji} ${explorer.name} esquivou com agilidade de uma criatura no ${lvl.name}!`);
-                        } else {
-                            const baseDamage = lvl.dangerLevel === 'deadly' ? 40 : lvl.dangerLevel === 'high' ? 22 : 10;
-                            const classDmgMult = explorer.classType === 'soldier' ? 0.55 : 1.0;
-                            const finalDamage = Math.max(1, Math.floor(baseDamage * classDmgMult * (1 - suitReduction)));
+                    const killRate = 0.35 * dropMult * (hasTalent('soldier_precision_shot') ? 1.75 : 1) * (hasTalent('scientist_anomaly_engineer') ? 1.5 : 1);
+                    if (random() < killRate) {
+                        gainedResources.anomalyParts += 1;
+                        pushLog(`⚔️ ${explorer.emoji} ${explorer.name} derrotou a criatura e coletou 1 Peça de Anomalia!`);
 
-                            explorer.hp = Math.max(0, explorer.hp - finalDamage);
-                            explorer.sanity = Math.max(0, explorer.sanity - 10);
-                            pushLog(`⚠️ ${explorer.emoji} ${explorer.name} encontrou uma Entidade no ${lvl.name} e perdeu ${finalDamage} HP!`);
-
-                            let entityKillDropRate = 0.35 * dropMult;
-                            if (hasTalent('scientist_dimension_analysis')) {
-                                entityKillDropRate += 0.20;
-                            }
-                            if (Math.random() < entityKillDropRate) {
-                                gainedResources.anomalyParts = (gainedResources.anomalyParts || 0) + 1;
-                                pushLog(`⚔️ ${explorer.emoji} ${explorer.name} derrotou a criatura e coletou 1 Peça de Anomalia!`);
-
-                                // Chance de recurso exótico Void Alloy
-                                if ((hasEntity('skin_stealer') || currentFloor >= 30) && Math.random() < 0.15) {
-                                    gainedResources.voidAlloy = (gainedResources.voidAlloy || 0) + 1;
-                                    pushLog(`🌌 [Recurso Exótico] ${explorer.name} extraiu 1 Liga do Vazio dos restos deformados!`);
-                                }
-                            }
+                        // Chance de recurso exótico Void Alloy
+                        if ((hasEntity('skin_stealer') || currentFloor >= 30) && random() < 0.15) {
+                            gainedResources.voidAlloy = (gainedResources.voidAlloy || 0) + 1;
+                            pushLog(`🌌 [Recurso Exótico] ${explorer.name} extraiu 1 Liga do Vazio dos restos deformados!`);
                         }
                     }
-                    // 2. Coletar Sucata
-                    else if (roll < lvl.entityRate * (1 - trackerReduction) + lvl.scrapRate * (1 + flashlightBonus) * dropMult) {
-                        let multiplier = explorer.classType === 'scout' ? 2.0 : 1.0;
-                        if (hasTalent('scout_scavenger')) {
-                            multiplier *= 1.5;
-                        }
-                        if (hasEntity('partygoer')) {
-                            multiplier *= 2.0; // Partygoer dobra sucatas
-                        }
-                        const scrapBeaconBonus = sectorMod?.scrapBeacon ? (1 + sectorMod.scrapBeacon * 0.25) : 1.0;
-                        const scrapFound = Math.floor((1 + Math.random() * 4) * multiplier * scrapBeaconBonus * dropMult * (1 + fieldBonus('scrap')));
-                        gainedResources.scrap = (gainedResources.scrap || 0) + scrapFound;
-                        pushLog(`🔧 ${explorer.emoji} ${explorer.name} coletou ${scrapFound} Sucatas.`);
+                }
+            }
 
-                        // Chance de colher Fluido Liminar com Cientistas ou em andares avançados
-                        if ((hasTalent('scientist_dimension_analysis') || currentFloor >= 20) && Math.random() < 0.12) {
-                            gainedResources.liminalFluid = (gainedResources.liminalFluid || 0) + 1;
-                            pushLog(`🧪 [Recurso Exótico] ${explorer.name} sintetizou 1 Fluido Liminar condensado!`);
-                        }
+            // Pesquisadores coletam e estudam; quanto mais fundo, mais rende
+            if (explorer.classType === 'scientist') {
+                const sectorYield = getSectorYield(lvl.id);
+                studyGained += sectorYield.study * deltaSeconds;
+
+                const scrapMult = (1 + flashlightBonus) * (hasEntity('partygoer') ? 2 : 1) * (1 + (sectorMod?.scrapBeacon ?? 0) * 0.25)
+                    * (squad?.talents.has('scout_detector') ? 1.4 : 1) * dropMult * (1 + fieldBonus('scrap'));
+                const finds = rollGain(sectorYield.scrap / AVERAGE_SCRAP_FIND * deltaSeconds, random);
+                if (finds > 0) {
+                    const scrapFound = rollGain(finds * (1 + Math.floor(random() * 5)) * scrapMult, random);
+                    gainedResources.scrap += scrapFound;
+                    pushLog(`🔧 ${explorer.emoji} ${explorer.name} coletou ${scrapFound} Sucatas.`);
+
+                    if (currentFloor >= 20 && random() < 0.12 / sectorYield.multiplier) {
+                        gainedResources.liminalFluid = (gainedResources.liminalFluid || 0) + 1;
+                        pushLog(`🧪 [Recurso Exótico] ${explorer.name} sintetizou 1 Fluido Liminar condensado!`);
                     }
-                    // 3. Achar Água de Amêndoa
-                    else if (roll < lvl.entityRate * (1 - trackerReduction) + lvl.scrapRate * (1 + flashlightBonus) * dropMult + lvl.itemRate * dropMult) {
-                        gainedResources.almondWater = (gainedResources.almondWater || 0) + 1;
-                        pushLog(`🧴 ${explorer.emoji} ${explorer.name} encontrou Água de Amêndoa.`);
-                    }
+                }
+                const parts = rollGain(sectorYield.anomalyParts * (hasTalent('scientist_anomaly_engineer') ? 1.5 : 1) * dropMult * deltaSeconds, random);
+                if (parts > 0) {
+                    gainedResources.anomalyParts += parts;
+                    pushLog(`🔬 ${explorer.emoji} ${explorer.name} catalogou ${parts} ${parts === 1 ? 'Peça' : 'Peças'} de Anomalia.`);
+                }
+                const water = rollGain(sectorYield.almondWater * dropMult * deltaSeconds, random);
+                if (water > 0) {
+                    gainedResources.almondWater += water;
+                    pushLog(`🧴 ${explorer.emoji} ${explorer.name} encontrou Água de Amêndoa.`);
+                }
+            }
+
+            // Reconhecimento: exploradores acham nascentes pelo caminho
+            if (isScout) {
+                const springs = rollGain(SCOUT_WATER_PER_SECOND * dropMult * deltaSeconds, random);
+                if (springs > 0) {
+                    gainedResources.almondWater += springs;
+                    pushLog(`🧴 ${explorer.emoji} ${explorer.name} achou uma nascente de Água de Amêndoa.`);
                 }
             }
 
             // Checks de Morte / Perdição com proteção de Torre de Rádio e Último Suspiro
-            if (explorer.hp <= 0 && hasTalent('soldier_last_stand') && explorer.hp > -999) {
-                explorer.hp = 25;
-                pushLog(`🛡️ [Último Suspiro] ${explorer.emoji} ${explorer.name} se recusou a cair e recuperou 25 HP!`);
-            }
-
-            if (explorer.hp <= 0 || explorer.sanity <= 0) {
+            const exhausted = explorer.hp <= 0 || explorer.sanity <= 0;
+            const strayed = !exhausted && random() < getLossChance(explorer, lvl.id, squad, deltaSeconds);
+            if (exhausted || strayed) {
                 // Se o setor tiver Torre de Rádio ativa, intercepta a perdição e resgata para resting!
                 if (sectorMod && sectorMod.radioTower > 0) {
-                    explorer.status = 'resting';
-                    explorer.hp = 15;
-                    explorer.sanity = 15;
-                    explorer.assignedLevel = null;
+                    Object.assign(explorer, sendToRest(explorer));
+                    explorer.hp = Math.max(15, explorer.hp);
+                    explorer.sanity = Math.max(15, explorer.sanity);
                     pushLog(`📡 [Torre de Rádio] Sinal de emergência transmitido! ${explorer.emoji} ${explorer.name} foi resgatado no ${lvl.name} antes de se perder!`);
                 } else if (explorer.heroId) {
-                    explorer.status = 'resting';
+                    Object.assign(explorer, sendToRest(explorer));
                     explorer.hp = Math.max(1, explorer.hp);
                     explorer.sanity = Math.max(1, explorer.sanity);
-                    explorer.assignedLevel = null;
                     pushLog(`🛡️ ${explorer.emoji} ${explorer.name} chegou ao limite e voltou ao acampamento para descansar.`);
+                } else if (exhausted && escorted && random() >= ESCORT_LOSS_MULT) {
+                    Object.assign(explorer, sendToRest(explorer));
+                    explorer.hp = Math.max(1, explorer.hp);
+                    explorer.sanity = Math.max(1, explorer.sanity);
+                    pushLog(`🛡️ A escolta trouxe ${explorer.name} de volta antes que se perdesse.`);
                 } else {
-                    explorer.status = 'lost';
-                    explorer.assignedLevel = null;
-                    if (explorer.hp <= 0) {
-                        pushLog(`💀 PERIGO: ${explorer.emoji} ${explorer.name} foi consumido pelas sombras do Limiar.`);
-                    } else {
-                        pushLog(`👁️ PERIGO: ${explorer.emoji} ${explorer.name} perdeu o juízo e se perdeu no labirinto infinito.`);
-                    }
+                    Object.assign(explorer, markLost(explorer, now()));
+                    pushLog(strayed
+                        ? `👁️ PERIGO: ${explorer.emoji} ${explorer.name} se afastou do grupo e se perdeu no ${lvl.name}.`
+                        : explorer.hp <= 0
+                            ? `💀 PERIGO: ${explorer.emoji} ${explorer.name} caiu e se perdeu nas sombras do Limiar.`
+                            : `👁️ PERIGO: ${explorer.emoji} ${explorer.name} perdeu o juízo e se perdeu no labirinto infinito.`);
                 }
             }
 
             // Chance de disparar Evento de Noclip
-            if (options?.noclipEnabled !== false && !options?.activeNoclipEvent && !noclipTriggered && Math.random() < 0.006 * deltaSeconds) {
-                const randomSecret = NOCLIP_LEVELS[Math.floor(Math.random() * NOCLIP_LEVELS.length)];
+            if (options?.noclipEnabled !== false && !options?.activeNoclipEvent && !noclipTriggered && random() < (isScout ? 0.009 : 0.003) * deltaSeconds) {
+                const randomSecret = NOCLIP_LEVELS[Math.floor(random() * NOCLIP_LEVELS.length)];
                 noclipTriggered = {
-                    id: `noclip_${Date.now()}_${Math.floor(Math.random() * 1000)}`,
+                    id: `noclip_${now()}_${Math.floor(random() * 1000)}`,
                     level: randomSecret,
                     secretLevelId: randomSecret.id,
-                    timestamp: Date.now(),
-                    sectorId: explorer.assignedLevel
+                    timestamp: now(),
+                    sectorId: lvl.id
                 };
                 pushLog(`🌀 [NOCLIP DETECTADO] O tecido do espaço dobrou! Passagem aberta para: ${randomSecret.name}!`);
             }
@@ -989,7 +1008,7 @@ export function simulateBackroomsTick(
         }
     }
 
-    if (activeExplorersCount > 0 && Math.random() < fieldBonus('voidAlloyChance') * deltaSeconds) {
+    if (activeExplorersCount > 0 && random() < fieldBonus('voidAlloyChance') * deltaSeconds) {
         gainedResources.voidAlloy = (gainedResources.voidAlloy || 0) + 1;
         pushLog('🛸 A Arraia do Vácuo trouxe 1 Liga do Vazio.');
     }
@@ -1010,7 +1029,8 @@ export function simulateBackroomsTick(
         progressGained,
         bossHpDamage,
         noclipTriggered,
-        instabilityDelta
+        instabilityDelta,
+        studyGained
     };
 }
 

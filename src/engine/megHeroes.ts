@@ -49,7 +49,10 @@ export const createMegHero = (hero: MegHeroSource): BackroomsExplorer => ({
 
 /** Sai da equipe guardando nível, talentos e equipamento para quando voltar. */
 export const benchMegHero = (exp: BackroomsExplorer): BackroomsExplorer =>
-    ({ ...exp, benched: true, status: exp.status === 'exploring' ? 'idle' : exp.status, assignedLevel: null, returnSector: null });
+    ({
+        ...exp, benched: true, status: exp.status === 'exploring' || exp.status === 'rescuing' ? 'idle' : exp.status,
+        assignedLevel: null, returnSector: null, rescueTargetId: undefined
+    });
 
 export function enlistMegHero(
     explorers: BackroomsExplorer[],

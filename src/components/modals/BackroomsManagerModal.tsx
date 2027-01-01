@@ -16,6 +16,8 @@ import { MegEncounterCard } from '../backrooms/MegEncounterCard';
 import { getPendingEncounter, type EncounterChoices } from '../../engine/megEncounters';
 import { MegEraPanel } from '../backrooms/MegEraPanel';
 import { describeContainment, planContainment } from '../../engine/megContainment';
+import { MegSectorBoard } from '../backrooms/MegSectorBoard';
+import { describeAgentStatus, getPost } from '../../engine/megSquadRoles';
 import { MegHeroSlots } from '../backrooms/MegHeroSlots';
 import type { MegHeroSource } from '../../engine/megHeroes';
 import { NpcInstructorWidget } from '../NpcInstructorWidget';
@@ -54,6 +56,8 @@ interface BackroomsManagerModalProps {
     resources: BackroomsResources;
     logs: string[];
     unlockedTechs?: string[];
+    /** Estudo dos pesquisadores, de 0 a 100 */
+    study?: number;
     floor: number;
     floorProgress: number;
     bossHp: number | null;
@@ -74,6 +78,8 @@ interface BackroomsManagerModalProps {
         sendExplorer: (explorerId: string, levelId: string) => void;
         recallExplorer: (explorerId: string) => void;
         restExplorer: (explorerId: string) => void;
+        adjustSector?: (sectorId: string, role: BackroomsClass, change: 1 | -1) => void;
+        requestEmergencyRescue?: () => void;
         useAlmondWater: (explorerId: string) => void;
         upgradeOutpost: (upgradeId: keyof BackroomsOutpost) => void;
         craftGear: (explorerId: string, gearType: 'flashlight' | 'suit' | 'tracker') => void;
@@ -98,13 +104,12 @@ interface BackroomsManagerModalProps {
 }
 
 export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
-    isOpen, onClose, explorers: roster, heroes = [], outpost, resources, logs, unlockedTechs = [],
+    isOpen, onClose, explorers: roster, heroes = [], outpost, resources, logs, unlockedTechs = [], study = 0,
     floor, floorProgress, bossHp, containedEntities = [], sectorModules = {},
     activeNoclipEvent = null, dimensionalInstability = 0, laplaceState, encounterChoices, heroPower = 50, guildStatus = NO_GUILD, onNavigate,
     actions, currentTutorialIndex, liminalMarket, megFrontier, isSoundOn = true,
     initialSection, scpSite, scpOpen = false
 }) => {
-    const [selectedLevelForExp, setSelectedLevelForExp] = useState<Record<string, string>>({});
     const [activeTab, setActiveTab] = useState<MegSection>(() => {
         // Um atalho não abre o Sítio-19 antes da hora: mostra a aba onde ele vai aparecer
         if (initialSection === 'sitio19' && !(scpOpen && scpSite)) return 'entidades';
@@ -145,7 +150,7 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
     const era = getMegEra(floor);
     const hasComputers = isComputerEra(floor);
     const suggestion = suggestMegNextStep({
-        floor, floorProgress, bossHp, explorers, resources, unlockedTechs, containedEntities, dimensionalInstability, guild: guildStatus,
+        floor, floorProgress, bossHp, explorers, resources, unlockedTechs, containedEntities, dimensionalInstability, guild: guildStatus, study,
         encounterTitle: encounterChoices && getPendingEncounter(floor, encounterChoices)?.title
     });
     const suggestionTarget = suggestion.target;
@@ -471,6 +476,14 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
                         <div className="p-3 md:p-4 flex flex-col lg:flex-row gap-4">
                             {/* Column 1: Recruitment & Explorers list */}
                             <div className="flex-1 flex flex-col gap-4">
+                                <MegSectorBoard
+                                    explorers={explorers}
+                                    floor={floor}
+                                    study={study}
+                                    onAdjust={actions.adjustSector}
+                                    onEmergencyRescue={actions.requestEmergencyRescue}
+                                />
+
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                     {/* Recruitment */}
                                     <div className="border-2 border-stone-700 bg-stone-900 p-3 rounded flex flex-col gap-2">
@@ -573,7 +586,8 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
                                         <div className="grid grid-cols-1 gap-3 max-h-[44vh] overflow-y-auto pr-1 custom-scroll">
                                             {explorers.map(exp => {
                                                 const isLost = exp.status === 'lost';
-                                                const lvlSelected = selectedLevelForExp[exp.id] || (BACKROOMS_LEVELS[0]?.id || '');
+                                                const rescuer = isLost ? explorers.find(e => e.rescueTargetId === exp.id) : undefined;
+                                                const searchProgress = Math.floor(exp.rescueProgress ?? 0);
                                                 const expLevel = exp.level || 1;
                                                 const nextXp = expLevel * 100;
                                                 const currentXp = Math.floor(exp.xp || 0);
@@ -584,7 +598,7 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
                                                     <div 
                                                         key={exp.id} 
                                                         className={`border-2 p-3 rounded flex flex-col gap-2 bg-stone-950 transition-colors ${
-                                                            isLost ? 'border-red-800 opacity-50 bg-red-950' : 'border-stone-700 hover:border-amber-600'
+                                                            isLost ? 'border-red-800 bg-red-950' : 'border-stone-700 hover:border-amber-600'
                                                         }`}
                                                     >
                                                         {/* Header Line */}
@@ -601,12 +615,27 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
                                                             </span>
                                                             <span className={`text-[10px] font-bold px-2 py-0.5 rounded border ${
                                                                 exp.status === 'exploring' ? 'bg-stone-900 text-stone-200 border-stone-700' :
+                                                                exp.status === 'rescuing' ? 'bg-stone-900 text-amber-400 border-amber-600' :
                                                                 exp.status === 'resting' ? 'bg-stone-900 text-emerald-400 border-stone-700' :
                                                                 exp.status === 'lost' ? 'bg-red-950 text-red-400 border-red-800 font-bold' : 'bg-stone-950 text-stone-300 border-stone-700'
                                                             }`}>
-                                                                {exp.status === 'lost' ? 'Perdido' : exp.status === 'exploring' ? 'Explorando' : exp.status === 'resting' ? 'Descansando' : 'Ocioso'}
+                                                                {describeAgentStatus(exp, explorers)}
                                                             </span>
                                                         </div>
+
+                                                        {isLost && (
+                                                            <div className="flex flex-col gap-1 text-[11px] text-red-200 tabular-nums">
+                                                                <span>
+                                                                    {rescuer ? `${rescuer.name} está na busca: ${searchProgress}%`
+                                                                        : exp.emergencyRescue ? `Busca de emergência: ${searchProgress}%`
+                                                                            : 'Na fila, à espera de um explorador'}
+                                                                </span>
+                                                                <div role="progressbar" aria-label={`Resgate de ${exp.name}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={searchProgress}
+                                                                    className="w-full bg-stone-950 h-2 rounded overflow-hidden border border-red-800">
+                                                                    <div className="bg-amber-600 h-full transition-all duration-300" style={{ width: `${searchProgress}%` }} />
+                                                                </div>
+                                                            </div>
+                                                        )}
 
                                                         {/* XP Progress Bar */}
                                                         {!isLost && (
@@ -737,45 +766,19 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
                                                         {/* Actions buttons */}
                                                         {!isLost && (
                                                             <div className="flex flex-wrap gap-2 mt-1 text-[10px]">
-                                                                {exp.status === 'idle' && (
-                                                                    <div className="flex items-center gap-1.5 w-full sm:w-auto">
-                                                                        <select
-                                                                            value={lvlSelected}
-                                                                            onChange={(e) => setSelectedLevelForExp(prev => ({ ...prev, [exp.id]: e.target.value }))}
-                                                                            className="bg-stone-950 border border-stone-700 text-stone-200 rounded p-1 text-[10px] focus:outline-none"
-                                                                        >
-                                                                            {BACKROOMS_LEVELS.map(l => (
-                                                                                <option key={l.id} value={l.id} disabled={floor < l.minFloor}>{l.name}{floor < l.minFloor ? ' (não alcançado)' : ''}</option>
-                                                                            ))}
-                                                                        </select>
-                                                                        <button
-                                                                            onClick={() => actions.sendExplorer(exp.id, lvlSelected)}
-                                                                            className="bg-amber-600 text-stone-950 border border-amber-500 hover:bg-amber-500 px-3 py-1 rounded font-bold cursor-pointer"
-                                                                        >
-                                                                            Explorar
-                                                                        </button>
-                                                                    </div>
-                                                                )}
-
-                                                                {exp.status === 'exploring' && (
-                                                                    <button
-                                                                        onClick={() => actions.recallExplorer(exp.id)}
-                                                                        className="bg-stone-950 border border-stone-700 text-stone-200 hover:bg-stone-900 px-3 py-1 rounded text-[10px] font-bold cursor-pointer"
+                                                                <label className="flex items-center gap-1.5 w-full sm:w-auto text-stone-300">
+                                                                    Setor
+                                                                    <select
+                                                                        value={getPost(exp) ?? ''}
+                                                                        onChange={(e) => e.target.value ? actions.sendExplorer(exp.id, e.target.value) : actions.recallExplorer(exp.id)}
+                                                                        className="bg-stone-950 border border-stone-700 text-stone-200 rounded p-1 text-[11px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
                                                                     >
-                                                                        Chamar de Volta
-                                                                    </button>
-                                                                )}
+                                                                        <option value="">Nenhum</option>
+                                                                        {BACKROOMS_LEVELS.filter(l => floor >= l.minFloor).map(l => <option key={l.id} value={l.id}>{l.name}</option>)}
+                                                                    </select>
+                                                                </label>
 
-                                                                {exp.status === 'resting' && (
-                                                                    <button
-                                                                        onClick={() => actions.recallExplorer(exp.id)}
-                                                                        className="bg-stone-950 border border-emerald-500 text-emerald-400 hover:bg-stone-800 px-3 py-1 rounded text-[10px] font-bold cursor-pointer"
-                                                                    >
-                                                                        Despertar Agente
-                                                                    </button>
-                                                                )}
-
-                                                                {exp.status === 'idle' && (
+                                                                {(exp.status === 'idle' || exp.status === 'exploring') && (exp.hp < exp.maxHp || exp.sanity < exp.maxSanity) && (
                                                                     <button
                                                                         onClick={() => actions.restExplorer(exp.id)}
                                                                         className="bg-stone-900 border border-emerald-600 text-emerald-400 hover:bg-stone-800 px-3 py-1 rounded text-[10px] font-bold cursor-pointer"
@@ -1227,6 +1230,7 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
                                 floor={floor}
                                 resources={resources}
                                 unlockedTechs={unlockedTechs}
+                                study={study}
                                 containedEntities={containedEntities}
                                 onShowCreatures={() => setActiveTab('entidades')}
                                 onResearchTech={(techId) => actions.researchTech && actions.researchTech(techId)}

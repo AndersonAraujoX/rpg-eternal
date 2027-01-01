@@ -1,4 +1,5 @@
 import type { BackroomsClass, BackroomsExplorer } from './backrooms';
+import { SHIFT_RETREAT_RATIO, sendToRest } from './megSquadRoles';
 
 export type MegGear = 'flashlight' | 'suit' | 'tracker';
 export type MegFeature = 'fortifications' | 'noclip' | 'autoRetreat' | 'autoReturn' | 'supportDrones' | 'temporalAnchor';
@@ -83,7 +84,7 @@ export const MEG_ERAS: MegEra[] = [
             scientist: { title: 'Analista de sistemas', emoji: '🧑‍💻' }
         },
         gear: { flashlight: 'Lanterna LED', suit: 'Colete tático', tracker: 'Rastreador digital' },
-        unlocks: ['Monitor vital: recuo automático com 25% de HP ou Sanidade']
+        unlocks: ['Monitor vital: a equipe recua com 25% de HP ou Sanidade, em vez de 10%']
     },
     {
         id: 'laboratory',
@@ -98,7 +99,7 @@ export const MEG_ERAS: MegEra[] = [
             scientist: { title: 'Cientista', emoji: '🧑‍🔬' }
         },
         gear: { flashlight: 'Holofote UV', suit: 'Traje Hazmat', tracker: 'Radar de proximidade' },
-        unlocks: ['Escala de turnos: volta sozinho ao setor depois de descansar']
+        unlocks: ['Escala de turnos: volta ao setor com 70% de HP e Sanidade']
     },
     {
         id: 'space',
@@ -133,9 +134,9 @@ export const MEG_ERAS: MegEra[] = [
 ];
 
 export const MEG_ROLE_LABELS: Record<BackroomsClass, { label: string; hint: string }> = {
-    scout: { label: 'Explorador', hint: 'Avança mais rápido e acha o dobro de sucata' },
-    soldier: { label: 'Guarda', hint: 'Sofre menos dano e bate mais forte nos chefes' },
-    scientist: { label: 'Pesquisador', hint: 'Perde menos sanidade em campo' }
+    scout: { label: 'Explorador', hint: 'Reconhece o setor e busca quem se perdeu' },
+    soldier: { label: 'Guarda', hint: 'Avança os andares, enfrenta chefes e escolta o setor' },
+    scientist: { label: 'Pesquisador', hint: 'Coleta recursos e estuda para a Tech Tree' }
 };
 
 const FEATURE_ERA: Record<MegFeature, MegEraId> = {
@@ -160,6 +161,8 @@ const LEGACY_NAMES = new Set([
 ]);
 
 export const AUTO_RETREAT_THRESHOLD = 0.25;
+/** Com a escala de turnos, ninguém espera ficar inteiro para voltar. */
+export const SHIFT_READY_RATIO = 0.7;
 export const DRONE_SCRAP_MULT = 1.25;
 
 const safeFloor = (floor: number): number => (Number.isFinite(floor) ? Math.max(1, floor) : 1);
@@ -205,13 +208,14 @@ export function migrateExplorersToEra(explorers: BackroomsExplorer[], floor: num
     });
 }
 
-/** Mecânicas modernas que agem sozinhas a cada tick, conforme a era alcançada. */
+/** Revezamento dos turnos a cada tick; as eras modernas o deixam mais seguro. */
 export function applyMegAutomation(
     previous: BackroomsExplorer[],
     current: BackroomsExplorer[],
     floor: number
 ): { explorers: BackroomsExplorer[]; logs: string[] } {
-    if (!isMegFeatureUnlocked('autoRetreat', floor)) return { explorers: current, logs: [] };
+    const monitored = isMegFeatureUnlocked('autoRetreat', floor);
+    const retreatRatio = monitored ? AUTO_RETREAT_THRESHOLD : SHIFT_RETREAT_RATIO;
     const before = new Map(previous.map(e => [e.id, e]));
     const logs: string[] = [];
     const explorers = current.map(exp => {
@@ -220,15 +224,15 @@ export function applyMegAutomation(
 
         if (exp.status === 'lost' && old?.status === 'exploring' && isMegFeatureUnlocked('temporalAnchor', floor)) {
             logs.push(`⏳ Âncora temporal: ${exp.name} foi puxado de volta antes de se perder.`);
-            return { ...exp, status: 'resting' as const, assignedLevel: null, returnSector: sector, hp: Math.max(15, exp.hp), sanity: Math.max(15, exp.sanity) };
+            return { ...exp, status: 'resting' as const, assignedLevel: null, returnSector: sector, lostAt: undefined, rescueProgress: undefined, hp: Math.max(15, exp.hp), sanity: Math.max(15, exp.sanity) };
         }
         if (exp.status === 'exploring'
-            && (exp.hp <= exp.maxHp * AUTO_RETREAT_THRESHOLD || exp.sanity <= exp.maxSanity * AUTO_RETREAT_THRESHOLD)) {
-            logs.push(`📟 Monitor vital: ${exp.name} recuou para descansar.`);
-            return { ...exp, status: 'resting' as const, assignedLevel: null, returnSector: sector };
+            && (exp.hp <= exp.maxHp * retreatRatio || exp.sanity <= exp.maxSanity * retreatRatio)) {
+            logs.push(monitored ? `📟 Monitor vital: ${exp.name} recuou para descansar.` : `⛺ ${exp.name} chegou ao limite e foi descansar.`);
+            return sendToRest(exp);
         }
-        if (exp.status === 'idle' && old?.status === 'resting' && exp.returnSector && isMegFeatureUnlocked('autoReturn', floor)) {
-            logs.push(`🧭 Escala de turnos: ${exp.name} voltou ao setor.`);
+        if (exp.status === 'idle' && old?.status === 'resting' && exp.returnSector) {
+            logs.push(`🧭 ${exp.name} descansou e voltou ao setor.`);
             return { ...exp, status: 'exploring' as const, assignedLevel: exp.returnSector, returnSector: null };
         }
         return exp;

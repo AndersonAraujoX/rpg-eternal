@@ -95,6 +95,17 @@ describe('sugestão do próximo passo', () => {
         expect(suggest({ explorers: [] }).id).toBe('no_scrap');
     });
 
+    it('orienta papéis, escolta e resgate', () => {
+        const [guard, scout, researcher] = exploring;
+        const lost = { ...researcher, status: 'lost' as const, assignedLevel: null };
+        expect(suggest({ explorers: [{ ...guard, status: 'idle', assignedLevel: null }, scout] }).id).toBe('no_guard');
+        expect(suggest({ floor: 20, explorers: [guard, { ...researcher, assignedLevel: 'sec_2' }], guild: guild(3) }).id).toBe('escort');
+        expect(suggest({ floor: 20, explorers: [guard], guild: guild(3) }).id).toBe('move_front');
+        expect(suggest({ explorers: [guard, lost] }).id).toBe('emergency_rescue');
+        expect(suggest({ explorers: [guard, lost], resources: { ...poor, scrap: 50 } }).id).toBe('recruit_scout');
+        expect(suggest({ explorers: [guard, scout, lost] }).id).not.toMatch(/rescue|recruit_scout/);
+    });
+
     it('sugere pesquisa, captura e, sem nada a fazer, seguir em frente', () => {
         const rat = BACKROOMS_ENTITIES.filter(e => e.id === 'crypt_rat');
         expect(suggest({ resources: { ...poor, scrap: 15 }, containedEntities: rat })).toMatchObject({ id: 'research', target: 'techTree' });
@@ -103,6 +114,6 @@ describe('sugestão do próximo passo', () => {
         expect(suggest({ explorers: heroOnly, resources: { ...poor, almondWater: 1 } })).toMatchObject({ id: 'capture_team', target: 'exploradores' });
         expect(suggest({ resources: { ...poor, almondWater: 5, anomalyParts: 5 } })).toMatchObject({ id: 'capture', target: 'entidades' });
         expect(suggest({}).id).toBe('keep_going');
-        expect(suggest({ floor: 95 }).text).toContain('100');
+        expect(suggest({ floor: 95, explorers: team({ status: 'exploring', assignedLevel: 'sec_7' }) }).text).toContain('100');
     });
 });

@@ -9,7 +9,7 @@ export interface BackroomsTabDescription {
 export const TAB_DESCRIPTIONS: Record<string, BackroomsTabDescription> = {
     exploradores: {
         title: 'Esquadrão',
-        summary: 'Envie agentes para explorar setores, colete sucata/água/peças e suba o andar.',
+        summary: 'Aloque guardas, pesquisadores e exploradores nos setores. Cada um trabalha sozinho.',
     },
     entidades: {
         title: 'Bestiário',
@@ -72,13 +72,13 @@ export const getGearUpgradeCost = (level: number): number | null => {
 const QUICK_STEPS = [
     {
         step: '1',
-        title: 'Explorar',
-        text: 'Recrute gente comum, escolha um setor em cada agente e clique em Explorar para coletar recursos e avançar de andar.',
+        title: 'Alocar',
+        text: 'Guardas avançam os andares e escoltam. Pesquisadores coletam e estudam. Exploradores reconhecem o setor.',
     },
     {
         step: '2',
         title: 'Sobreviver',
-        text: 'Quando HP ou Sanidade baixarem, clique em Mandar Descansar ou use Água de Amêndoa.',
+        text: 'A equipe descansa e volta ao setor sozinha. Pesquisador sem guarda pode se perder; um explorador vai buscá-lo.',
     },
     {
         step: '3',

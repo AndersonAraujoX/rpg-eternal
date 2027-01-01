@@ -5,6 +5,7 @@ import {
 } from './backrooms';
 import { getMegEra, getNextMegEra } from './megEras';
 import { LEADER_CONTRIBUTION } from './guild';
+import { getFrontSector, getLostQueue, getPost, getSectorOverview, needsEmergencyRescue } from './megSquadRoles';
 
 /** Situação da guilda que a M.E.G. enxerga. */
 export interface MegGuildStatus {
@@ -113,6 +114,8 @@ export interface MegAdvisorState {
     guild: MegGuildStatus;
     /** Encontro à espera de uma decisão */
     encounterTitle?: string;
+    /** Estudo acumulado para a próxima tecnologia */
+    study?: number;
 }
 
 /** Andares de antecedência com que a M.E.G. avisa sobre a próxima passagem. */
@@ -147,24 +150,44 @@ export function suggestMegNextStep(state: MegAdvisorState): MegSuggestion {
     if (state.bossHp === null && gate && !gate.open && gate.floor === floor && state.floorProgress >= 100) {
         return { id: 'gate_blocked', text: `Fim do caminho conhecido. ${gateHelp}`, target: gateTarget };
     }
+    const lost = getLostQueue(explorers);
+    if (needsEmergencyRescue(explorers) && lost.some(e => !e.emergencyRescue)) {
+        return canRecruit
+            ? { id: 'recruit_scout', text: `${lost[0].name} se perdeu e não há explorador para a busca. Recrute um ou peça o Resgate de Emergência.`, target: 'exploradores' }
+            : { id: 'emergency_rescue', text: `${lost[0].name} se perdeu e não há explorador. Peça o Resgate de Emergência.`, target: 'exploradores' };
+    }
     if (exploring.length === 0) {
         const ready = available.find(e => e.status === 'idle' && isHealthy(e));
-        if (ready) return { id: 'send', text: `Ninguém está explorando. Envie ${ready.name} para um setor.`, target: 'exploradores' };
+        if (ready) return { id: 'send', text: `Ninguém está em campo. Aloque ${ready.name} em um setor.`, target: 'exploradores' };
+        // Quem tem posto volta sozinho; só quem está parado depende do jogador
         return available.some(e => e.status === 'idle')
             ? { id: 'rest', text: 'A equipe está esgotada. Coloque todos para descansar antes da próxima saída.', target: 'exploradores' }
-            : { id: 'wait_rest', text: 'A equipe está descansando. Envie de novo quando a vida e a sanidade subirem.' };
+            : { id: 'wait_rest', text: 'A equipe está descansando. Quem tem setor volta sozinho quando melhorar.' };
     }
     const tired = exploring.find(e => !isHealthy(e));
-    if (tired) return { id: 'recall', text: `${tired.name} está em perigo. Dê água ou chame de volta.`, target: 'exploradores' };
+    if (tired) return { id: 'recall', text: `${tired.name} está em perigo. Dê água ou mande descansar.`, target: 'exploradores' };
+    if (!available.some(e => e.classType === 'soldier' && getPost(e))) {
+        return { id: 'no_guard', text: 'Nenhum guarda alocado. Sem eles, a expedição não avança de andar.', target: 'exploradores' };
+    }
     if (state.bossHp !== null) {
         const boss = getTransitionBoss(floor);
-        return { id: 'boss', text: `Reforce o ataque contra ${boss?.name ?? 'o chefe'}. Guardas causam mais dano.`, target: 'exploradores' };
+        return { id: 'boss', text: `Reforce o ataque contra ${boss?.name ?? 'o chefe'}. Só os guardas o enfrentam.`, target: 'exploradores' };
     }
     if (state.encounterTitle) {
         return { id: 'encounter', text: `A equipe espera sua decisão: ${state.encounterTitle}.`, target: 'exploradores' };
     }
     if (gate && !gate.open && gate.floor - floor < GATE_WARNING_FLOORS) {
         return { id: 'gate_soon', text: `O caminho conhecido acaba no andar ${gate.floor}. ${gateHelp}`, target: gateTarget };
+    }
+
+    const sectors = getSectorOverview(explorers, floor);
+    const exposed = sectors.find(s => s.posted.scientist > 0 && s.posted.soldier === 0 && s.risk !== 'low');
+    if (exposed) {
+        return { id: 'escort', text: `Há pesquisador sem escolta no ${exposed.level.name}. Aloque um guarda lá.`, target: 'exploradores' };
+    }
+    const front = getFrontSector(floor);
+    if (!sectors.some(s => s.isFront && s.posted.soldier > 0)) {
+        return { id: 'move_front', text: `O avanço agora é no ${front.name}. Aloque um guarda lá para ir mais rápido.`, target: 'exploradores' };
     }
 
     const affordable = (cost: { scrap?: number; almondWater?: number; anomalyParts?: number; liminalFluid?: number }) =>
@@ -174,7 +197,7 @@ export function suggestMegNextStep(state: MegAdvisorState): MegSuggestion {
         && (resources.liminalFluid ?? 0) >= (cost.liminalFluid ?? 0);
 
     const tech = BACKROOMS_RESEARCHES.find(t =>
-        getResearchBlock(t, { floor, resources, unlockedTechs: state.unlockedTechs, contained: state.containedEntities }) === null);
+        getResearchBlock(t, { floor, resources, unlockedTechs: state.unlockedTechs, contained: state.containedEntities, study: state.study }) === null);
     if (tech) return { id: 'research', text: `Já dá para pesquisar ${tech.name}: ${tech.effectText}.`, target: 'techTree' };
 
     const captured = new Set(state.containedEntities.map(e => e.entityId || e.id));
@@ -193,9 +216,9 @@ export function suggestMegNextStep(state: MegAdvisorState): MegSuggestion {
     }
 
     const idle = available.find(e => e.status === 'idle' && isHealthy(e));
-    if (idle) return { id: 'send_more', text: `${idle.name} está sem tarefa. Envie para acelerar a exploração.`, target: 'exploradores' };
+    if (idle) return { id: 'send_more', text: `${idle.name} está sem setor. Aloque para ajudar a expedição.`, target: 'exploradores' };
     if (canRecruit && available.length < BACKROOMS_LEVELS.filter(l => floor >= l.minFloor).length + 2) {
-        return { id: 'recruit_more', text: 'Sobra sucata. Mais uma pessoa deixa a exploração mais rápida.', target: 'exploradores' };
+        return { id: 'recruit_more', text: 'Sobra sucata. Mais uma pessoa reforça os setores.', target: 'exploradores' };
     }
 
     const next = getNextMegEra(floor);
