@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
-import { X, Globe, Star, Rocket, Package } from 'lucide-react';
+import { X, Globe, Rocket, Package } from 'lucide-react';
 import type { GalaxySector, Spaceship } from '../../engine/types';
 import type { FusionLoops } from '../../hooks/useFusionLoops';
 import { DREADNOUGHT_TECH_ID, MAX_FLEET_SIZE, SECTORS, SHIP_BLUEPRINTS, SPACE_ORES } from '../../engine/spaceFleet';
 import { getRocketFleetMult } from '../../engine/rocketRewards';
 import { isSectorVisible } from '../../engine/galaxy';
 import { computeCosmicCycleSummary, type CosmicCycleSummary } from '../../engine/cosmicCycle';
+import { getJumpRange } from '../../engine/sectorRequirements';
+import { GalaxyMap } from '../galaxy/GalaxyMap';
 import { ArmadaPanel } from '../frontier/FrontierPanels';
 import type { MegFrontier } from '../../hooks/useMegFrontier';
 
@@ -35,7 +37,6 @@ export const GalaxyModal: React.FC<GalaxyModalProps> = ({
     onPreparePlanetaryRun, fusionLoops, industryInventory, megTechs, rocketsLaunched = 0, megFrontier,
     cosmicCycle, onOpenStarForge
 }) => {
-    const [selectedSector, setSelectedSector] = useState<GalaxySector | null>(null);
     const [view, setView] = useState<'map' | 'hangar' | 'fleet' | 'armada'>('map');
     const [shipTargetSectors, setShipTargetSectors] = useState<Record<string, string>>({});
 
@@ -44,20 +45,8 @@ export const GalaxyModal: React.FC<GalaxyModalProps> = ({
     const fleetMissions = fusionLoops?.state.missions ?? [];
     const fleetFull = fleetShips.length >= MAX_FLEET_SIZE;
 
-    const scannerLevel = starlightUpgrades['galaxy_scanner'] || 0;
-    const getDifficulty = (base: number) => scannerLevel > 0 ? Math.floor(base * (1 - (scannerLevel * 0.1))) : base;
-
-    // Helper for hazard level comparison
-    const hazardMap: Record<string, number> = { 'safe': 1, 'low': 2, 'medium': 3, 'high': 4, 'extreme': 5 };
-    const getHazardValue = (h?: string) => h ? hazardMap[h] || 1 : 1;
-
     if (!isOpen || !galaxy) return null;
 
-    // Map coordinates to percentage (Assume range -100 to 100)
-    // Setores profundos passam de ±100: ficam na borda em vez de sumir do mapa
-    const toMap = (v: number) => Math.min(97, Math.max(3, 50 + v / 2));
-    const mapX = toMap;
-    const mapY = toMap;
     const visibleSectors = megTechs ? galaxy.filter(s => isSectorVisible(s, megTechs)) : galaxy;
     const cycleSummary = cosmicCycle ?? computeCosmicCycleSummary({
         galaxy,
@@ -66,25 +55,7 @@ export const GalaxyModal: React.FC<GalaxyModalProps> = ({
         missions: fleetMissions
     });
 
-    const getDistance = (s: GalaxySector) => Math.sqrt(s.x * s.x + s.y * s.y);
-    const maxRange = spaceship.parts.engine * 25;
-
-    const canConquer = (sector: GalaxySector) => {
-        if (sector.isOwned) return false;
-        if (getDistance(sector) > maxRange) return false;
-        if (getHazardValue(sector.hazardLevel) > spaceship.parts.shields) return false;
-        if (spaceship.fuel < 5) return false;
-        if (spaceship.hull <= 0) return false;
-        return true;
-    };
-
-    const getConquerLabel = (sector: GalaxySector) => {
-        if (getDistance(sector) > maxRange) return 'FORA DE ALCANCE';
-        if (getHazardValue(sector.hazardLevel) > spaceship.parts.shields) return 'PERIGO LETAL';
-        if (spaceship.fuel < 5) return 'SEM COMBUSTÍVEL';
-        if (spaceship.hull <= 0) return 'CASCO DESTRUÍDO';
-        return 'CONQUISTAR';
-    };
+    const maxRange = getJumpRange(spaceship);
 
     const partNames: Record<string, string> = {
         shields: 'Escudos',
@@ -95,7 +66,7 @@ export const GalaxyModal: React.FC<GalaxyModalProps> = ({
     const partDescriptions: Record<string, string> = {
         shields: 'Aumenta resistência a zonas perigosas',
         engine: 'Aumenta o alcance de salto (+25 ly/nível)',
-        scanners: 'Reduz dificuldade aparente dos setores (-10%/nível)'
+        scanners: 'Reduz o poder exigido pelos setores (-10% por melhoria)'
     };
 
     return (
@@ -174,104 +145,15 @@ export const GalaxyModal: React.FC<GalaxyModalProps> = ({
                 {/* CONTENT */}
                 <div className="flex-1 relative overflow-hidden">
                     {view === 'map' ? (
-                        <div className="w-full h-full relative bg-stone-950 overflow-auto cursor-grab active:cursor-grabbing">
-                            <div className="absolute inset-0 bg-stone-950"></div>
-                            {/* Grid */}
-                            <div className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.03)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.03)_1px,transparent_1px)] bg-[size:50px_50px]"></div>
-
-                            {/* Range Circle */}
-                            <div
-                                className="absolute border border-stone-600 rounded-full pointer-events-none transform -translate-x-1/2 -translate-y-1/2"
-                                style={{
-                                    left: '50%',
-                                    top: '50%',
-                                    width: `${maxRange * 4}%`, // Visual approximation
-                                    height: `${maxRange * 4}%`
-                                }}
-                            ></div>
-
-                            {/* Sectors */}
-                            <div className="absolute inset-0">
-                                {visibleSectors.map(sector => {
-                                    const dist = getDistance(sector);
-                                    const inRange = dist <= maxRange;
-                                    const sectorHazard = getHazardValue(sector.hazardLevel);
-                                    const hazardSafe = sectorHazard <= spaceship.parts.shields;
-
-                                    return (
-                                        <button
-                                            key={sector.id}
-                                            onClick={() => setSelectedSector(sector)}
-                                            className={`absolute transform -translate-x-1/2 -translate-y-1/2 w-4 h-4 rounded-full transition-all duration-300 
-                                                ${!inRange ? 'bg-stone-800 text-stone-500 opacity-50' :
-                                                    sector.isOwned ? 'bg-emerald-500 text-emerald-400' :
-                                                        !hazardSafe ? 'bg-red-600 text-stone-300' :
-                                                            'bg-yellow-400 text-yellow-400'
-                                                }`}
-                                            style={{
-                                                left: `${mapX(sector.x)}%`,
-                                                top: `${mapY(sector.y)}%`
-                                            }}
-                                        >
-                                        </button>
-                                    );
-                                })}
-                            </div>
-
-                            {/* Selection Logic */}
-                            {selectedSector && (
-                                <div className="absolute bottom-4 left-4 right-4 bg-stone-900 border border-stone-700 p-4 rounded flex justify-between items-center duration-300">
-                                    <div>
-                                        <h3 className="text-xl font-bold text-stone-100 flex items-center gap-2">
-                                            {selectedSector.type === 'star' ? <Star size={16} className="text-yellow-400" /> : <Globe size={16} className="text-stone-200" />}
-                                            {selectedSector.name}
-                                        </h3>
-                                        <p className="text-stone-400 text-sm">{selectedSector.description}</p>
-                                        <div className="flex gap-4 mt-2 text-sm flex-wrap">
-                                            <span className={selectedSector.isOwned ? 'text-emerald-400' : 'text-red-400'}>
-                                                {selectedSector.isOwned ? 'CONQUISTADO' : 'HOSTIL'}
-                                            </span>
-                                            <span className="text-stone-200">
-                                                Dist: {Math.floor(getDistance(selectedSector))} ly
-                                            </span>
-                                            <span className="text-stone-400">
-                                                Nível: {selectedSector.level}
-                                            </span>
-                                            {selectedSector.hazardLevel && (
-                                                <span className={`${spaceship.parts.shields >= getHazardValue(selectedSector.hazardLevel) ? 'text-emerald-400' : 'text-stone-300 font-bold'}`}>
-                                                    Perigo: {{ safe: 'SEGURO', low: 'BAIXO', medium: 'MÉDIO', high: 'ALTO', extreme: 'EXTREMO' }[selectedSector.hazardLevel]} {spaceship.parts.shields < getHazardValue(selectedSector.hazardLevel) && '(ESCUDOS FRACOS)'}
-                                                </span>
-                                            )}
-                                        </div>
-                                    </div>
-
-                                    {!selectedSector.isOwned ? (
-                                        canConquer(selectedSector) ? (
-                                            <button
-                                                onClick={() => { onConquer(selectedSector.id); onPreparePlanetaryRun(selectedSector); }}
-                                                className="px-5 py-2.5 bg-red-700 hover:bg-red-600 text-stone-100 text-xs font-bold rounded transition-colors flex items-center gap-1.5"
-                                            >
-                                                Iniciar Conquista (Roguelike)
-                                            </button>
-                                        ) : (
-                                            <button
-                                                disabled={true}
-                                                className="px-5 py-2.5 rounded text-xs font-bold bg-stone-800 text-stone-500 cursor-not-allowed whitespace-nowrap"
-                                            >
-                                                {getConquerLabel(selectedSector)}
-                                            </button>
-                                        )
-                                    ) : (
-                                        <button
-                                            onClick={() => onPreparePlanetaryRun(selectedSector)}
-                                            className="px-5 py-2.5 bg-amber-600 hover:bg-amber-500 text-stone-950 text-xs font-bold rounded transition-colors flex items-center gap-1.5"
-                                        >
-                                            Incursão Planetária (Roguelike)
-                                        </button>
-                                    )}
-                                </div>
-                            )}
-                        </div>
+                        <GalaxyMap
+                            sectors={visibleSectors}
+                            spaceship={spaceship}
+                            partyPower={partyPower}
+                            starlightScanner={starlightUpgrades['galaxy_scanner'] || 0}
+                            megTechs={megTechs}
+                            onConquer={sector => { onConquer(sector.id); onPreparePlanetaryRun(sector); }}
+                            onExplore={onPreparePlanetaryRun}
+                        />
                     ) : view === 'hangar' ? (
                         <div className="p-8 h-full bg-stone-900 overflow-y-auto">
                             <h3 className="text-2xl font-bold text-stone-200 mb-6 flex items-center gap-2">
