@@ -1,5 +1,7 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { Square, Volume2 } from 'lucide-react';
 import mysteriousEntityImg from '../assets/npc/mysterious_entity.webp';
+import mysteriousEntitySpeakingImg from '../assets/npc/mysterious_entity_speaking.webp';
 import { getNextAscensionMilestone } from '../engine/ascensionMilestones';
 import {
     MYSTERIOUS_ENTITY_NAME,
@@ -8,10 +10,16 @@ import {
     getMysteriousEntityStage,
     type MysteriousEntityContext,
 } from '../engine/mysteriousEntity';
+import {
+    createMysteriousEntityVoiceCuePlayer,
+    type MysteriousEntityVoiceCuePlayer,
+} from '../engine/mysteriousEntityVoiceCue';
 
 export interface MysteriousEntityPanelProps {
     ascensions: number;
     context?: MysteriousEntityContext;
+    isSoundOn?: boolean;
+    voicePlayer?: Pick<MysteriousEntityVoiceCuePlayer, 'playCue' | 'stop' | 'setOnSpeakingChange'>;
 }
 
 const normalizeAsc = (value: number): number =>
@@ -19,24 +27,86 @@ const normalizeAsc = (value: number): number =>
         ? Math.floor(value)
         : 0;
 
+const TALK_FRAME_INTERVAL_MS = 180;
+
 export const MysteriousEntityPanel: React.FC<MysteriousEntityPanelProps> = ({
     ascensions,
     context = 'ascension',
+    isSoundOn = true,
+    voicePlayer,
 }) => {
+    const [isSpeaking, setIsSpeaking] = useState(false);
+    const [talkFrame, setTalkFrame] = useState(false);
+
+    const playerRef = useRef<Pick<
+        MysteriousEntityVoiceCuePlayer,
+        'playCue' | 'stop' | 'setOnSpeakingChange'
+    > | null>(voicePlayer ?? null);
+    if (!playerRef.current) {
+        playerRef.current = createMysteriousEntityVoiceCuePlayer(undefined, undefined, setIsSpeaking);
+    }
+
+    useEffect(() => {
+        if (voicePlayer) {
+            playerRef.current = voicePlayer;
+        }
+        playerRef.current?.setOnSpeakingChange(setIsSpeaking);
+        return () => {
+            playerRef.current?.setOnSpeakingChange(undefined);
+        };
+    }, [voicePlayer]);
+
+    useEffect(() => {
+        if (!isSoundOn) {
+            playerRef.current?.stop();
+        }
+    }, [isSoundOn]);
+
+    useEffect(() => {
+        if (!isSpeaking) {
+            setTalkFrame(false);
+            return;
+        }
+        setTalkFrame(true);
+        const id = setInterval(() => {
+            setTalkFrame((prev) => !prev);
+        }, TALK_FRAME_INTERVAL_MS);
+        return () => clearInterval(id);
+    }, [isSpeaking]);
+
+    useEffect(() => {
+        return () => {
+            playerRef.current?.stop();
+        };
+    }, []);
+
     const safeAsc = normalizeAsc(ascensions);
     const stage = getMysteriousEntityStage(safeAsc);
     const dialogue = getMysteriousEntityDialogue(safeAsc, context);
     const nextMilestone = getNextAscensionMilestone(safeAsc);
 
+    const handleVoiceToggle = () => {
+        if (!isSoundOn) return;
+        if (isSpeaking) {
+            playerRef.current?.stop();
+            return;
+        }
+        playerRef.current?.playCue(stage.id, context);
+    };
+
+    const portraitSrc = isSpeaking && talkFrame ? mysteriousEntitySpeakingImg : mysteriousEntityImg;
+
     return (
         <div
             data-testid="mysterious-entity-panel"
-            className="bg-stone-950 border border-stone-700 rounded p-3.5 flex flex-col sm:flex-row gap-3.5 items-center sm:items-start tabular-nums"
+            data-speaking={isSpeaking ? 'true' : 'false'}
+            className={`bg-stone-950 border ${isSpeaking ? 'border-amber-600' : 'border-stone-700'} rounded p-3.5 flex flex-col sm:flex-row gap-3.5 items-center sm:items-start tabular-nums transition-colors`}
         >
             <img
-                src={mysteriousEntityImg}
+                src={portraitSrc}
                 alt={MYSTERIOUS_ENTITY_NAME}
-                className="w-20 h-20 rounded border border-amber-700/70 object-cover object-top shrink-0 bg-stone-900"
+                data-testid="mysterious-entity-portrait"
+                className={`w-20 h-20 rounded border ${isSpeaking ? 'border-amber-500' : 'border-amber-700/70'} object-cover object-top shrink-0 bg-stone-900 transition-colors select-none`}
             />
             <div className="flex-1 min-w-0 space-y-1.5 text-center sm:text-left">
                 <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
@@ -50,6 +120,25 @@ export const MysteriousEntityPanel: React.FC<MysteriousEntityPanelProps> = ({
                     <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-stone-900 border border-stone-700 text-stone-300">
                         Asc. {safeAsc}
                     </span>
+                    {isSpeaking && (
+                        <span
+                            data-testid="mysterious-entity-speaking-badge"
+                            className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-stone-900 border border-amber-600 text-amber-300"
+                        >
+                            Falando
+                        </span>
+                    )}
+                    <button
+                        type="button"
+                        data-testid="mysterious-entity-voice-btn"
+                        onClick={handleVoiceToggle}
+                        disabled={!isSoundOn}
+                        title={isSoundOn ? (isSpeaking ? 'Silenciar voz' : 'Ouvir voz da Entidade') : 'Som desligado'}
+                        className="ml-auto px-2 py-0.5 rounded text-[11px] font-bold bg-stone-900 hover:bg-stone-800 disabled:opacity-40 disabled:cursor-not-allowed text-stone-200 border border-stone-700 flex items-center gap-1 transition-colors"
+                    >
+                        {isSpeaking ? <Square size={11} aria-hidden /> : <Volume2 size={12} aria-hidden />}
+                        <span>{isSpeaking ? 'Parar' : 'Ouvir'}</span>
+                    </button>
                 </div>
                 <p className="text-[11px] text-stone-400">{MYSTERIOUS_ENTITY_ROLE}</p>
                 <p
