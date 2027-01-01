@@ -357,6 +357,10 @@ export function GuildWarMobaBattle({
                                                     {unit.avatar}
                                                 </div>
 
+                                                {battleState.units.some(u => u.protectingId === unit.id) && (
+                                                    <Shield size={12} className="absolute -right-2 top-1 text-emerald-400" aria-label={`${unit.name} está sob proteção`} />
+                                                )}
+
                                                 {/* Indicador de Túnel Noclip */}
                                                 {(unit.noclipTimer || 0) > 0 && (
                                                     <div className="absolute -bottom-3 px-1 rounded bg-stone-900 text-stone-200 border border-stone-700 text-[10px] tabular-nums whitespace-nowrap">
@@ -452,14 +456,18 @@ export function GuildWarMobaBattle({
                         <div className="text-[11px] font-bold text-stone-400 flex items-center gap-1.5">
                             <Shield className="w-3.5 h-3.5 text-emerald-400" /> Heróis e Membros da Guilda
                         </div>
-                        <p className="text-[10px] text-stone-400 mb-1.5">Quem troca de rota recua até perto da base.</p>
+                        <p className="text-[10px] text-stone-400 mb-1.5">Quem troca de rota recua até perto da base. Com poder sobrando na rota, um membro protege sozinho o aliado mais ferido.</p>
                         <div className="space-y-1">
                             {alliedFighters.map(hero => {
                                 const hpPct = Math.round((hero.hp / hero.maxHp) * 100);
+                                const guarded = battleState.units.find(u => u.id === hero.protectingId);
                                 return (
                                     <div key={hero.id} className="bg-stone-950 border border-stone-700 rounded px-1.5 py-1 flex items-center gap-2 text-[11px]">
                                         <span className="text-base">{hero.avatar}</span>
-                                        <span className="flex-1 min-w-0 truncate font-bold text-stone-200" title={hero.name}>{hero.name}</span>
+                                        <span className="flex-1 min-w-0 font-bold text-stone-200">
+                                            <span className="block truncate" title={hero.name}>{hero.name}</span>
+                                            {guarded && <span className="block truncate text-[10px] font-normal text-emerald-400">Protege {guarded.name}</span>}
+                                        </span>
                                         {hero.isCarrier && <Flag size={12} className="text-yellow-400 shrink-0" aria-label="Portador da bandeira" />}
                                         <span className={`text-[10px] tabular-nums shrink-0 ${hero.isDead ? 'text-red-400' : hpPct < 35 ? 'text-yellow-400' : 'text-emerald-400'}`}>
                                             {hero.isDead ? `Volta em ${Math.ceil(hero.respawnTimer)}s` : `${hpPct}%`}

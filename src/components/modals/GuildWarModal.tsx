@@ -21,6 +21,8 @@ import { GuildWarMobaBattle } from './GuildWarMobaBattle';
 
 import { ClanAssaultBanner } from './ClanAssaultBanner';
 import type { ClanAssault } from '../../engine/clanAssault';
+import { GuildExpeditionPanel } from './GuildExpeditionPanel';
+import type { GuildExpeditionState } from '../../engine/guildExpedition';
 
 interface GuildWarModalProps {
     onClose: () => void;
@@ -52,6 +54,9 @@ interface GuildWarModalProps {
     clanAssault?: ClanAssault | null;
     guildDefense?: number;
     onReinforce?: () => void;
+    /** Conquistas que os membros tentam sozinhos */
+    guildExpedition?: GuildExpeditionState;
+    onToggleExpedition?: () => void;
     onUpgradeTerritoryModule?: (territoryId: string, moduleType: 'radioTower' | 'waterCondenser' | 'guardSoldiers') => void;
     onSummonMobaEntity?: (entityId: MobaEntityId, lane: MobaLane) => void;
     onMobaNoclipFlank?: (lane?: MobaLane) => void;
@@ -82,6 +87,8 @@ export function GuildWarModal({
     clanAssault = null,
     guildDefense = 0,
     onReinforce,
+    guildExpedition,
+    onToggleExpedition,
     onUpgradeTerritoryModule,
     onSummonMobaEntity,
     onMobaNoclipFlank,
@@ -219,6 +226,10 @@ export function GuildWarModal({
                 {clanAssault && assaultTarget && onReinforce && (
                     <ClanAssaultBanner assault={clanAssault} territory={assaultTarget} guildDefense={guildDefense} gold={gold} onReinforce={onReinforce}
                         partyPower={partyPower} battle={mobaWarState?.battleActive ? mobaWarState.mode ?? 'siege' : null} onDefend={isLeader ? handleDefend : undefined} />
+                )}
+
+                {isLeader && guild && guildExpedition && onToggleExpedition && !mobaWarState?.battleActive && (
+                    <GuildExpeditionPanel expedition={guildExpedition} guild={guild} territories={territories} partyPower={partyPower} onToggle={onToggleExpedition} />
                 )}
 
                 {/* Tab Content */}

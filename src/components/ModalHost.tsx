@@ -215,7 +215,7 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
     recruitExplorer, enlistMegHero, dismissMegHero, sendExplorer, recallExplorer, restExplorer, useAlmondWater,
     upgradeOutpost, craftGear, backroomsUnlockedTechs, researchTech,
     backroomsFloor, isBackroomsUnlocked, backroomsFloorProgress, backroomsBossHp, foundEntrances, encounterChoices, chooseEncounter,
-    clanAssault, guildDefense, reinforceTerritory,
+    clanAssault, guildDefense, reinforceTerritory, guildExpedition, toggleGuildExpedition,
     containedEntities, sectorModules, activeNoclipEvent, dimensionalInstability, laplaceState,
     captureEntity, resolveNoclip, upgradeSectorModule, sealDimensionalRift, unlockExplorerTalent, requestLaplaceAid,
     fakePlayers, elementalResonance, elementalEssences, ownedRelics, equippedRelics,
@@ -1242,6 +1242,8 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
             clanAssault={clanAssault.assault}
             guildDefense={guildDefense}
             onReinforce={reinforceTerritory}
+            guildExpedition={guildExpedition}
+            onToggleExpedition={toggleGuildExpedition}
             gold={gold}
             industryInventory={industry.inventory}
             onBombard={handleBombard}

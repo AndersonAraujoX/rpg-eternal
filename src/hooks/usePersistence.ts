@@ -17,6 +17,7 @@ import { hydrateTalents } from '../engine/soulTalents';
 import { getTransitionBoss } from '../engine/backrooms';
 import { migrateGuild } from '../engine/guild';
 import { restoreClanAssault, type ClanAssaultState } from '../engine/clanAssault';
+import { restoreGuildExpedition, type GuildExpeditionState } from '../engine/guildExpedition';
 import { migrateFoundEntrances } from '../engine/megAdvisor';
 import { sanitizeEncounterChoices, type EncounterChoices } from '../engine/megEncounters';
 import { mergeSavedAchievements } from '../engine/titles';
@@ -186,6 +187,8 @@ export interface PersistenceProps {
     setLaplaceState?: React.Dispatch<React.SetStateAction<LaplaceState>>;
     clanAssault: ClanAssaultState;
     setClanAssault: (state: ClanAssaultState) => void;
+    guildExpedition: GuildExpeditionState;
+    setGuildExpedition: (state: GuildExpeditionState) => void;
     fakePlayers: FakePlayer[];
     setFakePlayers: React.Dispatch<React.SetStateAction<FakePlayer[]>>;
     mobaWarState?: GuildWarMobaState | null;
@@ -342,6 +345,7 @@ export const usePersistence = (props: PersistenceProps) => {
         setEncounterChoices,
         setLaplaceState,
         setClanAssault,
+        setGuildExpedition,
         fakePlayers,
         setFakePlayers,
         hydrateMobaWar,
@@ -613,6 +617,7 @@ export const usePersistence = (props: PersistenceProps) => {
                 setEncounterChoices(sanitizeEncounterChoices(state.encounterChoices));
                 if (setLaplaceState) setLaplaceState(hydrateLaplaceState(state.laplaceState));
                 setClanAssault(restoreClanAssault(state.clanAssault));
+                setGuildExpedition(restoreGuildExpedition(state.guildExpedition));
                 if (typeof state.currentTutorialIndex === 'number') setCurrentTutorialIndex(state.currentTutorialIndex);
                 if (hydrateOffices && state.officesState) hydrateOffices(state.officesState);
                 if (hydrateStoryTutorial && state.storyTutorialState !== undefined) hydrateStoryTutorial(state.storyTutorialState);
@@ -813,6 +818,7 @@ export const usePersistence = (props: PersistenceProps) => {
                 encounterChoices: p.encounterChoices,
                 laplaceState: p.laplaceState,
                 clanAssault: p.clanAssault,
+                guildExpedition: p.guildExpedition,
                 fakePlayers: p.fakePlayers,
                 mobaWarState: p.mobaWarState,
                 territoryCostVersion: 1,

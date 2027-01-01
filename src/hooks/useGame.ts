@@ -3,6 +3,7 @@ import { getGuildClassMult } from '../engine/guild';
 import { getRoleBonus } from '../engine/guildChampions';
 import { calculateGuildContrabandDefenseBonus } from '../engine/socialBridges';
 import { useClanAssault } from './useClanAssault';
+import { useGuildExpedition } from './useGuildExpedition';
 import { SIEGE_SHIELD_ITEM } from '../engine/worldBoss';
 import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import {
@@ -3306,6 +3307,19 @@ export const useGame = (
         };
         return baseActions as any as GameActions;
     }, [petsState.setPets, guildState.setGuild, guildState.foundGuild, guildState.renameGuild, guildState.learnTechnique, guildState.recordVictory, guildState.recruitFighters, guildState.setChampionRole, guildState.contributeGuild, guildState.upgradeMonument, galaxyState.setTerritories, galaxyState.setSpaceship, galaxyState.setGalaxy, galaxyState.attackSector, galaxyState.upgradeSpaceship, world.setTower, world.setTowerBoss, world.setWeather, world.setWeatherTimer, world.enterDungeon, world.descendDungeon, world.exitDungeon, world.moveDungeon, world.enterRift, world.exitRift, world.startRift, world.selectBlessing, world.resolveRiftEvent, world.saveFormation, world.loadFormation, world.deleteFormation, world.setDungeonActive, voidGuardian.startChallenge, worldBossState.attackWorldBoss, worldBossState.claimReward, backrooms.researchTech, backrooms.setBackroomsResources, addLog, setIsSoundOn, setGameSpeed, setHeroes, setGold, setSouls, setTalents, setDivinity, setConstellations, setArtifacts, setClassMastery, setStarlightUpgrades, setStarlight, setPrestigeNodes, setTownVisited, setTown, setMarketStock, setArenaOpponents, setArenaRank, setGlory, setGuildQueue, setFakePlayers, setCurrentTutorialIndex, setActiveEvent, setDailyLoginClaimed, setDailyQuests, setLastDailyReset, setVoidActive, setVoidTimer, setRaidActive, setRaidTimer, setMonuments, setDungeonMastery, setTheme, setAutoSellRarity, setOfflineGains, ownedRelics, equippedRelics, elementalResonance, elementalEssences, voidMatter, finalIndustryInventory, setIndustryState, setLastStarForgeResetDate, setStarForgeDailyUses, mechanizedCardsFused, isWorldBossModalActive, backrooms.backroomsUnlockedTechs]);
+
+    /** Alguns lugares guardam uma relíquia para quem os conquista */
+    const collectTerritoryRelic = (territoryName: string) => {
+        const relicId = territoryName.includes('Fortaleza de Ferro') ? 'relic_banner' : territoryName.includes('Acampamento Titã') ? 'relic_gear' : null;
+        const relic = ANCIENT_RELICS.find(r => r.id === relicId);
+        if (relic) ACTIONS.collectRelic(relic);
+    };
+    const { guildExpedition, setGuildExpedition, toggleGuildExpedition } = useGuildExpedition({
+        territories: galaxyState.territories, setTerritories: galaxyState.setTerritories, partyPower, guild: guildState.guild,
+        isInBattle: () => mobaWarRef.current?.battleActive === true,
+        gainGuildXp: guildState.gainGuildXp, recordVictory: guildState.recordVictory,
+        onConquer: territory => collectTerritoryRelic(territory.name), addLog
+    });
     useEffect(() => { officeActionsRef.current = ACTIONS; }, [ACTIONS]);
 
     // CORE LOOP: o relógio é único e nunca reinicia; o corpo do tick é renovado a cada render,
@@ -4342,13 +4356,7 @@ export const useGame = (
                             if (t) guildState.recordVictory(t.owner);
                             addLog(`👑 Vitória Épica no MOBA! Território ${mobaResult.territoryName} conquistado! +${formatNumber(goldReward)} Ouro, +${formatNumber(xpReward)} XP da Guilda!`, 'achievement');
 
-                            if (mobaResult.territoryName.includes('Fortaleza de Ferro')) {
-                                const relic = ANCIENT_RELICS.find(r => r.id === 'relic_banner');
-                                if (relic) ACTIONS.collectRelic(relic);
-                            } else if (mobaResult.territoryName.includes('Acampamento Titã')) {
-                                const relic = ANCIENT_RELICS.find(r => r.id === 'relic_gear');
-                                if (relic) ACTIONS.collectRelic(relic);
-                            }
+                            collectTerritoryRelic(mobaResult.territoryName);
                         } else {
                             addLog(`💀 Derrota no confronto MOBA em ${mobaResult.territoryName}. A guilda rival manteve o controle.`, 'danger');
                         }
@@ -4486,6 +4494,8 @@ export const useGame = (
         setLaplaceState: backrooms.setLaplaceState,
         clanAssault,
         setClanAssault,
+        guildExpedition,
+        setGuildExpedition,
         fakePlayers,
         setFakePlayers,
         mobaWarState,
@@ -4791,6 +4801,8 @@ export const useGame = (
             clanAssault,
             guildDefense,
             reinforceTerritory,
+            guildExpedition,
+            toggleGuildExpedition,
             containedEntities: backrooms.containedEntities,
             sectorModules: backrooms.sectorModules,
             activeNoclipEvent: backrooms.activeNoclipEvent,
@@ -4849,7 +4861,7 @@ export const useGame = (
             refineSpaceOre,
             recordBossLevel,
         };
-    }, [mobaWarState, clanAssault, guildDefense, reinforceTerritory, buildings, gold, items, heroes, souls, resources, divinity, activeEvent, starlight, starlightUpgrades, partyPower, artifacts, petsState, guildState, galaxyState, gameStats, activeHeroes, boss.level, lastDailyReset, voidMatter, voidActive, voidTimer, world, worldBossState, dungeonMastery, classMastery, town, marketTrend, teamMorale, heroBonds, monuments, patronDeity, deityLevel, deityFavor, deityEnergy, runes, roguelike.roguelikeRun, roguelike.emberFragments, roguelike.roguelikeUpgrades, roguelike.startPlanetaryRun, roguelike.preparePlanetaryRun, roguelike.clearPlanetaryExpedition, abandonRoguelikeRun, backrooms.backroomsExplorers, backrooms.backroomsOutpost, backrooms.backroomsResources, backrooms.backroomsLogs, backrooms.backroomsFloor, backrooms.backroomsFloorProgress, backrooms.backroomsBossHp, backrooms.encounterChoices, fakePlayers, currentTutorialIndex, globalSynergies, cosmicDust, riftFragments, diceLuckUntil, activeSynergies, finalIndustryInventory, setIndustryState, dungeonFirstTickBuff, isMiningFrenzy, starForgeDailyUses, lastStarForgeResetDate, arenaAdrenalineActive, hasDonatedHighTierIndustry, unpurifiedRelics, unlockedRiftPerks, voidOvergrowthActive, mechanizedCardsFused, isWorldBossModalActive, autoFeedPets, fusionInputs, fusion.state, powerBreakdown, combatPowerReport, worldLeagueBuffs, cosmicCycle, refineSpaceOre, hybridAvatar, expeditionModes.state, logistics, offices, ariaMissions, liminalMarket, memoGlobalModifiers, unlockedEraAutomations, progression.gates, megFrontier]);
+    }, [mobaWarState, clanAssault, guildDefense, reinforceTerritory, guildExpedition, toggleGuildExpedition, buildings, gold, items, heroes, souls, resources, divinity, activeEvent, starlight, starlightUpgrades, partyPower, artifacts, petsState, guildState, galaxyState, gameStats, activeHeroes, boss.level, lastDailyReset, voidMatter, voidActive, voidTimer, world, worldBossState, dungeonMastery, classMastery, town, marketTrend, teamMorale, heroBonds, monuments, patronDeity, deityLevel, deityFavor, deityEnergy, runes, roguelike.roguelikeRun, roguelike.emberFragments, roguelike.roguelikeUpgrades, roguelike.startPlanetaryRun, roguelike.preparePlanetaryRun, roguelike.clearPlanetaryExpedition, abandonRoguelikeRun, backrooms.backroomsExplorers, backrooms.backroomsOutpost, backrooms.backroomsResources, backrooms.backroomsLogs, backrooms.backroomsFloor, backrooms.backroomsFloorProgress, backrooms.backroomsBossHp, backrooms.encounterChoices, fakePlayers, currentTutorialIndex, globalSynergies, cosmicDust, riftFragments, diceLuckUntil, activeSynergies, finalIndustryInventory, setIndustryState, dungeonFirstTickBuff, isMiningFrenzy, starForgeDailyUses, lastStarForgeResetDate, arenaAdrenalineActive, hasDonatedHighTierIndustry, unpurifiedRelics, unlockedRiftPerks, voidOvergrowthActive, mechanizedCardsFused, isWorldBossModalActive, autoFeedPets, fusionInputs, fusion.state, powerBreakdown, combatPowerReport, worldLeagueBuffs, cosmicCycle, refineSpaceOre, hybridAvatar, expeditionModes.state, logistics, offices, ariaMissions, liminalMarket, memoGlobalModifiers, unlockedEraAutomations, progression.gates, megFrontier]);
 
 
     return result;

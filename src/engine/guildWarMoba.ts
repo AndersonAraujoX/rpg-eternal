@@ -44,6 +44,8 @@ export interface MobaUnit {
     specialEffect?: 'blind_towers' | 'hunt_carrier' | 'stealth_ambush' | 'party_chaos';
     stealthRemaining?: number;
     noclipTimer?: number;
+    /** Quem este membro da guilda está protegendo agora */
+    protectingId?: string;
 }
 
 export interface MobaTower {
@@ -209,6 +211,15 @@ export const getCompanionStrength = (guild: Pick<Guild, 'members' | 'champions'>
     const champions = getChampions(guild).map(c => getChampionStrength(c.power)).sort((a, b) => b - a).slice(0, COMPANION_COUNT);
     return 0.6 + crowd + champions.reduce((sum, strength) => sum + strength, 0) * 0.01;
 };
+
+/** Proteção entre aliados: metade da perda de vida passa para o membro que protege */
+export const GUARD_SHARE = 0.5;
+/** Abaixo desta vida um aliado pede proteção; ela acaba quando ele se recupera até o segundo valor */
+const GUARD_NEED_HP = 0.6;
+const GUARD_RELEASE_HP = 0.8;
+/** Quem protege precisa estar inteiro para começar e para antes de ficar em perigo */
+const GUARD_START_HP = 0.7;
+const GUARD_STOP_HP = 0.45;
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
@@ -591,6 +602,56 @@ const shiftRival = (units: MobaUnit[]): void => {
     helper.position = Math.max(helper.position, 100 - LANE_SWITCH_POSITION);
 };
 
+const hpRatio = (u: MobaUnit): number => u.hp / u.maxHp;
+const fightingStrength = (u: MobaUnit): number => u.attack * hpRatio(u);
+
+/** Poder que sobra na rota: força dos aliados menos a dos rivais. Tropas não contam. */
+export const getSpareLanePower = (units: MobaUnit[], lane: MobaLane): number => Math.max(0, units.reduce((sum, u) =>
+    u.isDead || u.type === 'minion' || u.lane !== lane || (u.noclipTimer ?? 0) > 0 ? sum : sum + (u.side === 'allied' ? 1 : -1) * fightingStrength(u), 0));
+
+interface Guard { protector: MobaUnit; /** Vida que o membro ainda pode perder pelo aliado neste ciclo */ budget: number }
+
+/**
+ * Membros da guilda em rota com poder sobrando protegem sozinhos o aliado mais ferido, em qualquer rota.
+ * Ninguém muda de rota: isso continua sendo ordem do jogador. Cada membro protege um aliado por vez.
+ */
+const assignGuards = (units: MobaUnit[], dt: number): { guards: Map<string, Guard>; started: { protector: MobaUnit; target: MobaUnit }[] } => {
+    const guards = new Map<string, Guard>();
+    const started: { protector: MobaUnit; target: MobaUnit }[] = [];
+    const ready = (u: MobaUnit) => u.side === 'allied' && !u.isDead && (u.noclipTimer ?? 0) <= 0;
+    const spare = new Map(MOBA_LANES.map(lane => [lane, getSpareLanePower(units, lane) * dt]));
+    const members = units.filter(u => u.side === 'allied' && u.type === 'guild_bot');
+    const previous = new Map(members.map(u => [u.id, u.protectingId]));
+    members.forEach(u => { u.protectingId = undefined; });
+
+    const free = new Set(members.filter(u => ready(u) && !u.isCarrier && (spare.get(u.lane) ?? 0) > 0
+        && hpRatio(u) > (previous.get(u.id) ? GUARD_STOP_HP : GUARD_START_HP)));
+    const protect = (protector: MobaUnit, target: MobaUnit) => {
+        // O poder que sobra na rota é um só: dois membros dela não gastam a mesma sobra
+        const budget = Math.min(spare.get(protector.lane) ?? 0, target.maxHp * MAX_HP_LOSS_PER_SECOND * GUARD_SHARE * dt);
+        if (budget <= 0) return;
+        spare.set(protector.lane, (spare.get(protector.lane) ?? 0) - budget);
+        free.delete(protector);
+        protector.protectingId = target.id;
+        guards.set(target.id, { protector, budget });
+        if (previous.get(protector.id) !== target.id) started.push({ protector, target });
+    };
+
+    // Quem já protege continua até o aliado se recuperar, para a proteção não ficar pulando
+    [...free].forEach(protector => {
+        const target = units.find(u => u.id === previous.get(protector.id));
+        if (target && ready(target) && hpRatio(target) < GUARD_RELEASE_HP) protect(protector, target);
+    });
+    units.filter(u => ready(u) && (u.type === 'hero' || u.type === 'guild_bot') && !u.protectingId && !guards.has(u.id) && hpRatio(u) < GUARD_NEED_HP)
+        .sort((a, b) => hpRatio(a) - hpRatio(b))
+        .forEach(target => {
+            const protector = [...free].filter(u => u.id !== target.id && hpRatio(u) > GUARD_START_HP)
+                .sort((a, b) => Number(b.lane === target.lane) - Number(a.lane === target.lane) || hpRatio(b) - hpRatio(a))[0];
+            if (protector) protect(protector, target);
+        });
+    return { guards, started };
+};
+
 /**
  * Executa um ciclo da simulação em tempo real.
  * Atualiza posições, colisões de combate, mecânica de captura da bandeira,
@@ -766,10 +827,33 @@ export const simulateGuildWarMobaTick = (
     };
     // Tropas caem de uma vez; os demais perdem no máximo uma fração da vida por segundo, mesmo cercados
     const hpFloor = new Map(units.map(u => [u.id, u.type === 'minion' ? 0 : Math.max(0, u.hp - Math.ceil(u.maxHp * MAX_HP_LOSS_PER_SECOND * dt))]));
+    const { guards, started } = assignGuards(units, dt);
+    started.forEach(({ protector, target }) => newLogs.push({
+        id: `guard-${protector.id}-${target.id}-${now}`, message: `🛡️ ${protector.name} está protegendo ${target.name}!`, type: 'info', timestamp: now
+    }));
+    const hpBefore = new Map([...guards.keys()].map(id => [id, units.find(u => u.id === id)!.hp]));
+    const lostUnguarded = new Map<string, number>();
     const hurt = (target: MobaUnit, rawDamage: number) => {
         const damage = target.side === 'rival' ? rawDamage
             : rawDamage * (isHolding(target) ? DEFEND_DAMAGE_TAKEN : 1) * (chaosLanes.has(target.lane) ? PARTY_CHAOS_DAMAGE : 1);
-        target.hp = Math.min(target.hp, Math.max(hpFloor.get(target.id) ?? 0, target.hp - damage));
+        const floor = hpFloor.get(target.id) ?? 0;
+        const guard = guards.get(target.id);
+        const before = hpBefore.get(target.id);
+        if (!guard || before === undefined) {
+            target.hp = Math.min(target.hp, Math.max(floor, target.hp - damage));
+            return;
+        }
+        // Parte da perda vai para quem protege, que nunca cai nem passa do próprio limite por causa disso
+        const alreadyLost = lostUnguarded.get(target.id) ?? 0;
+        const lost = Math.min(before - floor, alreadyLost + damage) - alreadyLost;
+        if (lost <= 0) return;
+        lostUnguarded.set(target.id, alreadyLost + lost);
+        const { protector } = guard;
+        const room = protector.isDead ? 0 : protector.hp - Math.max(hpFloor.get(protector.id) ?? 0, protector.maxHp * GUARD_STOP_HP);
+        const absorbed = Math.max(0, Math.min(lost * GUARD_SHARE, guard.budget, room));
+        guard.budget -= absorbed;
+        protector.hp -= absorbed;
+        target.hp = Math.max(0, target.hp - (lost - absorbed));
     };
     const pickFoe = (foes: MobaUnit[], unit: MobaUnit): MobaUnit | undefined => foes
         .filter(foe => !foe.isDead && Math.abs(foe.position - unit.position) <= 5)
@@ -1048,6 +1132,11 @@ export const simulateGuildWarMobaTick = (
                 }
             }
         });
+    });
+
+    // Quem caiu, ou teve o protegido derrubado, não aparece mais protegendo
+    units.forEach(u => {
+        if (u.protectingId && (u.isDead || units.some(t => t.id === u.protectingId && t.isDead))) u.protectingId = undefined;
     });
 
     // Limpar minions mortos
