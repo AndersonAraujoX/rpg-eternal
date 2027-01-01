@@ -360,9 +360,11 @@ export const createInitialMobaUnits = (
         });
     };
     const heroCount = heroesToDeploy.length;
+    const championNames = new Set(getChampions(guild).map(c => c.name));
     const companions = [
         ...[...getChampions(guild)].sort((x, y) => y.power - x.power).map(c => ({ id: `champion-${c.name}`, name: c.name, avatar: c.emoji })),
-        ...alliedBots.map(bot => ({ id: String(bot.id), name: bot.name, avatar: bot.avatar })),
+        // O lutador vencido na Arena continua no ranking: sem o filtro ele entraria duas vezes
+        ...alliedBots.filter(bot => !championNames.has(bot.name)).map(bot => ({ id: String(bot.id), name: bot.name, avatar: bot.avatar })),
         ...[1, 2, 3].map(n => ({ id: `guard-${n}`, name: `Guarda da Guilda ${n}`, avatar: '🛡️' }))
     ].slice(0, COMPANION_COUNT);
     const companionPower = alliedPower * getCompanionStrength(guild);
@@ -877,14 +879,14 @@ export const simulateGuildWarMobaTick = (
                         flag.carrierId = null;
                         nearestEnemy.isCarrier = false;
                         newLogs.push({
-                            id: `carrier-killed-${now}`,
+                            id: `carrier-killed-${nearestEnemy.id}-${now}`,
                             message: `💥 ${ally.name} abateu o portador da bandeira rival!`,
                             type: 'achievement',
                             timestamp: now
                         });
                     } else if (nearestEnemy.type === 'hero') {
                         newLogs.push({
-                            id: `hero-kill-${now}`,
+                            id: `hero-kill-${nearestEnemy.id}-${now}`,
                             message: `⚔️ ${ally.name} derrotou ${nearestEnemy.name}!`,
                             type: 'success',
                             timestamp: now
@@ -896,7 +898,8 @@ export const simulateGuildWarMobaTick = (
                 const focus = ally.type === 'minion' ? 1 : stance === 'push' ? PUSH_TOWER_DAMAGE : stance === 'flag' ? FLAG_TOWER_DAMAGE : 1;
                 const dmg = Math.max(1, Math.floor(ally.attack * 0.7 * focus));
                 nearestRivalTower.hp = Math.max(0, nearestRivalTower.hp - dmg);
-                if (nearestRivalTower.hp <= 0) {
+                // Vários golpes no mesmo segundo derrubam a torre uma vez só
+                if (nearestRivalTower.hp <= 0 && !nearestRivalTower.destroyed) {
                     nearestRivalTower.destroyed = true;
                     alliedScore += SCORE_TOWER;
                     newLogs.push({
@@ -995,7 +998,7 @@ export const simulateGuildWarMobaTick = (
             } else if (isNearTower && nearestAlliedTower) {
                 const dmg = Math.max(1, Math.floor(rival.attack * 0.7));
                 nearestAlliedTower.hp = Math.max(0, nearestAlliedTower.hp - dmg);
-                if (nearestAlliedTower.hp <= 0) {
+                if (nearestAlliedTower.hp <= 0 && !nearestAlliedTower.destroyed) {
                     nearestAlliedTower.destroyed = true;
                     rivalScore += SCORE_TOWER;
                     newLogs.push({

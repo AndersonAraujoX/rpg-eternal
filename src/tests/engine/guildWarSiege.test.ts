@@ -1,3 +1,4 @@
+import type { FakePlayer } from '../../engine/playerSimulation';
 import { describe, it, expect } from 'vitest';
 import { applyTerritoryUpgrade, repairTerritoryUpgradeCost } from '../../engine/guildWar';
 import {
@@ -134,6 +135,13 @@ describe('membros da guilda na batalha', () => {
         expect(new Set(members.map(u => u.lane)).size).toBe(3);
     });
 
+    it('campeão que também está no ranking da Arena não luta em dobro', () => {
+        const bots = Array.from({ length: 4 }, (_, i) => ({ id: `b${i}`, name: 'Rex', avatar: '🐺', power: 10 })) as unknown as FakePlayer[];
+        const guild = { members: 2, champions: [champion('Rex', 5000)] };
+        const members = initGuildWarMobaBattle(territory(), PARTY, bots, 'G', 1000, guild).units.filter(u => u.side === 'allied' && u.type === 'guild_bot');
+        expect(members.map(u => u.name)).toEqual(['Rex', 'Guarda da Guilda 1', 'Guarda da Guilda 2']);
+    });
+
     it('os rivais têm o mesmo número de lutadores', () => {
         for (const n of [1, 3, 5]) {
             const { units } = initGuildWarMobaBattle(territory(), PARTY.slice(0, n), [], 'G', 1000);
@@ -147,6 +155,21 @@ describe('membros da guilda na batalha', () => {
         expect(getCompanionStrength({ members: 30 })).toBeGreaterThan(small);
         expect(getCompanionStrength({ members: 1, champions: [champion('A', 1e6)] })).toBeGreaterThan(small);
         expect(getCompanionStrength({ members: 1e9, champions: Array.from({ length: 10 }, (_, i) => champion(`c${i}`, 1e99)) })).toBeLessThanOrEqual(1.1);
+    });
+});
+
+describe('torre derrubada', () => {
+    it.each(['allied', 'rival'] as const)('vale uma vez só, mesmo com vários golpes do lado %s no mesmo segundo', side => {
+        const start = initGuildWarMobaBattle(territory(), PARTY, [], 'G', 1000);
+        const foe = side === 'allied' ? 'rival' : 'allied';
+        const tower = start.towers.find(t => t.side === foe && t.lane === 'top' && !t.isNexus)!;
+        const next = simulateGuildWarMobaTick({
+            ...start, prepLeft: 0,
+            towers: start.towers.map(t => (t.id === tower.id ? { ...t, hp: 1 } : t)),
+            units: start.units.filter(u => u.side === side).map(u => ({ ...u, lane: 'top' as const, position: tower.position }))
+        }, 1);
+        expect(side === 'allied' ? next.alliedScore : next.rivalScore).toBe(500);
+        expect(new Set(next.warLogs.map(l => l.id)).size).toBe(next.warLogs.length);
     });
 });
 

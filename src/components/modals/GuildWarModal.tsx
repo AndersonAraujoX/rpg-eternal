@@ -133,23 +133,23 @@ export function GuildWarModal({
                 </button>
 
                 {/* Header with Fused Mode Navigation */}
-                <div className="p-4 border-b border-stone-700 shrink-0 bg-stone-950">
-                    <div className="flex items-center justify-between mb-3">
-                        <div className="flex items-center gap-3">
-                            <div className="w-10 h-10 rounded bg-stone-900 border border-stone-700 flex items-center justify-center text-xl">
+                <div className="p-3 sm:p-4 border-b border-stone-700 shrink-0 bg-stone-950">
+                    <div className="flex flex-col gap-2 mb-3 md:flex-row md:items-center md:justify-between">
+                        <div className="flex items-center gap-3 pr-10 md:pr-0">
+                            <div className="shrink-0 w-10 h-10 rounded bg-stone-900 border border-stone-700 flex items-center justify-center text-xl">
                                 <Swords size={20} aria-hidden />
                             </div>
                             <div>
-                                <h2 className="text-xl font-bold text-stone-200 flex items-center gap-2">
+                                <h2 className="text-sm sm:text-xl font-bold text-stone-200 flex items-center gap-2">
                                     Guerra de Guildas & Conquista Mundial
                                 </h2>
-                                <p className="text-xs text-stone-400">
+                                <p className="hidden sm:block text-xs text-stone-400">
                                     Simulação de MOBA e Pega-Bandeira em tempo real pelos territórios do continente
                                 </p>
                             </div>
                         </div>
 
-                        <div className="flex gap-2.5 mr-10">
+                        <div className="flex gap-2 overflow-x-auto md:shrink-0 md:overflow-visible md:gap-2.5 md:mr-10 max-md:[&>div]:shrink-0">
                             <div className="bg-stone-800 px-3 py-1.5 rounded border border-stone-700 text-center">
                                 <div className="text-[10px] text-stone-400 font-bold">Poder do Exército</div>
                                 <div className="text-base font-bold text-stone-100 flex items-center justify-center gap-1">

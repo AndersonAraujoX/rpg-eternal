@@ -10,6 +10,7 @@ import {
     type MobaTacticalStance
 } from '../../engine/guildWarMoba';
 import { formatNumber } from '../../utils';
+import { getLaneOffsets } from './guildWarLanes';
 
 interface GuildWarMobaBattleProps {
     battleState: GuildWarMobaState;
@@ -91,10 +92,10 @@ export function GuildWarMobaBattle({
         <div className="flex-1 flex flex-col bg-stone-950 text-stone-100 overflow-hidden select-none relative">
             {/* Top Scoreboard & Flag Tracker */}
             <div className="bg-stone-900 border-b border-stone-700 p-3 flex flex-col gap-2 shrink-0">
-                <div className="flex justify-between items-center px-4">
+                <div className="flex justify-between items-center gap-2 sm:px-4">
                     {/* Aliados */}
-                    <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded bg-stone-900 border border-stone-700 flex items-center justify-center text-xl">
+                    <div className="flex min-w-0 items-center gap-3">
+                        <div className="hidden w-10 h-10 rounded bg-stone-900 border border-stone-700 sm:flex items-center justify-center text-xl">
                             <Shield size={20} aria-hidden />
                         </div>
                         <div>
@@ -151,7 +152,7 @@ export function GuildWarMobaBattle({
                     </div>
 
                     {/* Rivais */}
-                    <div className="flex items-center gap-3 text-right">
+                    <div className="flex min-w-0 items-center gap-3 text-right">
                         <div>
                             <div className="text-xs text-red-400 font-bold">
                                 {battleState.rivalGuildName}
@@ -160,7 +161,7 @@ export function GuildWarMobaBattle({
                                 {formatNumber(battleState.rivalScore)}
                             </div>
                         </div>
-                        <div className="w-10 h-10 rounded bg-red-950 border border-red-800 flex items-center justify-center text-xl">
+                        <div className="hidden w-10 h-10 rounded bg-red-950 border border-red-800 sm:flex items-center justify-center text-xl">
                             <Skull size={20} aria-hidden />
                         </div>
                     </div>
@@ -180,12 +181,13 @@ export function GuildWarMobaBattle({
             </div>
 
             {/* Main Arena: 3 Rotas do MOBA + CTF */}
-            <div className="flex-1 flex overflow-hidden">
+            <div className="flex-1 min-h-0 flex flex-col overflow-y-auto md:flex-row md:overflow-hidden">
                 {/* Visualizador do Campo de Batalha */}
-                <div className="flex-1 flex flex-col justify-around p-4 gap-4 bg-stone-900 overflow-y-auto">
+                <div className="shrink-0 flex flex-col p-2 gap-2 bg-stone-900 md:flex-1 md:shrink md:min-w-0 md:p-4 md:gap-4 md:overflow-y-auto">
                     {lanes.map(lane => {
                         const laneUnits = battleState.units.filter(u => !u.isDead && u.lane === lane.id);
                         const laneTowers = battleState.towers.filter(t => t.lane === lane.id || (t.isNexus && lane.id === 'mid'));
+                        const offsets = getLaneOffsets(laneUnits);
                         const isSelectedLane = selectedLane === lane.id;
                         const fighters = (side: 'allied' | 'rival') => laneUnits.filter(u => u.side === side && u.type !== 'minion').length;
 
@@ -219,7 +221,7 @@ export function GuildWarMobaBattle({
                                 </div>
 
                                 {/* Pista da Rota com Trilhos (0% a 100%) */}
-                                <div className="relative h-16 bg-stone-950 rounded border border-stone-700 overflow-hidden flex items-center px-6">
+                                <div className="relative h-20 bg-stone-950 rounded border border-stone-700 overflow-hidden flex items-center px-6">
                                     {/* Linha de marcha */}
                                     <div className="absolute inset-x-0 h-1 bg-stone-700" />
 
@@ -314,15 +316,17 @@ export function GuildWarMobaBattle({
                                     )}
 
                                     {/* Unidades em Movimento / Combate na Rota */}
-                                    {laneUnits.map((unit, index) => {
+                                    {laneUnits.map(unit => {
+                                        const offset = offsets.get(unit.id) ?? { x: 0, y: 0 };
                                         const isAlly = unit.side === 'allied';
                                         const hpPct = Math.round((unit.hp / unit.maxHp) * 100);
 
                                         return (
                                             <div
                                                 key={unit.id}
-                                                className="absolute -translate-x-1/2 z-30 flex flex-col items-center transition-all duration-300"
-                                                style={{ left: `${unit.position}%`, marginTop: ((index % 3) - 1) * 14 }}
+                                                data-testid={`lane-unit-${unit.id}`}
+                                                className="absolute top-1/2 z-30 flex flex-col items-center transition-all duration-300"
+                                                style={{ left: `${unit.position}%`, transform: `translate(calc(-50% + ${offset.x}px), calc(-50% + ${offset.y}px))` }}
                                             >
                                                 {/* Indicador de Bandeira no Portador */}
                                                 {unit.isCarrier && (
@@ -369,7 +373,7 @@ export function GuildWarMobaBattle({
                 </div>
 
                 {/* Painel Lateral: Heróis da Guilda, Habilidades & Logs */}
-                <div className="w-80 bg-stone-900 border-l border-stone-700 shrink-0 overflow-y-auto">
+                <div className="w-full shrink-0 bg-stone-900 border-t border-stone-700 md:w-80 md:border-t-0 md:border-l md:overflow-y-auto">
                     {/* Posturas Táticas */}
                     <div className="p-3 border-b border-stone-700">
                         <div className="text-[11px] font-bold text-stone-400 mb-2 flex items-center gap-1.5">
