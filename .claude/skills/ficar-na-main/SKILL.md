@@ -31,7 +31,7 @@ O script só troca de branch e avança a `main` até a do GitHub. Ele não faz c
 ## Regras
 
 - Não crie branches por conta própria: neste projeto o trabalho é feito na `main`. Só crie se a pessoa pedir, e volte para a `main` no fim.
-- Commit e push continuam dependendo do pedido da pessoa. Um push na `main` **publica o jogo** no GitHub Pages; diga isso ao pedir a confirmação.
+- A pessoa autorizou commit e push ao fim de cada etapa: use a skill `publicar-etapa`. Um push na `main` **publica o jogo** no GitHub Pages.
 - Commits que ficaram em outra branch não vão para a `main` sozinhos. Liste-os e pergunte se devem entrar.
 - No commit, adicione só os arquivos da sua tarefa, pelo nome. Nunca `git add -A`: pode haver trabalho de outra sessão na pasta.
 - Nunca use `git stash`, `git reset --hard`, `git checkout -f`, `git switch -f` ou `git clean` para conseguir trocar de branch.
