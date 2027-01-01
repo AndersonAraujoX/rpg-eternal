@@ -123,7 +123,7 @@ export const LaplaceThreeStage: React.FC<LaplaceThreeStageProps> = ({ phase, moo
         renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
         renderer.toneMapping = THREE.ACESFilmicToneMapping;
         renderer.toneMappingExposure = 1.05;
-        container.innerHTML = '';
+        // Os filhos do contêiner são do React: só acrescenta o canvas, nunca os apaga
         container.appendChild(renderer.domElement);
         setWebglReady(true);
 
