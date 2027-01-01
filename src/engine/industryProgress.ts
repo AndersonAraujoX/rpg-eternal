@@ -19,8 +19,12 @@ export const SPACE_TECH_ID = 'tech_space_productivity';
 export const ROCKET_SPEED_BONUS = 0.02;
 export const SPACE_PRODUCTIVITY_BONUS = 0.02;
 
-/** Cada foguete lançado acelera a fábrica para sempre. */
-export const getRocketSpeed = (rocketsLaunched = 0): number => 1 + ROCKET_SPEED_BONUS * rocketsLaunched;
+/** Foguetes que ainda somam velocidade; os seguintes rendem só Ciência Espacial */
+export const MAX_ROCKET_BONUSES = 25;
+
+/** Cada um dos primeiros foguetes acelera a fábrica para sempre. */
+export const getRocketSpeed = (rocketsLaunched = 0): number =>
+    1 + ROCKET_SPEED_BONUS * Math.min(rocketsLaunched, MAX_ROCKET_BONUSES);
 
 /** A pesquisa repetível fica 500 pontos mais cara a cada nível. */
 export const getTechPoints = (tech: TechNode, spaceLevel = 0): number =>

@@ -1,4 +1,4 @@
-import { MACHINES, RECIPES } from './industry';
+import { MACHINES, findRecipeFor, getItemEffort } from './industry';
 import { getRecipeLockText, type RecipeAccess } from './industryDiagnosis';
 import { getMachineLock } from './industryMachines';
 
@@ -24,6 +24,8 @@ export interface IndustryOrder {
 export interface OrderProgress {
     done: number;
     skips: number;
+    /** Tamanho do próximo pedido; sobe a cada entrega */
+    size: number;
     itemId?: string;
 }
 export type OrdersState = Partial<Record<OrderClient, OrderProgress>>;
@@ -46,31 +48,22 @@ const POOLS: Record<OrderClient, readonly string[]> = {
 const CHOICES = 5;
 
 const FIRST_ORDER_EFFORT = 600;
-const EFFORT_GROWTH = 0.25;
-const MAX_GROWTH_ORDERS = 40;
+/** Cada pedido é 12% maior: uma fábrica grande não esvazia a fila em minutos */
+const EFFORT_GROWTH = 1.12;
+
+const LEGACY_MAX_SIZE = 20;
 
 const GOLD_PER_EFFORT = 10;
-const GUILD_XP_PER_EFFORT = 0.5;
-const SCRAP_PER_EFFORT = 1 / 40;
+// XP e sucata crescem bem menos que o pedido, para a fábrica não comprar sozinha a guilda e a M.E.G.
+const FIRST_GUILD_XP = 300;
+const GUILD_XP_GROWTH = 1.06;
+const FIRST_SCRAP = 10;
+const SCRAP_PER_SIZE = 0.25;
 
-const recipeOf = (itemId: string) => RECIPES.find(r => r.outputs[itemId]);
-
-const effortCache = new Map<string, number>();
-/** Segundos de uma máquina básica para fazer uma unidade, somando toda a cadeia. */
-export function getItemEffort(itemId: string): number {
-    const cached = effortCache.get(itemId);
-    if (cached !== undefined) return cached;
-    const recipe = recipeOf(itemId);
-    if (!recipe) return 1;
-    const inputs = Object.entries(recipe.inputs).reduce((sum, [id, amount]) => sum + amount * getItemEffort(id), 0);
-    const effort = (recipe.time + inputs) / recipe.outputs[itemId];
-    effortCache.set(itemId, effort);
-    return effort;
-}
 
 /** Receita, máquina e toda a cadeia de insumos liberadas. */
 export function canProduce(itemId: string, access: RecipeAccess): boolean {
-    const recipe = recipeOf(itemId);
+    const recipe = findRecipeFor(itemId);
     return recipe !== undefined
         && getRecipeLockText(recipe.id, access) === null
         && MACHINES.some(m => m.type === recipe.machineType && !getMachineLock(m.id, access.megTechs))
@@ -82,11 +75,11 @@ export const getOrderChoices = (client: OrderClient, access: RecipeAccess): stri
         .sort((a, b) => getItemEffort(a) - getItemEffort(b))
         .slice(-CHOICES);
 
-function getReward(client: OrderClient, effort: number, done: number): OrderReward {
+function getReward(client: OrderClient, effort: number, size: number, done: number): OrderReward {
     if (client === 'town') return { gold: Math.round(effort * GOLD_PER_EFFORT) };
-    if (client === 'guild') return { guildXp: Math.round(effort * GUILD_XP_PER_EFFORT) };
+    if (client === 'guild') return { guildXp: Math.round(FIRST_GUILD_XP * GUILD_XP_GROWTH ** size) };
     return {
-        scrap: Math.max(1, Math.round(effort * SCRAP_PER_EFFORT)),
+        scrap: Math.round(FIRST_SCRAP + SCRAP_PER_SIZE * size),
         almondWater: 1,
         // Uma peça anômala a cada três entregas
         ...((done + 1) % 3 === 0 ? { anomalyParts: 1 } : {})
@@ -95,20 +88,20 @@ function getReward(client: OrderClient, effort: number, done: number): OrderRewa
 
 /** Pedido atual do cliente; `null` se a fábrica ainda não faz nada do que ele quer. */
 export function getOrder(client: OrderClient, orders: OrdersState | undefined, access: RecipeAccess): IndustryOrder | null {
-    const { done = 0, skips = 0, itemId: pinned } = orders?.[client] ?? {};
+    const { done = 0, skips = 0, size = 0, itemId: pinned } = orders?.[client] ?? {};
     const choices = getOrderChoices(client, access);
     const itemId = pinned && POOLS[client].includes(pinned) ? pinned : choices[(done + skips) % choices.length];
     if (!itemId) return null;
-    const target = FIRST_ORDER_EFFORT * (1 + EFFORT_GROWTH * Math.min(done, MAX_GROWTH_ORDERS));
+    const target = FIRST_ORDER_EFFORT * EFFORT_GROWTH ** size;
     const amount = Math.max(1, Math.round(target / getItemEffort(itemId)));
-    return { client, itemId, amount, reward: getReward(client, amount * getItemEffort(itemId), done) };
+    return { client, itemId, amount, reward: getReward(client, amount * getItemEffort(itemId), size, done) };
 }
 
 /** Passa ao próximo pedido, por entrega ou troca, sem repetir o item quando há outro. */
 export function advanceOrder(
     client: OrderClient, orders: OrdersState | undefined, access: RecipeAccess, delivered: boolean
 ): OrdersState {
-    const before = orders?.[client] ?? { done: 0, skips: 0 };
+    const before = orders?.[client] ?? { done: 0, skips: 0, size: 0 };
     const current = getOrder(client, orders, access)?.itemId;
     const choices = getOrderChoices(client, access);
     return {
@@ -116,6 +109,7 @@ export function advanceOrder(
         [client]: {
             done: before.done + (delivered ? 1 : 0),
             skips: before.skips + (delivered ? 0 : 1),
+            size: before.size + (delivered ? 1 : 0),
             itemId: choices[(choices.indexOf(current ?? '') + 1) % choices.length] ?? current
         }
     };
@@ -128,6 +122,9 @@ export function sanitizeOrders(saved: unknown): OrdersState {
         const entry = (saved as Record<string, unknown>)[client] as Partial<OrderProgress> | null | undefined;
         if (!entry || typeof entry !== 'object') return [];
         const itemId = typeof entry.itemId === 'string' && POOLS[client].includes(entry.itemId) ? entry.itemId : undefined;
-        return [[client, { done: count(entry.done), skips: count(entry.skips), ...(itemId ? { itemId } : {}) }]];
+        const done = count(entry.done);
+        // Antes o pedido parava de crescer; quem fez muitas entregas não pode receber um impossível
+        const size = entry.size === undefined ? Math.min(done, LEGACY_MAX_SIZE) : count(entry.size);
+        return [[client, { done, skips: count(entry.skips), size, ...(itemId ? { itemId } : {}) }]];
     }));
 }

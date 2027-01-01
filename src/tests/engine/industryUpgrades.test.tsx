@@ -84,18 +84,18 @@ describe('Baliza', () => {
 describe('Preço por quantidade', () => {
     const miner = MACHINES.find(m => m.id === 'burner_miner')!;
 
-    it('as 5 primeiras têm preço de tabela; depois +10% da tabela por máquina', () => {
-        expect([0, 4, 5, 6, 14].map(n => getMachinePrice(miner, n))).toEqual([500, 500, 550, 600, 1000]);
+    it('as 5 primeiras têm preço de tabela; depois cada uma custa 5% mais que a anterior', () => {
+        expect([0, 4, 5, 6, 14].map(n => getMachinePrice(miner, n))).toEqual([500, 500, 525, 551, 814]);
     });
 
     it('linha pronta e correção sugerida cobram o mesmo preço da compra avulsa', () => {
         const nodes = [line('m', 'burner_miner', 'mine_iron', { count: 4 }), line('f', 'stone_furnace', 'smelt_iron', { count: 20 })];
         const basics = INDUSTRY_BLUEPRINTS.find(b => b.id === 'bp_mining_basics')!;
-        expect(calculateBlueprintCost(basics, MACHINES, nodes)).toBe(500 + 550 + 600);
+        expect(calculateBlueprintCost(basics, MACHINES, nodes)).toBe(500 + 525 + 551);
         const grown = [{ ...nodes[0], count: 5 }, nodes[1]];
         const r = simulateIndustryTick(grown, { iron_ore: 1 }, 1);
         expect(getLineFix('f', { nodes: grown, lineStatus: r.lineStatus, inventory: {}, gold: 1e9, unlockedTechs: [], megTechs: ['iron_metallurgy'], backroomsFloor: 30 }))
-            .toMatchObject({ kind: 'expand', nodeId: 'm', cost: 550 });
+            .toMatchObject({ kind: 'expand', nodeId: 'm', cost: 525 });
     });
 });
 
@@ -148,6 +148,6 @@ describe('Tela', () => {
         expect(changeModules).toHaveBeenLastCalledWith('g', 'speed_module_1', 3);
         fireEvent.click(screen.getByRole('checkbox', { name: /Engrenagem de Ferro, 5× Máquina de Montagem 3/ }));
         expect(updateNode).toHaveBeenCalledWith('b', { targets: ['g'] });
-        expect(screen.getByText(/Expandir Linha \(\+1 Linha por 19\.800g\)/)).toBeTruthy();
+        expect(screen.getByText(/Expandir Linha \(\+1 Linha por 18\.900g\)/)).toBeTruthy();
     });
 });

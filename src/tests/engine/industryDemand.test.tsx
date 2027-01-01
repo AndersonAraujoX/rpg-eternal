@@ -2,11 +2,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, renderHook, screen } from '@testing-library/react';
 import React, { type ComponentProps } from 'react';
 import { BACKROOMS_RESEARCHES } from '../../engine/backrooms';
-import { FACTORIO_TECHS, INDUSTRY_ITEMS, simulateIndustryTick, type MachineNode } from '../../engine/industry';
+import { FACTORIO_TECHS, INDUSTRY_ITEMS, findRecipeFor, getItemEffort, getSurplusPrice, simulateIndustryTick, type MachineNode } from '../../engine/industry';
 import {
-    ORDER_CLIENTS, advanceOrder, canProduce, getItemEffort, getOrder, getOrderChoices, sanitizeOrders, type OrdersState
+    ORDER_CLIENTS, advanceOrder, canProduce, getOrder, getOrderChoices, sanitizeOrders, type OrdersState
 } from '../../engine/industryOrders';
-import { SPACE_TECH_ID, advanceIndustry, getTechPoints, runIndustryOffline, type IndustryProgress } from '../../engine/industryProgress';
+import { MAX_ROCKET_BONUSES, SPACE_TECH_ID, advanceIndustry, getRocketSpeed, getTechPoints, runIndustryOffline, type IndustryProgress } from '../../engine/industryProgress';
 import { IndustryModal } from '../../components/modals/IndustryModal';
 import { OfflineModal } from '../../components/modals/OfflineModal';
 import { useIndustry } from '../../hooks/useIndustry';
@@ -40,8 +40,23 @@ describe('Encomendas', () => {
         }
         expect(items.size).toBe(5);
         expect(getOrder('town', orders, FULL)!.reward.gold!).toBeGreaterThan(first.reward.gold! * 2);
-        const late = getOrder('town', { town: { done: 40, skips: 0, itemId: 'iron_gear' } }, FULL)!;
-        expect(getOrder('town', { town: { done: 4000, skips: 0, itemId: 'iron_gear' } }, FULL)!.amount).toBe(late.amount);
+    });
+
+    it('XP da guilda e sucata crescem bem menos que o pedido', () => {
+        const at = (client: 'guild' | 'meg', size: number) => getOrder(client, { [client]: { done: size, skips: 0, size } }, FULL)!.reward;
+        expect(at('guild', 30).guildXp! / at('guild', 0).guildXp!).toBeLessThan(6);
+        expect(at('meg', 40).scrap).toBe(20);
+    });
+
+    it('vender nunca rende mais por esforço que entregar para a Vila', () => {
+        INDUSTRY_ITEMS.filter(i => findRecipeFor(i.id)).forEach(i => {
+            expect(getSurplusPrice(i.id) / getItemEffort(i.id), i.id).toBeLessThan(10);
+        });
+    });
+
+    it('só os primeiros foguetes aceleram a fábrica', () => {
+        expect(getRocketSpeed(1)).toBeCloseTo(1.02);
+        expect(getRocketSpeed(5000)).toBe(getRocketSpeed(MAX_ROCKET_BONUSES));
     });
 
     it('trocar o pedido muda o item sem aumentar o tamanho; o pedido preso não muda com novas pesquisas', () => {
@@ -54,7 +69,9 @@ describe('Encomendas', () => {
     });
 
     it('save estragado não quebra', () => {
-        expect(sanitizeOrders({ town: { done: -3, skips: 'x', itemId: 'nada' }, guild: null, outro: 1 })).toEqual({ town: { done: 0, skips: 0 } });
+        expect(sanitizeOrders({ town: { done: -3, skips: 'x', itemId: 'nada' }, guild: null, outro: 1 })).toEqual({ town: { done: 0, skips: 0, size: 0 } });
+        // Save de antes do novo crescimento: o pedido volta a um tamanho possível
+        expect(sanitizeOrders({ town: { done: 900, skips: 2 } }).town).toEqual({ done: 900, skips: 2, size: 20 });
         expect(sanitizeOrders('x')).toEqual({});
     });
 });
@@ -129,7 +146,7 @@ describe('Ligação com o save e a tela', () => {
         expect(paid).toEqual([true, false]);
         expect(hook.current.inventory.stone).toBe(900);
         const next = getOrder('town', hook.current.orders, START)!;
-        expect(next.amount).toBe(750);
+        expect(next.amount).toBe(672);
         act(() => { paid.push(hook.current.deliverOrder(next, START)); });
         act(() => { paid.push(hook.current.deliverOrder(getOrder('town', hook.current.orders, START)!, START)); });
         expect(paid).toEqual([true, false, true, false]);

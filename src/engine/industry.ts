@@ -594,14 +594,14 @@ export function getLineEffects(node: MachineNode, boosted: boolean): LineEffects
 
 /** As primeiras máquinas de cada tipo saem pelo preço de tabela. */
 export const FLAT_PRICE_MACHINES = 5;
-const PRICE_STEP = 0.10;
+const PRICE_GROWTH = 1.05;
 
 export const countMachines = (nodes: readonly MachineNode[], machineId: string): number =>
     nodes.reduce((sum, n) => sum + (n.machineId === machineId ? n.count : 0), 0);
 
-/** Preço da próxima máquina: +10% da tabela para cada igual além das primeiras. */
+/** Preço da próxima máquina: além das primeiras, cada igual custa 5% mais que a anterior. */
 export const getMachinePrice = (machine: MachineInfo, owned: number): number =>
-    Math.round((machine.cost.gold ?? 0) * (1 + PRICE_STEP * Math.max(0, owned + 1 - FLAT_PRICE_MACHINES)));
+    Math.round((machine.cost.gold ?? 0) * PRICE_GROWTH ** Math.max(0, owned + 1 - FLAT_PRICE_MACHINES));
 
 /** Pacotes de ciência que um laboratório consome por segundo. */
 const LAB_PACKS_PER_SECOND = 0.2;
@@ -801,8 +801,28 @@ const SURPLUS_PRICE_BY_CATEGORY: Record<NonNullable<IndustryItem['category']>, n
     endgame: 1000
 };
 
+export const findRecipeFor = (itemId: string): Recipe | undefined => RECIPES.find(r => r.outputs[itemId]);
+
+const effortCache = new Map<string, number>();
+/** Segundos de uma máquina básica para fazer uma unidade, somando toda a cadeia. */
+export function getItemEffort(itemId: string): number {
+    const cached = effortCache.get(itemId);
+    if (cached !== undefined) return cached;
+    const recipe = findRecipeFor(itemId);
+    if (!recipe) return 1;
+    const inputs = Object.entries(recipe.inputs).reduce((sum, [id, amount]) => sum + amount * getItemEffort(id), 0);
+    const effort = (recipe.time + inputs) / recipe.outputs[itemId];
+    effortCache.set(itemId, effort);
+    return effort;
+}
+
+/** Teto por segundo de máquina: vender nunca rende mais que atender uma encomenda da Vila. */
+const MAX_SURPLUS_GOLD_PER_EFFORT = 8;
+
 /** Preço base (ouro) de um excedente industrial; 0 = não vendável. */
 export const getSurplusPrice = (itemId: string): number => {
     const category = INDUSTRY_ITEMS.find(i => i.id === itemId)?.category;
-    return category ? SURPLUS_PRICE_BY_CATEGORY[category] : 0;
+    if (!category) return 0;
+    const price = SURPLUS_PRICE_BY_CATEGORY[category];
+    return findRecipeFor(itemId) ? Math.min(price, Math.round(getItemEffort(itemId) * MAX_SURPLUS_GOLD_PER_EFFORT)) : price;
 };

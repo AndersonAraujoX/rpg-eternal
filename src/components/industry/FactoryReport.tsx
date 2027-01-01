@@ -1,6 +1,5 @@
 import React from 'react';
-import { FACTORIO_TECHS, INDUSTRY_ITEMS } from '../../engine/industry';
-import { getItemEffort } from '../../engine/industryOrders';
+import { FACTORIO_TECHS, INDUSTRY_ITEMS, getItemEffort } from '../../engine/industry';
 import type { IndustryOfflineReport } from '../../engine/industryProgress';
 
 const SHOWN_ITEMS = 6;

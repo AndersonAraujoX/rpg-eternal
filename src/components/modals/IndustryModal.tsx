@@ -15,7 +15,7 @@ import {
 } from '../../hooks/useLogistics';
 import { DRONE_SPECS, type DroneTier } from '../../engine/logisticsNetwork';
 import { getLineFix, getRecipeLockText, type LineFix, type RecipeAccess } from '../../engine/industryDiagnosis';
-import { ROCKET_SPEED_BONUS, SPACE_PRODUCTIVITY_BONUS, SPACE_TECH_ID, getTechPoints } from '../../engine/industryProgress';
+import { MAX_ROCKET_BONUSES, ROCKET_SPEED_BONUS, SPACE_PRODUCTIVITY_BONUS, SPACE_TECH_ID, getRocketSpeed, getTechPoints } from '../../engine/industryProgress';
 import { ORDER_CLIENTS, getOrder, type IndustryOrder, type OrderClient, type OrderReward } from '../../engine/industryOrders';
 import { ArsenalPanel } from '../industry/ArsenalPanel';
 import type { ArsenalLineId } from '../../engine/arsenal';
@@ -265,7 +265,7 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
     const handleLaunch = () => {
         const success = launchRocket();
         if (success) {
-            setLaunchMessage('FOGUETE LANÇADO COM SUCESSO! +1.000 Ciência Espacial Branca e +2% de velocidade permanente na fábrica!');
+            setLaunchMessage('FOGUETE LANÇADO COM SUCESSO! +1.000 Ciência Espacial Branca' + (rocketsLaunched < MAX_ROCKET_BONUSES ? ' e +2% de velocidade permanente na fábrica!' : '!'));
             setTimeout(() => setLaunchMessage(null), 6000);
         }
     };
@@ -728,7 +728,7 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                                         {/* Machines Purchase Bar */}
                                         <div className="space-y-1.5">
                                             <div className="text-xs font-bold text-stone-400 tabular-nums">Comprar Novas Instalações:</div>
-                                            <p className="text-[11px] text-stone-400">As 5 primeiras de cada tipo têm preço fixo; cada máquina igual a mais custa +10% da tabela.</p>
+                                            <p className="text-[11px] text-stone-400">As 5 primeiras de cada tipo têm preço fixo; cada máquina igual a mais custa 5% acima da anterior.</p>
                                             <p className="text-[11px] text-stone-400">
                                                 Só a mineração manual dispensa a ciência da M.E.G.; as outras máquinas chegam com as pesquisas do Limiar.
                                                 {!hasGenerator && ` A Fornalha de Pedra funciona a lenha; montadoras precisam de energia${wheelLock ? `, que começa na Roda d'Água (andar ${wheelLock.floor}).` : `: abra Geradores no topo.`}`}
@@ -1056,7 +1056,7 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                                         </div>
                                         <h3 className="text-2xl font-bold text-stone-200 tabular-nums">SILO DE LANÇAMENTO ORBITAL</h3>
                                         <p className="text-xs text-stone-400 max-w-md mt-1">
-                                            Construa as 100 Peças de Foguete, insira o Satélite de Telecomunicações e envie cargas espaciais para obter 1.000 de Ciência Branca. Cada lançamento também acelera a fábrica inteira em +{ROCKET_SPEED_BONUS * 100}%, para sempre.
+                                            Construa as 100 Peças de Foguete, insira o Satélite de Telecomunicações e envie cargas espaciais para obter 1.000 de Ciência Branca. Os primeiros {MAX_ROCKET_BONUSES} lançamentos também aceleram a fábrica inteira em +{ROCKET_SPEED_BONUS * 100}% cada, para sempre.
                                         </p>
 
                                         <div className="w-full mt-6 p-4 space-y-3">
@@ -1073,7 +1073,7 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
 
                                             <div className="flex justify-between items-center text-xs tabular-nums pt-2 border-t border-stone-700 text-stone-400">
                                                 <span>Satélites em Estoque: <strong className="text-stone-100">{(inventory['satellite'] || 0)}</strong></span>
-                                                <span>Total de Foguetes Lançados: <strong className="text-stone-200">{rocketsLaunched}</strong> (+{Math.round(rocketsLaunched * ROCKET_SPEED_BONUS * 100)}% de velocidade)</span>
+                                                <span>Total de Foguetes Lançados: <strong className="text-stone-200">{rocketsLaunched}</strong> (+{Math.round((getRocketSpeed(rocketsLaunched) - 1) * 100)}% de velocidade)</span>
                                             </div>
                                         </div>
 
