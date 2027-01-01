@@ -1,3 +1,6 @@
+import { INITIAL_SPACESHIP } from './initialData';
+import type { Spaceship } from './types';
+
 const num = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? Math.max(0, Math.floor(v)) : 0);
 
 interface AscensionSave {
@@ -170,3 +173,25 @@ export function migrateLegacySaveState(rawState: unknown): Record<string, any> {
 
     return next;
 }
+
+/** Nave principal de saves antigos ou incompletos: peça ou medidor que falta volta ao valor de fábrica. */
+export const restoreSpaceship = (saved: unknown): Spaceship => {
+    const raw = (saved && typeof saved === 'object' ? saved : {}) as Partial<Spaceship>;
+    const pick = (value: unknown, fallback: number): number => (typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : fallback);
+    const base = INITIAL_SPACESHIP;
+    return {
+        name: typeof raw.name === 'string' ? raw.name : base.name,
+        level: pick(raw.level, base.level),
+        fuel: pick(raw.fuel, base.fuel),
+        maxFuel: pick(raw.maxFuel, base.maxFuel),
+        hull: pick(raw.hull, base.hull),
+        maxHull: pick(raw.maxHull, base.maxHull),
+        parts: {
+            engine: pick(raw.parts?.engine, base.parts.engine),
+            scanners: pick(raw.parts?.scanners, base.parts.scanners),
+            miningLaser: pick(raw.parts?.miningLaser, base.parts.miningLaser),
+            shields: pick(raw.parts?.shields, base.parts.shields)
+        },
+        upgrades: Array.isArray(raw.upgrades) ? raw.upgrades : base.upgrades
+    };
+};

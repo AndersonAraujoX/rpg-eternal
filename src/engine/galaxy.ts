@@ -34,11 +34,14 @@ export const isSectorVisible = (sector: GalaxySector, techs: readonly string[]):
     sector.isOwned || !HIDDEN_SECTOR_IDS.includes(sector.id) || techs.includes('cosmic_radar');
 
 /** Saves guardam a galáxia inteira: dela só vale o que foi conquistado; o resto vem da versão atual do jogo. */
-export const mergeGalaxy = (saved: GalaxySector[]): GalaxySector[] =>
-    [...saved.filter(Boolean).map(s => {
+export const mergeGalaxy = (saved: GalaxySector[]): GalaxySector[] => {
+    // Um save danificado não pode interromper o carregamento do resto do jogo
+    const sectors = Array.isArray(saved) ? saved.filter(Boolean) : [];
+    return [...sectors.map(s => {
         const current = INITIAL_GALAXY.find(o => o.id === s.id);
         return current ? { ...current, isOwned: s.isOwned === true } : s;
-    }), ...INITIAL_GALAXY.filter(s => !saved.some(o => o?.id === s.id))];
+    }), ...INITIAL_GALAXY.filter(s => !sectors.some(o => o.id === s.id))];
+};
 
 export const ASTEROID_MINING_MULT = 1.4;
 

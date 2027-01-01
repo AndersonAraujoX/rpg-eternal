@@ -130,6 +130,25 @@ export const findMissionSite = (sectorId: string, galaxy: readonly GalaxySector[
     return sector ? getMiningSite(sector) : LEGACY_SITES.find(s => s.id === sectorId);
 };
 
+/**
+ * Frota vinda do save: nave ocupada é só a que tem uma missão que ainda pode terminar.
+ * Sem isto, uma nave sem missão (ou em um lugar que não existe mais) ficaria presa para sempre.
+ */
+export const restoreFleet = (
+    savedShips: readonly (SpaceMiningShip | null)[], savedMissions: readonly (MiningMission | null)[], galaxy: readonly GalaxySector[]
+): { ships: SpaceMiningShip[]; missions: MiningMission[] } => {
+    const ships = savedShips.filter((s): s is SpaceMiningShip => Boolean(s?.id)).map(refitShip);
+    const busy = new Set<string>();
+    const missions = savedMissions.filter((m): m is MiningMission => {
+        if (!m || m.claimed || busy.has(m.shipId) || !ships.some(s => s.id === m.shipId)) return false;
+        const canFinish = m.completed || (Number.isFinite(m.startedAt) && Number.isFinite(m.elapsedSeconds)
+            && Number.isFinite(m.durationSeconds) && findMissionSite(m.sectorId, galaxy) !== undefined);
+        if (canFinish) busy.add(m.shipId);
+        return canFinish;
+    });
+    return { ships: ships.map(s => ({ ...s, isBusy: busy.has(s.id) })), missions };
+};
+
 /** O reenvio automático nunca gasta este combustível: fica para conquistar setores. */
 export const AUTO_FUEL_RESERVE = 10;
 

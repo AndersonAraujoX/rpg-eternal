@@ -2,6 +2,7 @@ import { getRocketFleetMult } from '../engine/rocketRewards';
 import {
     INITIAL_GALAXY_PROJECT, completeStage, deliverOres, sanitizeGalaxyProject, type GalaxyProjectDefinition, type GalaxyProjectState
 } from '../engine/galaxyProject';
+import { INITIAL_GALAXY } from '../engine/galaxy';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { GalaxySector, Hero, LogEntry, MarketTrendType, Pet, Spaceship } from '../engine/types';
 import type { BackroomsResources } from '../engine/backrooms';
@@ -32,7 +33,7 @@ import {
 } from '../engine/marketLateGame';
 import {
     AUTO_FUEL_RESERVE, MAX_FLEET_SIZE, SHIP_BLUEPRINTS, SPACE_ORES, assembleShip, claimMissionCargo, findMissionSite, getMiningSite,
-    DREADNOUGHT_TECH_ID, dispatchFleetMission, getOreMult, getHazardPayout, getPropulsionMult, getVoidPortalLoot, refitShip, simulateFleetMissionTick, type MiningMission, type SpaceMiningShip
+    DREADNOUGHT_TECH_ID, dispatchFleetMission, getOreMult, getHazardPayout, getPropulsionMult, getVoidPortalLoot, restoreFleet, simulateFleetMissionTick, type MiningMission, type SpaceMiningShip
 } from '../engine/spaceFleet';
 import { INDUSTRY_ITEMS, getSurplusPrice } from '../engine/industry';
 import { DOCTRINES, getDoctrineEffects, type DoctrineId } from '../data/prestige.constants';
@@ -109,7 +110,7 @@ export const hydrateFusionState = (saved: unknown): FusionState => {
     }
     if (!DOCTRINES.some(d => d.id === next.doctrine)) next.doctrine = '';
     const state = next as unknown as FusionState;
-    return { ...state, ships: state.ships.map(refitShip), galaxyProject: sanitizeGalaxyProject(state.galaxyProject) };
+    return { ...state, ...restoreFleet(state.ships, state.missions, INITIAL_GALAXY), galaxyProject: sanitizeGalaxyProject(state.galaxyProject) };
 };
 
 /** Tudo o que acelera a Frota além do casco: Doutrina, propulsão da M.E.G. e foguetes. */

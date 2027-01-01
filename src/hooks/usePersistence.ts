@@ -28,7 +28,7 @@ import { INITIAL_BUILDINGS } from '../data/buildings';
 import { resolvePermanentBonuses } from '../engine/permanentBonuses';
 import { getHeroMaxXp } from '../engine/heroProgression';
 import { mergeEvolvedMastery } from '../engine/classMastery';
-import { migrateLegacySaveState, resolveSavedAscensions } from '../engine/saveMigration';
+import { migrateLegacySaveState, resolveSavedAscensions, restoreSpaceship } from '../engine/saveMigration';
 import { INITIAL_GARDEN } from '../engine/garden';
 import type { BackroomsExplorer, BackroomsOutpost, BackroomsResources, ContainedEntity, SectorModules } from '../engine/backrooms';
 import { migrateExplorersToEra } from '../engine/megEras';
@@ -571,7 +571,7 @@ export const usePersistence = (props: PersistenceProps) => {
                     // Saves antigos guardavam o custo de melhoria inflado a cada nível
                     setTerritories(state.territoryCostVersion ? state.territories : state.territories.map(repairTerritoryUpgradeCost));
                 } // Fallback to memory defaults (dynamic procedural map) if save layout is legacy (<=5)
-                if (state.spaceship) setSpaceship(state.spaceship);
+                if (state.spaceship) setSpaceship(restoreSpaceship(state.spaceship));
                 if (state.formations) setFormations(state.formations);
                 if (state.weather) setWeather(state.weather);
                 if (state.prestigeNodes) setPrestigeNodes(state.prestigeNodes);
