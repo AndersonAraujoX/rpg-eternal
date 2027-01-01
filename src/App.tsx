@@ -645,7 +645,7 @@ function App() {
 
          <BattleArea
           boss={tower.active ? towerBoss : boss} dungeonActive={dungeonActive} dungeonTimer={dungeonTimer}
-          ultimateCharge={ultimateCharge} pets={pets} actions={actions} artifacts={game.artifacts} heroes={heroes} partyDps={partyDps} partyPower={partyPower}
+          ultimateCharge={ultimateCharge} actions={actions} artifacts={game.artifacts} partyDps={partyDps} partyPower={partyPower}
           combatEvents={combatEvents}
           synergies={synergies}
           globalSynergies={globalSynergies}

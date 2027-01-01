@@ -1,8 +1,12 @@
 import React from 'react';
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 import { JourneyModal } from '../../../components/modals/JourneyModal';
 import type { GameStateForUnlocks } from '../../../engine/features';
+
+/** O painel Fluxo do Império repete nomes e requisitos; aqui só interessa a árvore */
+const branch = (title: string) => within(screen.getByText(title).closest('section')!);
+const mainLine = () => branch('Linha Superior (Fluxo Principal)');
 
 describe('JourneyModal (Interface Visual da Árvore de Progressão)', () => {
     const mockState: GameStateForUnlocks = {
@@ -61,19 +65,19 @@ describe('JourneyModal (Interface Visual da Árvore de Progressão)', () => {
         expect(screen.getByText('Ramificação Direita')).toBeInTheDocument();
 
         // Linha Superior
-        expect(screen.getByText('Torre Infinita')).toBeInTheDocument();
-        expect(screen.getByText('Vila')).toBeInTheDocument();
-        expect(screen.getByText('Boss Mundial')).toBeInTheDocument();
+        expect(mainLine().getByText('Torre Infinita')).toBeInTheDocument();
+        expect(mainLine().getByText('Vila')).toBeInTheDocument();
+        expect(mainLine().getByText('Boss Mundial')).toBeInTheDocument();
 
         // Ramificação Esquerda
-        expect(screen.getByText('Guildas')).toBeInTheDocument();
-        expect(screen.getByText('GVG')).toBeInTheDocument();
+        expect(branch('Ramificação Esquerda').getByText('Guildas')).toBeInTheDocument();
+        expect(branch('Ramificação Esquerda').getByText('GVG')).toBeInTheDocument();
 
         // Ramificação Direita
-        expect(screen.getByText('Backroom')).toBeInTheDocument();
-        expect(screen.getByText('Tecnologia')).toBeInTheDocument();
-        expect(screen.getByText('Indústria')).toBeInTheDocument();
-        expect(screen.getByText('Galáxia')).toBeInTheDocument();
+        expect(branch('Ramificação Direita').getByText('Backroom')).toBeInTheDocument();
+        expect(branch('Ramificação Direita').getByText('Tecnologia')).toBeInTheDocument();
+        expect(branch('Ramificação Direita').getByText('Indústria')).toBeInTheDocument();
+        expect(branch('Ramificação Direita').getByText('Galáxia')).toBeInTheDocument();
     });
 
     it('deve alternar entre o modo Fluxograma e o modo Catálogo ao clicar no botão', () => {
@@ -148,6 +152,6 @@ describe('JourneyModal (Interface Visual da Árvore de Progressão)', () => {
         // Assert - Vila e Boss Mundial devem estar bloqueados
         const lockedBadges = screen.getAllByText(/bloqueado/i);
         expect(lockedBadges.length).toBeGreaterThan(0);
-        expect(screen.getByText(/Alcançar Andar 10 na Torre ou Chefe Nv. 10/i)).toBeInTheDocument();
+        expect(mainLine().getByText(/Alcançar Andar 10 na Torre ou Chefe Nv. 10/i)).toBeInTheDocument();
     });
 });

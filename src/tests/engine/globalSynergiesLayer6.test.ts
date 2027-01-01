@@ -168,7 +168,9 @@ describe('6ª Camada de Sinergias Globais (Indústria)', () => {
             await new Promise(r => setTimeout(r, 10));
 
             expect(result.current.mechanizedCardsFused).toBe(false);
-            expect(result.current.activeHeroes[0].stats.maxHp).toBe(100);
+            // Ter um item da indústria já libera o título "Primeira Engrenagem" (+2% de vida)
+            expect(result.current.achievements.filter(a => a.isUnlocked).map(a => a.id)).toEqual(['ind1']);
+            expect(result.current.activeHeroes[0].stats.maxHp).toBe(102);
 
             // Execute card battle fusion
             act(() => {
@@ -179,7 +181,7 @@ describe('6ª Camada de Sinergias Globais (Indústria)', () => {
 
             // Check card HP boost and fusion state
             expect(result.current.mechanizedCardsFused).toBe(true);
-            expect(result.current.activeHeroes[0].stats.maxHp).toBe(110);
+            expect(result.current.activeHeroes[0].stats.maxHp).toBe(Math.floor(102 * 1.1));
         });
 
         it('L6-4: Infusing item with stabilizer injector guarantees positive affixes and consumes injector', async () => {

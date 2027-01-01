@@ -1,6 +1,6 @@
 import React from 'react';
 import { Sword, Flame, Droplets, Leaf, Snowflake, Timer } from 'lucide-react';
-import type { Boss, Pet, Artifact, Hero, CombatEvent } from '../engine/types';
+import type { Boss, Artifact, CombatEvent } from '../engine/types';
 import type { Synergy } from '../engine/synergies';
 import { SynergyTracker } from './SynergyTracker';
 import { formatNumber } from '../utils';
@@ -21,10 +21,8 @@ interface BattleAreaProps {
     dungeonActive: boolean;
     dungeonTimer: number;
     ultimateCharge: number;
-    pets: Pet[];
     actions: any;
     artifacts: Artifact[];
-    heroes: Hero[];
     synergies?: Synergy[];
     globalSynergies?: GlobalSynergy[];
     availableProtocols?: GlobalSynergy[];
@@ -48,33 +46,6 @@ const getElementIcon = (el: string) => {
     return null;
 };
 
-interface StripUnit {
-    id: string;
-    name: string;
-    emoji: string;
-    level: number;
-    xp?: number;
-    maxXp?: number;
-}
-
-const CombatStrip: React.FC<{ label: string; units: StripUnit[]; hiddenCount?: number }> = ({ label, units, hiddenCount = 0 }) => (
-    <section className="px-3 py-1.5 flex flex-col items-center gap-1 min-w-0">
-        <span className="text-[10px] text-stone-400 whitespace-nowrap tabular-nums">{label}</span>
-        <div className="flex flex-wrap justify-center gap-3">
-            {units.map(u => (
-                <div key={u.id} className="flex flex-col items-center w-8 select-none" title={`${u.name} Nível ${u.level} · ${u.xp || 0}/${u.maxXp || 100} XP`}>
-                    <div className="text-xl leading-none">{u.emoji}</div>
-                    <span className="text-[10px] leading-tight text-stone-300 tabular-nums">Nv.{u.level}</span>
-                    <div className="w-full h-0.5 bg-stone-800">
-                        <div className="bg-emerald-500 h-full" style={{ width: `${Math.min(100, Math.floor(((u.xp || 0) / (u.maxXp || 100)) * 100))}%` }} />
-                    </div>
-                </div>
-            ))}
-            {hiddenCount > 0 && <span className="text-[10px] text-stone-400 tabular-nums self-center">+{hiddenCount}</span>}
-        </div>
-    </section>
-);
-
 interface Particle {
     id: string;
     text: string;
@@ -84,7 +55,7 @@ interface Particle {
     age: number;
 }
 
-export const BattleArea: React.FC<BattleAreaProps> = ({ boss, dungeonActive, dungeonTimer, ultimateCharge, pets, artifacts, actions, heroes = [], partyDps = 0, partyPower = 0, combatEvents = [], suggestions = [], synergies = [], globalSynergies = [], availableProtocols, protocolSlotLimit, protocolEffects, isProtocolSwapLocked = false, onToggleProtocol, tower, voidActive = false, bossTimer = 60 }) => {
+export const BattleArea: React.FC<BattleAreaProps> = ({ boss, dungeonActive, dungeonTimer, ultimateCharge, artifacts, actions, partyDps = 0, partyPower = 0, combatEvents = [], suggestions = [], synergies = [], globalSynergies = [], availableProtocols, protocolSlotLimit, protocolEffects, isProtocolSwapLocked = false, onToggleProtocol, tower, voidActive = false, bossTimer = 60 }) => {
     const [particles, setParticles] = React.useState<Particle[]>([]);
     const [showSynergyTracker, setShowSynergyTracker] = React.useState(false);
     const [shake, setShake] = React.useState(false);
@@ -92,11 +63,6 @@ export const BattleArea: React.FC<BattleAreaProps> = ({ boss, dungeonActive, dun
     const [victory, setVictory] = React.useState(false);
     const lastEventId = React.useRef<string | null>(null);
     const lastHp = React.useRef(boss.stats.hp);
-
-    // Filter active heroes for visualization
-    const activeCombatHeroes = React.useMemo(() =>
-        (heroes || []).filter(h => h.assignment === 'combat' && h.unlocked),
-        [heroes]);
 
     React.useEffect(() => {
         const last = combatEvents[combatEvents.length - 1];
@@ -267,19 +233,7 @@ export const BattleArea: React.FC<BattleAreaProps> = ({ boss, dungeonActive, dun
                 </div>
             </div>
 
-            {/* 2. Heróis e mascotes em combate: uma faixa dividida, sem cartões */}
-            <div className="max-w-full bg-stone-950 border border-stone-700 rounded flex divide-x divide-stone-700 z-10">
-                <CombatStrip label={`Heróis em Combate (${activeCombatHeroes.length})`} units={activeCombatHeroes} />
-                {pets && pets.length > 0 && (
-                    <CombatStrip
-                        label={`Mascotes Ativos (${pets.length})`}
-                        units={[...pets].sort((a, b) => b.level - a.level).slice(0, 5)}
-                        hiddenCount={Math.max(0, pets.length - 5)}
-                    />
-                )}
-            </div>
-
-            {/* 3. Party DPS Meter & Tactical Info Footer */}
+            {/* 2. Party DPS Meter & Tactical Info Footer */}
             <div className="w-full flex justify-between items-end z-10">
                 <div className="bg-stone-950 border border-stone-700 px-2 py-1 rounded text-xs tabular-nums text-stone-100">
                     DPS: {formatNumber(partyDps || 0)} | PODER: {formatNumber(partyPower || 0)}
