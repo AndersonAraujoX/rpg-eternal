@@ -1,5 +1,5 @@
 import React from 'react';
-import type { LinePriority, LineStatus } from '../../engine/industry';
+import type { LineStatus } from '../../engine/industry';
 import { describeLineStatus, type LineFix } from '../../engine/industryDiagnosis';
 
 interface LineStatusRowProps {
@@ -37,27 +37,3 @@ export const LineStatusRow: React.FC<LineStatusRowProps> = ({ status, fix, gold,
         </div>
     );
 };
-
-const PRIORITIES: Array<{ id: LinePriority; label: string }> = [
-    { id: 'high', label: 'Alta' },
-    { id: 'normal', label: 'Normal' },
-    { id: 'low', label: 'Baixa' }
-];
-
-export const LinePriorityPicker: React.FC<{ value?: LinePriority; onChange: (value: LinePriority) => void }> = ({ value = 'normal', onChange }) => (
-    <div role="group" aria-label="Prioridade de material" className="mt-2 flex items-center justify-between gap-2 text-[11px]">
-        <span className="text-stone-400">Prioridade</span>
-        <div className="flex rounded border border-stone-700 overflow-hidden">
-            {PRIORITIES.map(p => (
-                <button
-                    key={p.id}
-                    aria-pressed={value === p.id}
-                    onClick={() => onChange(p.id)}
-                    className={`px-2 py-1 transition-colors ${value === p.id ? 'bg-stone-700 text-stone-100 font-bold' : 'bg-stone-900 text-stone-400 hover:text-stone-100'}`}
-                >
-                    {p.label}
-                </button>
-            ))}
-        </div>
-    </div>
-);

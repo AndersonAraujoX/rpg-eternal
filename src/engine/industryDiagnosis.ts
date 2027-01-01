@@ -1,5 +1,5 @@
 import {
-    INDUSTRY_ITEMS, MACHINES, RECIPES, countMachines, getMachinePrice,
+    INDUSTRY_ITEMS, MACHINES, RECIPES, countMachines, getExpandPrice, getMachinePrice, getNodeMachine,
     type LineStatus, type MachineInfo, type MachineNode, type Recipe
 } from './industry';
 import { RECIPE_MEG_TECHS, describeLock, getMachineLock, getMegTechLock } from './industryMachines';
@@ -23,14 +23,11 @@ export type LineFix =
     | { kind: 'blocked'; label: string };
 
 const itemName = (id: string): string => INDUSTRY_ITEMS.find(i => i.id === id)?.name ?? id;
-const machineOf = (node: MachineNode): MachineInfo | undefined => MACHINES.find(m => m.id === node.machineId);
 
-const GENERATOR_RECIPES: Record<string, string> = {
-    water_wheel: 'gen_water',
+export const GENERATOR_RECIPES: Record<string, string> = {
     steam_engine: 'gen_steam',
     solar_panel: 'gen_solar',
-    nuclear_reactor: 'gen_nuclear',
-    antimatter_reactor: 'gen_antimatter'
+    nuclear_reactor: 'gen_nuclear'
 };
 
 /** O que falta para usar a receita; `null` quando já está liberada. */
@@ -60,12 +57,12 @@ export function describeLineStatus(status: LineStatus): string {
 const priceOf = (machine: MachineInfo, ctx: DiagnosisContext): number =>
     getMachinePrice(machine, countMachines(ctx.nodes, machine.id));
 
-const expandNode = (node: MachineNode, machine: MachineInfo, ctx: DiagnosisContext): LineFix => {
+const expandNode = (node: MachineNode, ctx: DiagnosisContext): LineFix => {
     const recipe = RECIPES.find(r => r.id === node.recipeId);
     const product = Object.keys(recipe?.outputs ?? {})[0];
     return {
-        kind: 'expand', nodeId: node.id, count: node.count + 1, cost: priceOf(machine, ctx),
-        label: product ? `Ampliar ${itemName(product)}` : `Ampliar ${machine.name}`
+        kind: 'expand', nodeId: node.id, count: node.count + 1, cost: getExpandPrice(node, ctx.nodes),
+        label: product ? `Ampliar ${itemName(product)}` : `Ampliar ${getNodeMachine(node)?.name}`
     };
 };
 
@@ -76,7 +73,7 @@ function fixPower(ctx: DiagnosisContext, visited: ReadonlySet<string>): LineFix 
     // Gerador sem combustível: o problema é o combustível, não a falta de geradores
     for (const node of ctx.nodes) {
         const status = ctx.lineStatus[node.id];
-        if (machineOf(node)?.type === 'generator' && status?.reason === 'input' && !visited.has(status.itemId!)) {
+        if (getNodeMachine(node)?.type === 'generator' && status?.reason === 'input' && !visited.has(status.itemId!)) {
             return fixItem(status.itemId!, ctx, visited);
         }
     }
@@ -84,18 +81,23 @@ function fixPower(ctx: DiagnosisContext, visited: ReadonlySet<string>): LineFix 
     const generators = MACHINES.filter(m => m.type === 'generator');
     const hasFuel = (recipe: Recipe) => Object.keys(recipe.inputs).every(id =>
         (ctx.inventory[id] || 0) >= 1 && ctx.nodes.some(n => RECIPES.find(r => r.id === n.recipeId)?.outputs[id]));
-    const options = generators.flatMap(machine => {
+    const unlocked = generators.flatMap(machine => {
         const recipe = RECIPES.find(r => r.id === GENERATOR_RECIPES[machine.id]);
-        if (!recipe || getMachineLock(machine.id, ctx.megTechs) || getRecipeLockText(recipe.id, ctx) || !hasFuel(recipe)) return [];
+        if (!recipe || getMachineLock(machine.id, ctx.megTechs) || getRecipeLockText(recipe.id, ctx)) return [];
         return [{ machine, recipe, goldPerMw: priceOf(machine, ctx) / -recipe.powerDraw }];
     }).sort((a, b) => a.goldPerMw - b.goldPerMw);
+    const options = unlocked.filter(o => hasFuel(o.recipe));
 
     const best = options.find(o => priceOf(o.machine, ctx) <= ctx.gold) 
         ?? [...options].sort((a, b) => priceOf(a.machine, ctx) - priceOf(b.machine, ctx))[0];
-    if (!best) return { kind: 'blocked', label: 'Abra Geradores no topo' };
+    if (!best) {
+        // Nenhum gerador teria o que queimar: primeiro o combustível
+        const fuel = unlocked.flatMap(o => Object.keys(o.recipe.inputs)).find(id => !visited.has(id));
+        return fuel ? fixItem(fuel, ctx, visited) : { kind: 'blocked', label: 'Abra Geradores no topo' };
+    }
     const existing = ctx.nodes.find(n => n.machineId === best.machine.id && n.recipeId === best.recipe.id);
     return existing
-        ? expandNode(existing, best.machine, ctx)
+        ? expandNode(existing, ctx)
         : { kind: 'build', machineId: best.machine.id, recipeId: best.recipe.id, cost: priceOf(best.machine, ctx), label: `Construir ${best.machine.name}` };
 }
 
@@ -106,9 +108,9 @@ function fixItem(itemId: string, ctx: DiagnosisContext, visited: ReadonlySet<str
     // Quem já produz no máximo precisa crescer; se todos estão travados, a causa está antes deles
     const canGrow = producers.find(n => {
         const status = ctx.lineStatus[n.id];
-        return (!status || status.reason === 'full') && !getMachineLock(n.machineId, ctx.megTechs);
+        return (!status || status.reason === 'full') && !getMachineLock(n.machineId, ctx.megTechs, n.tier);
     });
-    if (canGrow) return expandNode(canGrow, machineOf(canGrow)!, ctx);
+    if (canGrow) return expandNode(canGrow, ctx);
     for (const node of producers) {
         const status = ctx.lineStatus[node.id];
         if (status?.reason === 'power') return fixPower(ctx, seen);

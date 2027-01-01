@@ -22,7 +22,7 @@ describe('Arsenal Contínuo: regras', () => {
         });
     });
 
-    it('uma Máquina de Montagem 1 sustenta munição, adrenalina ou escudo', () => {
+    it('uma Montadora Mk1 sustenta munição, adrenalina ou escudo', () => {
         const speed = MACHINES.find(m => m.id === 'assembler_1')!.speedMultiplier!;
         ARSENAL_LINES.filter(l => l.id !== 'nuclear').forEach(line => {
             const recipe = RECIPES.find(r => r.id === line.recipeId)!;

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Settings, Swords, Zap, Package, Beaker, Plus, Trash2, Cpu, Rocket, CheckCircle2, Lock, Play, ClipboardList, ShieldAlert, Wrench, X, Layers, ChevronDown, ChevronUp } from 'lucide-react';
-import { MACHINES, RECIPES, INDUSTRY_ITEMS, FACTORIO_TECHS, RESEARCH_SPEED_BONUS, countMachines, getBoostedLines, getLineEffects, getMachinePrice, getPowerDraw, type LineStatus, type MachineInfo, type MachineNode, type TechNode } from '../../engine/industry';
+import { MACHINES, RECIPES, INDUSTRY_ITEMS, FACTORIO_TECHS, RESEARCH_SPEED_BONUS, countMachines, getExpandPrice, getLineEffects, getMachinePrice, getNodeMachine, getPowerDraw, getUpgradePrice, type LineStatus, type MachineInfo, type MachineNode, type TechNode } from '../../engine/industry';
 import {
     INDUSTRY_BLUEPRINTS,
     deployBlueprint,
@@ -14,7 +14,7 @@ import {
     formatLogisticsCost, getDroneCost, getStorageCost, type Logistics
 } from '../../hooks/useLogistics';
 import { DRONE_SPECS, type DroneTier } from '../../engine/logisticsNetwork';
-import { getLineFix, getRecipeLockText, type LineFix, type RecipeAccess } from '../../engine/industryDiagnosis';
+import { GENERATOR_RECIPES, getLineFix, getRecipeLockText, type LineFix, type RecipeAccess } from '../../engine/industryDiagnosis';
 import { MAX_ROCKET_BONUSES, ROCKET_SPEED_BONUS, SPACE_PRODUCTIVITY_BONUS, SPACE_TECH_ID, getRocketSpeed, getTechPoints } from '../../engine/industryProgress';
 import { MAX_FLEET_LAUNCHES, ROCKET_FLEET_BONUS, ROCKET_REWARDS, getRocketFleetMult } from '../../engine/rocketRewards';
 import { ORDER_CLIENTS, getOrder, type IndustryOrder, type OrderClient, type OrderReward } from '../../engine/industryOrders';
@@ -24,8 +24,8 @@ import { formatAirSpeed, getAirBand } from '../../engine/pollution';
 import { ArsenalPanel } from '../industry/ArsenalPanel';
 import type { ArsenalLineId } from '../../engine/arsenal';
 import { OrdersPanel } from '../industry/OrdersPanel';
-import { LinePriorityPicker, LineStatusRow } from '../industry/LineStatusRow';
-import { BeaconTargets } from '../industry/BeaconTargets';
+import { LineStatusRow } from '../industry/LineStatusRow';
+import { TierUpgrade } from '../industry/TierUpgrade';
 import { ModuleSlots } from '../industry/ModuleSlots';
 import { describeLock, getDroneLock, getMachineLock } from '../../engine/industryMachines';
 import { INITIAL_SCP_STATE, checkScpUnlockCondition } from '../../engine/scpFoundation';
@@ -45,7 +45,8 @@ interface IndustryModalProps {
         addNode: (machineId: string, recipeId?: string) => void;
         removeNode: (nodeId: string) => void;
         updateNode: (nodeId: string, updates: Partial<MachineNode>) => void;
-        changeModules?: (nodeId: string, moduleId: string, delta: number) => void;
+        setLineModule?: (nodeId: string, moduleId: string | null) => void;
+        upgradeNode?: (nodeId: string) => void;
         startResearch: (techId: string) => void;
         buildRocketPart: () => void;
         launchRocket: () => boolean;
@@ -258,7 +259,8 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
         addNode, 
         removeNode, 
         updateNode, 
-        changeModules,
+        setLineModule,
+        upgradeNode,
         startResearch, 
         buildRocketPart, 
         launchRocket
@@ -299,7 +301,6 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
         return order !== null && (inventory[order.itemId] || 0) >= order.amount;
     }).length;
     const stalledArsenal = (industryState.arsenal?.enabled ?? []).filter(id => !industryState.arsenal?.running.includes(id)).length;
-    const boostedLines = getBoostedLines(nodes);
     const priceOf = (machine: MachineInfo) => getMachinePrice(machine, countMachines(nodes, machine.id));
     const lineStatus: Record<string, LineStatus> = metrics.lineStatus ?? {};
     const diagnosis = { ...recipeAccess, nodes, lineStatus, inventory, gold };
@@ -535,21 +536,13 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                                             return (
                                                 <button
                                                     key={machine.id}
-                                                    onClick={() => buyMachine(priceOf(machine), () => {
-                                                        const genRecipe = RECIPES.find(r => r.machineType === 'generator' && (
-                                                            (machine.id === 'water_wheel' && r.id === 'gen_water') ||
-                                                            (machine.id === 'steam_engine' && r.id === 'gen_steam') ||
-                                                            (machine.id === 'solar_panel' && r.id === 'gen_solar') ||
-                                                            (machine.id === 'nuclear_reactor' && r.id === 'gen_nuclear') ||
-                                                            (machine.id === 'antimatter_reactor' && r.id === 'gen_antimatter')
-                                                        ));
-                                                        addNode(machine.id, genRecipe?.id);
-                                                    })}
-                                                    className="bg-stone-950 border border-stone-700 p-2.5 rounded min-w-[148px] flex flex-col items-center hover:bg-stone-800 hover:border-amber-600 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                                                    onClick={() => buyMachine(priceOf(machine), () => addNode(machine.id, GENERATOR_RECIPES[machine.id]))}
+                                                    className="bg-stone-950 border border-stone-700 p-2.5 rounded min-w-[180px] flex-1 flex flex-col items-center hover:bg-stone-800 hover:border-amber-600 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                                                     data-testid={`buy-machine-${machine.id}`}
                                                     disabled={Boolean(lock) || gold < priceOf(machine)}
                                                 >
                                                     <div className="text-xs font-bold text-emerald-400 text-center">{machine.name}</div>
+                                                    <div className="text-[10px] text-stone-400 mt-1 text-center leading-tight">{machine.description}</div>
                                                     {lock ? (
                                                         <div className="text-[10px] text-stone-300 mt-1 text-center leading-tight max-w-[130px]"><Lock size={10} className="inline mr-1" />{describeLock(lock)}</div>
                                                     ) : (
@@ -784,10 +777,11 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                                         {/* Machines Purchase Bar */}
                                         <div className="space-y-1.5">
                                             <div className="text-xs font-bold text-stone-400 tabular-nums">Comprar Novas Instalações:</div>
-                                            <p className="text-[11px] text-stone-400">As 5 primeiras de cada tipo têm preço fixo; cada máquina igual a mais custa 5% acima da anterior.</p>
+                                            <p className="text-[11px] text-stone-400">As 5 primeiras de cada tipo e nível têm preço fixo; cada máquina igual a mais custa 5% acima da anterior.</p>
+                                            <p data-testid="auto-priority" className="text-[11px] text-stone-400">Quando falta material, a ordem é automática: Geradores, Arsenal, Pesquisa e depois o resto.</p>
                                             <p className="text-[11px] text-stone-400">
                                                 As máquinas básicas já vêm prontas. Cada marco da M.E.G. libera de uma vez as máquinas e receitas da época.
-                                                {!hasGenerator && ` A Fornalha de Pedra funciona a lenha; montadoras precisam de energia: abra Geradores no topo.`}
+                                                {!hasGenerator && ` A Fornalha Mk1 funciona a lenha; montadoras precisam de energia: abra Geradores no topo.`}
                                             </p>
                                             <div className="flex gap-2 overflow-x-auto pb-2">
                                                 {MACHINES.filter(m => m.type !== 'generator' && m.type !== 'silo' && m.type !== 'purifier').map(machine => {
@@ -818,7 +812,7 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                                                 const m = MACHINES.find(mc => mc.id === n.machineId);
                                                 return m && m.type !== 'generator' && m.type !== 'silo';
                                             }).map(node => {
-                                                const machine = MACHINES.find(m => m.id === node.machineId);
+                                                const machine = getNodeMachine(node);
                                                 const currentRecipe = RECIPES.find(r => r.id === node.recipeId);
                                                 const compatibleRecipes = RECIPES.filter(r => 
                                                     r.machineType === machine?.type &&
@@ -833,16 +827,14 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                                                             <div className="flex justify-between items-start mb-2">
                                                                 <div>
                                                                     <div className="font-bold text-sm text-stone-200">{machine.name}</div>
-                                                                    <div className="text-[10px] text-stone-400 tabular-nums">Linhas Ativas: <span className="text-stone-100 font-bold">{node.count}</span></div>
+                                                                    <div className="text-[10px] text-stone-400 tabular-nums">Máquinas: <span className="text-stone-100 font-bold">{node.count}</span></div>
                                                                 </div>
                                                                 <button onClick={() => removeNode(node.id)} className="text-red-400 hover:text-red-300 p-1 transition-colors" aria-label="Remover linha">
                                                                     <Trash2 size={15} />
                                                                 </button>
                                                             </div>
 
-                                                            {machine.type === 'beacon' ? (
-                                                                <BeaconTargets node={node} nodes={nodes} onChange={targets => updateNode(node.id, { targets })} />
-                                                            ) : <div className="pt-1">
+                                                            <div className="pt-1">
                                                                 <div className="text-[10px] text-stone-400 mb-1 tabular-nums">Receita de Produção:</div>
                                                                 <select
                                                                     value={node.recipeId}
@@ -858,7 +850,7 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                                                                 {currentRecipe && (
                                                                     <div className="text-[10px] space-y-1 tabular-nums">
                                                                         {getPowerDraw(currentRecipe, machine) > 0 ? (
-                                                                            <div className="text-red-400 font-bold">Gasto no ritmo máximo: {Math.round(currentRecipe.powerDraw * node.count * getLineEffects(node, false).power)} MW</div>
+                                                                            <div className="text-red-400 font-bold">Gasto no ritmo máximo: {Math.round(currentRecipe.powerDraw * node.count * getLineEffects(node).power)} MW</div>
                                                                         ) : (
                                                                             <div className="text-emerald-400 font-bold">Gasto Elétrico: 0 MW (Autônomo)</div>
                                                                         )}
@@ -879,26 +871,29 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                                                                     </div>
                                                                 )}
                                                                 <LineStatusRow status={lineStatus[node.id]} fix={getLineFix(node.id, diagnosis)} gold={gold} onFix={applyFix} />
-                                                                {currentRecipe && Object.keys(currentRecipe.inputs).length > 0 && (
-                                                                    <LinePriorityPicker value={node.priority} onChange={priority => updateNode(node.id, { priority })} />
-                                                                )}
                                                                 <ModuleSlots
                                                                     node={node}
-                                                                    effects={getLineEffects(node, boostedLines.has(node.id))}
+                                                                    effects={getLineEffects(node)}
                                                                     inventory={inventory}
-                                                                    onChange={(moduleId, delta) => changeModules?.(node.id, moduleId, delta)}
+                                                                    onChange={moduleId => setLineModule?.(node.id, moduleId)}
                                                                 />
-                                                                {boostedLines.has(node.id) && <p className="mt-1.5 text-[11px] text-stone-300">Acelerada pela Baliza (+20%)</p>}
-                                                            </div>}
+                                                            </div>
                                                         </div>
 
-                                                        <div className="mt-3">
+                                                        <div className="mt-3 space-y-1.5">
+                                                            <TierUpgrade
+                                                                node={node}
+                                                                price={getUpgradePrice(node, nodes)}
+                                                                lock={getMachineLock(node.machineId, backroomsUnlockedTechs, (node.tier ?? 1) + 1)}
+                                                                gold={gold}
+                                                                onUpgrade={cost => buyMachine(cost, () => upgradeNode?.(node.id))}
+                                                            />
                                                             <button
-                                                                onClick={() => buyMachine(priceOf(machine), () => updateNode(node.id, { count: node.count + 1 }))}
-                                                                disabled={Boolean(getMachineLock(machine.id, backroomsUnlockedTechs)) || gold < priceOf(machine)}
+                                                                onClick={() => buyMachine(getExpandPrice(node, nodes), () => updateNode(node.id, { count: node.count + 1 }))}
+                                                                disabled={Boolean(getMachineLock(machine.id, backroomsUnlockedTechs, node.tier)) || gold < getExpandPrice(node, nodes)}
                                                                 className="w-full bg-stone-800 hover:bg-stone-700 border border-stone-600 text-stone-200 text-xs py-1.5 rounded flex items-center justify-center gap-1 tabular-nums font-bold transition-colors disabled:opacity-40"
                                                             >
-                                                                <Plus size={13} /> Expandir Linha (+1 Linha por {priceOf(machine).toLocaleString('pt-BR')}g)
+                                                                <Plus size={13} /> Mais uma máquina ({getExpandPrice(node, nodes).toLocaleString('pt-BR')}g)
                                                             </button>
                                                         </div>
                                                     </div>

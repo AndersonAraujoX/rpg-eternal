@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom';
 import { BookOpen, Dna, Lock, PawPrint, Users } from 'lucide-react';
 import { useGame } from './hooks/useGame';
 import { useIndustry } from './hooks/useIndustry';
+import { getMegFactorySpeed } from './engine/industryMachines';
 import { Header } from './components/Header';
 import { EraMilestoneHudBar } from './components/EraMilestoneHudBar';
 import { resolveHudMilestone } from './engine/hudMilestone';
@@ -175,8 +176,15 @@ function App() {
 
       const relicGearCount = town?.relics?.find(r => r.id === 'relic_gear')?.count || 0;
       const costReduction = relicGearCount * 0.10;
-      industrySpeedMult *= globalModifiers.doctrine.industrySpeed;
+      industrySpeedMult *= globalModifiers.doctrine.industrySpeed * getMegFactorySpeed(backroomsUnlockedTechs);
       industry.processTick(1 * industrySpeedMult, costReduction, isFighting(heroes, tower));
+
+      // Máquinas que saíram do jogo: o ouro volta uma única vez, já com o save carregado
+      const refund = industry.refund ?? 0;
+      if (refund > 0) {
+        industry.clearRefund();
+        actions.refundIndustry(refund);
+      }
 
       // Auto-collect resources from Industry to main player balances/resources
       if (isAssemblyActive) {

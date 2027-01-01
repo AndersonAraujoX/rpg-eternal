@@ -19,18 +19,18 @@ const run = (nodes: MachineNode[], seconds: number, smog?: number) => {
 };
 
 describe('Poluição', () => {
-    it('vapor suja, água e sol não', () => {
+    it('vapor suja, sol não', () => {
         expect(tick([line('s', 'steam_engine', 'gen_steam', 2)], { coal: 10 }).emission).toBe(60);
-        expect(tick([line('w', 'water_wheel', 'gen_water', 9), line('p', 'solar_panel', 'gen_solar', 9)]).emission).toBe(0);
+        expect(tick([line('p', 'solar_panel', 'gen_solar', 9)]).emission).toBe(0);
     });
 
-    it('só polui quem trabalha, e o módulo de Eficiência corta a fumaça', () => {
+    it('só polui quem trabalha, e o módulo de Velocidade aumenta a fumaça', () => {
         expect(tick([line('s', 'steam_engine', 'gen_steam')]).emission).toBe(0);
-        const power = line('w', 'water_wheel', 'gen_water', 50);
-        const normal = tick([power, line('f', 'electric_furnace', 'smelt_iron', 2)], { iron_ore: 100 }).emission;
-        const efficient = tick([power, line('f', 'electric_furnace', 'smelt_iron', 2, ['efficiency_module_1', 'efficiency_module_1'])], { iron_ore: 100 }).emission;
+        const power = line('w', 'solar_panel', 'gen_solar', 50);
+        const normal = tick([power, { ...line('f', 'stone_furnace', 'smelt_iron', 2), tier: 3 }], { iron_ore: 100 }).emission;
+        const fast = tick([power, { ...line('f', 'stone_furnace', 'smelt_iron', 2, ['speed_module_1', 'speed_module_1']), tier: 3 }], { iron_ore: 100 }).emission;
         expect(normal).toBe(2);
-        expect(efficient).toBeLessThan(normal);
+        expect(fast).toBeCloseTo(2.6);
     });
 
     it('fábrica a vapor fica pesada; com purificadores ela volta a respirar', () => {
@@ -43,7 +43,7 @@ describe('Poluição', () => {
 
     it('purificador sem energia não filtra', () => {
         expect(tick([line('a', 'air_purifier', 'clean_air', 2)]).cleaning).toBe(0);
-        expect(tick([line('a', 'air_purifier', 'clean_air', 2), line('w', 'water_wheel', 'gen_water')]).cleaning).toBe(30);
+        expect(tick([line('a', 'air_purifier', 'clean_air', 2), line('w', 'solar_panel', 'gen_solar')]).cleaning).toBe(30);
     });
 
     it('fábrica pequena não pesa o ar, e o tamanho sozinho não condena a grande', () => {
@@ -91,7 +91,7 @@ describe('Poluição', () => {
 describe('Diagrama de fluxo', () => {
     const nodes = [
         line('m', 'burner_miner', 'mine_iron'), line('f', 'stone_furnace', 'smelt_iron', 4),
-        line('w', 'water_wheel', 'gen_water'), line('g', 'assembler_1', 'craft_gear'), line('c', 'assembler_1', 'craft_wire')
+        line('w', 'solar_panel', 'gen_solar'), line('g', 'assembler_1', 'craft_gear'), line('c', 'assembler_1', 'craft_wire')
     ];
     const { lineStatus } = tick(nodes, { copper_ingot: 5 });
     const flow = buildFactoryFlow({ nodes, lineStatus, inventory: {} });
@@ -100,8 +100,8 @@ describe('Diagrama de fluxo', () => {
     it('ordena da matéria-prima ao produto e marca o que falta', () => {
         expect([stage('mine_iron'), stage('smelt_iron'), stage('craft_gear')].map(s => s.column)).toEqual([0, 1, 2]);
         expect(stage('stock:copper_ingot').state).toBe('stock');
-        // A água não troca material com ninguém
-        expect(stage('gen_water')).toBeUndefined();
+        // O sol não troca material com ninguém
+        expect(stage('gen_solar')).toBeUndefined();
         expect(flow.links.find(l => l.to === 'smelt_iron')?.state).toBe('short');
         const places = flow.stages.map(s => `${s.column}:${s.row}`);
         expect(new Set(places).size).toBe(places.length);

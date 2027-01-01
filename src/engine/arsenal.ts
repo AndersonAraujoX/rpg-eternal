@@ -32,7 +32,7 @@ export interface ArsenalLine {
     effects: Partial<ArsenalEffects>;
 }
 
-/** Nas três primeiras, o gasto é o que uma Máquina de Montagem 1 produz sozinha. */
+/** Nas três primeiras, o gasto é o que uma Montadora Mk1 produz sozinha. */
 export const ARSENAL_LINES: readonly ArsenalLine[] = [
     {
         id: 'ammo', name: 'Munição Sobrecarregada', shortName: 'Munição', itemId: 'overcharged_ammo', recipeId: 'craft_overcharged_ammo', secondsPerItem: 30,

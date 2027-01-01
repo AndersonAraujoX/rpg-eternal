@@ -56,10 +56,10 @@ describe('Factorio Expanded Industry Engine', () => {
     test('Petrochemical chain converts crude oil into plastic and advanced circuits', () => {
         const nodes: MachineNode[] = [
             { id: '1', machineId: 'steam_engine', recipeId: 'gen_steam', count: 2 }, // 1000 MW
-            { id: '2', machineId: 'oil_pumpjack', recipeId: 'pump_oil', count: 1 },
+            { id: '2', machineId: 'burner_miner', tier: 2, recipeId: 'pump_oil', count: 1 },
             { id: '3', machineId: 'oil_refinery', recipeId: 'refine_basic_oil', count: 1 },
             { id: '4', machineId: 'chemical_plant', recipeId: 'craft_plastic', count: 1 },
-            { id: '5', machineId: 'assembler_2', recipeId: 'craft_advanced_circuit', count: 1 }
+            { id: '5', machineId: 'assembler_1', tier: 2, recipeId: 'craft_advanced_circuit', count: 1 }
         ];
 
         const inventory: Record<string, number> = {
@@ -78,7 +78,7 @@ describe('Factorio Expanded Industry Engine', () => {
     test('Nuclear fission reactor generates 5,000 MW from uranium fuel cell', () => {
         const nodes: MachineNode[] = [
             { id: '1', machineId: 'nuclear_reactor', recipeId: 'gen_nuclear', count: 1 },
-            { id: '2', machineId: 'assembler_3', recipeId: 'craft_processing_unit', count: 10 } // 1200 MW consumed
+            { id: '2', machineId: 'assembler_1', tier: 3, recipeId: 'craft_processing_unit', count: 10 } // 1200 MW consumed
         ];
 
         const inventory: Record<string, number> = {
@@ -98,7 +98,7 @@ describe('Factorio Expanded Industry Engine', () => {
     test('Speed and productivity modules modify machine performance', () => {
         const nodeWithModules: MachineNode = {
             id: '1',
-            machineId: 'assembler_3',
+            machineId: 'assembler_1', tier: 3,
             recipeId: 'craft_gear',
             count: 1,
             modules: ['speed_module_1', 'productivity_module_1']

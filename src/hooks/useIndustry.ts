@@ -1,11 +1,12 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { FACTORIO_TECHS, INDUSTRY_MODULES, getModuleCapacity, type LineStatus, type MachineNode } from '../engine/industry';
+import { FACTORIO_TECHS, INDUSTRY_MODULES, LAB_ID, MACHINES, getMaxTier, getModuleCapacity, mergeLines, type LineStatus, type MachineNode } from '../engine/industry';
 import {
     INITIAL_SCP_STATE,
     simulateScpTick,
     transmuteWithScp914,
     resolveContainmentBreach
 } from '../engine/scpFoundation';
+import { upgradeSavedFactory } from '../engine/industrySave';
 import { SPACE_TECH_ID, advanceIndustry, type IndustryOfflineReport, type IndustryProgress } from '../engine/industryProgress';
 import { advanceOrder, sanitizeOrders, type IndustryOrder, type OrderClient, type OrdersState } from '../engine/industryOrders';
 import { INITIAL_ARSENAL, getArsenalRate, ARSENAL_LINES, sanitizeArsenal, supplyArsenal, toggleArsenalLine, type ArsenalLineId, type ArsenalState } from '../engine/arsenal';
@@ -22,8 +23,8 @@ export interface IndustryState extends IndustryProgress {
     selectedInserterTier?: 'basic' | 'fast' | 'stack';
     scpFoundation?: ScpFoundationState;
     orders?: OrdersState;
-    /** Linhas que levam itens da fábrica ao combate */
-    arsenal?: ArsenalState;
+    /** Ouro das máquinas que saíram do jogo, à espera de ser devolvido */
+    refund?: number;
     /** Bônus do último segundo com o jogo aberto; valem também para o tempo fora */
     tickSpeed?: number;
     tickCostReduction?: number;
@@ -68,7 +69,7 @@ export function useIndustry() {
 
                     // Validate nodes
                     if (Array.isArray(parsed.nodes)) {
-                        safeState.nodes = parsed.nodes.filter(
+                        const nodes: MachineNode[] = parsed.nodes.filter(
                             (node: any) =>
                                 node && typeof node === 'object' &&
                                 typeof node.id === 'string' &&
@@ -81,9 +82,12 @@ export function useIndustry() {
                             recipeId: String(node.recipeId),
                             count: Number(node.count),
                             ...(node.modules !== undefined ? { modules: Array.isArray(node.modules) ? node.modules.map(String) : [] } : {}),
-                            ...(['high', 'low'].includes(node.priority) ? { priority: node.priority } : {}),
-                            ...(Array.isArray(node.targets) ? { targets: node.targets.map(String) } : {})
+                            ...(Number(node.tier) > 1 ? { tier: Number(node.tier) } : {})
                         }));
+                        const upgraded = upgradeSavedFactory(nodes, safeState.inventory);
+                        safeState.nodes = upgraded.nodes;
+                        safeState.inventory = upgraded.inventory;
+                        safeState.refund = upgraded.refund + Math.max(0, Number(parsed.refund) || 0);
                     }
 
                     // Validate unlockedTechs
@@ -142,16 +146,18 @@ export function useIndustry() {
     useEffect(() => { stateRef.current = state; }, [state]);
 
     const addNode = useCallback((machineId: string, recipeId: string = '') => {
-        setState(prev => ({
-            ...prev,
-            nodes: [...prev.nodes, {
-                id: Math.random().toString(36).substring(2, 9),
-                machineId,
-                recipeId,
-                count: 1,
-                modules: []
-            }]
-        }));
+        setState(prev => {
+            // Comprar de novo a mesma linha amplia a que já existe
+            const same = recipeId || machineId === LAB_ID
+                ? prev.nodes.find(n => n.machineId === machineId && n.recipeId === recipeId && (n.tier ?? 1) === 1)
+                : undefined;
+            return {
+                ...prev,
+                nodes: same
+                    ? prev.nodes.map(n => n === same ? { ...n, count: n.count + 1 } : n)
+                    : [...prev.nodes, { id: Math.random().toString(36).substring(2, 9), machineId, recipeId, count: 1, modules: [] }]
+            };
+        });
     }, []);
 
     const removeNode = useCallback((nodeId: string) => {
@@ -164,32 +170,36 @@ export function useIndustry() {
                 ...prev,
                 inventory,
                 nodes: prev.nodes.filter(n => n.id !== nodeId)
-                    .map(n => n.targets?.includes(nodeId) ? { ...n, targets: n.targets.filter(id => id !== nodeId) } : n)
             };
         });
     }, []);
 
-    /** Encaixa peças do estoque (delta positivo) ou as devolve (negativo), até onde houver peça e encaixe. */
-    const changeModules = useCallback((nodeId: string, moduleId: string, delta: number) => {
+    /** Enche a linha com um tipo de módulo do estoque e devolve os que estavam nela; `null` só devolve. */
+    const setLineModule = useCallback((nodeId: string, moduleId: string | null) => {
         setState(prev => {
             const node = prev.nodes.find(n => n.id === nodeId);
-            if (!node || !INDUSTRY_MODULES[moduleId]) return prev;
-            const installed = node.modules ?? [];
-            const others = installed.filter(id => id !== moduleId);
-            const used = installed.length - others.length;
-            const stock = prev.inventory[moduleId] || 0;
-            const amount = delta > 0
-                ? Math.max(0, Math.min(delta, Math.floor(stock), getModuleCapacity(node) - installed.length))
-                : -Math.min(-delta, used);
-            if (amount === 0) return prev;
-            const modules = [...others, ...Array<string>(used + amount).fill(moduleId)];
-            return {
-                ...prev,
-                inventory: { ...prev.inventory, [moduleId]: stock - amount },
-                nodes: prev.nodes.map(n => n.id === nodeId ? { ...n, modules } : n)
-            };
+            if (!node || (moduleId !== null && !INDUSTRY_MODULES[moduleId])) return prev;
+            const inventory = { ...prev.inventory };
+            node.modules?.forEach(id => { inventory[id] = (inventory[id] || 0) + 1; });
+            const amount = moduleId ? Math.min(Math.floor(inventory[moduleId] || 0), getModuleCapacity(node)) : 0;
+            if (moduleId) inventory[moduleId] = (inventory[moduleId] || 0) - amount;
+            const modules = Array<string>(amount).fill(moduleId ?? '');
+            return { ...prev, inventory, nodes: prev.nodes.map(n => n.id === nodeId ? { ...n, modules } : n) };
         });
     }, []);
+
+    /** Sobe a linha inteira um nível; se outra linha já faz o mesmo nesse nível, as duas viram uma. */
+    const upgradeNode = useCallback((nodeId: string) => {
+        setState(prev => {
+            const node = prev.nodes.find(n => n.id === nodeId);
+            const machine = MACHINES.find(m => m.id === node?.machineId);
+            const tier = (node?.tier ?? 1) + 1;
+            if (!machine || tier > getMaxTier(machine)) return prev;
+            return { ...prev, nodes: mergeLines(prev.nodes.map(n => n.id === nodeId ? { ...n, tier } : n)) };
+        });
+    }, []);
+
+    const clearRefund = useCallback(() => setState(prev => ({ ...prev, refund: 0 })), []);
 
     const updateNode = useCallback((nodeId: string, updates: Partial<MachineNode>) => {
         setState(prev => ({
@@ -452,7 +462,9 @@ export function useIndustry() {
         addNode,
         removeNode,
         updateNode,
-        changeModules,
+        setLineModule,
+        upgradeNode,
+        clearRefund,
         startResearch,
         buildRocketPart,
         launchRocket,

@@ -107,7 +107,7 @@ describe('IndustryModal - Redesign (A + B + C)', () => {
 
         // Assert
         expect(screen.getByTestId('industry-power-drawer')).toBeInTheDocument();
-        expect(screen.getByTestId('buy-machine-water_wheel')).toBeInTheDocument();
+        expect(screen.getByTestId('buy-machine-steam_engine')).toBeInTheDocument();
 
         // Act: recolher modo avançado
         fireEvent.click(screen.getByTestId('toggle-advanced-mode'));

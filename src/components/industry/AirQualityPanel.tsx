@@ -40,7 +40,7 @@ export const AirQualityPanel: React.FC<AirQualityPanelProps> = ({ smog = 0, emis
             </div>
             <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
                 <p className="text-[11px] text-stone-400 max-w-xl">
-                    Vapor é barato e suja muito. Água e sol não emitem nada, e o módulo de Eficiência corta a fumaça da linha.
+                    Vapor é barato e suja muito. O Painel Solar não emite nada, e o módulo de Velocidade aumenta a fumaça da linha.
                 </p>
                 <button
                     type="button"

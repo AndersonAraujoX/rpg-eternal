@@ -1,7 +1,6 @@
 import React from 'react';
-import { Minus, Plus } from 'lucide-react';
 import {
-    INDUSTRY_ITEMS, INDUSTRY_MODULES, getModuleCapacity,
+    INDUSTRY_MODULES, getModuleCapacity,
     type LineEffects, type MachineNode, type ModuleEffect
 } from '../../engine/industry';
 
@@ -13,28 +12,25 @@ const describeEffects = ({ speed = 0, power = 0, productivity = 0 }: ModuleEffec
     power && `${percent(power)} energia`
 ].filter(Boolean).join(', ');
 
-const STEP_BUTTON = 'w-7 h-7 flex items-center justify-center rounded border border-stone-600 bg-stone-800 hover:bg-stone-700 text-stone-200 transition-colors disabled:opacity-40 disabled:cursor-not-allowed';
+const CHOICES: Array<{ id: string; label: string }> = [
+    { id: 'speed_module_1', label: 'Velocidade' },
+    { id: 'productivity_module_1', label: 'Produtividade' }
+];
 
 interface ModuleSlotsProps {
     node: MachineNode;
     effects: LineEffects;
     inventory: Record<string, number>;
-    /** Positivo encaixa peças do estoque; negativo devolve ao estoque */
-    onChange: (moduleId: string, delta: number) => void;
+    /** Enche os encaixes com o módulo; `null` devolve tudo ao estoque */
+    onChange: (moduleId: string | null) => void;
 }
 
+/** Uma escolha por linha: Velocidade ou Produtividade. */
 export const ModuleSlots: React.FC<ModuleSlotsProps> = ({ node, effects, inventory, onChange }) => {
     const capacity = getModuleCapacity(node);
     if (capacity === 0) return null;
 
     const installed = node.modules ?? [];
-    const free = Math.max(0, capacity - installed.length);
-    const rows = Object.keys(INDUSTRY_MODULES).map(id => ({
-        id,
-        name: INDUSTRY_ITEMS.find(i => i.id === id)?.name ?? id,
-        used: installed.filter(m => m === id).length,
-        stock: Math.floor(inventory[id] || 0)
-    })).filter(row => row.used > 0 || row.stock > 0);
     const summary = describeEffects({ speed: effects.speed - 1, power: effects.power - 1, productivity: effects.productivity });
 
     return (
@@ -44,34 +40,36 @@ export const ModuleSlots: React.FC<ModuleSlotsProps> = ({ node, effects, invento
                 <span className="text-stone-300">{installed.length} de {capacity} encaixes</span>
             </div>
             {summary && <p className="mt-0.5 text-stone-100 font-bold">Efeito na linha: {summary}</p>}
-            {rows.length === 0 && <p className="mt-0.5 text-stone-400">Sem módulos no estoque. Eles são feitos nas Máquinas de Montagem.</p>}
-            {rows.map(row => (
-                <div key={row.id} className="mt-1.5 flex items-center justify-between gap-2">
-                    <div className="min-w-0">
-                        <div className="text-stone-200 leading-tight">{row.name}</div>
-                        <div className="text-stone-400 leading-tight">{describeEffects(INDUSTRY_MODULES[row.id])} · {row.stock} no estoque</div>
-                    </div>
-                    <div className="flex items-center gap-1 shrink-0">
-                        <button className={STEP_BUTTON} aria-label={`Retirar ${row.name}`} disabled={row.used === 0} onClick={() => onChange(row.id, -1)}>
-                            <Minus size={12} aria-hidden />
+            <div className="mt-1.5 grid grid-cols-2 gap-1.5">
+                {CHOICES.map(({ id, label }) => {
+                    const used = installed.filter(m => m === id).length;
+                    const stock = Math.floor(inventory[id] || 0);
+                    const full = used === capacity;
+                    return (
+                        <button
+                            key={id}
+                            aria-label={`Módulos de ${label}`}
+                            aria-pressed={used > 0}
+                            disabled={full || stock === 0}
+                            onClick={() => onChange(id)}
+                            className={`min-w-0 rounded border px-2 py-1.5 text-left transition-colors disabled:cursor-not-allowed focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-300 ${
+                                used > 0 ? 'border-amber-600 bg-stone-800' : 'border-stone-700 bg-stone-900 hover:bg-stone-800 disabled:opacity-60'
+                            }`}
+                        >
+                            <span className="block font-bold text-stone-100">{label}{used > 0 && ` (${used})`}</span>
+                            <span className="block text-stone-400 leading-tight">{describeEffects(INDUSTRY_MODULES[id])}</span>
+                            <span className="block text-stone-300 leading-tight">
+                                {used > 0 && !full && stock > 0 ? `Completar: ${stock} no estoque` : `${stock} no estoque`}
+                            </span>
                         </button>
-                        <span className="w-6 text-center text-stone-100 font-bold">{row.used}</span>
-                        <button className={STEP_BUTTON} aria-label={`Encaixar ${row.name}`} disabled={free === 0 || row.stock === 0} onClick={() => onChange(row.id, 1)}>
-                            <Plus size={12} aria-hidden />
-                        </button>
-                        {capacity > 4 && (
-                            <button
-                                className={`${STEP_BUTTON} w-auto px-1.5`}
-                                aria-label={`Encher com ${row.name}`}
-                                disabled={free === 0 || row.stock === 0}
-                                onClick={() => onChange(row.id, Math.min(free, row.stock))}
-                            >
-                                Máx
-                            </button>
-                        )}
-                    </div>
-                </div>
-            ))}
+                    );
+                })}
+            </div>
+            {installed.length > 0 && (
+                <button onClick={() => onChange(null)} className="mt-1.5 text-stone-300 underline underline-offset-2 hover:text-stone-100">
+                    Retirar módulos
+                </button>
+            )}
         </div>
     );
 };

@@ -97,7 +97,7 @@ export const INDUSTRY_BLUEPRINTS: ProductionBlueprint[] = [
     {
         id: 'bp_mining_basics',
         name: 'Linha de Extração Básica',
-        description: 'Três mineradoras manuais extraindo ferro, cobre e carvão continuamente.',
+        description: 'Três extratores tirando ferro, cobre e carvão continuamente.',
         rpgTarget: 'Vila & Fundição',
         tier: 1,
         steps: [
@@ -109,7 +109,7 @@ export const INDUSTRY_BLUEPRINTS: ProductionBlueprint[] = [
     {
         id: 'bp_iron_copper_smelt',
         name: 'Linha de Fundição de Metais',
-        description: 'Duas fornalhas de pedra convertendo minérios em placas de ferro e cobre.',
+        description: 'Duas fornalhas convertendo minérios em placas de ferro e cobre.',
         rpgTarget: 'Forja & Engrenagens',
         tier: 1,
         steps: [
@@ -120,11 +120,12 @@ export const INDUSTRY_BLUEPRINTS: ProductionBlueprint[] = [
     {
         id: 'bp_hydro_assembly',
         name: 'Linha de Energia & Circuitos',
-        description: 'Roda d\'Água alimentando a fabricação automática de fios e circuitos verdes.',
+        description: 'Extrator de carvão e Gerador a Vapor alimentando a fabricação de fios e circuitos verdes.',
         rpgTarget: 'Automação & Ciência',
         tier: 2,
         steps: [
-            { machineId: 'water_wheel', recipeId: 'gen_water', count: 1 },
+            { machineId: 'burner_miner', recipeId: 'mine_coal', count: 1 },
+            { machineId: 'steam_engine', recipeId: 'gen_steam', count: 1 },
             { machineId: 'assembler_1', recipeId: 'craft_wire', count: 1 },
             { machineId: 'assembler_1', recipeId: 'craft_circuit', count: 1 }
         ]
@@ -132,7 +133,7 @@ export const INDUSTRY_BLUEPRINTS: ProductionBlueprint[] = [
     {
         id: 'bp_steam_science',
         name: 'Linha a Vapor & Pesquisa',
-        description: 'Motor a Vapor sustentando engrenagens, ciência vermelha e laboratório.',
+        description: 'Gerador a Vapor sustentando engrenagens, ciência vermelha e laboratório.',
         rpgTarget: 'Melhorias da fábrica',
         tier: 3,
         steps: [
@@ -145,11 +146,11 @@ export const INDUSTRY_BLUEPRINTS: ProductionBlueprint[] = [
     {
         id: 'bp_oil_petrochem',
         name: 'Linha Petroquímica & Plástico',
-        description: 'Bomba, refinaria e planta química produzindo gás e barras de plástico.',
+        description: 'Extrator, refinaria e planta química produzindo gás e barras de plástico.',
         rpgTarget: 'Foguete & Galáxia',
         tier: 4,
         steps: [
-            { machineId: 'oil_pumpjack', recipeId: 'pump_oil', count: 1 },
+            { machineId: 'burner_miner', recipeId: 'pump_oil', count: 1 },
             { machineId: 'oil_refinery', recipeId: 'refine_basic_oil', count: 1 },
             { machineId: 'chemical_plant', recipeId: 'craft_plastic', count: 1 }
         ]

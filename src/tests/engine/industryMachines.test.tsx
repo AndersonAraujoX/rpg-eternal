@@ -4,7 +4,7 @@ import React, { type ComponentProps } from 'react';
 import { BACKROOMS_RESEARCHES } from '../../engine/backrooms';
 import { MACHINES, RECIPES, simulateIndustryTick, type MachineNode } from '../../engine/industry';
 import {
-    DRONE_TECHS, MACHINE_TECHS, RECIPE_MEG_TECHS, getMachineLock, getMachinesFromTech
+    DRONE_TECHS, MACHINE_TECHS, RECIPE_MEG_TECHS, TIER_TECHS, getMachineLock, getMachinesFromTech, getMegFactorySpeed
 } from '../../engine/industryMachines';
 import { canProduce } from '../../engine/industryOrders';
 import { getRecipeLockText } from '../../engine/industryDiagnosis';
@@ -28,8 +28,8 @@ const renderModal = (props: Partial<ComponentProps<typeof IndustryModal>> = {}, 
 describe('Máquinas liberadas pela M.E.G.', () => {
     it('as máquinas básicas vêm prontas e as demais pedem um marco existente', () => {
         expect(MACHINES.filter(m => !getMachineLock(m.id, [])).map(m => m.id))
-            .toEqual(['burner_miner', 'stone_furnace', 'assembler_1', 'water_wheel']);
-        [...Object.values(MACHINE_TECHS), ...Object.values(DRONE_TECHS), ...Object.values(RECIPE_MEG_TECHS)]
+            .toEqual(['burner_miner', 'stone_furnace', 'assembler_1', 'steam_engine']);
+        [...Object.values(MACHINE_TECHS), ...Object.values(DRONE_TECHS), ...Object.values(TIER_TECHS).flat(), ...Object.values(RECIPE_MEG_TECHS)]
             .forEach(id => expect(techIds).toContain(id));
         Object.keys(MACHINE_TECHS).forEach(id => expect(MACHINES.some(m => m.id === id), id).toBe(true));
         Object.keys(RECIPE_MEG_TECHS).forEach(id => expect(RECIPES.some(r => r.id === id), id).toBe(true));
@@ -50,29 +50,33 @@ describe('Máquinas liberadas pela M.E.G.', () => {
         order.forEach((_, i) => {
             const access = { megTechs: order.slice(1, i + 1), backroomsFloor: 1 };
             Object.entries(RECIPE_MEG_TECHS).filter(([, tech]) => tech === order[i]).forEach(([id]) => {
-                // Módulo III usa só peças da própria época
                 Object.keys(RECIPES.find(r => r.id === id)!.outputs).forEach(item => expect(canProduce(item, access), item).toBe(true));
             });
         });
     });
 
     it('saves antigos não perdem nada: a pesquisa que abria a máquina continua valendo', () => {
-        [['oil_refinery', 'large_mining'], ['electric_furnace', 'quantum_automation'], ['assembler_3', 'silicon_network'], ['steel_furnace', 'superconductors_liminal']]
-            .forEach(([machine, tech]) => expect(getMachineLock(machine, [tech]), machine).toBeNull());
+        ([['oil_refinery', 'large_mining', 1], ['stone_furnace', 'quantum_automation', 3], ['assembler_1', 'silicon_network', 3], ['stone_furnace', 'superconductors_liminal', 2]] as const)
+            .forEach(([machine, tech, tier]) => expect(getMachineLock(machine, [tech], tier), machine).toBeNull());
         expect(getMachineLock('rocket_silo', ['fission_nuclear'])).not.toBeNull();
     });
 
     it('melhoria concluída acelera as receitas dela e faz o gerador render mais', () => {
         const run = (nodes: MachineNode[], techs: string[]) => simulateIndustryTick(nodes, { iron_ingot: 1e3 }, 1, 0, null, 0, techs);
-        const gear = [{ id: 'w', machineId: 'water_wheel', recipeId: 'gen_water', count: 1 }, { id: 'g', machineId: 'assembler_1', recipeId: 'craft_gear', count: 1 }];
+        const gear = [{ id: 'w', machineId: 'solar_panel', recipeId: 'gen_solar', count: 1 }, { id: 'g', machineId: 'assembler_1', recipeId: 'craft_gear', count: 1 }];
         expect(run(gear, ['tech_automation_1']).newInventory.iron_gear).toBeCloseTo(run(gear, []).newInventory.iron_gear * 1.2);
         const solar = [{ id: 's', machineId: 'solar_panel', recipeId: 'gen_solar', count: 1 }];
         expect(run(solar, ['tech_solar_energy']).powerGenerated).toBeCloseTo(240);
     });
 
     it('a pesquisa certa libera a máquina e a tecnologia lista o que abre', () => {
-        expect(getMachineLock('steam_engine', ['steam_engine'])).toBeNull();
-        expect(getMachinesFromTech('steam_engine')).toContain('Laboratório de Pesquisa');
+        expect(getMachineLock('research_lab', ['steam_engine'])).toBeNull();
+        expect(getMachinesFromTech('steam_engine')).toEqual(expect.arrayContaining(['Laboratório de Pesquisa', 'Fornalha Mk2']));
+    });
+
+    it('as pesquisas que abriam Baliza, encaixes e antimatéria agora aceleram a fábrica toda', () => {
+        expect(getMegFactorySpeed([])).toBe(1);
+        expect(getMegFactorySpeed(['liminal_beacons', 'quantum_automation', 'antimatter_reactor', 'x'])).toBeCloseTo(1.35);
     });
 
     it('na tela, só as máquinas básicas podem ser compradas sem marco, mesmo no andar 100', () => {
@@ -88,14 +92,14 @@ describe('Máquinas liberadas pela M.E.G.', () => {
     it('o andar sozinho não abre a receita anômala; a pesquisa abre', () => {
         const nodes = [{ id: 'n', machineId: 'assembler_1', recipeId: '', count: 1 }];
         renderModal({}, { nodes });
-        expect(screen.queryByText(/Baliza Liminar/)).toBeNull();
-        renderModal({ backroomsUnlockedTechs: ['liminal_beacons'] }, { nodes });
-        expect(screen.getByText(/Montar: Baliza Liminar/)).toBeInTheDocument();
+        expect(screen.queryByText(/Ciência: Dimensional/)).toBeNull();
+        renderModal({ backroomsUnlockedTechs: ['dimensional_science_pack'] }, { nodes });
+        expect(screen.getByText(/Ciência: Dimensional/)).toBeInTheDocument();
     });
 
-    it('máquina antiga continua na fábrica, mas não expande sem o marco', () => {
-        renderModal({}, { nodes: [{ id: 'n', machineId: 'steel_furnace', recipeId: 'smelt_iron', count: 2 }] });
+    it('linha Mk2 de save antigo continua na fábrica, mas não expande sem o marco', () => {
+        renderModal({}, { nodes: [{ id: 'n', machineId: 'stone_furnace', tier: 2, recipeId: 'smelt_iron', count: 2 }] });
         expect(screen.getByDisplayValue(/Placa de Ferro/)).toBeInTheDocument();
-        expect((screen.getByText(/Expandir Linha/).closest('button') as HTMLButtonElement).disabled).toBe(true);
+        expect((screen.getByText(/Mais uma máquina/).closest('button') as HTMLButtonElement).disabled).toBe(true);
     });
 });

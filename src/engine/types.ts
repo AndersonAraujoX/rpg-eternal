@@ -871,6 +871,8 @@ export interface GameActions {
     claimRocketLaunch: (previousLaunches: number) => void;
     /** Pagamento de uma encomenda entregue pela Indústria */
     payIndustryOrder: (reward: OrderReward) => void;
+    /** Ouro das máquinas que saíram da Indústria */
+    refundIndustry: (gold: number) => void;
     triggerAscension: () => void;
     enterVoid: () => void;
     recordOreMined: (amount: number) => void;

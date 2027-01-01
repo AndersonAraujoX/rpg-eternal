@@ -86,8 +86,8 @@ describe('Produção offline', () => {
 
     it('uma cadeia com carvão e energia rende o mesmo que segundo a segundo', () => {
         const nodes = [
-            line('c', 'electric_miner', 'mine_coal'), line('s', 'steam_engine', 'gen_steam'),
-            line('i', 'electric_miner', 'mine_iron', 2), line('f', 'stone_furnace', 'smelt_iron', 8), line('g', 'assembler_1', 'craft_gear', 2)
+            { ...line('c', 'burner_miner', 'mine_coal'), tier: 2 }, line('s', 'steam_engine', 'gen_steam'),
+            { ...line('i', 'burner_miner', 'mine_iron', 2), tier: 2 }, line('f', 'stone_furnace', 'smelt_iron', 8), line('g', 'assembler_1', 'craft_gear', 2)
         ];
         const seconds = 12 * 3600;
         let exact = state({ nodes, inventory: { coal: 20 } });
@@ -97,7 +97,7 @@ describe('Produção offline', () => {
     });
 
     it('conclui a pesquisa e nada acontece sem fábrica ou sem tempo', () => {
-        const nodes = [line('w', 'water_wheel', 'gen_water', 20), line('l', 'research_lab', '', 10)];
+        const nodes = [line('w', 'solar_panel', 'gen_solar', 20), line('l', 'research_lab', '', 10)];
         const { state: next, report } = runIndustryOffline(state({ nodes, inventory: { science_red: 5000 }, activeResearch: 'tech_automation_1' }), 8 * 3600);
         expect(next.unlockedTechs).toEqual(['tech_automation_1']);
         expect(report!.techs).toEqual(['tech_automation_1']);

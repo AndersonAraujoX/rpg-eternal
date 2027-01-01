@@ -369,17 +369,17 @@ export const useGame = (
 
         if (!blocked) {
             if (techId === 'superconductors_liminal') {
-                addLog("⚡ Supercondutores Liminares pesquisados! Módulo de Eficiência III (-50% MW) liberado na Indústria!", "achievement");
+                addLog("⚡ Supercondutores Liminares pesquisados! Petróleo, Painel Solar e máquinas Mk2 liberados na Indústria!", "achievement");
             } else if (techId === 'liminal_beacons') {
-                addLog("📡 Balizas de Frequência Liminar pesquisadas! Balizas Industriais (+20% velocidade) liberadas na Indústria!", "achievement");
+                addLog("📡 Balizas de Frequência Liminar pesquisadas! A fábrica inteira ficou 10% mais rápida!", "achievement");
             } else if (techId === 'quantum_automation') {
-                addLog("🤖 Automação Quântica pesquisada! Inseridores Quânticos e Esteiras Espaciais liberados na Indústria!", "achievement");
+                addLog("🤖 Automação Quântica pesquisada! A fábrica inteira ficou 10% mais rápida!", "achievement");
             } else if (techId === 'dimensional_science_pack') {
                 addLog("🧪 Pacote de Ciência Dimensional pesquisado! Nova pesquisa científica liberada na Indústria!", "achievement");
             } else if (techId === 'cosmic_radar') {
                 addLog("🛰️ Radar Cósmico Transdimensional ativo! Setores cósmicos profundos (Nv. 50-250) revelados na Galáxia!", "achievement");
             } else if (techId === 'antimatter_reactor') {
-                addLog("⚛️ Reator de Antimatéria pesquisado! Gerador industrial de 5.000 MW liberado na Indústria!", "achievement");
+                addLog("⚛️ Reator de Antimatéria pesquisado! A fábrica inteira ficou 15% mais rápida!", "achievement");
             } else if (techId === 'hyperdense_alloy_hull') {
                 addLog("🛸 Casco de Liga Hiper-Densa pesquisado! Couraçado Dreadnought liberado na Nave Espacial!", "achievement");
             } else if (techId === 'space_warp' || techId === 'space_tech') {
@@ -1878,6 +1878,10 @@ export const useGame = (
                         addLog(`Poder Desbloqueado: ${node.name} Lv${currentLevel + 1}!`, 'success');
                     }
                 }
+            },
+            refundIndustry: (refund: number) => {
+                setGold(g => g + refund);
+                addLog(`A Indústria agora usa níveis Mk1 a Mk3: ${refund.toLocaleString('pt-BR')} de ouro devolvidos pelas máquinas que saíram.`, 'success');
             },
             payIndustryOrder: ({ gold: paid = 0, guildXp = 0, scrap = 0, almondWater = 0, anomalyParts = 0 }) => {
                 if (paid > 0) setGold(g => g + paid);

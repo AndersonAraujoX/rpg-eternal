@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, renderHook, screen } from '@testing-library/react';
 import React, { type ComponentProps } from 'react';
 import {
-    FACTORIO_TECHS, INDUSTRY_ITEMS, INDUSTRY_MODULES, MACHINES, getBoostedLines, getLineEffects, getMachinePrice,
+    FACTORIO_TECHS, INDUSTRY_ITEMS, INDUSTRY_MODULES, MACHINES, getLineEffects, getMachinePrice, getUpgradePrice, mergeLines,
     simulateIndustryTick, type MachineNode
 } from '../../engine/industry';
 import { INDUSTRY_BLUEPRINTS, calculateBlueprintCost } from '../../engine/industryBlueprints';
@@ -13,8 +13,8 @@ import { useIndustry } from '../../hooks/useIndustry';
 const line = (id: string, machineId: string, recipeId: string, over: Partial<MachineNode> = {}): MachineNode =>
     ({ id, machineId, recipeId, count: 1, ...over });
 const power = line('sol', 'solar_panel', 'gen_solar', { count: 100 });
-const gears = (over: Partial<MachineNode> = {}, extra: MachineNode[] = []) => {
-    const r = simulateIndustryTick([power, line('g', 'assembler_3', 'craft_gear', over), ...extra], { iron_ingot: 1e6 }, 1);
+const gears = (over: Partial<MachineNode> = {}) => {
+    const r = simulateIndustryTick([power, line('g', 'assembler_1', 'craft_gear', { tier: 3, ...over })], { iron_ingot: 1e6 }, 1);
     return { made: r.newInventory.iron_gear, used: 1e6 - r.newInventory.iron_ingot, mw: r.powerConsumed };
 };
 
@@ -23,23 +23,18 @@ describe('Módulos', () => {
         Object.keys(INDUSTRY_MODULES).forEach(id => expect(INDUSTRY_ITEMS.some(i => i.id === id), id).toBe(true));
     });
 
-    it('velocidade acelera e gasta mais, eficiência economiza, produtividade rende mais por insumo', () => {
+    it('velocidade acelera e gasta mais, produtividade rende mais por insumo', () => {
         const base = gears();
         const speed = gears({ modules: Array(4).fill('speed_module_1') });
         expect(speed.made / base.made).toBeCloseTo(1.8);
         expect(speed.mw / base.mw).toBeCloseTo(2.2);
-        expect(gears({ modules: ['efficiency_module_1'] }).mw / base.mw).toBeCloseTo(0.7);
         const prod = gears({ modules: Array(4).fill('productivity_module_1') });
         expect(prod.made / prod.used).toBeCloseTo(1.16 * base.made / base.used);
         expect(prod.made).toBeLessThan(base.made);
     });
 
     it('cada peça vale para uma máquina: uma peça em dez máquinas dá um décimo do efeito', () => {
-        expect(getLineEffects(line('g', 'assembler_3', '', { count: 10, modules: ['speed_module_1'] }), false).speed).toBeCloseTo(1.02);
-    });
-
-    it('energia nunca chega a zero nem fica negativa', () => {
-        expect(getLineEffects(line('g', 'assembler_3', '', { modules: Array(4).fill('efficiency_module_3') }), false).power).toBe(0.2);
+        expect(getLineEffects(line('g', 'assembler_1', '', { tier: 3, count: 10, modules: ['speed_module_1'] })).speed).toBeCloseTo(1.02);
     });
 
     it('funcionam no laboratório', () => {
@@ -52,32 +47,25 @@ describe('Módulos', () => {
     });
 });
 
-describe('Baliza', () => {
-    const beacon = (targets: string[], over: Partial<MachineNode> = {}) => line('b', 'liminal_beacon_station', '', { targets, ...over });
-
-    it('acelera em 20% só as linhas escolhidas e gasta energia só quando elas trabalham', () => {
-        const base = gears();
-        const on = gears({}, [beacon(['g'])]);
-        expect(on.made / base.made).toBeCloseTo(1.2);
-        expect(on.mw - base.mw).toBe(120);
-        expect(gears({}, [beacon([])])).toEqual(base);
-        const idle = simulateIndustryTick([power, line('g', 'assembler_3', 'craft_gear'), beacon(['g'])], {}, 1);
-        expect(idle.powerConsumed).toBe(0);
+describe('Níveis Mk1 a Mk3', () => {
+    it('cada nível acelera a linha; a Fornalha só usa energia a partir do Mk2', () => {
+        expect([1, 2, 3].map(tier => gears({ tier }).made)).toEqual([0.5, 0.875, 1.25]);
+        const furnace = (tier: number) => simulateIndustryTick([power, line('f', 'stone_furnace', 'smelt_iron', { tier })], { iron_ore: 100 }, 1);
+        expect([1, 2, 3].map(tier => furnace(tier).powerConsumed)).toEqual([0, 20, 20]);
     });
 
-    it('cobre 4 linhas por unidade, não soma com outra e ignora geradores', () => {
-        const ids = ['1', '2', '3', '4', '5'];
-        const lines = ids.map(id => line(id, 'assembler_1', 'craft_gear'));
-        expect([...getBoostedLines([...lines, beacon(ids)])]).toEqual(['1', '2', '3', '4']);
-        expect(getBoostedLines([...lines, beacon(ids, { count: 2 })]).size).toBe(5);
-        const both = simulateIndustryTick([power, lines[0], beacon(['1']), { ...beacon(['1']), id: 'b2' }], { iron_ingot: 100 }, 1);
-        expect(both.newInventory.iron_gear).toBeCloseTo(0.6);
-        expect(getBoostedLines([power, beacon(['sol'])]).size).toBe(0);
+    it('melhorar custa a diferença de preço da linha inteira, e comprar direto no nível custa o mesmo', () => {
+        const mk1 = line('a', 'assembler_1', 'craft_gear', { count: 3 });
+        expect(getUpgradePrice(mk1, [mk1])).toBe(3 * (6000 - 2500));
+        expect(getUpgradePrice({ ...mk1, tier: 2 }, [])).toBe(3 * (18000 - 6000));
+        expect(getUpgradePrice({ ...mk1, tier: 3 }, [])).toBeNull();
+        expect(getUpgradePrice(line('s', 'solar_panel', 'gen_solar'), [])).toBeNull();
     });
 
-    it('Baliza de save antigo, com receita, não produz nem quebra', () => {
-        const r = simulateIndustryTick([power, line('b', 'liminal_beacon_station', 'craft_gear')], { iron_ingot: 10 }, 1);
-        expect(r.newInventory.iron_ingot).toBe(10);
+    it('linhas iguais viram uma; receita, nível ou módulo diferente continuam separados', () => {
+        const a = line('a', 'assembler_1', 'craft_gear', { count: 2, modules: [] });
+        const merged = mergeLines([a, { ...a, id: 'b', count: 3 }, { ...a, id: 'c', tier: 2 }, { ...a, id: 'd', recipeId: 'craft_wire' }, { ...a, id: 'e', recipeId: '' }, { ...a, id: 'f', recipeId: '' }]);
+        expect(merged.map(n => [n.id, n.count])).toEqual([['a', 5], ['c', 2], ['d', 2], ['e', 2], ['f', 2]]);
     });
 });
 
@@ -106,48 +94,79 @@ describe('Encaixar e retirar', () => {
         return renderHook(() => useIndustry()).result;
     };
 
-    it('respeita encaixes e estoque, e nenhuma peça some ou se duplica', () => {
-        const hook = setup([line('g', 'assembler_2', 'craft_gear', { count: 2 })], { speed_module_1: 5.5, efficiency_module_1: 3 });
-        act(() => hook.current.changeModules('g', 'speed_module_1', 99));
+    it('uma escolha enche a linha, trocar devolve os anteriores e nenhuma peça some', () => {
+        const hook = setup([line('g', 'assembler_1', 'craft_gear', { tier: 2, count: 2 })], { speed_module_1: 5.5, productivity_module_1: 3 });
+        act(() => hook.current.setLineModule('g', 'speed_module_1'));
         expect(hook.current.nodes[0].modules).toHaveLength(4);
         expect(hook.current.inventory.speed_module_1).toBe(1.5);
-        act(() => hook.current.changeModules('g', 'efficiency_module_1', 1));
-        expect(hook.current.inventory.efficiency_module_1).toBe(3);
-        act(() => hook.current.changeModules('g', 'speed_module_1', -1));
-        act(() => hook.current.changeModules('g', 'efficiency_module_1', 1));
-        expect(hook.current.inventory).toMatchObject({ speed_module_1: 2.5, efficiency_module_1: 2 });
-        act(() => hook.current.changeModules('g', 'iron_ore', 1));
+        act(() => hook.current.setLineModule('g', 'productivity_module_1'));
+        expect(hook.current.nodes[0].modules).toEqual(Array(3).fill('productivity_module_1'));
+        expect(hook.current.inventory).toMatchObject({ speed_module_1: 5.5, productivity_module_1: 0 });
+        act(() => hook.current.setLineModule('g', 'iron_ore'));
         act(() => hook.current.removeNode('g'));
-        expect(hook.current.inventory).toMatchObject({ speed_module_1: 5.5, efficiency_module_1: 3 });
+        expect(hook.current.inventory).toMatchObject({ speed_module_1: 5.5, productivity_module_1: 3 });
     });
 
-    it('máquina sem encaixe não aceita peça; remover a linha limpa a Baliza; as escolhas ficam salvas', () => {
-        const hook = setup([line('g', 'assembler_1', 'craft_gear'), line('b', 'liminal_beacon_station', '', { targets: ['g', 'x'] })], { speed_module_1: 1 });
-        act(() => hook.current.changeModules('g', 'speed_module_1', 1));
-        expect(hook.current.inventory.speed_module_1).toBe(1);
-        expect(hook.current.nodes[1].targets).toEqual(['g', 'x']);
-        act(() => hook.current.removeNode('g'));
-        expect(hook.current.nodes[0].targets).toEqual(['x']);
+    it('melhorar sobe o nível, junta com a linha igual e para no Mk3', () => {
+        const hook = setup([line('a', 'stone_furnace', 'smelt_iron', { count: 2 }), line('b', 'stone_furnace', 'smelt_iron', { tier: 2, count: 3 })], {});
+        act(() => hook.current.upgradeNode('a'));
+        expect(hook.current.nodes).toMatchObject([{ id: 'a', tier: 2, count: 5 }]);
+        act(() => hook.current.upgradeNode('a'));
+        act(() => hook.current.upgradeNode('a'));
+        expect(hook.current.nodes[0].tier).toBe(3);
+        act(() => hook.current.addNode('steam_engine', 'gen_steam'));
+        act(() => hook.current.addNode('steam_engine', 'gen_steam'));
+        expect(hook.current.nodes[1].count).toBe(2);
+    });
+
+    it('save antigo vira níveis, sem perder produção, peças nem ouro, e só uma vez', () => {
+        const hook = setup([
+            line('1', 'electric_miner', 'mine_iron', { count: 2 }), line('2', 'oil_pumpjack', 'pump_oil'), line('3', 'electric_furnace', 'smelt_iron', { modules: ['quantum_inserter', 'efficiency_module_3'] }),
+            line('4', 'assembler_2', 'craft_gear'), line('5', 'assembler_2', 'craft_gear', { count: 4 }), line('6', 'assembler_3', 'craft_eff_mod'),
+            line('7', 'water_wheel', 'gen_water', { count: 4 }), line('8', 'antimatter_reactor', 'gen_antimatter', { count: 2 }),
+            line('9', 'liminal_beacon_station', '', { count: 1, targets: ['1'] } as Partial<MachineNode>)
+        ], { efficiency_module_1: 2, liminal_beacon: 1.5, speed_module_1: 1 });
+        expect(hook.current.nodes.map(n => [n.machineId, n.tier ?? 1, n.recipeId, n.count])).toEqual([
+            ['burner_miner', 2, 'mine_iron', 2], ['burner_miner', 2, 'pump_oil', 1], ['stone_furnace', 3, 'smelt_iron', 1],
+            ['assembler_1', 2, 'craft_gear', 5], ['assembler_1', 3, '', 1], ['nuclear_reactor', 1, 'gen_nuclear', 2], ['solar_panel', 1, 'gen_solar', 2]
+        ]);
+        expect(hook.current.nodes[2].modules).toEqual(['speed_module_1']);
+        expect(hook.current.inventory).toEqual({ speed_module_1: 1 + 2 + 1 + 3, gold: 0 });
+        expect(hook.current.refund).toBe(2000 + 2 * 90000 + 80000);
+        // Fechar antes de receber não perde nem repete o ouro
+        const again = renderHook(() => useIndustry()).result;
+        expect(again.current.refund).toBe(262000);
+        act(() => again.current.clearRefund());
+        expect(renderHook(() => useIndustry()).result.current.refund).toBe(0);
+        expect(again.current.nodes).toEqual(hook.current.nodes);
     });
 });
 
 describe('Tela', () => {
-    it('encaixa módulo, escolhe linhas da Baliza e mostra o preço novo', () => {
-        const nodes = [line('g', 'assembler_3', 'craft_gear', { count: 5, modules: ['speed_module_1'] }), line('b', 'liminal_beacon_station', '')];
-        const updateNode = vi.fn();
-        const changeModules = vi.fn();
+    it('melhora a linha, escolhe o módulo e mostra o preço novo', () => {
+        const nodes = [line('g', 'assembler_1', 'craft_gear', { tier: 3, count: 5, modules: ['speed_module_1'] }), line('f', 'stone_furnace', 'smelt_iron', { count: 2 })];
+        const setLineModule = vi.fn();
+        const upgradeNode = vi.fn();
+        const buyMachine = vi.fn((_cost: number, execute: () => void) => execute());
         const industryState = {
             inventory: { speed_module_1: 3 }, nodes, unlockedTechs: [], metrics: simulateIndustryTick(nodes, {}, 1),
-            addNode: vi.fn(), removeNode: vi.fn(), updateNode, changeModules, startResearch: vi.fn(), buildRocketPart: vi.fn(), launchRocket: vi.fn(() => false)
+            addNode: vi.fn(), removeNode: vi.fn(), updateNode: vi.fn(), setLineModule, upgradeNode, startResearch: vi.fn(), buildRocketPart: vi.fn(), launchRocket: vi.fn(() => false)
         } as unknown as ComponentProps<typeof IndustryModal>['industryState'];
-        render(<IndustryModal isOpen onClose={vi.fn()} industryState={industryState} gold={1e9} buyMachine={vi.fn()} />);
+        const props = { isOpen: true, onClose: vi.fn(), industryState, gold: 1e9, buyMachine };
+        const { rerender } = render(<IndustryModal {...props} />);
         expect(screen.getByText('1 de 20 encaixes')).toBeTruthy();
-        fireEvent.click(screen.getByRole('button', { name: 'Encaixar Módulo de Velocidade I' }));
-        expect(changeModules).toHaveBeenCalledWith('g', 'speed_module_1', 1);
-        fireEvent.click(screen.getByRole('button', { name: 'Encher com Módulo de Velocidade I' }));
-        expect(changeModules).toHaveBeenLastCalledWith('g', 'speed_module_1', 3);
-        fireEvent.click(screen.getByRole('checkbox', { name: /Engrenagem de Ferro, 5× Máquina de Montagem 3/ }));
-        expect(updateNode).toHaveBeenCalledWith('b', { targets: ['g'] });
-        expect(screen.getByText(/Expandir Linha \(\+1 Linha por 18\.900g\)/)).toBeTruthy();
+        fireEvent.click(screen.getByRole('button', { name: 'Módulos de Velocidade' }));
+        expect(setLineModule).toHaveBeenCalledWith('g', 'speed_module_1');
+        expect(screen.getByRole('button', { name: 'Módulos de Produtividade' })).toBeDisabled();
+        fireEvent.click(screen.getByText('Retirar módulos'));
+        expect(setLineModule).toHaveBeenLastCalledWith('g', null);
+        expect(screen.getByText(/Mais uma máquina \(18\.900g\)/)).toBeTruthy();
+        // Mk3 não tem mais o que melhorar; a Fornalha Mk2 pede o marco do vapor
+        expect(screen.queryByTestId('upgrade-g')).toBeNull();
+        expect(screen.getByTestId('upgrade-f')).toBeDisabled();
+        rerender(<IndustryModal {...props} backroomsUnlockedTechs={['steam_engine']} />);
+        fireEvent.click(screen.getByTestId('upgrade-f'));
+        expect(buyMachine).toHaveBeenCalledWith(6000, expect.any(Function));
+        expect(upgradeNode).toHaveBeenCalledWith('f');
     });
 });

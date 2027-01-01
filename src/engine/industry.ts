@@ -8,7 +8,6 @@ export type MachineType =
     | 'chemical_plant' 
     | 'centrifuge' 
     | 'silo'
-    | 'beacon'
     | 'purifier';
 
 export interface IndustryItem {
@@ -34,7 +33,11 @@ export interface MachineInfo {
     moduleSlots?: number;
     /** Queima lenha própria: produz sem usar a rede elétrica */
     burner?: boolean;
+    /** Mk2 e Mk3, na ordem: o que muda em relação ao Mk1 */
+    upgrades?: MachineUpgrade[];
 }
+
+export type MachineUpgrade = Pick<MachineInfo, 'cost' | 'speedMultiplier' | 'pollutionPerSecond' | 'moduleSlots' | 'burner'>;
 
 export interface Recipe {
     id: string;
@@ -47,8 +50,6 @@ export interface Recipe {
     requiredTech?: string; // Unlock requirement
     requiredBackroomsLevel?: number; // Lock based on Limiar exploration
 }
-
-export type LinePriority = 'high' | 'normal' | 'low';
 
 /** Situação de uma linha no último tick: o ritmo real e o que a segura. */
 export interface LineStatus {
@@ -68,10 +69,8 @@ export interface MachineNode {
     count: number; // how many of this machine are stacked in this node
     /** Peças encaixadas na linha inteira, uma entrada por peça */
     modules?: string[];
-    /** Só na Baliza: ids das linhas que ela acelera */
-    targets?: string[];
-    /** Quem recebe primeiro quando falta material; sem valor = normal */
-    priority?: LinePriority;
+    /** Nível da máquina: 1 (ou sem valor) é Mk1 */
+    tier?: number;
 }
 
 export interface TechNode {
@@ -138,8 +137,6 @@ export const INDUSTRY_ITEMS: IndustryItem[] = [
     // ── Módulos ─────────────────────────────────────────────────────────────
     { id: 'speed_module_1', name: 'Módulo de Velocidade I', description: '+20% de velocidade na máquina (+30% de consumo de energia).', emoji: '⚡', category: 'module' },
     { id: 'productivity_module_1', name: 'Módulo de Produtividade I', description: '+4% de produtos bônus grátis (-10% de velocidade).', emoji: '📦', category: 'module' },
-    { id: 'efficiency_module_1', name: 'Módulo de Eficiência I', description: '-30% de consumo de energia da máquina.', emoji: '🌿', category: 'module' },
-    { id: 'efficiency_module_3', name: 'Módulo de Eficiência III', description: '-50% de consumo de energia elétrica da máquina.', emoji: '🌿', category: 'module' },
 
     // ── 7 Pacotes de Ciência (Science Packs) ─────────────────────────────────
     { id: 'science_red', name: 'Ciência de Automação (Vermelha)', description: '🔴 Pacote de ciência da era do vapor e engrenagens.', emoji: '🧪', category: 'science' },
@@ -172,9 +169,6 @@ export const INDUSTRY_ITEMS: IndustryItem[] = [
     { id: 'scrap_press', name: 'Compactador de Sucata', description: 'Permite reciclagem sob alta pressão.', emoji: '🗜️', category: 'advanced' },
     { id: 'stellar_receptor', name: 'Painel Receptor Estelar', description: 'Sintoniza ondas cósmicas para coleta offline.', emoji: '📡', category: 'advanced' },
     { id: 'reality_anchor', name: 'Ancorador de Realidade', description: 'Protege heróis e prédios de resets de Rebirth.', emoji: '⚓', category: 'advanced' },
-    { id: 'quantum_inserter', name: 'Inseridor Quântico', description: 'Peça de encaixe: +30% de velocidade na máquina, sem gastar mais energia.', emoji: '🦾', category: 'intermediate' },
-    { id: 'space_matter_belt', name: 'Esteira de Matéria Espacial', description: 'Peça de encaixe: +25% de velocidade na máquina, sem gastar mais energia.', emoji: '🔵', category: 'intermediate' },
-    { id: 'liminal_beacon', name: 'Baliza Liminar', description: 'Peça de encaixe: +20% de velocidade na máquina, sem gastar mais energia.', emoji: '📡', category: 'advanced' },
 
     // ── Sinergias Globais ───────────────────────────────────────────────────
     { id: 'portal_stabilizer', name: 'Estabilizador de Portal', description: 'Componente dimensional que mitiga o reset de prestígio.', emoji: '🌀', category: 'advanced' },
@@ -187,40 +181,45 @@ export const INDUSTRY_ITEMS: IndustryItem[] = [
     { id: 'Hydraulic_Matter_Injectors', name: 'Injetores de Matéria', description: 'Evitam afixos negativos na Forja do Vazio.', emoji: '💉', category: 'advanced' }
 ];
 
+/** Os ids são os da época em que cada nível era uma máquina separada; os saves dependem deles. */
 export const MACHINES: MachineInfo[] = [
-    // ── Extratores ──────────────────────────────────────────────────────────
-    { id: 'burner_miner', name: 'Mineradora Básica', description: 'Extração manual/combustão sem custo elétrico.', type: 'extractor', emoji: '⛏️', pollutionPerSecond: 0.5, cost: { 'gold': 500 }, speedMultiplier: 1.0 },
-    { id: 'electric_miner', name: 'Mineradora Elétrica', description: 'Extração automatizada de alta velocidade (40 MW).', type: 'extractor', emoji: '⚡', pollutionPerSecond: 1, cost: { 'gold': 2000 }, speedMultiplier: 2.0 },
-    { id: 'oil_pumpjack', name: 'Bomba de Petróleo', description: 'Bombeia Petróleo Bruto continuamente dos poços (50 MW).', type: 'extractor', emoji: '🛢️', pollutionPerSecond: 3, cost: { 'gold': 4000 }, speedMultiplier: 1.5 },
-
-    // ── Fornalhas ───────────────────────────────────────────────────────────
-    { id: 'stone_furnace', name: 'Fornalha de Pedra', description: 'Funde minérios em barras sólidas a lenha, sem gastar energia elétrica.', type: 'smelter', emoji: '🔥', pollutionPerSecond: 1, cost: { 'gold': 1000 }, speedMultiplier: 1.0, burner: true },
-    { id: 'steel_furnace', name: 'Fornalha de Aço', description: 'Funde com o dobro da velocidade com 40 MW.', type: 'smelter', emoji: '🏭', pollutionPerSecond: 3, cost: { 'gold': 4000 }, speedMultiplier: 2.0 },
-    { id: 'electric_furnace', name: 'Fornalha Elétrica', description: 'Fornalha de indução elétrica de ponta com slots de módulos (90 MW).', type: 'smelter', emoji: '⚡', pollutionPerSecond: 1, cost: { 'gold': 10000 }, speedMultiplier: 3.0, moduleSlots: 2 },
-
-    // ── Montadoras ──────────────────────────────────────────────────────────
-    { id: 'assembler_1', name: 'Máquina de Montagem 1', description: 'Monta itens a partir de componentes básicos (30 MW).', type: 'assembler', emoji: '🏭', pollutionPerSecond: 1, cost: { 'gold': 2500 }, speedMultiplier: 1.0 },
-    { id: 'assembler_2', name: 'Máquina de Montagem 2', description: 'Montagem rápida com suporte a fluídos (50 MW).', type: 'assembler', emoji: '🏭', pollutionPerSecond: 1, cost: { 'gold': 6000 }, speedMultiplier: 1.75, moduleSlots: 2 },
-    { id: 'assembler_3', name: 'Máquina de Montagem 3', description: 'Pico da automação industrial (120 MW, 4 slots de módulos).', type: 'assembler', emoji: '🏭', pollutionPerSecond: 1, cost: { 'gold': 18000 }, speedMultiplier: 2.5, moduleSlots: 4 },
-    { id: 'liminal_beacon_station', name: 'Baliza de Frequência Liminar', description: 'Acelera em +20% até 4 linhas que você escolher (120 MW).', type: 'beacon', emoji: '📡', cost: { 'gold': 80000 } },
+    // ── Máquinas com níveis ─────────────────────────────────────────────────
+    {
+        id: 'burner_miner', name: 'Extrator', description: 'Tira minério, petróleo e urânio do solo.', type: 'extractor', emoji: '⛏️', pollutionPerSecond: 0.5, cost: { 'gold': 500 }, speedMultiplier: 1.0,
+        upgrades: [
+            { cost: { 'gold': 2000 }, speedMultiplier: 2.0, pollutionPerSecond: 1 },
+            { cost: { 'gold': 6000 }, speedMultiplier: 3.0, pollutionPerSecond: 1 }
+        ]
+    },
+    {
+        id: 'stone_furnace', name: 'Fornalha', description: 'Funde minérios em barras. A Mk1 queima lenha; as outras usam energia.', type: 'smelter', emoji: '🔥', pollutionPerSecond: 1, cost: { 'gold': 1000 }, speedMultiplier: 1.0, burner: true,
+        upgrades: [
+            { cost: { 'gold': 4000 }, speedMultiplier: 2.0, pollutionPerSecond: 3, burner: false },
+            { cost: { 'gold': 10000 }, speedMultiplier: 3.0, pollutionPerSecond: 1, moduleSlots: 2, burner: false }
+        ]
+    },
+    {
+        id: 'assembler_1', name: 'Montadora', description: 'Monta peças, ciência e itens do Arsenal.', type: 'assembler', emoji: '🏭', pollutionPerSecond: 1, cost: { 'gold': 2500 }, speedMultiplier: 1.0,
+        upgrades: [
+            { cost: { 'gold': 6000 }, speedMultiplier: 1.75, pollutionPerSecond: 1, moduleSlots: 2 },
+            { cost: { 'gold': 18000 }, speedMultiplier: 2.5, pollutionPerSecond: 1, moduleSlots: 4 }
+        ]
+    },
 
     // ── Químicos & Nucleares ────────────────────────────────────────────────
     { id: 'oil_refinery', name: 'Refinaria de Petróleo', description: 'Fraciona Petróleo Bruto em Gás de Petróleo e óleos (200 MW).', type: 'refinery', emoji: '🏢', pollutionPerSecond: 6, cost: { 'gold': 8000 }, speedMultiplier: 1.0 },
     { id: 'chemical_plant', name: 'Planta Química', description: 'Sintetiza Plástico, Enxofre e Ácido Sulfúrico (150 MW).', type: 'chemical_plant', emoji: '⚗️', pollutionPerSecond: 4, cost: { 'gold': 6000 }, speedMultiplier: 1.0, moduleSlots: 2 },
     { id: 'centrifuge', name: 'Centrífuga de Urânio', description: 'Isola Urânio-235 para enriquecimento nuclear (300 MW).', type: 'centrifuge', emoji: '☢️', pollutionPerSecond: 3, cost: { 'gold': 20000 }, speedMultiplier: 1.0 },
-
     { id: 'air_purifier', name: 'Purificador de Ar', description: 'Filtra 15 de fumaça por segundo (30 MW).', type: 'purifier', emoji: '🌬️', cost: { 'gold': 6000 }, speedMultiplier: 1.0, cleaningPerSecond: 15 },
 
-    // ── Laboratórios & Silos ────────────────────────────────────────────────
+    // ── Laboratório & Silo ──────────────────────────────────────────────────
     { id: 'research_lab', name: 'Laboratório de Pesquisa', description: 'Consome pacotes de ciência para desbloquear tecnologias (60 MW).', type: 'lab', emoji: '🔬', cost: { 'gold': 3000 }, speedMultiplier: 1.0, moduleSlots: 2 },
     { id: 'rocket_silo', name: 'Silo de Foguete', description: 'Estrutura orbital titânica para construir e lançar foguetes (500 MW).', type: 'silo', emoji: '🚀', cost: { 'gold': 100000 }, speedMultiplier: 1.0, moduleSlots: 4 },
 
-    // ── Geradores de Energia ────────────────────────────────────────────────
-    { id: 'water_wheel', name: 'Roda d\'Água', description: 'A correnteza gera +60 MW contínuos, sem combustível.', type: 'generator', emoji: '🎡', cost: { 'gold': 3000 } },
-    { id: 'steam_engine', name: 'Motor a Vapor', description: 'Queima 0.1 carvão/s para gerar +500 MW.', type: 'generator', emoji: '🚂', pollutionPerSecond: 30, cost: { 'gold': 5000 } },
-    { id: 'solar_panel', name: 'Painel Solar', description: 'Geração 100% limpa e contínua de +200 MW sem consumo de combustível.', type: 'generator', emoji: '☀️', cost: { 'gold': 12000 } },
-    { id: 'nuclear_reactor', name: 'Reator Nuclear', description: 'Fissão atômica massiva gerando +5.000 MW com 1 Célula de Urânio a cada 100s.', type: 'generator', emoji: '☢️', pollutionPerSecond: 10, cost: { 'gold': 60000 } },
-    { id: 'antimatter_reactor', name: 'Reator de Antimatéria', description: 'Geração colossal de +5.000 MW usando 1 Matéria Escura + 1 Célula de Urânio.', type: 'generator', emoji: '⚛️', pollutionPerSecond: 10, cost: { 'gold': 150000 } }
+    // ── Geradores: barato e sujo, limpo, ou potência máxima ─────────────────
+    { id: 'steam_engine', name: 'Gerador a Vapor', description: 'Barato, mas suja o ar: 500 MW com 1 carvão a cada 10 s.', type: 'generator', emoji: '🚂', pollutionPerSecond: 30, cost: { 'gold': 5000 } },
+    { id: 'solar_panel', name: 'Painel Solar', description: 'Ar limpo e nenhum combustível: 200 MW contínuos.', type: 'generator', emoji: '☀️', cost: { 'gold': 12000 } },
+    { id: 'nuclear_reactor', name: 'Reator Nuclear', description: 'Potência máxima: 5.000 MW com 1 Célula de Urânio a cada 100 s.', type: 'generator', emoji: '☢️', pollutionPerSecond: 10, cost: { 'gold': 60000 } }
 ];
 
 export const RECIPES: Recipe[] = [
@@ -261,7 +260,6 @@ export const RECIPES: Recipe[] = [
     // ── Módulos ─────────────────────────────────────────────────────────────
     { id: 'craft_speed_mod', name: 'Montar: Módulo de Velocidade I', inputs: { 'advanced_circuit': 5, 'basic_circuit': 5 }, outputs: { 'speed_module_1': 1 }, time: 15, machineType: 'assembler', powerDraw: 80 },
     { id: 'craft_prod_mod', name: 'Montar: Módulo de Produtividade I', inputs: { 'advanced_circuit': 5, 'basic_circuit': 5 }, outputs: { 'productivity_module_1': 1 }, time: 15, machineType: 'assembler', powerDraw: 80 },
-    { id: 'craft_eff_mod', name: 'Montar: Módulo de Eficiência I', inputs: { 'advanced_circuit': 5, 'basic_circuit': 5 }, outputs: { 'efficiency_module_1': 1 }, time: 15, machineType: 'assembler', powerDraw: 80 },
 
     // ── 7 Pacotes de Ciência ────────────────────────────────────────────────
     { id: 'craft_science_red', name: 'Ciência: Automação (Vermelha)', inputs: { 'copper_ingot': 1, 'iron_gear': 1 }, outputs: { 'science_red': 1 }, time: 5, machineType: 'assembler', powerDraw: 50 },
@@ -282,7 +280,6 @@ export const RECIPES: Recipe[] = [
     { id: 'craft_fuel_cell', name: 'Montar: Célula de Urânio', inputs: { 'uranium_235': 1, 'uranium_238': 9, 'iron_ingot': 5 }, outputs: { 'uranium_fuel_cell': 5 }, time: 10, machineType: 'assembler', powerDraw: 200 },
 
     // ── Geradores de Energia ────────────────────────────────────────────────
-    { id: 'gen_water', name: 'Força da Água', inputs: {}, outputs: {}, time: 1, machineType: 'generator', powerDraw: -60 }, // Produz 60 MW contínuos
     { id: 'gen_steam', name: 'Gerar Energia a Vapor', inputs: { 'coal': 1 }, outputs: {}, time: 10, machineType: 'generator', powerDraw: -500 }, // Produz 500 MW
     { id: 'gen_solar', name: 'Geração Solar Fotovoltaica', inputs: {}, outputs: {}, time: 1, machineType: 'generator', powerDraw: -200 }, // Produz 200 MW contínuos
     { id: 'gen_nuclear', name: 'Geração de Fissão Nuclear', inputs: { 'uranium_fuel_cell': 1 }, outputs: {}, time: 100, machineType: 'generator', powerDraw: -5000 }, // Produz 5.000 MW
@@ -310,12 +307,7 @@ export const RECIPES: Recipe[] = [
     { id: 'craft_reality_anchor', name: 'Criar: Ancorador de Realidade', inputs: { 'dark_matter': 5, 'magnetic_coil': 50 }, outputs: { 'reality_anchor': 1 }, time: 3600, machineType: 'assembler', powerDraw: 500, requiredBackroomsLevel: 8 },
     
     // ── Liminal & Quantum Cross Unlocks (Limiar Integration) ──────────────
-    { id: 'craft_eff_mod_3', name: 'Montar: Módulo de Eficiência III', inputs: { 'advanced_circuit': 5, 'processing_unit': 2, 'efficiency_module_1': 2 }, outputs: { 'efficiency_module_3': 1 }, time: 20, machineType: 'assembler', powerDraw: 100, requiredBackroomsLevel: 18 },
-    { id: 'craft_liminal_beacon', name: 'Montar: Baliza Liminar', inputs: { 'processing_unit': 5, 'steel_plate': 10, 'liminal_scrap': 5 }, outputs: { 'liminal_beacon': 1 }, time: 20, machineType: 'assembler', powerDraw: 150, requiredBackroomsLevel: 28 },
-    { id: 'craft_quantum_inserter', name: 'Montar: Inseridor Quântico', inputs: { 'fast_inserter': 1, 'processing_unit': 1, 'liminal_scrap': 2 }, outputs: { 'quantum_inserter': 1 }, time: 5, machineType: 'assembler', powerDraw: 80, requiredBackroomsLevel: 35 },
-    { id: 'craft_space_matter_belt', name: 'Montar: Esteira de Matéria Espacial', inputs: { 'transport_belt': 2, 'processing_unit': 1, 'liminal_scrap': 2 }, outputs: { 'space_matter_belt': 2 }, time: 5, machineType: 'assembler', powerDraw: 80, requiredBackroomsLevel: 35 },
     { id: 'craft_science_dimensional', name: 'Ciência: Dimensional (Liminar)', inputs: { 'almond_water': 1, 'processing_unit': 2, 'dark_matter': 1 }, outputs: { 'science_dimensional': 2 }, time: 25, machineType: 'assembler', powerDraw: 150, requiredBackroomsLevel: 50 },
-    { id: 'gen_antimatter', name: 'Geração de Antimatéria', inputs: { 'dark_matter': 1, 'uranium_fuel_cell': 1 }, outputs: {}, time: 120, machineType: 'generator', powerDraw: -5000, requiredBackroomsLevel: 72 },
 
     // ── Global Industry Synergy Recipes ─────────────────────────────────────
     { id: 'craft_portal_stabilizer', name: 'Criar: Estabilizador de Portal', inputs: { 'reinforced_alloy': 10, 'dark_matter': 3, 'anomalous_microchip': 5 }, outputs: { 'portal_stabilizer': 1 }, time: 1200, machineType: 'assembler', powerDraw: 400, requiredBackroomsLevel: 4 },
@@ -431,13 +423,13 @@ export const FACTORIO_TECHS: TechNode[] = [
     {
         id: 'tech_modules',
         name: 'Módulos Industriais',
-        description: 'Linha dedicada aos módulos de velocidade, produtividade e eficiência.',
+        description: 'Linha dedicada aos módulos de velocidade e produtividade.',
         emoji: '⚡',
         tier: 4,
         cost: { 'science_red': 200, 'science_green': 200, 'science_blue': 200 },
         pointsRequired: 200,
         prerequisites: ['tech_chemical_science'],
-        boostedRecipes: ['craft_speed_mod', 'craft_prod_mod', 'craft_eff_mod']
+        boostedRecipes: ['craft_speed_mod', 'craft_prod_mod']
     },
     {
         id: 'tech_processing_units',
@@ -542,39 +534,28 @@ export interface ModuleEffect {
 /** Peças que podem ser encaixadas nas máquinas com `moduleSlots`. */
 export const INDUSTRY_MODULES: Record<string, ModuleEffect> = {
     speed_module_1: { speed: 0.20, power: 0.30 },
-    productivity_module_1: { productivity: 0.04, speed: -0.10 },
-    efficiency_module_1: { power: -0.30 },
-    efficiency_module_3: { power: -0.50 },
-    quantum_inserter: { speed: 0.30 },
-    space_matter_belt: { speed: 0.25 },
-    liminal_beacon: { speed: 0.20 }
+    productivity_module_1: { productivity: 0.04, speed: -0.10 }
 };
 
-export const BEACON_LINES = 4;
-export const BEACON_SPEED_BONUS = 0.20;
-export const BEACON_POWER_MW = 120;
 /** Nem velocidade nem consumo caem abaixo disso, por mais módulos que haja */
 const MIN_EFFECT = 0.2;
 
-const machineTypeOf = (node: MachineNode): MachineType | undefined => MACHINES.find(m => m.id === node.machineId)?.type;
-export const isBeacon = (node: MachineNode): boolean => machineTypeOf(node) === 'beacon';
+/** Ficha da máquina em um nível, com o nome completo (ex.: Fornalha Mk2). */
+export function getMachineAtTier(machine: MachineInfo, tier = 1): MachineInfo {
+    if (!machine.upgrades) return machine;
+    return { ...machine, ...machine.upgrades[tier - 2], name: `${machine.name} Mk${tier}` };
+}
 
-/** Linhas de produção e laboratórios; gerador e silo não ganham com a Baliza. */
-export const canReceiveBeacon = (node: MachineNode): boolean => {
-    const type = machineTypeOf(node);
-    return type !== undefined && !['beacon', 'generator', 'silo'].includes(type);
-};
+export const getMaxTier = (machine: MachineInfo): number => 1 + (machine.upgrades?.length ?? 0);
 
-const getBeaconTargets = (beacon: MachineNode): string[] => (beacon.targets ?? []).slice(0, beacon.count * BEACON_LINES);
-
-/** Linhas ao alcance de alguma Baliza. Duas Balizas na mesma linha não somam. */
-export const getBoostedLines = (nodes: readonly MachineNode[]): Set<string> => {
-    const reached = new Set(nodes.filter(isBeacon).flatMap(getBeaconTargets));
-    return new Set(nodes.filter(n => reached.has(n.id) && canReceiveBeacon(n)).map(n => n.id));
+/** Ficha da máquina de uma linha, já no nível dela. */
+export const getNodeMachine = (node: MachineNode): MachineInfo | undefined => {
+    const machine = MACHINES.find(m => m.id === node.machineId);
+    return machine && getMachineAtTier(machine, node.tier);
 };
 
 export const getModuleCapacity = (node: MachineNode): number =>
-    (MACHINES.find(m => m.id === node.machineId)?.moduleSlots ?? 0) * node.count;
+    (getNodeMachine(node)?.moduleSlots ?? 0) * node.count;
 
 export interface LineEffects {
     /** Multiplicadores: 1 é o normal */
@@ -585,32 +566,65 @@ export interface LineEffects {
 }
 
 /** Cada peça vale para uma máquina, então o efeito se dilui pelas máquinas da linha. */
-export function getLineEffects(node: MachineNode, boosted: boolean): LineEffects {
+export function getLineEffects(node: MachineNode): LineEffects {
     const total = (key: keyof ModuleEffect) =>
         (node.modules ?? []).reduce((sum, id) => sum + (INDUSTRY_MODULES[id]?.[key] ?? 0), 0) / Math.max(1, node.count);
     return {
-        speed: Math.max(MIN_EFFECT, 1 + total('speed') + (boosted ? BEACON_SPEED_BONUS : 0)),
+        speed: Math.max(MIN_EFFECT, 1 + total('speed')),
         power: Math.max(MIN_EFFECT, 1 + total('power')),
         productivity: total('productivity')
     };
 }
 
-/** As primeiras máquinas de cada tipo saem pelo preço de tabela. */
+/** As primeiras máquinas de cada tipo e nível saem pelo preço de tabela. */
 export const FLAT_PRICE_MACHINES = 5;
 const PRICE_GROWTH = 1.05;
 
-export const countMachines = (nodes: readonly MachineNode[], machineId: string): number =>
-    nodes.reduce((sum, n) => sum + (n.machineId === machineId ? n.count : 0), 0);
+export const countMachines = (nodes: readonly MachineNode[], machineId: string, tier = 1): number =>
+    nodes.reduce((sum, n) => sum + (n.machineId === machineId && (n.tier ?? 1) === tier ? n.count : 0), 0);
 
 /** Preço da próxima máquina: além das primeiras, cada igual custa 5% mais que a anterior. */
 export const getMachinePrice = (machine: MachineInfo, owned: number): number =>
     Math.round((machine.cost.gold ?? 0) * PRICE_GROWTH ** Math.max(0, owned + 1 - FLAT_PRICE_MACHINES));
 
+/** Preço de mais uma máquina igual às da linha. */
+export const getExpandPrice = (node: MachineNode, nodes: readonly MachineNode[]): number =>
+    getMachinePrice(getNodeMachine(node)!, countMachines(nodes, node.machineId, node.tier));
+
+/** Subir a linha inteira um nível: o preço das máquinas novas menos o das antigas. `null` no nível máximo. */
+export function getUpgradePrice(node: MachineNode, nodes: readonly MachineNode[]): number | null {
+    const base = MACHINES.find(m => m.id === node.machineId);
+    const tier = (node.tier ?? 1) + 1;
+    if (!base || tier > getMaxTier(base)) return null;
+    const next = getMachineAtTier(base, tier);
+    const owned = countMachines(nodes, base.id, tier);
+    let price = -(getNodeMachine(node)!.cost.gold ?? 0) * node.count;
+    for (let i = 0; i < node.count; i++) price += getMachinePrice(next, owned + i);
+    return price;
+}
+
+const lineKey = (node: MachineNode): string =>
+    [node.machineId, node.tier ?? 1, node.recipeId, ...new Set(node.modules ?? [])].join('|');
+
+/** Junta as linhas que fazem a mesma coisa com a mesma máquina. Linhas sem receita ficam como estão. */
+export function mergeLines(nodes: readonly MachineNode[]): MachineNode[] {
+    const merged = new Map<string, MachineNode>();
+    nodes.forEach(node => {
+        const key = node.recipeId || node.machineId === LAB_ID ? lineKey(node) : node.id;
+        const same = merged.get(key);
+        merged.set(key, same ? { ...same, count: same.count + node.count, modules: [...(same.modules ?? []), ...(node.modules ?? [])] } : node);
+    });
+    return [...merged.values()];
+}
+
 /** Pacotes de ciência que um laboratório consome por segundo. */
 const LAB_PACKS_PER_SECOND = 0.2;
 const LAB_POWER_MW = 60;
 export const LAB_ID = 'research_lab';
-const PRIORITY_ORDER: LinePriority[] = ['high', 'normal', 'low'];
+/** Folga pedida além do consumo, para o estoque se refazer */
+const DEMAND_MARGIN = 1.5;
+/** Com este estoque (em segundos de consumo), o item deixa de passar na frente */
+const DEMAND_RESERVE_SECONDS = 600;
 const EPSILON = 1e-9;
 
 interface LineJob {
@@ -656,19 +670,45 @@ function createLineJob(
 }
 
 /**
- * Reparte o estoque entre as linhas do grupo, na proporção do que cada uma pede. O que sobra
- * de quem travou por outro item volta para as demais, por isso as rodadas.
+ * Quanto cada linha precisa render (0 a 1) para suprir a demanda, subindo a cadeia até o minério.
+ * Só essa parte passa na frente; o resto da linha disputa material como as outras.
  */
-function shareStock(jobs: LineJob[], stock: Record<string, number>): void {
+function getNeededShares(
+    demand: Record<string, number>, jobs: readonly LineJob[], inventory: Record<string, number>, deltaSeconds: number
+): Map<LineJob, number> {
+    const needed = new Map<LineJob, number>();
+    const require = (itemId: string, perSecond: number, path: readonly string[]) => {
+        if (path.includes(itemId)) return;
+        const makers = jobs.filter(j => j.recipe.outputs[itemId]);
+        const output = makers.reduce((sum, j) => sum + j.cycles * j.recipe.outputs[itemId] * (1 + j.bonusProductivity), 0) / deltaSeconds;
+        if (output <= 0) return;
+        const share = Math.min(1, perSecond / output);
+        makers.forEach(j => {
+            needed.set(j, Math.min(1, (needed.get(j) ?? 0) + share));
+            j.inputs.forEach(([id, amount]) => require(id, amount * j.cycles * share / deltaSeconds, [...path, itemId]));
+        });
+    };
+    Object.entries(demand).forEach(([id, perSecond]) => {
+        if ((inventory[id] || 0) < perSecond * DEMAND_RESERVE_SECONDS) require(id, perSecond * DEMAND_MARGIN, []);
+    });
+    return needed;
+}
+
+/**
+ * Reparte o estoque entre as linhas do grupo, na proporção do que cada uma pede. O que sobra
+ * de quem travou por outro item volta para as demais, por isso as rodadas. `limit` diz até que
+ * fração do ritmo cada linha recebe nesta vez.
+ */
+function shareStock(jobs: LineJob[], stock: Record<string, number>, limit: (job: LineJob) => number = () => 1): void {
     for (let round = 0; round < 8; round++) {
-        const open = jobs.filter(j => j.supply < 1 - EPSILON && j.inputs.every(([id]) => (stock[id] || 0) > EPSILON));
+        const open = jobs.filter(j => j.supply < limit(j) - EPSILON && j.inputs.every(([id]) => (stock[id] || 0) > EPSILON));
         if (open.length === 0) break;
 
         const demand: Record<string, number> = {};
         open.forEach(j => j.inputs.forEach(([id, amount]) => {
-            demand[id] = (demand[id] || 0) + amount * j.cycles * (1 - j.supply);
+            demand[id] = (demand[id] || 0) + amount * j.cycles * (limit(j) - j.supply);
         }));
-        const gains = open.map(j => (1 - j.supply) * j.inputs.reduce(
+        const gains = open.map(j => (limit(j) - j.supply) * j.inputs.reduce(
             (min, [id]) => Math.min(min, stock[id] / Math.max(demand[id], EPSILON)), 1
         ));
         open.forEach((j, i) => {
@@ -693,7 +733,9 @@ export function simulateIndustryTick(
     /** Produtos grátis em todas as linhas (fração) */
     globalProductivity: number = 0,
     /** Pesquisas de laboratório concluídas */
-    unlockedTechs: readonly string[] = []
+    unlockedTechs: readonly string[] = [],
+    /** Itens por segundo que o Arsenal gasta */
+    arsenalDemand: Record<string, number> = {}
 ): IndustrySimulationResult {
     const newInventory = { ...inventory };
     const flowPerSecond = new Map<string, number>();
@@ -703,27 +745,19 @@ export function simulateIndustryTick(
         flowPerSecond.set(itemId, (flowPerSecond.get(itemId) || 0) + amount / deltaSeconds);
     };
 
-    const boosted = getBoostedLines(nodes);
     const effectsOf = (node: MachineNode) => {
-        const effects = getLineEffects(node, boosted.has(node.id));
+        const effects = getLineEffects(node);
         return { ...effects, productivity: effects.productivity + globalProductivity };
     };
 
     const jobs: LineJob[] = [];
     nodes.forEach(node => {
-        const machine = MACHINES.find(m => m.id === node.machineId);
-        if (!machine || machine.type === 'lab' || machine.type === 'beacon') return;
+        const machine = getNodeMachine(node);
+        if (!machine || machine.type === 'lab') return;
         const recipe = RECIPES.find(r => r.id === node.recipeId);
         if (recipe && node.count > 0) jobs.push(createLineJob(node, recipe, machine, inventory, deltaSeconds, costReduction, effectsOf(node), getResearchBoost(recipe.id, unlockedTechs)));
         else lineStatus[node.id] = { rate: 0, reason: 'stopped' };
     });
-
-    // 1. Material: o combustível dos geradores sai antes; depois, por prioridade
-    const stock = { ...inventory };
-    shareStock(jobs.filter(j => j.power < 0), stock);
-    PRIORITY_ORDER.forEach(priority => shareStock(
-        jobs.filter(j => j.power >= 0 && (j.node.priority ?? 'normal') === priority), stock
-    ));
 
     // Laboratórios: só trabalham com pesquisa ativa e pacotes de todos os tipos pedidos
     const labs = nodes.filter(n => n.machineId === 'research_lab').map(node => {
@@ -737,21 +771,30 @@ export function simulateIndustryTick(
         ? Math.min(1, scarcestPack ? (inventory[scarcestPack] || 0) / labPacks : 1)
         : 0;
 
+    // 1. Material, sempre nesta ordem: Geradores → Arsenal → Pesquisa → Resto
+    const stock = { ...inventory };
+    const generators = jobs.filter(j => j.power < 0);
+    const lines = jobs.filter(j => j.power >= 0);
+    shareStock(generators, stock);
+    const fuelDemand: Record<string, number> = {};
+    generators.forEach(j => j.inputs.forEach(([id, amount]) => {
+        fuelDemand[id] = (fuelDemand[id] || 0) + amount * j.cycles / deltaSeconds;
+    }));
+    const scienceDemand = Object.fromEntries(scienceTypes.map(id => [id, labPacks / deltaSeconds]));
+    const reserved = new Map<LineJob, number>();
+    [fuelDemand, arsenalDemand, scienceDemand].forEach(demand => {
+        getNeededShares(demand, lines, inventory, deltaSeconds)
+            .forEach((share, job) => reserved.set(job, Math.min(1, (reserved.get(job) ?? 0) + share)));
+        shareStock(lines, stock, job => reserved.get(job) ?? 0);
+    });
+    shareStock(lines, stock);
+
     // 2. Energia: cada linha puxa só na medida em que tem material para trabalhar
     let powerGenerated = 0;
     let powerConsumed = labs.reduce((sum, lab) => sum + LAB_POWER_MW * lab.node.count * lab.effects.power * labSupply, 0);
     jobs.forEach(j => {
         if (j.power < 0) powerGenerated -= j.power * j.supply;
         else powerConsumed += j.power * j.supply;
-    });
-    const working = new Set([
-        ...jobs.filter(j => j.supply > 0).map(j => j.node.id),
-        ...(labSupply > 0 ? labs.map(lab => lab.node.id) : [])
-    ]);
-    nodes.filter(isBeacon).forEach(node => {
-        const active = getBeaconTargets(node).some(id => working.has(id));
-        if (active) powerConsumed += BEACON_POWER_MW * node.count;
-        lineStatus[node.id] = active ? { rate: 1, reason: 'full' } : { rate: 0, reason: 'stopped' };
     });
     const powerEfficiency = powerConsumed > 0 ? Math.min(1, powerGenerated / powerConsumed) : 1;
 
@@ -792,7 +835,7 @@ export function simulateIndustryTick(
     let emission = 0;
     let cleaning = 0;
     jobs.forEach(j => {
-        const machine = MACHINES.find(m => m.id === j.node.machineId)!;
+        const machine = getNodeMachine(j.node)!;
         const active = j.node.count * lineStatus[j.node.id].rate;
         emission += (machine.pollutionPerSecond ?? 0) * active * effectsOf(j.node).power;
         cleaning += (machine.cleaningPerSecond ?? 0) * active;

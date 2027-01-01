@@ -54,60 +54,9 @@ describe('🔬 Backrooms Tech Integration with Industry and Galaxy', () => {
     });
 
     describe('2. Factorio Industry Recipes & Simulation', () => {
-        it('should have new items, machines and recipes registered', () => {
-            expect(INDUSTRY_ITEMS.find(i => i.id === 'efficiency_module_3')).toBeDefined();
-            expect(INDUSTRY_ITEMS.find(i => i.id === 'quantum_inserter')).toBeDefined();
-            expect(INDUSTRY_ITEMS.find(i => i.id === 'space_matter_belt')).toBeDefined();
+        it('should have the dimensional science item and recipe registered', () => {
             expect(INDUSTRY_ITEMS.find(i => i.id === 'science_dimensional')).toBeDefined();
-            expect(INDUSTRY_ITEMS.find(i => i.id === 'liminal_beacon')).toBeDefined();
-
-            expect(MACHINES.find(m => m.id === 'antimatter_reactor')).toBeDefined();
-            expect(MACHINES.find(m => m.id === 'liminal_beacon_station')).toBeDefined();
-
-            expect(RECIPES.find(r => r.id === 'craft_eff_mod_3')).toBeDefined();
-            expect(RECIPES.find(r => r.id === 'craft_quantum_inserter')).toBeDefined();
-            expect(RECIPES.find(r => r.id === 'craft_space_matter_belt')).toBeDefined();
             expect(RECIPES.find(r => r.id === 'craft_science_dimensional')).toBeDefined();
-            expect(RECIPES.find(r => r.id === 'gen_antimatter')).toBeDefined();
-        });
-
-        it('should apply 50% power reduction with efficiency_module_3 in simulateIndustryTick', () => {
-            const nodesWithoutMod = [
-                { id: 'node_1', machineId: 'assembler_1', recipeId: 'craft_gear', count: 1 }
-            ];
-            const sim1 = simulateIndustryTick(nodesWithoutMod, {}, 1.0, 0);
-
-            const nodesWithMod3 = [
-                { id: 'node_2', machineId: 'assembler_1', recipeId: 'craft_gear', count: 1, modules: ['efficiency_module_3'] }
-            ];
-            const sim2 = simulateIndustryTick(nodesWithMod3, {}, 1.0, 0);
-
-            expect(sim2.powerConsumed).toBe(sim1.powerConsumed * 0.50);
-        });
-
-        it('should boost speed with quantum inserter and liminal beacon modules', () => {
-            const standardNodes = [
-                { id: 'gen_1', machineId: 'solar_panel', recipeId: 'gen_solar', count: 10 },
-                { id: 'node_1', machineId: 'assembler_1', recipeId: 'craft_gear', count: 1 }
-            ];
-            const simBase = simulateIndustryTick(standardNodes, { iron_ingot: 100 }, 1.0, 0);
-
-            const quantumNodes = [
-                { id: 'gen_1', machineId: 'solar_panel', recipeId: 'gen_solar', count: 10 },
-                { id: 'node_2', machineId: 'assembler_1', recipeId: 'craft_gear', count: 1, modules: ['quantum_inserter', 'liminal_beacon'] }
-            ];
-            const simQuantum = simulateIndustryTick(quantumNodes, { iron_ingot: 100 }, 1.0, 0);
-
-            expect(simQuantum.newInventory.iron_gear).toBeGreaterThan(simBase.newInventory.iron_gear || 0);
-        });
-
-        it('should produce 5000 MW power with Antimatter Reactor', () => {
-            const antimatterNode = [
-                { id: 'gen_node', machineId: 'antimatter_reactor', recipeId: 'gen_antimatter', count: 1 }
-            ];
-            const sim = simulateIndustryTick(antimatterNode, { dark_matter: 10, uranium_fuel_cell: 10 }, 1.0, 0);
-
-            expect(sim.powerGenerated).toBe(5000);
         });
     });
 
