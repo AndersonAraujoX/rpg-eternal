@@ -37,7 +37,7 @@ const setup = (world: World = {}, saved?: unknown) => {
             copper: 0, iron: 0, mithril: 0, fish: 0, herbs: 0, starFragments: 0, ...world.resources
         });
         const [industry, setIndustryState] = useState<IndustryState>({
-            inventory: world.inventory ?? {}, nodes: [], unlockedTechs: []
+            inventory: world.inventory ?? {}, nodes: []
         });
         const [gardenPlots, setGardenPlots] = useState<GardenPlot[]>(world.plots ?? []);
         const logistics = useLogistics({
@@ -368,7 +368,7 @@ describe('hydrateLogisticsState', () => {
 
 describe('Interface da logística', () => {
     const industryState = {
-        inventory: {}, nodes: [], unlockedTechs: [],
+        inventory: {}, nodes: [],
         metrics: { powerGenerated: 0, powerConsumed: 0, powerEfficiency: 1, flowPerSecond: {}, labsActiveCount: 0 }
     } as unknown as React.ComponentProps<typeof IndustryModal>['industryState'];
     const props = { isOpen: true, onClose: vi.fn(), industryState, gold: 0, buyMachine: vi.fn() };

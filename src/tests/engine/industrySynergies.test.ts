@@ -6,8 +6,8 @@ import { getFactoryPerks } from '../../engine/factoryBonuses';
 
 describe('Industry Global Synergies', () => {
 
-    it('should calculate global modifiers for the fishing and irrigation researches', () => {
-        const perks = getFactoryPerks(['tech_logistics_1', 'tech_automation_2']);
+    it('should calculate global modifiers for the first built era', () => {
+        const perks = getFactoryPerks(1);
         const { result } = renderHook(() => useGame({}, undefined, undefined, 0, undefined, 0, perks));
 
         // Synergy 1: Dredges & Hydroponics

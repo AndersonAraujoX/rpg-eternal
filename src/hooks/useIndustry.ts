@@ -1,22 +1,34 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { FACTORIO_TECHS, INDUSTRY_MODULES, LAB_ID, MACHINES, getMaxTier, getModuleCapacity, mergeLines, type LineStatus, type MachineNode } from '../engine/industry';
+import { INDUSTRY_MODULES, LAB_ID, MACHINES, SPACE_TECH, getMaxTier, getModuleCapacity, mergeLines, type LineStatus, type MachineNode } from '../engine/industry';
 import {
     INITIAL_SCP_STATE,
     simulateScpTick,
     transmuteWithScp914,
     resolveContainmentBreach
 } from '../engine/scpFoundation';
-import { upgradeSavedFactory } from '../engine/industrySave';
-import { isFactoryPerk, type FactoryPerkId } from '../engine/factoryBonuses';
-import { SPACE_TECH_ID, advanceIndustry, type IndustryOfflineReport, type IndustryProgress } from '../engine/industryProgress';
+import { refundEarlyLabs, upgradeSavedFactory } from '../engine/industrySave';
+import { advanceEra, deliverToQuota, resolveSavedEra, sanitizeQuotaDelivery, type IndustryEra } from '../engine/industryEras';
+import { getPerksFromTechs, isFactoryPerk, type FactoryPerkId } from '../engine/factoryBonuses';
+import { advanceIndustry, type IndustryOfflineReport, type IndustryProgress } from '../engine/industryProgress';
 import { advanceOrder, sanitizeOrders, type IndustryOrder, type OrderClient, type OrdersState } from '../engine/industryOrders';
-import { INITIAL_ARSENAL, getArsenalRate, ARSENAL_LINES, sanitizeArsenal, supplyArsenal, toggleArsenalLine, type ArsenalLineId, type ArsenalState } from '../engine/arsenal';
+import { INITIAL_ARSENAL, getArsenalRate, ARSENAL_LINES, sanitizeArsenal, supplyArsenal, toggleArsenalLine, type ArsenalLineId } from '../engine/arsenal';
 import { sanitizeSmog } from '../engine/pollution';
 import { ROCKET_REWARDS } from '../engine/rocketRewards';
 import type { RecipeAccess } from '../engine/industryDiagnosis';
 import type { ScpFoundationState, Scp914Mode, Scp914Result } from '../engine/types';
 
 const INDUSTRY_SAVE_KEY = 'rpg_eternal_industry';
+const MAIN_SAVE_KEY = 'rpg_eternal_save_v6';
+
+/** Plantas que a M.E.G. já tinha quando o save ainda não conhecia as eras. */
+const readSavedMegTechs = (): string[] => {
+    try {
+        const techs: unknown = JSON.parse(localStorage.getItem(MAIN_SAVE_KEY) ?? '{}')?.backroomsUnlockedTechs;
+        return Array.isArray(techs) ? techs.filter((id): id is string => typeof id === 'string') : [];
+    } catch {
+        return [];
+    }
+};
 
 export interface IndustryState extends IndustryProgress {
     rocketPartsBuilt?: number;
@@ -24,7 +36,7 @@ export interface IndustryState extends IndustryProgress {
     orders?: OrdersState;
     /** Ouro das máquinas que saíram do jogo, à espera de ser devolvido */
     refund?: number;
-    /** Bônus que um save antigo já tinha por possuir o item, antes de virarem pesquisa */
+    /** Bônus que um save antigo já tinha por possuir o item, ou ter feito a pesquisa, antes das eras */
     keptPerks?: FactoryPerkId[];
     /** Bônus do último segundo com o jogo aberto; valem também para o tempo fora */
     tickSpeed?: number;
@@ -38,9 +50,8 @@ export function useIndustry() {
         const defaultState: IndustryState = {
             inventory: { 'gold': 0 },
             nodes: [],
-            unlockedTechs: [],
-            activeResearch: null,
-            researchProgress: {},
+            era: 0,
+            quotaDelivered: {},
             rocketPartsBuilt: 0,
             rocketsLaunched: 0
         };
@@ -91,25 +102,27 @@ export function useIndustry() {
                         safeState.refund = upgraded.refund + Math.max(0, Number(parsed.refund) || 0);
                     }
 
-                    // Validate unlockedTechs
-                    if (Array.isArray(parsed.unlockedTechs)) {
-                        safeState.unlockedTechs = parsed.unlockedTechs
-                            .filter((tech: any) => typeof tech === 'string')
-                            .map(String);
-                    }
+                    // Saves de antes das eras: as pesquisas viram a era equivalente e os bônus delas ficam
+                    const techs: string[] = Array.isArray(parsed.unlockedTechs)
+                        ? parsed.unlockedTechs.filter((id: unknown): id is string => typeof id === 'string') : [];
+                    const era = resolveSavedEra(parsed.era, {
+                        unlockedTechs: techs, nodes: safeState.nodes, megTechs: readSavedMegTechs(),
+                        rocketsLaunched: Number(parsed.rocketsLaunched) || 0, rocketPartsBuilt: Number(parsed.rocketPartsBuilt) || 0
+                    });
+                    safeState.era = era;
+                    safeState.quotaDelivered = sanitizeQuotaDelivery(parsed.quotaDelivered, era);
+                    safeState.keptPerks = [...new Set([...(safeState.keptPerks ?? []), ...getPerksFromTechs(techs)])];
+                    Object.assign(safeState, refundEarlyLabs({ nodes: safeState.nodes, inventory: safeState.inventory, refund: safeState.refund ?? 0 }, era));
 
                     // Antes a pesquisa espacial ficava concluída, sem efeito; agora conta como o nível 1
-                    const hadSpaceTech = safeState.unlockedTechs.includes(SPACE_TECH_ID);
-                    safeState.unlockedTechs = safeState.unlockedTechs.filter(id => id !== SPACE_TECH_ID);
-                    safeState.spaceProductivityLevel = Math.max(0, Math.floor(Number(parsed.spaceProductivityLevel) || 0)) || (hadSpaceTech ? 1 : 0);
+                    safeState.spaceProductivityLevel = Math.max(0, Math.floor(Number(parsed.spaceProductivityLevel) || 0)) || (techs.includes(SPACE_TECH.id) ? 1 : 0);
+                    safeState.spaceProgress = Math.max(0, Number(parsed.spaceProgress ?? parsed.researchProgress?.[SPACE_TECH.id]) || 0);
                     safeState.orders = sanitizeOrders(parsed.orders);
                     safeState.arsenal = sanitizeArsenal(parsed.arsenal);
                     safeState.smog = sanitizeSmog(parsed.smog);
                     safeState.tickSpeed = Number(parsed.tickSpeed) > 0 ? Number(parsed.tickSpeed) : 1;
                     safeState.tickCostReduction = Number(parsed.tickCostReduction) > 0 ? Number(parsed.tickCostReduction) : 0;
 
-                    safeState.activeResearch = typeof parsed.activeResearch === 'string' ? parsed.activeResearch : null;
-                    safeState.researchProgress = parsed.researchProgress && typeof parsed.researchProgress === 'object' ? parsed.researchProgress : {};
                     safeState.rocketPartsBuilt = typeof parsed.rocketPartsBuilt === 'number' ? parsed.rocketPartsBuilt : 0;
                     safeState.rocketsLaunched = typeof parsed.rocketsLaunched === 'number' ? parsed.rocketsLaunched : 0;
                     safeState.scpFoundation = parsed.scpFoundation && typeof parsed.scpFoundation === 'object'
@@ -207,19 +220,25 @@ export function useIndustry() {
         }));
     }, []);
 
-    const startResearch = useCallback((techId: string) => {
+    /** Retira uma máquina da linha; os módulos que não cabem mais voltam ao estoque. */
+    const shrinkNode = useCallback((nodeId: string) => {
         setState(prev => {
-            const tech = FACTORIO_TECHS.find(t => t.id === techId);
-            if (!tech) return prev;
-            // Check prerequisites
-            const hasPrereqs = tech.prerequisites.every(p => prev.unlockedTechs.includes(p));
-            if (!hasPrereqs && tech.prerequisites.length > 0) return prev;
-            return {
-                ...prev,
-                activeResearch: techId
-            };
+            const node = prev.nodes.find(n => n.id === nodeId);
+            if (!node || node.count <= 1) return prev;
+            const smaller = { ...node, count: node.count - 1 };
+            const installed = node.modules ?? [];
+            const kept = installed.slice(0, getModuleCapacity(smaller));
+            const inventory = { ...prev.inventory };
+            installed.slice(kept.length).forEach(id => { inventory[id] = (inventory[id] || 0) + 1; });
+            return { ...prev, inventory, nodes: prev.nodes.map(n => n.id === nodeId ? { ...smaller, modules: kept } : n) };
         });
     }, []);
+
+    /** Entrega ao projeto da próxima era o que houver no estoque. */
+    const deliverQuota = useCallback(() => setState(deliverToQuota), []);
+
+    /** Não faz nada se faltar parte da cota ou a planta da M.E.G. */
+    const advanceToNextEra = useCallback((blueprintEra: IndustryEra) => setState(prev => advanceEra(prev, blueprintEra)), []);
 
     const buildRocketPart = useCallback(() => {
         setState(prev => {
@@ -456,7 +475,9 @@ export function useIndustry() {
         setLineModule,
         upgradeNode,
         clearRefund,
-        startResearch,
+        shrinkNode,
+        deliverQuota,
+        advanceToNextEra,
         buildRocketPart,
         launchRocket,
         toggleScpChamber,

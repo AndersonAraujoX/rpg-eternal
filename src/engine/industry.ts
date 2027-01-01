@@ -1,3 +1,5 @@
+import { getEraBoost, type IndustryEra } from './industryEras';
+
 export type MachineType = 
     | 'extractor' 
     | 'smelter' 
@@ -14,7 +16,6 @@ export interface IndustryItem {
     id: string;
     name: string;
     description: string;
-    emoji: string;
     category?: 'raw' | 'intermediate' | 'science' | 'advanced' | 'module' | 'endgame';
 }
 
@@ -23,7 +24,6 @@ export interface MachineInfo {
     name: string;
     description: string;
     type: MachineType;
-    emoji: string;
     cost: Record<string, number>; // Gold cost or item cost
     speedMultiplier?: number;
     /** Fumaça por máquina em pleno ritmo */
@@ -72,105 +72,92 @@ export interface MachineNode {
     tier?: number;
 }
 
+/** A pesquisa repetível do fim de jogo, a única que o Laboratório faz. */
 export interface TechNode {
     id: string;
     name: string;
     description: string;
-    emoji: string;
-    tier: number;
-    cost: Record<string, number>; // science pack itemId -> total count needed
-    pointsRequired: number; // total science cycles needed
-    prerequisites: string[]; // tech IDs
-    /** Receitas que ficam mais rápidas (geradores rendem mais). Pesquisa de laboratório nunca bloqueia receita. */
-    boostedRecipes: string[];
-    /** Só quando o bônus não é o de `boostedRecipes` */
-    bonusDescription?: string;
+    cost: Record<string, number>; // ciência gasta: um pacote de cada por ponto
+    pointsRequired: number;
 }
 
 export const INDUSTRY_ITEMS: IndustryItem[] = [
     // ── Minérios & Recursos Brutos ──────────────────────────────────────────
-    { id: 'copper_ore', name: 'Minério de Cobre', description: 'Cobre bruto extraído do solo.', emoji: '🪨', category: 'raw' },
-    { id: 'iron_ore', name: 'Minério de Ferro', description: 'Ferro bruto para fundição.', emoji: '🪨', category: 'raw' },
-    { id: 'coal', name: 'Carvão', description: 'Combustível fóssil rico em energia para motores e plástico.', emoji: '⚫', category: 'raw' },
-    { id: 'stone', name: 'Pedra', description: 'Pedra bruta para fornalhas, trilhos e muralhas.', emoji: '🪨', category: 'raw' },
-    { id: 'crude_oil', name: 'Petróleo Bruto', description: 'Hidrocarboneto fóssil bombeado do subsolo.', emoji: '🛢️', category: 'raw' },
-    { id: 'uranium_ore', name: 'Minério de Urânio', description: 'Minério radioativo denso extraído com ácido sulfúrico.', emoji: '☢️', category: 'raw' },
+    { id: 'copper_ore', name: 'Minério de Cobre', description: 'Cobre bruto extraído do solo.', category: 'raw' },
+    { id: 'iron_ore', name: 'Minério de Ferro', description: 'Ferro bruto para fundição.', category: 'raw' },
+    { id: 'coal', name: 'Carvão', description: 'Combustível fóssil rico em energia para motores e plástico.', category: 'raw' },
+    { id: 'stone', name: 'Pedra', description: 'Pedra bruta para fornalhas, trilhos e muralhas.', category: 'raw' },
+    { id: 'crude_oil', name: 'Petróleo Bruto', description: 'Hidrocarboneto fóssil bombeado do subsolo.', category: 'raw' },
+    { id: 'uranium_ore', name: 'Minério de Urânio', description: 'Minério radioativo denso extraído com ácido sulfúrico.', category: 'raw' },
 
     // ── Fundição e Metais ───────────────────────────────────────────────────
-    { id: 'copper_ingot', name: 'Placa de Cobre', description: 'Cobre purificado e prensado em placas.', emoji: '🧱', category: 'intermediate' },
-    { id: 'iron_ingot', name: 'Placa de Ferro', description: 'Ferro fundido para construção mecânica.', emoji: '🧱', category: 'intermediate' },
-    { id: 'steel_plate', name: 'Placa de Aço', description: 'Ferro purificado com carvão para alta resistência.', emoji: '💳', category: 'intermediate' },
+    { id: 'copper_ingot', name: 'Placa de Cobre', description: 'Cobre purificado e prensado em placas.', category: 'intermediate' },
+    { id: 'iron_ingot', name: 'Placa de Ferro', description: 'Ferro fundido para construção mecânica.', category: 'intermediate' },
+    { id: 'steel_plate', name: 'Placa de Aço', description: 'Ferro purificado com carvão para alta resistência.', category: 'intermediate' },
 
     // ── Componentes Mecânicos & Eletrônicos ──────────────────────────────────
-    { id: 'copper_wire', name: 'Fio de Cobre', description: 'Fiação condutora essencial para circuitos.', emoji: '🧵', category: 'intermediate' },
-    { id: 'iron_gear', name: 'Engrenagem de Ferro', description: 'Dentes mecânicos para motores e máquinas.', emoji: '⚙️', category: 'intermediate' },
-    { id: 'basic_circuit', name: 'Circuito Eletrônico (Verde)', description: 'Placa de circuito básico para automação.', emoji: '🟩', category: 'intermediate' },
-    { id: 'advanced_circuit', name: 'Circuito Avançado (Vermelho)', description: 'Circuito integrado com plástico e fiação de cobre.', emoji: '🟥', category: 'intermediate' },
-    { id: 'processing_unit', name: 'Unidade de Processamento (Azul)', description: 'Microprocessador de alta performance banhado em ácido.', emoji: '🟦', category: 'intermediate' },
-    { id: 'engine_unit', name: 'Motor a Combustão', description: 'Bloco de motor mecânico a combustão interna.', emoji: '🚗', category: 'intermediate' },
-    { id: 'electric_engine', name: 'Motor Elétrico', description: 'Motor eletromagnético avançado para robótica.', emoji: '⚡', category: 'intermediate' },
+    { id: 'copper_wire', name: 'Fio de Cobre', description: 'Fiação condutora essencial para circuitos.', category: 'intermediate' },
+    { id: 'iron_gear', name: 'Engrenagem de Ferro', description: 'Dentes mecânicos para motores e máquinas.', category: 'intermediate' },
+    { id: 'basic_circuit', name: 'Circuito Eletrônico (Verde)', description: 'Placa de circuito básico para automação.', category: 'intermediate' },
+    { id: 'advanced_circuit', name: 'Circuito Avançado (Vermelho)', description: 'Circuito integrado com plástico e fiação de cobre.', category: 'intermediate' },
+    { id: 'processing_unit', name: 'Unidade de Processamento (Azul)', description: 'Microprocessador de alta performance banhado em ácido.', category: 'intermediate' },
+    { id: 'engine_unit', name: 'Motor a Combustão', description: 'Bloco de motor mecânico a combustão interna.', category: 'intermediate' },
+    { id: 'electric_engine', name: 'Motor Elétrico', description: 'Motor eletromagnético avançado para robótica.', category: 'intermediate' },
 
     // ── Petroquímica e Químicos ─────────────────────────────────────────────
-    { id: 'petroleum_gas', name: 'Gás de Petróleo', description: 'Fração leve e volátil do refino de petróleo.', emoji: '⛽', category: 'intermediate' },
-    { id: 'plastic_bar', name: 'Barra de Plástico', description: 'Polímero sintético para eletrônica avançada.', emoji: '🧪', category: 'intermediate' },
-    { id: 'sulfur', name: 'Enxofre', description: 'Mineral amarelo extraído do gás de petróleo.', emoji: '🟡', category: 'intermediate' },
-    { id: 'sulfuric_acid', name: 'Ácido Sulfúrico', description: 'Ácido corrosivo concentrado para baterias e urânio.', emoji: '🧪', category: 'intermediate' },
-    { id: 'battery', name: 'Bateria Química', description: 'Armazenamento eletroquímico para robôs e lasers.', emoji: '🔋', category: 'intermediate' },
+    { id: 'petroleum_gas', name: 'Gás de Petróleo', description: 'Fração leve e volátil do refino de petróleo.', category: 'intermediate' },
+    { id: 'plastic_bar', name: 'Barra de Plástico', description: 'Polímero sintético para eletrônica avançada.', category: 'intermediate' },
+    { id: 'sulfur', name: 'Enxofre', description: 'Mineral amarelo extraído do gás de petróleo.', category: 'intermediate' },
+    { id: 'sulfuric_acid', name: 'Ácido Sulfúrico', description: 'Ácido corrosivo concentrado para baterias e urânio.', category: 'intermediate' },
+    { id: 'battery', name: 'Bateria Química', description: 'Armazenamento eletroquímico para robôs e lasers.', category: 'intermediate' },
 
     // ── Energia Nuclear ─────────────────────────────────────────────────────
-    { id: 'uranium_235', name: 'Urânio-235 (Enriquecido)', description: 'Isótopo físsil raro para células de combustível nuclear.', emoji: '✨', category: 'advanced' },
-    { id: 'uranium_238', name: 'Urânio-238 (Empobrecido)', description: 'Isótopo comum resultante da centrifugação.', emoji: '🪨', category: 'advanced' },
-    { id: 'uranium_fuel_cell', name: 'Célula de Combustível Nuclear', description: 'Célula de fissão nuclear de altíssima densidade energética.', emoji: '🔋', category: 'advanced' },
+    { id: 'uranium_235', name: 'Urânio-235 (Enriquecido)', description: 'Isótopo físsil raro para células de combustível nuclear.', category: 'advanced' },
+    { id: 'uranium_238', name: 'Urânio-238 (Empobrecido)', description: 'Isótopo comum resultante da centrifugação.', category: 'advanced' },
+    { id: 'uranium_fuel_cell', name: 'Célula de Combustível Nuclear', description: 'Célula de fissão nuclear de altíssima densidade energética.', category: 'advanced' },
 
     // ── Componentes de Foguete (Endgame) ────────────────────────────────────
-    { id: 'low_density_structure', name: 'Estrutura de Baixa Densidade', description: 'Liga aeroespacial levíssima para fuselagem de foguete.', emoji: '🪶', category: 'endgame' },
-    { id: 'rocket_fuel', name: 'Combustível de Foguete', description: 'Propelente hipergólico condensado de alta potência.', emoji: '🚀', category: 'endgame' },
-    { id: 'rocket_control_unit', name: 'Unidade de Controle de Foguete', description: 'Computador de bordo autônomo para navegação orbital.', emoji: '🛰️', category: 'endgame' },
-    { id: 'satellite', name: 'Satélite Espacial', description: 'Satélite de telecomunicações para lançamento em órbita.', emoji: '🛰️', category: 'endgame' },
+    { id: 'low_density_structure', name: 'Estrutura de Baixa Densidade', description: 'Liga aeroespacial levíssima para fuselagem de foguete.', category: 'endgame' },
+    { id: 'rocket_fuel', name: 'Combustível de Foguete', description: 'Propelente hipergólico condensado de alta potência.', category: 'endgame' },
+    { id: 'rocket_control_unit', name: 'Unidade de Controle de Foguete', description: 'Computador de bordo autônomo para navegação orbital.', category: 'endgame' },
+    { id: 'satellite', name: 'Satélite Espacial', description: 'Satélite de telecomunicações para lançamento em órbita.', category: 'endgame' },
 
     // ── Módulos ─────────────────────────────────────────────────────────────
-    { id: 'speed_module_1', name: 'Módulo de Velocidade I', description: '+20% de velocidade na máquina (+30% de consumo de energia).', emoji: '⚡', category: 'module' },
-    { id: 'productivity_module_1', name: 'Módulo de Produtividade I', description: '+4% de produtos bônus grátis (-10% de velocidade).', emoji: '📦', category: 'module' },
+    { id: 'speed_module_1', name: 'Módulo de Velocidade I', description: '+20% de velocidade na máquina (+30% de consumo de energia).', category: 'module' },
+    { id: 'productivity_module_1', name: 'Módulo de Produtividade I', description: '+4% de produtos bônus grátis (-10% de velocidade).', category: 'module' },
 
-    // ── 7 Pacotes de Ciência (Science Packs) ─────────────────────────────────
-    { id: 'science_red', name: 'Ciência de Automação (Vermelha)', description: '🔴 Pacote de ciência da era do vapor e engrenagens.', emoji: '🧪', category: 'science' },
-    { id: 'science_green', name: 'Ciência de Logística (Verde)', description: '🟢 Pacote de ciência da era da eletricidade.', emoji: '🧪', category: 'science' },
-    { id: 'science_gray', name: 'Ciência Militar (Cinza)', description: '🔘 Pacote de ciência para armamento. Pedido pela Guilda.', emoji: '🧪', category: 'science' },
-    { id: 'science_blue', name: 'Ciência Química (Azul)', description: '🔵 Pacote de ciência da era do petróleo e plástico.', emoji: '🧪', category: 'science' },
-    { id: 'science_purple', name: 'Ciência de Produção (Roxa)', description: '🟣 Pacote de ciência pesada para a indústria de grande porte.', emoji: '🧪', category: 'science' },
-    { id: 'science_yellow', name: 'Ciência Utilitária (Amarela)', description: '🟡 Pacote de ciência de alta tecnologia para robôs e voo.', emoji: '🧪', category: 'science' },
-    { id: 'science_white', name: 'Ciência Cósmica (Branca)', description: '⚪ Pacote gerado orbitalmente ao lançar foguetes com satélite!', emoji: '🧪', category: 'science' },
+    // ── Uma ciência por era ──────────────────────────────────────────────────
+    { id: 'science_red', name: 'Ciência de Vapor', description: 'Engrenagens e cobre. Constrói a Era dos Supercondutores.', category: 'science' },
+    { id: 'science_blue', name: 'Ciência Liminal', description: 'Circuitos avançados e enxofre. Constrói a Era Nuclear.', category: 'science' },
+    { id: 'science_yellow', name: 'Ciência Nuclear', description: 'Processadores e ligas leves. Constrói a Era do Foguete.', category: 'science' },
+    { id: 'science_white', name: 'Ciência Cósmica', description: 'Chega com cada foguete lançado. O Laboratório a transforma em produtos grátis.', category: 'science' },
 
     // ── Equipamentos & Armas de Cerco ────────────────────────────────────────
-    { id: 'overcharged_ammo', name: 'Munição Sobrecarregada', description: 'Abastece o Arsenal e os bombardeios da guerra.', emoji: '⚡', category: 'advanced' },
-    { id: 'magnetic_coil', name: 'Bobina Magnética', description: 'Bobina magnética industrial para bolsa de valores.', emoji: '🧲', category: 'advanced' },
-    
-    // ── Itens Tecnológicos do Limiar ─────────────────────────────────────
-
-    // ── Sinergias Globais ───────────────────────────────────────────────────
-    { id: 'adrenaline_shot', name: 'Injeção de Adrenalina', description: 'Consumível de Arena: concede imunidade ao primeiro debuff.', emoji: '💉', category: 'advanced' },
-    { id: 'Field_Shield_Generators', name: 'Escudos de Cerco', description: 'Atacar o World Boss gasta 1 e dá +15% de dano contra ele por 60s.', emoji: '🛡️', category: 'advanced' },
+    { id: 'overcharged_ammo', name: 'Munição Sobrecarregada', description: 'Abastece o Arsenal e os bombardeios da guerra.', category: 'advanced' },
+    { id: 'magnetic_coil', name: 'Bobina Magnética', description: 'Bobina magnética industrial para bolsa de valores.', category: 'advanced' },
+    { id: 'adrenaline_shot', name: 'Injeção de Adrenalina', description: 'Consumível de Arena: concede imunidade ao primeiro debuff.', category: 'advanced' },
+    { id: 'Field_Shield_Generators', name: 'Escudos de Cerco', description: 'Atacar o World Boss gasta 1 e dá +15% de dano contra ele por 60s.', category: 'advanced' },
 ];
 
 /** Os ids são os da época em que cada nível era uma máquina separada; os saves dependem deles. */
 export const MACHINES: MachineInfo[] = [
     // ── Máquinas com níveis ─────────────────────────────────────────────────
     {
-        id: 'burner_miner', name: 'Extrator', description: 'Tira minério, petróleo e urânio do solo.', type: 'extractor', emoji: '⛏️', pollutionPerSecond: 0.5, cost: { 'gold': 500 }, speedMultiplier: 1.0,
+        id: 'burner_miner', name: 'Extrator', description: 'Tira minério, petróleo e urânio do solo.', type: 'extractor', pollutionPerSecond: 0.5, cost: { 'gold': 500 }, speedMultiplier: 1.0,
         upgrades: [
             { cost: { 'gold': 2000 }, speedMultiplier: 2.0, pollutionPerSecond: 1 },
             { cost: { 'gold': 6000 }, speedMultiplier: 3.0, pollutionPerSecond: 1 }
         ]
     },
     {
-        id: 'stone_furnace', name: 'Fornalha', description: 'Funde minérios em barras. A Mk1 queima lenha; as outras usam energia.', type: 'smelter', emoji: '🔥', pollutionPerSecond: 1, cost: { 'gold': 1000 }, speedMultiplier: 1.0, burner: true,
+        id: 'stone_furnace', name: 'Fornalha', description: 'Funde minérios em barras. A Mk1 queima lenha; as outras usam energia.', type: 'smelter', pollutionPerSecond: 1, cost: { 'gold': 1000 }, speedMultiplier: 1.0, burner: true,
         upgrades: [
             { cost: { 'gold': 4000 }, speedMultiplier: 2.0, pollutionPerSecond: 3, burner: false },
             { cost: { 'gold': 10000 }, speedMultiplier: 3.0, pollutionPerSecond: 1, moduleSlots: 2, burner: false }
         ]
     },
     {
-        id: 'assembler_1', name: 'Montadora', description: 'Monta peças, ciência e itens do Arsenal.', type: 'assembler', emoji: '🏭', pollutionPerSecond: 1, cost: { 'gold': 2500 }, speedMultiplier: 1.0,
+        id: 'assembler_1', name: 'Montadora', description: 'Monta peças, ciência e itens do Arsenal.', type: 'assembler', pollutionPerSecond: 1, cost: { 'gold': 2500 }, speedMultiplier: 1.0,
         upgrades: [
             { cost: { 'gold': 6000 }, speedMultiplier: 1.75, pollutionPerSecond: 1, moduleSlots: 2 },
             { cost: { 'gold': 18000 }, speedMultiplier: 2.5, pollutionPerSecond: 1, moduleSlots: 4 }
@@ -178,19 +165,19 @@ export const MACHINES: MachineInfo[] = [
     },
 
     // ── Químicos & Nucleares ────────────────────────────────────────────────
-    { id: 'oil_refinery', name: 'Refinaria de Petróleo', description: 'Fraciona Petróleo Bruto em Gás de Petróleo e óleos (200 MW).', type: 'refinery', emoji: '🏢', pollutionPerSecond: 6, cost: { 'gold': 8000 }, speedMultiplier: 1.0 },
-    { id: 'chemical_plant', name: 'Planta Química', description: 'Sintetiza Plástico, Enxofre e Ácido Sulfúrico (150 MW).', type: 'chemical_plant', emoji: '⚗️', pollutionPerSecond: 4, cost: { 'gold': 6000 }, speedMultiplier: 1.0, moduleSlots: 2 },
-    { id: 'centrifuge', name: 'Centrífuga de Urânio', description: 'Isola Urânio-235 para enriquecimento nuclear (300 MW).', type: 'centrifuge', emoji: '☢️', pollutionPerSecond: 3, cost: { 'gold': 20000 }, speedMultiplier: 1.0 },
-    { id: 'air_purifier', name: 'Purificador de Ar', description: 'Filtra 15 de fumaça por segundo (30 MW).', type: 'purifier', emoji: '🌬️', cost: { 'gold': 6000 }, speedMultiplier: 1.0, cleaningPerSecond: 15 },
+    { id: 'oil_refinery', name: 'Refinaria de Petróleo', description: 'Fraciona Petróleo Bruto em Gás de Petróleo e óleos (200 MW).', type: 'refinery', pollutionPerSecond: 6, cost: { 'gold': 8000 }, speedMultiplier: 1.0 },
+    { id: 'chemical_plant', name: 'Planta Química', description: 'Sintetiza Plástico, Enxofre e Ácido Sulfúrico (150 MW).', type: 'chemical_plant', pollutionPerSecond: 4, cost: { 'gold': 6000 }, speedMultiplier: 1.0, moduleSlots: 2 },
+    { id: 'centrifuge', name: 'Centrífuga de Urânio', description: 'Isola Urânio-235 para enriquecimento nuclear (300 MW).', type: 'centrifuge', pollutionPerSecond: 3, cost: { 'gold': 20000 }, speedMultiplier: 1.0 },
+    { id: 'air_purifier', name: 'Purificador de Ar', description: 'Filtra 15 de fumaça por segundo (30 MW).', type: 'purifier', cost: { 'gold': 6000 }, speedMultiplier: 1.0, cleaningPerSecond: 15 },
 
     // ── Laboratório & Silo ──────────────────────────────────────────────────
-    { id: 'research_lab', name: 'Laboratório de Pesquisa', description: 'Consome pacotes de ciência para desbloquear tecnologias (60 MW).', type: 'lab', emoji: '🔬', cost: { 'gold': 3000 }, speedMultiplier: 1.0, moduleSlots: 2 },
-    { id: 'rocket_silo', name: 'Silo de Foguete', description: 'Estrutura orbital titânica para construir e lançar foguetes (500 MW).', type: 'silo', emoji: '🚀', cost: { 'gold': 100000 }, speedMultiplier: 1.0, moduleSlots: 4 },
+    { id: 'research_lab', name: 'Laboratório de Pesquisa', description: 'Gasta Ciência Cósmica para dar produtos grátis à fábrica inteira (60 MW).', type: 'lab', cost: { 'gold': 3000 }, speedMultiplier: 1.0, moduleSlots: 2 },
+    { id: 'rocket_silo', name: 'Silo de Foguete', description: 'Estrutura orbital titânica para construir e lançar foguetes (500 MW).', type: 'silo', cost: { 'gold': 100000 }, speedMultiplier: 1.0, moduleSlots: 4 },
 
     // ── Geradores: barato e sujo, limpo, ou potência máxima ─────────────────
-    { id: 'steam_engine', name: 'Gerador a Vapor', description: 'Barato, mas suja o ar: 500 MW com 1 carvão a cada 10 s.', type: 'generator', emoji: '🚂', pollutionPerSecond: 30, cost: { 'gold': 5000 } },
-    { id: 'solar_panel', name: 'Painel Solar', description: 'Ar limpo e nenhum combustível: 200 MW contínuos.', type: 'generator', emoji: '☀️', cost: { 'gold': 12000 } },
-    { id: 'nuclear_reactor', name: 'Reator Nuclear', description: 'Potência máxima: 5.000 MW com 1 Célula de Urânio a cada 100 s.', type: 'generator', emoji: '☢️', pollutionPerSecond: 10, cost: { 'gold': 60000 } }
+    { id: 'steam_engine', name: 'Gerador a Vapor', description: 'Barato, mas suja o ar: 500 MW com 1 carvão a cada 10 s.', type: 'generator', pollutionPerSecond: 30, cost: { 'gold': 5000 } },
+    { id: 'solar_panel', name: 'Painel Solar', description: 'Ar limpo e nenhum combustível: 200 MW contínuos.', type: 'generator', cost: { 'gold': 12000 } },
+    { id: 'nuclear_reactor', name: 'Reator Nuclear', description: 'Potência máxima: 5.000 MW com 1 Célula de Urânio a cada 100 s.', type: 'generator', pollutionPerSecond: 10, cost: { 'gold': 60000 } }
 ];
 
 export const RECIPES: Recipe[] = [
@@ -229,13 +216,10 @@ export const RECIPES: Recipe[] = [
     { id: 'craft_speed_mod', name: 'Montar: Módulo de Velocidade I', inputs: { 'advanced_circuit': 5, 'basic_circuit': 5 }, outputs: { 'speed_module_1': 1 }, time: 15, machineType: 'assembler', powerDraw: 80 },
     { id: 'craft_prod_mod', name: 'Montar: Módulo de Produtividade I', inputs: { 'advanced_circuit': 5, 'basic_circuit': 5 }, outputs: { 'productivity_module_1': 1 }, time: 15, machineType: 'assembler', powerDraw: 80 },
 
-    // ── 7 Pacotes de Ciência ────────────────────────────────────────────────
-    { id: 'craft_science_red', name: 'Ciência: Automação (Vermelha)', inputs: { 'copper_ingot': 1, 'iron_gear': 1 }, outputs: { 'science_red': 1 }, time: 5, machineType: 'assembler', powerDraw: 50 },
-    { id: 'craft_science_green', name: 'Ciência: Logística (Verde)', inputs: { 'iron_gear': 2, 'basic_circuit': 1 }, outputs: { 'science_green': 1 }, time: 6, machineType: 'assembler', powerDraw: 60 },
-    { id: 'craft_science_gray', name: 'Ciência: Militar (Cinza)', inputs: { 'iron_gear': 1, 'steel_plate': 1, 'stone': 2 }, outputs: { 'science_gray': 1 }, time: 8, machineType: 'assembler', powerDraw: 70 },
-    { id: 'craft_science_blue', name: 'Ciência: Química (Azul)', inputs: { 'advanced_circuit': 2, 'engine_unit': 1, 'sulfur': 1 }, outputs: { 'science_blue': 2 }, time: 12, machineType: 'assembler', powerDraw: 90 },
-    { id: 'craft_science_purple', name: 'Ciência: Produção (Roxa)', inputs: { 'steel_plate': 5, 'productivity_module_1': 1, 'stone': 10 }, outputs: { 'science_purple': 2 }, time: 18, machineType: 'assembler', powerDraw: 120 },
-    { id: 'craft_science_yellow', name: 'Ciência: Utilitária (Amarela)', inputs: { 'processing_unit': 2, 'low_density_structure': 1, 'electric_engine': 1 }, outputs: { 'science_yellow': 2 }, time: 20, machineType: 'assembler', powerDraw: 140 },
+    // ── Uma ciência por era ──────────────────────────────────────────────────
+    { id: 'craft_science_red', name: 'Ciência: Vapor', inputs: { 'copper_ingot': 1, 'iron_gear': 1 }, outputs: { 'science_red': 1 }, time: 5, machineType: 'assembler', powerDraw: 50 },
+    { id: 'craft_science_blue', name: 'Ciência: Liminal', inputs: { 'advanced_circuit': 2, 'engine_unit': 1, 'sulfur': 1 }, outputs: { 'science_blue': 2 }, time: 12, machineType: 'assembler', powerDraw: 90 },
+    { id: 'craft_science_yellow', name: 'Ciência: Nuclear', inputs: { 'processing_unit': 2, 'low_density_structure': 1, 'electric_engine': 1 }, outputs: { 'science_yellow': 2 }, time: 20, machineType: 'assembler', powerDraw: 140 },
 
     // ── Componentes Espaciais & Silo ────────────────────────────────────────
     { id: 'craft_low_density', name: 'Montar: Estrutura Baixa Densidade', inputs: { 'steel_plate': 5, 'copper_ingot': 10, 'plastic_bar': 3 }, outputs: { 'low_density_structure': 1 }, time: 15, machineType: 'assembler', powerDraw: 100 },
@@ -258,200 +242,17 @@ export const RECIPES: Recipe[] = [
     { id: 'craft_overcharged_ammo', name: 'Montar: Munição Sobrecarregada', inputs: { 'iron_ingot': 5, 'copper_wire': 10 }, outputs: { 'overcharged_ammo': 1 }, time: 30, machineType: 'assembler', powerDraw: 50 },
     { id: 'craft_magnetic_coil', name: 'Montar: Bobina Magnética', inputs: { 'copper_wire': 30, 'iron_ingot': 5 }, outputs: { 'magnetic_coil': 1 }, time: 20, machineType: 'assembler', powerDraw: 60 },
 
-    // ── Limiar Tech Recipes ──────────────────────────────────────────────
-    
-    // ── Liminal & Quantum Cross Unlocks (Limiar Integration) ──────────────
-
-    // ── Global Industry Synergy Recipes ─────────────────────────────────────
     { id: 'craft_adrenaline_shot', name: 'Criar: Injeção de Adrenalina', inputs: { 'iron_ingot': 3, 'copper_wire': 5, 'coal': 2 }, outputs: { 'adrenaline_shot': 1 }, time: 60, machineType: 'assembler', powerDraw: 50 },
     { id: 'craft_field_shield_generators', name: 'Criar: Escudos de Cerco', inputs: { 'steel_plate': 10, 'magnetic_coil': 5 }, outputs: { 'Field_Shield_Generators': 1 }, time: 90, machineType: 'assembler', powerDraw: 120 },
 ];
 
-export const FACTORIO_TECHS: TechNode[] = [
-    {
-        id: 'tech_automation_1',
-        name: 'Automação I',
-        description: 'Bancadas em série: engrenagens, fios e circuitos saem mais rápido.',
-        emoji: '⚙️',
-        tier: 1,
-        cost: { 'science_red': 10 },
-        pointsRequired: 10,
-        prerequisites: [],
-        boostedRecipes: ['craft_gear', 'craft_wire', 'craft_circuit']
-    },
-    {
-        id: 'tech_logistics_1',
-        name: 'Logística I',
-        description: 'Bancada dedicada à ciência verde.',
-        emoji: '🟡',
-        tier: 1,
-        cost: { 'science_red': 20 },
-        pointsRequired: 20,
-        prerequisites: ['tech_automation_1'],
-        boostedRecipes: ['craft_science_green']
-    },
-    {
-        id: 'tech_steel_processing',
-        name: 'Processamento de Aço',
-        description: 'Fornos mais quentes para fundir aço em menos tempo.',
-        emoji: '💳',
-        tier: 2,
-        cost: { 'science_red': 40 },
-        pointsRequired: 40,
-        prerequisites: ['tech_automation_1'],
-        boostedRecipes: ['smelt_steel']
-    },
-    {
-        id: 'tech_automation_2',
-        name: 'Automação II',
-        description: 'Gabaritos de precisão para motores e bobinas.',
-        emoji: '🏭',
-        tier: 2,
-        cost: { 'science_red': 50, 'science_green': 50 },
-        pointsRequired: 50,
-        prerequisites: ['tech_logistics_1', 'tech_steel_processing'],
-        boostedRecipes: ['craft_engine', 'craft_magnetic_coil']
-    },
-    {
-        id: 'tech_military_science',
-        name: 'Ciência Militar',
-        description: 'Oficina de guerra: ciência militar, munição e adrenalina em série.',
-        emoji: '🔘',
-        tier: 2,
-        cost: { 'science_red': 50, 'science_green': 50 },
-        pointsRequired: 50,
-        prerequisites: ['tech_steel_processing'],
-        boostedRecipes: ['craft_science_gray', 'craft_overcharged_ammo', 'craft_adrenaline_shot']
-    },
-    {
-        id: 'tech_oil_processing',
-        name: 'Petroquímica & Refino',
-        description: 'Poços e torres de destilação melhor regulados.',
-        emoji: '🛢️',
-        tier: 3,
-        cost: { 'science_red': 100, 'science_green': 100 },
-        pointsRequired: 100,
-        prerequisites: ['tech_automation_2'],
-        boostedRecipes: ['pump_oil', 'refine_basic_oil', 'craft_plastic', 'craft_sulfur', 'craft_sulfuric_acid']
-    },
-    {
-        id: 'tech_advanced_electronics',
-        name: 'Eletrônica Avançada',
-        description: 'Solda automática de circuitos vermelhos.',
-        emoji: '🟥',
-        tier: 3,
-        cost: { 'science_red': 100, 'science_green': 100 },
-        pointsRequired: 100,
-        prerequisites: ['tech_oil_processing'],
-        boostedRecipes: ['craft_advanced_circuit']
-    },
-    {
-        id: 'tech_chemical_science',
-        name: 'Ciência Química',
-        description: 'Reações mais limpas para ciência azul, baterias e motores elétricos.',
-        emoji: '🔵',
-        tier: 3,
-        cost: { 'science_red': 150, 'science_green': 150 },
-        pointsRequired: 150,
-        prerequisites: ['tech_advanced_electronics'],
-        boostedRecipes: ['craft_science_blue', 'craft_battery', 'craft_electric_engine']
-    },
-    {
-        id: 'tech_solar_energy',
-        name: 'Energia Solar',
-        description: 'Células fotovoltaicas que geram mais energia.',
-        emoji: '☀️',
-        tier: 3,
-        cost: { 'science_red': 100, 'science_green': 100 },
-        pointsRequired: 100,
-        prerequisites: ['tech_advanced_electronics'],
-        boostedRecipes: ['gen_solar']
-    },
-    {
-        id: 'tech_modules',
-        name: 'Módulos Industriais',
-        description: 'Linha dedicada aos módulos de velocidade e produtividade.',
-        emoji: '⚡',
-        tier: 4,
-        cost: { 'science_red': 200, 'science_green': 200, 'science_blue': 200 },
-        pointsRequired: 200,
-        prerequisites: ['tech_chemical_science'],
-        boostedRecipes: ['craft_speed_mod', 'craft_prod_mod']
-    },
-    {
-        id: 'tech_processing_units',
-        name: 'Unidades de Processamento',
-        description: 'Litografia fina para circuitos azuis.',
-        emoji: '🟦',
-        tier: 4,
-        cost: { 'science_red': 250, 'science_green': 250, 'science_blue': 250 },
-        pointsRequired: 250,
-        prerequisites: ['tech_modules'],
-        boostedRecipes: ['craft_processing_unit']
-    },
-    {
-        id: 'tech_production_science',
-        name: 'Ciência de Produção',
-        description: 'Organização de fábrica para a ciência roxa.',
-        emoji: '🟣',
-        tier: 4,
-        cost: { 'science_red': 300, 'science_green': 300, 'science_blue': 300 },
-        pointsRequired: 300,
-        prerequisites: ['tech_processing_units'],
-        boostedRecipes: ['craft_science_purple']
-    },
-    {
-        id: 'tech_nuclear_power',
-        name: 'Energia Nuclear & Fissão',
-        description: 'Enriquecimento mais eficiente e reatores que geram mais energia.',
-        emoji: '☢️',
-        tier: 5,
-        cost: { 'science_red': 400, 'science_green': 400, 'science_blue': 400, 'science_purple': 400 },
-        pointsRequired: 400,
-        prerequisites: ['tech_production_science'],
-        boostedRecipes: ['mine_uranium', 'process_uranium', 'craft_fuel_cell', 'gen_nuclear']
-    },
-    {
-        id: 'tech_utility_science',
-        name: 'Ciência Utilitária & Aeroespacial',
-        description: 'Ligas leves e ciência amarela em menos tempo.',
-        emoji: '🟡',
-        tier: 5,
-        cost: { 'science_red': 400, 'science_green': 400, 'science_blue': 400, 'science_purple': 400 },
-        pointsRequired: 400,
-        prerequisites: ['tech_production_science'],
-        boostedRecipes: ['craft_science_yellow', 'craft_low_density', 'craft_rocket_fuel', 'craft_rocket_control']
-    },
-    {
-        id: 'tech_rocket_silo',
-        name: 'Linha de Montagem Espacial',
-        description: 'Peças do foguete e satélite montados em linha.',
-        emoji: '🚀',
-        tier: 6,
-        cost: { 'science_red': 1000, 'science_green': 1000, 'science_blue': 1000, 'science_purple': 1000, 'science_yellow': 1000 },
-        pointsRequired: 1000,
-        prerequisites: ['tech_nuclear_power', 'tech_utility_science'],
-        boostedRecipes: ['craft_low_density', 'craft_rocket_fuel', 'craft_rocket_control', 'craft_satellite']
-    },
-    {
-        id: 'tech_space_productivity',
-        name: 'Produtividade Espacial Infinita',
-        description: 'Pesquisa repetível: os dados dos foguetes fazem a fábrica inteira render mais. Cada nível custa 500 pontos a mais.',
-        emoji: '⚪',
-        tier: 7,
-        cost: { 'science_white': 500 },
-        pointsRequired: 500,
-        prerequisites: ['tech_rocket_silo'],
-        boostedRecipes: [],
-        bonusDescription: '+2% de produtos grátis em toda a fábrica por nível'
-    }
-];
-
-/** Quanto cada pesquisa de laboratório concluída acelera as receitas dela. */
-export const RESEARCH_SPEED_BONUS = 0.20;
-
-export const getResearchBoost = (recipeId: string, unlockedTechs: readonly string[]): number =>
-    RESEARCH_SPEED_BONUS * FACTORIO_TECHS.filter(t => unlockedTechs.includes(t.id) && t.boostedRecipes.includes(recipeId)).length;
+export const SPACE_TECH: TechNode = {
+    id: 'tech_space_productivity',
+    name: 'Produtividade Espacial',
+    description: 'Os dados dos foguetes fazem a fábrica inteira render mais. Cada nível custa 500 pontos a mais que o anterior.',
+    cost: { 'science_white': 500 },
+    pointsRequired: 500
+};
 
 export interface IndustrySimulationResult {
     newInventory: Record<string, number>;
@@ -591,12 +392,12 @@ interface LineJob {
 
 function createLineJob(
     node: MachineNode, recipe: Recipe, machine: MachineInfo,
-    inventory: Record<string, number>, deltaSeconds: number, costReduction: number, effects: LineEffects, researchBoost: number
+    inventory: Record<string, number>, deltaSeconds: number, costReduction: number, effects: LineEffects, eraBoost: number
 ): LineJob {
     const baseDraw = getPowerDraw(recipe, machine) * node.count;
-    // Gerador melhorado rende mais com o mesmo combustível; as outras linhas andam mais rápido
-    const power = baseDraw > 0 ? baseDraw * effects.power : baseDraw * (1 + researchBoost);
-    const speed = effects.speed + (baseDraw < 0 ? 0 : researchBoost);
+    // O gerador de uma era passada rende mais com o mesmo combustível; as outras linhas andam mais rápido
+    const power = baseDraw > 0 ? baseDraw * effects.power : baseDraw * (1 + eraBoost);
+    const speed = effects.speed + (baseDraw < 0 ? 0 : eraBoost);
 
     const inputs = Object.entries(recipe.inputs).map(([itemId, amount]): [string, number] => {
         if (costReduction > 0 && (recipe.id === 'craft_overcharged_ammo' || recipe.id === 'craft_fuel_cell')) {
@@ -676,8 +477,8 @@ export function simulateIndustryTick(
     activeResearchTech?: TechNode | null,
     /** Produtos grátis em todas as linhas (fração) */
     globalProductivity: number = 0,
-    /** Pesquisas de laboratório concluídas */
-    unlockedTechs: readonly string[] = [],
+    /** Era construída: acelera as receitas das eras anteriores */
+    era: IndustryEra = 0,
     /** Itens por segundo que o Arsenal gasta */
     arsenalDemand: Record<string, number> = {}
 ): IndustrySimulationResult {
@@ -699,7 +500,7 @@ export function simulateIndustryTick(
         const machine = getNodeMachine(node);
         if (!machine || machine.type === 'lab') return;
         const recipe = RECIPES.find(r => r.id === node.recipeId);
-        if (recipe && node.count > 0) jobs.push(createLineJob(node, recipe, machine, inventory, deltaSeconds, costReduction, effectsOf(node), getResearchBoost(recipe.id, unlockedTechs)));
+        if (recipe && node.count > 0) jobs.push(createLineJob(node, recipe, machine, inventory, deltaSeconds, costReduction, effectsOf(node), getEraBoost(recipe.id, era)));
         else lineStatus[node.id] = { rate: 0, reason: 'stopped' };
     });
 

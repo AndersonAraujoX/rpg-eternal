@@ -7,10 +7,10 @@ import {
     type IndustryItem,
     type MachineInfo,
     type MachineNode,
-    type Recipe,
-    type TechNode
+    type Recipe
 } from './industry';
-import { RECIPE_MEG_TECHS, getMachineLock, getMegTechLock, type MegTechLock } from './industryMachines';
+import type { IndustryEra } from './industryEras';
+import { getMachineLock, getRecipeLock } from './industryMachines';
 
 export interface BlueprintStep {
     machineId: string;
@@ -35,7 +35,8 @@ export interface BlueprintPowerDelta {
 
 export interface BlueprintContext {
     gold: number;
-    megUnlockedTechs: readonly string[];
+    /** Era que a fábrica já construiu */
+    era: IndustryEra;
     /** Fábrica atual: as máquinas que já existem encarecem as iguais */
     nodes?: readonly MachineNode[];
 }
@@ -43,7 +44,7 @@ export interface BlueprintContext {
 export interface BlueprintDependencies {
     machines?: readonly MachineInfo[];
     recipes?: readonly Recipe[];
-    resolveMachineLock?: (machineId: string, unlockedTechs: readonly string[]) => MegTechLock | null;
+    resolveMachineLock?: (machineId: string, era: IndustryEra) => string | null;
 }
 
 export interface BlueprintEvaluation {
@@ -51,7 +52,7 @@ export interface BlueprintEvaluation {
     generatedMW: number;
     consumedMW: number;
     netMW: number;
-    missingLocks: MegTechLock[];
+    missingLocks: string[];
     canAfford: boolean;
     canBuild: boolean;
 }
@@ -85,7 +86,7 @@ export const CORE_RPG_ITEM_IDS: ReadonlySet<string> = new Set([
     'advanced_circuit',
     'plastic_bar',
     'science_red',
-    'science_green',
+    'science_yellow',
     'science_blue',
     'low_density_structure',
     'rocket_fuel',
@@ -132,15 +133,14 @@ export const INDUSTRY_BLUEPRINTS: ProductionBlueprint[] = [
     },
     {
         id: 'bp_steam_science',
-        name: 'Linha a Vapor & Pesquisa',
-        description: 'Gerador a Vapor sustentando engrenagens, ciência vermelha e laboratório.',
-        rpgTarget: 'Melhorias da fábrica',
+        name: 'Linha de Ciência de Vapor',
+        description: 'Gerador a Vapor sustentando engrenagens e a ciência que constrói a próxima era.',
+        rpgTarget: 'Cota de era',
         tier: 3,
         steps: [
             { machineId: 'steam_engine', recipeId: 'gen_steam', count: 1 },
             { machineId: 'assembler_1', recipeId: 'craft_gear', count: 1 },
-            { machineId: 'assembler_1', recipeId: 'craft_science_red', count: 1 },
-            { machineId: 'research_lab', recipeId: '', count: 1 }
+            { machineId: 'assembler_1', recipeId: 'craft_science_red', count: 1 }
         ]
     },
     {
@@ -231,20 +231,10 @@ export function evaluateBlueprint(
     const totalCost = calculateBlueprintCost(blueprint, machines, context.nodes);
     const { generatedMW, consumedMW, netMW } = calculateBlueprintPowerDelta(blueprint, machines, recipes);
 
-    const seenTechs = new Set<string>();
-    const missingLocks: MegTechLock[] = [];
-
-    for (const step of blueprint.steps) {
-        const locks = [
-            resolveMachineLock(step.machineId, context.megUnlockedTechs),
-            getMegTechLock(RECIPE_MEG_TECHS[step.recipeId], context.megUnlockedTechs)
-        ];
-        locks.forEach(lock => {
-            if (!lock || seenTechs.has(lock.techId)) return;
-            seenTechs.add(lock.techId);
-            missingLocks.push(lock);
-        });
-    }
+    const missingLocks = [...new Set(blueprint.steps.flatMap(step => [
+        resolveMachineLock(step.machineId, context.era),
+        getRecipeLock(step.recipeId, context.era)
+    ]).filter((lock): lock is string => lock !== null))];
 
     const canAfford = context.gold >= totalCost;
     return {
@@ -320,26 +310,4 @@ export function filterVisibleInventory(
     }
 
     return items.filter(item => CORE_RPG_ITEM_IDS.has(item.id));
-}
-
-export function filterVisibleTechs(
-    techs: readonly TechNode[],
-    unlockedTechs: readonly string[],
-    activeResearch: string | null | undefined,
-    showFutureLocked: boolean = false
-): TechNode[] {
-    if (showFutureLocked) {
-        return [...techs];
-    }
-
-    const maxUnlockedTier = techs
-        .filter(t => unlockedTechs.includes(t.id))
-        .reduce((max, t) => Math.max(max, t.tier), 1);
-
-    return techs.filter(tech => {
-        if (unlockedTechs.includes(tech.id)) return true;
-        if (activeResearch === tech.id) return true;
-        if (tech.prerequisites.every(p => unlockedTechs.includes(p))) return true;
-        return tech.tier <= maxUnlockedTier + 1;
-    });
 }

@@ -1,5 +1,5 @@
 import { expect, test, describe } from 'vitest';
-import { simulateIndustryTick, FACTORIO_TECHS, type MachineNode } from '../../engine/industry';
+import { simulateIndustryTick, SPACE_TECH, type MachineNode } from '../../engine/industry';
 
 /** Como no jogo: um tick por segundo, e cada produto segue para a próxima máquina no tick seguinte. */
 const runSeconds = (nodes: MachineNode[], inventory: Record<string, number>, seconds: number) => {
@@ -9,7 +9,7 @@ const runSeconds = (nodes: MachineNode[], inventory: Record<string, number>, sec
 };
 
 describe('Factorio Expanded Industry Engine', () => {
-    test('Science pack automation chain produces Red and Green science packs', () => {
+    test('Science pack automation chain produces Steam science', () => {
         const nodes: MachineNode[] = [
             { id: '1', machineId: 'burner_miner', recipeId: 'mine_copper', count: 5 },
             { id: '2', machineId: 'burner_miner', recipeId: 'mine_iron', count: 5 },
@@ -40,16 +40,14 @@ describe('Factorio Expanded Industry Engine', () => {
 
         const inventory: Record<string, number> = {
             'coal': 10,
-            'science_red': 20
+            'science_white': 20
         };
 
-        const techToResearch = FACTORIO_TECHS.find(t => t.id === 'tech_automation_1')!;
-
         // 5 seconds tick
-        const result = simulateIndustryTick(nodes, inventory, 5, 0, techToResearch);
+        const result = simulateIndustryTick(nodes, inventory, 5, 0, SPACE_TECH);
 
         expect(result.researchPointsGained).toBeGreaterThan(0);
-        expect(result.newInventory['science_red']).toBeLessThan(20);
+        expect(result.newInventory['science_white']).toBeLessThan(20);
         expect(result.labsActiveCount).toBe(2);
     });
 

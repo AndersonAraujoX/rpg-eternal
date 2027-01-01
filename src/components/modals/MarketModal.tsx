@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { ItemBadge } from '../industry/ItemBadge';
 import { X, ShoppingBag, Clock, AlertTriangle, TrendingUp, TrendingDown, Minus, Lock } from 'lucide-react';
 import type { MarketItem, MarketTrend, Resources } from '../../engine/types';
 import type { GlobalModifiers } from '../../engine/modifiersManager';
@@ -522,8 +523,8 @@ export const MarketModal: React.FC<MarketModalProps> = ({
                                             <div key={item.id} className="bg-stone-800 border border-stone-700 rounded p-3 flex items-center justify-between gap-2">
                                                 <div className="min-w-0">
                                                     <div className="text-xs font-bold text-stone-200 flex items-center gap-1 truncate">
-                                                        <span>{item.emoji}</span>
-                                                        <span className="truncate">{item.name}</span>
+                                                        <ItemBadge itemId={item.id} />
+                                                        <span className="truncate" aria-hidden>{item.name}</span>
                                                     </div>
                                                     <div className="text-[11px] tabular-nums text-stone-400 mt-0.5">
                                                         Estoque: {qty} • {unitPrice} Ouro/un

@@ -11,7 +11,7 @@ import { useIndustry } from '../../hooks/useIndustry';
 import { nextUltimateCharge } from '../../hooks/useCombatLoop';
 
 // Nenhuma pesquisa feita
-const access = { unlockedTechs: [] as string[], megTechs: [] as string[] };
+const access = { era: 0 as const };
 const on = (...enabled: ArsenalState['enabled']): ArsenalState => ({ enabled, running: [] });
 
 describe('Arsenal Contínuo: regras', () => {
@@ -103,7 +103,7 @@ describe('Arsenal Contínuo: regras', () => {
 describe('Arsenal Contínuo: fábrica', () => {
     beforeEach(() => localStorage.clear());
     const save = (stock: number) => localStorage.setItem('rpg_eternal_industry', JSON.stringify({
-        inventory: { gold: 0, overcharged_ammo: stock }, nodes: [], unlockedTechs: [], arsenal: { enabled: ['ammo'] }
+        inventory: { gold: 0, overcharged_ammo: stock }, nodes: [], era: 0, arsenal: { enabled: ['ammo'] }
     }));
 
     it('o segundo da fábrica abastece a linha, e a escolha fica salva', () => {

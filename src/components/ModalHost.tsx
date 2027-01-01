@@ -1444,8 +1444,8 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
                     rewardText={portalConfig.rewardText}
                     onConfirm={portalConfig.onConfirm || (() => {})}
                     onCancel={() => setPortalConfig(null)}
-                    hasRealityAnchor={getFactoryPerks(industry.unlockedTechs, industry.keptPerks).includes('reality_anchor')}
-                    hasPortalStabilizer={getFactoryPerks(industry.unlockedTechs, industry.keptPerks).includes('portal_stabilizer')}
+                    hasRealityAnchor={getFactoryPerks(industry.era, industry.keptPerks).includes('reality_anchor')}
+                    hasPortalStabilizer={getFactoryPerks(industry.era, industry.keptPerks).includes('portal_stabilizer')}
                     buildings={buildings}
                     heroes={heroes}
                     fusionLoops={portalConfig.offerDoctrine ? fusion : undefined}

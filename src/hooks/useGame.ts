@@ -144,6 +144,7 @@ import { TUTORIAL_STEPS } from '../data/npcTutorial';
 import { useStoryTutorial } from './useStoryTutorial';
 import { useOffices } from './useOffices';
 import { CARD_FUSION_COST, DEITY_OFFERING, VOID_STABILIZER_COST, canPayItems, type FactoryPerkId } from '../engine/factoryBonuses';
+import type { IndustryEra } from '../engine/industryEras';
 import { runIndustryOffline } from '../engine/industryProgress';
 import { FED_TRAVEL_BONUS, OFFERING_COST, OFFERING_FAVOR, PURIFY_COST, applyFavor, getPetTripReduction } from '../engine/offices';
 import { tickCookingBuffs } from '../engine/tavernCooking';
@@ -179,7 +180,9 @@ export const useGame = (
     /** Bônus das linhas do Arsenal que a fábrica está abastecendo */
     arsenal: ArsenalEffects = NEUTRAL_ARSENAL,
     rocketsLaunched: number = 0,
-    factoryPerks: readonly FactoryPerkId[] = NO_PERKS
+    factoryPerks: readonly FactoryPerkId[] = NO_PERKS,
+    /** Era da Indústria; libera os drones */
+    industryEra?: IndustryEra
 ) => {
     const arsenalRef = useRef(arsenal);
     useEffect(() => { arsenalRef.current = arsenal; }, [arsenal]);
@@ -379,7 +382,7 @@ export const useGame = (
             } else if (techId === 'quantum_automation') {
                 addLog("🤖 Automação Quântica pesquisada! A fábrica inteira ficou 10% mais rápida!", "achievement");
             } else if (techId === 'dimensional_science_pack') {
-                addLog("🧪 Pacote de Ciência Dimensional pesquisado! Nova pesquisa científica liberada na Indústria!", "achievement");
+                addLog("🧪 Pacote de Ciência Dimensional pesquisado! A fábrica ficou 10% mais rápida!", "achievement");
             } else if (techId === 'cosmic_radar') {
                 addLog("🛰️ Radar Cósmico Transdimensional ativo! Setores cósmicos profundos (Nv. 50-250) revelados na Galáxia!", "achievement");
             } else if (techId === 'antimatter_reactor') {
@@ -517,7 +520,8 @@ export const useGame = (
         gardenSpeedMult,
         setGold, setResources, setGardenPlots, setIndustryState,
         addHerbSpecies: fusion.addHerbSpecies, addLog,
-        megTechs: backrooms.backroomsUnlockedTechs
+        megTechs: backrooms.backroomsUnlockedTechs,
+        industryEra
     });
 
     // Preenchidas mais abaixo, quando as ações existem

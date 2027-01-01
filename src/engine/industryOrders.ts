@@ -36,11 +36,10 @@ const POOLS: Record<OrderClient, readonly string[]> = {
         'plastic_bar', 'engine_unit', 'battery'
     ],
     guild: [
-        'coal', 'iron_gear', 'steel_plate', 'overcharged_ammo', 'adrenaline_shot', 'science_gray',
-        'Field_Shield_Generators', 'uranium_fuel_cell'
+        'coal', 'iron_gear', 'steel_plate', 'overcharged_ammo', 'adrenaline_shot', 'Field_Shield_Generators', 'uranium_fuel_cell'
     ],
     meg: [
-        'iron_ore', 'copper_wire', 'basic_circuit', 'science_red', 'science_green', 'magnetic_coil',
+        'iron_ore', 'copper_wire', 'basic_circuit', 'science_red', 'magnetic_coil',
         'advanced_circuit', 'science_blue', 'processing_unit'
     ]
 };
@@ -66,7 +65,7 @@ export function canProduce(itemId: string, access: RecipeAccess): boolean {
     const recipe = findRecipeFor(itemId);
     return recipe !== undefined
         && getRecipeLockText(recipe.id, access) === null
-        && MACHINES.some(m => m.type === recipe.machineType && !getMachineLock(m.id, access.megTechs))
+        && MACHINES.some(m => m.type === recipe.machineType && !getMachineLock(m.id, access.era))
         && Object.keys(recipe.inputs).every(id => canProduce(id, access));
 }
 

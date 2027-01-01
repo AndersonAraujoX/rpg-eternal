@@ -117,19 +117,19 @@ export const INITIAL_SCP_STATE: ScpFoundationState = {
 /**
  * Verifica se os requisitos para desbloquear o Sítio-19 da Fundação foram atingidos.
  * Requisito estrito: O jogador deve possuir a indústria operacional (nós de máquinas instalados
- * ou Automação I pesquisada ou prédio industrial construído).
+ * ou uma era construída ou prédio industrial construído).
  */
 export function checkScpUnlockCondition(
-    industryState: { nodes?: any[]; unlockedTechs?: string[] },
+    industryState: { nodes?: any[]; era?: number },
     buildings: Array<{ id: string; level: number }> = [],
     highestFloor: number = 1
 ): boolean {
     const hasActiveMachines = (industryState.nodes && industryState.nodes.length > 0);
-    const hasAutomationTech = (industryState.unlockedTechs && industryState.unlockedTechs.includes('tech_automation_1'));
+    const hasBuiltEra = (industryState.era ?? 0) > 0;
     const hasIndustryBuilding = buildings.some(b => b.id === 'industry' && b.level > 0);
     const hasReachedDeepFloor = highestFloor >= 50;
 
-    return Boolean(hasActiveMachines || hasAutomationTech || hasIndustryBuilding || hasReachedDeepFloor);
+    return Boolean(hasActiveMachines || hasBuiltEra || hasIndustryBuilding || hasReachedDeepFloor);
 }
 
 /**

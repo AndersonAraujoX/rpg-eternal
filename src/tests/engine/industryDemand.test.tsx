@@ -1,21 +1,20 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, renderHook, screen } from '@testing-library/react';
 import React, { type ComponentProps } from 'react';
-import { BACKROOMS_RESEARCHES } from '../../engine/backrooms';
-import { FACTORIO_TECHS, INDUSTRY_ITEMS, findRecipeFor, getItemEffort, getSurplusPrice, simulateIndustryTick, type MachineNode } from '../../engine/industry';
+import { INDUSTRY_ITEMS, findRecipeFor, getItemEffort, getSurplusPrice, simulateIndustryTick, type MachineNode } from '../../engine/industry';
 import {
     ORDER_CLIENTS, advanceOrder, canProduce, getOrder, getOrderChoices, sanitizeOrders, type OrdersState
 } from '../../engine/industryOrders';
-import { MAX_ROCKET_BONUSES, SPACE_TECH_ID, advanceIndustry, getRocketSpeed, getTechPoints, runIndustryOffline, type IndustryProgress } from '../../engine/industryProgress';
+import { MAX_ROCKET_BONUSES, advanceIndustry, getRocketSpeed, getSpaceTechPoints, runIndustryOffline, type IndustryProgress } from '../../engine/industryProgress';
 import { IndustryModal } from '../../components/modals/IndustryModal';
 import { OfflineModal } from '../../components/modals/OfflineModal';
 import { useIndustry } from '../../hooks/useIndustry';
 
 const line = (id: string, machineId: string, recipeId: string, count = 1): MachineNode => ({ id, machineId, recipeId, count });
-const START = { megTechs: [] };
-const FULL = { megTechs: BACKROOMS_RESEARCHES.map(t => t.id) };
+const START = { era: 0 as const };
+const FULL = { era: 4 as const };
 const state = (over: Partial<IndustryProgress> = {}): IndustryProgress =>
-    ({ inventory: {}, nodes: [line('m', 'burner_miner', 'mine_iron', 2)], unlockedTechs: [], ...over });
+    ({ inventory: {}, nodes: [line('m', 'burner_miner', 'mine_iron', 2)], ...over });
 
 describe('Encomendas', () => {
     it('pedem só o que a fábrica consegue fazer, em qualquer fase', () => {
@@ -59,7 +58,7 @@ describe('Encomendas', () => {
         expect(getRocketSpeed(5000)).toBe(getRocketSpeed(MAX_ROCKET_BONUSES));
     });
 
-    it('trocar o pedido muda o item sem aumentar o tamanho; o pedido preso não muda com novas pesquisas', () => {
+    it('trocar o pedido muda o item sem aumentar o tamanho; o pedido preso não muda com uma era nova', () => {
         const before = getOrder('guild', {}, FULL)!;
         const skipped = advanceOrder('guild', {}, FULL, false);
         expect(getOrder('guild', skipped, FULL)!.itemId).not.toBe(before.itemId);
@@ -96,22 +95,22 @@ describe('Produção offline', () => {
         ['coal', 'iron_gear'].forEach(id => expect(Math.abs(fast.inventory[id] / exact.inventory[id] - 1), id).toBeLessThan(0.02));
     });
 
-    it('conclui a pesquisa e nada acontece sem fábrica ou sem tempo', () => {
+    it('a pesquisa espacial sobe de nível, e nada acontece sem fábrica ou sem tempo', () => {
         const nodes = [line('w', 'solar_panel', 'gen_solar', 20), line('l', 'research_lab', '', 10)];
-        const { state: next, report } = runIndustryOffline(state({ nodes, inventory: { science_red: 5000 }, activeResearch: 'tech_automation_1' }), 8 * 3600);
-        expect(next.unlockedTechs).toEqual(['tech_automation_1']);
-        expect(report!.techs).toEqual(['tech_automation_1']);
+        const { state: next, report } = runIndustryOffline(state({ nodes, era: 4, inventory: { science_white: 5000 } }), 8 * 3600);
+        expect(next.spaceProductivityLevel).toBeGreaterThan(0);
+        expect(report!.spaceLevels).toBe(next.spaceProductivityLevel);
         const empty = state({ nodes: [] });
         expect(runIndustryOffline(empty, 1000)).toEqual({ state: empty, report: null });
         expect(runIndustryOffline(state(), NaN).report).toBeNull();
     });
 
     it('a tela de volta mostra o que a fábrica fez', () => {
-        render(<OfflineModal offlineGains="Fora por 60 min." factoryReport={{ seconds: 3600, gained: { iron_ore: 1500, iron_gear: 20 }, techs: ['tech_automation_1'] }} onClose={vi.fn()} />);
+        render(<OfflineModal offlineGains="Fora por 60 min." factoryReport={{ seconds: 3600, gained: { iron_ore: 1500, iron_gear: 20 }, spaceLevels: 2 }} onClose={vi.fn()} />);
         const text = screen.getByTestId('factory-offline').textContent!;
         expect(text).toContain('+1.500');
         expect(text.indexOf('Engrenagem')).toBeLessThan(text.indexOf('Minério'));
-        expect(text).toContain('Pesquisa concluída');
+        expect(text).toContain('Produtividade Espacial: +2 níveis');
     });
 });
 
@@ -121,11 +120,12 @@ describe('Foguete e pesquisa espacial', () => {
     });
 
     it('a pesquisa repete, fica mais cara e dá produtos grátis', () => {
-        const tech = FACTORIO_TECHS.find(t => t.id === SPACE_TECH_ID)!;
-        const start = state({ nodes: [line('p', 'solar_panel', 'gen_solar', 9), line('l', 'research_lab', '', 5)], inventory: { science_white: 9 }, activeResearch: SPACE_TECH_ID, researchProgress: { [SPACE_TECH_ID]: 499.5 } });
+        const start = state({ nodes: [line('p', 'solar_panel', 'gen_solar', 9), line('l', 'research_lab', '', 5)], era: 4, inventory: { science_white: 9 }, spaceProgress: 499.5 });
         const after = advanceIndustry(start, 1).state;
-        expect(after).toMatchObject({ spaceProductivityLevel: 1, activeResearch: SPACE_TECH_ID, unlockedTechs: [], researchProgress: { [SPACE_TECH_ID]: 0 } });
-        expect(getTechPoints(tech, 1)).toBe(1000);
+        expect(after).toMatchObject({ spaceProductivityLevel: 1, spaceProgress: 0 });
+        expect(getSpaceTechPoints(1)).toBe(1000);
+        // Antes do Foguete o Laboratório não gasta a Ciência Cósmica
+        expect(advanceIndustry({ ...start, era: 3 }, 1).state).toMatchObject({ spaceProgress: 499.5, inventory: { science_white: 9 } });
         expect(advanceIndustry(state({ spaceProductivityLevel: 5 }), 1).state.inventory.iron_ore).toBeCloseTo(2.2);
     });
 });
@@ -154,9 +154,9 @@ describe('Ligação com o save e a tela', () => {
     });
 
     it('save antigo com a pesquisa espacial concluída vira nível 1 e guarda o ritmo do último segundo', () => {
-        const hook = setup({ unlockedTechs: [SPACE_TECH_ID, 'tech_rocket_silo'] });
+        const hook = setup({ unlockedTechs: ['tech_space_productivity', 'tech_rocket_silo'] });
         expect(hook.current.spaceProductivityLevel).toBe(1);
-        expect(hook.current.unlockedTechs).toEqual(['tech_rocket_silo']);
+        expect(hook.current.era).toBe(4);
         act(() => hook.current.processTick(1.3, 0.1));
         expect(JSON.parse(localStorage.getItem('rpg_eternal_industry')!)).toMatchObject({ tickSpeed: 1.3, tickCostReduction: 0.1, spaceProductivityLevel: 1 });
     });
@@ -176,7 +176,7 @@ describe('Ligação com o save e a tela', () => {
         const deliverOrder = vi.fn(() => true);
         const onOrderReward = vi.fn();
         const industryState = {
-            inventory: { stone: 700 }, orders: { town: { done: 0, skips: 0, itemId: 'stone' } }, nodes, unlockedTechs: [], metrics: simulateIndustryTick(nodes, {}, 1), deliverOrder, skipOrder: vi.fn(),
+            inventory: { stone: 700 }, orders: { town: { done: 0, skips: 0, itemId: 'stone' } }, nodes, era: 0, metrics: simulateIndustryTick(nodes, {}, 1), deliverOrder, skipOrder: vi.fn(),
             addNode: vi.fn(), removeNode: vi.fn(), updateNode: vi.fn(), startResearch: vi.fn(), buildRocketPart: vi.fn(), launchRocket: vi.fn(() => false)
         } as unknown as ComponentProps<typeof IndustryModal>['industryState'];
         render(<IndustryModal isOpen onClose={vi.fn()} industryState={industryState} gold={0} buyMachine={vi.fn()} onOrderReward={onOrderReward} orderClients={{ town: true, guild: false, meg: true }} />);

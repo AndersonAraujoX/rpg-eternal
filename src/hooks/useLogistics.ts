@@ -4,7 +4,8 @@ import { SEEDS } from '../engine/types';
 import type { IndustryState } from './useIndustry';
 import { SEED_HERBS, harvestPlot, tickGarden } from '../engine/garden';
 import { INDUSTRY_ITEMS } from '../engine/industry';
-import { describeLock, getDroneLock } from '../engine/industryMachines';
+import type { IndustryEra } from '../engine/industryEras';
+import { getDroneLock } from '../engine/industryMachines';
 import {
     DEFAULT_LAYER_AUTOMATION_CONFIG, hydrateLayerAutomationConfig,
     type LayerAutomationConfig, type LayerAutomationToggleKey
@@ -347,8 +348,9 @@ export interface LogisticsContext {
     /** Credita a espécie da erva para a culinária (fusion.addHerbSpecies) */
     addHerbSpecies?: (herbId: string, amount: number) => void;
     addLog: (message: string, type?: LogEntry['type']) => void;
-    /** Pesquisas da M.E.G.; sem a lista, nenhum drone é travado */
+    /** Pesquisas da M.E.G. e era da fábrica; sem a era, nenhum drone é travado */
     megTechs?: string[];
+    industryEra?: IndustryEra;
 }
 
 const applyDeltas = <T extends object>(base: T, deltas: Record<string, number>): T => {
@@ -431,10 +433,10 @@ export function useLogistics(ctx: LogisticsContext) {
     }, [moveIndustry, spendGold]);
 
     const buildDrone = useCallback((tier: DroneTier) => {
-        const { megTechs } = ctxRef.current;
-        const lock = megTechs ? getDroneLock(tier, megTechs) : null;
+        const { megTechs = [], industryEra } = ctxRef.current;
+        const lock = industryEra !== undefined ? getDroneLock(tier, industryEra, megTechs) : null;
         if (lock) {
-            ctxRef.current.addLog(`❌ ${DRONE_CATALOG[tier].name} depende da pesquisa ${describeLock(lock)}.`, 'error');
+            ctxRef.current.addLog(`❌ ${DRONE_CATALOG[tier].name}: ${lock}.`, 'error');
             return;
         }
         const { drones } = stateRef.current;

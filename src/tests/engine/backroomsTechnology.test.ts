@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { calculateBackroomsTechnology } from '../../engine/backroomsTechnology';
 import { calculateGlobalModifiers } from '../../engine/modifiersManager';
-import { getFactoryPerks } from '../../engine/factoryBonuses';
 
 describe('Backrooms Technology and Milestones', () => {
     it('deve retornar valores padrão quando as Backrooms estiverem bloqueadas', () => {
@@ -94,13 +93,13 @@ describe('Backrooms Technology and Milestones', () => {
         expect(globalModsUnlocked.activeSynergyIds).toContain('sifao_criogenico_ativo'); // Level 2
     });
 
-    it('deve acumular corretamente bônus das pesquisas de Aço e de Ciência Química nos modificadores', () => {
+    it('deve acumular corretamente bônus das eras nos modificadores', () => {
         const modifiersState = {
             heroes: [],
             activeSynergies: [],
             buildings: [],
             items: [],
-            factoryPerks: getFactoryPerks(['tech_steel_processing', 'tech_chemical_science']),
+            factoryPerks: ['forge_press' as const, 'garden_condenser' as const],
             backroomsFloor: 1,
             isBackroomsUnlocked: true
         };

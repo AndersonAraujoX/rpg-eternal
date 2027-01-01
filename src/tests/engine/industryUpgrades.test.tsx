@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, renderHook, screen } from '@testing-library/react';
 import React, { type ComponentProps } from 'react';
 import {
-    FACTORIO_TECHS, INDUSTRY_ITEMS, INDUSTRY_MODULES, MACHINES, getLineEffects, getMachinePrice, getUpgradePrice, mergeLines,
+    INDUSTRY_ITEMS, INDUSTRY_MODULES, MACHINES, SPACE_TECH, getLineEffects, getMachinePrice, getUpgradePrice, mergeLines,
     simulateIndustryTick, type MachineNode
 } from '../../engine/industry';
 import { INDUSTRY_BLUEPRINTS, calculateBlueprintCost } from '../../engine/industryBlueprints';
@@ -38,12 +38,12 @@ describe('Módulos', () => {
     });
 
     it('funcionam no laboratório', () => {
-        const run = (modules: string[]) => simulateIndustryTick([power, line('l', 'research_lab', '', { modules })], { science_red: 100 }, 1, 0, FACTORIO_TECHS[0]);
+        const run = (modules: string[]) => simulateIndustryTick([power, line('l', 'research_lab', '', { modules })], { science_white: 100 }, 1, 0, SPACE_TECH);
         const base = run([]);
         const speed = run(['speed_module_1', 'speed_module_1']);
         const prod = run(['productivity_module_1', 'productivity_module_1']);
         expect(speed.researchPointsGained / base.researchPointsGained).toBeCloseTo(1.4);
-        expect(prod.researchPointsGained / (100 - prod.newInventory.science_red)).toBeCloseTo(1.08);
+        expect(prod.researchPointsGained / (100 - prod.newInventory.science_white)).toBeCloseTo(1.08);
     });
 });
 
@@ -82,7 +82,7 @@ describe('Preço por quantidade', () => {
         expect(calculateBlueprintCost(basics, MACHINES, nodes)).toBe(500 + 525 + 551);
         const grown = [{ ...nodes[0], count: 5 }, nodes[1]];
         const r = simulateIndustryTick(grown, { iron_ore: 1 }, 1);
-        expect(getLineFix('f', { nodes: grown, lineStatus: r.lineStatus, inventory: {}, gold: 1e9, megTechs: ['iron_metallurgy'] }))
+        expect(getLineFix('f', { nodes: grown, lineStatus: r.lineStatus, inventory: {}, gold: 1e9, era: 0 }))
             .toMatchObject({ kind: 'expand', nodeId: 'm', cost: 525 });
     });
 });
@@ -90,7 +90,7 @@ describe('Preço por quantidade', () => {
 describe('Encaixar e retirar', () => {
     beforeEach(() => localStorage.clear());
     const setup = (nodes: MachineNode[], inventory: Record<string, number>) => {
-        localStorage.setItem('rpg_eternal_industry', JSON.stringify({ inventory, unlockedTechs: [], nodes }));
+        localStorage.setItem('rpg_eternal_industry', JSON.stringify({ inventory, era: 4, nodes }));
         return renderHook(() => useIndustry()).result;
     };
 
@@ -149,22 +149,24 @@ describe('Tela', () => {
         const upgradeNode = vi.fn();
         const buyMachine = vi.fn((_cost: number, execute: () => void) => execute());
         const industryState = {
-            inventory: { speed_module_1: 3 }, nodes, unlockedTechs: [], metrics: simulateIndustryTick(nodes, {}, 1),
+            inventory: { speed_module_1: 3 }, nodes, era: 0, metrics: simulateIndustryTick(nodes, {}, 1),
             addNode: vi.fn(), removeNode: vi.fn(), updateNode: vi.fn(), setLineModule, upgradeNode, startResearch: vi.fn(), buildRocketPart: vi.fn(), launchRocket: vi.fn(() => false)
         } as unknown as ComponentProps<typeof IndustryModal>['industryState'];
         const props = { isOpen: true, onClose: vi.fn(), industryState, gold: 1e9, buyMachine };
         const { rerender } = render(<IndustryModal {...props} />);
+        fireEvent.click(screen.getByRole('button', { name: /Engrenagem.*×5/ }));
+        fireEvent.click(screen.getByRole('button', { name: /Placa de Ferro ×2/ }));
         expect(screen.getByText('1 de 20 encaixes')).toBeTruthy();
         fireEvent.click(screen.getByRole('button', { name: 'Módulos de Velocidade' }));
         expect(setLineModule).toHaveBeenCalledWith('g', 'speed_module_1');
         expect(screen.getByRole('button', { name: 'Módulos de Produtividade' })).toBeDisabled();
         fireEvent.click(screen.getByText('Retirar módulos'));
         expect(setLineModule).toHaveBeenLastCalledWith('g', null);
-        expect(screen.getByText(/Mais uma máquina \(18\.900g\)/)).toBeTruthy();
-        // Mk3 não tem mais o que melhorar; a Fornalha Mk2 pede o marco do vapor
+        expect(screen.getByRole('button', { name: /Mais 1 máquina de Engrenagem.*18\.900g/ })).toBeTruthy();
+        // Mk3 não tem mais o que melhorar; a Fornalha Mk2 pede a Era do Vapor
         expect(screen.queryByTestId('upgrade-g')).toBeNull();
         expect(screen.getByTestId('upgrade-f')).toBeDisabled();
-        rerender(<IndustryModal {...props} backroomsUnlockedTechs={['steam_engine']} />);
+        rerender(<IndustryModal {...props} industryState={{ ...industryState, era: 1 }} />);
         fireEvent.click(screen.getByTestId('upgrade-f'));
         expect(buyMachine).toHaveBeenCalledWith(6000, expect.any(Function));
         expect(upgradeNode).toHaveBeenCalledWith('f');

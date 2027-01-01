@@ -21,10 +21,12 @@ export interface LaplaceIndustrySnapshot {
     nodesCount: number;
     slowLines: number;
     readyOrders: number;
-    activeResearch: string | null;
+    /** O que falta para a próxima era: nada, a planta da M.E.G. ou itens no estoque prontos para entregar */
+    eraStep: 'advance' | 'deliver' | 'blueprint' | null;
+    nextEraTitle: string | null;
     rocketPartsBuilt: number;
     rocketsLaunched: number;
-    unlockedTechsCount: number;
+    era: number;
     hasActiveBreach: boolean;
     lineIndex?: number;
 }
@@ -67,7 +69,7 @@ export const getLaplaceIndustryAdvice = (
     const readyOrders = Math.max(0, Math.floor(safeNumber(snapshot.readyOrders, 0)));
     const rocketPartsBuilt = Math.max(0, Math.floor(safeNumber(snapshot.rocketPartsBuilt, 0)));
     const rocketsLaunched = Math.max(0, Math.floor(safeNumber(snapshot.rocketsLaunched, 0)));
-    const unlockedTechsCount = Math.max(0, Math.floor(safeNumber(snapshot.unlockedTechsCount, 0)));
+    const era = Math.max(0, Math.floor(safeNumber(snapshot.era, 0)));
     const lineIndex = Math.abs(Math.floor(safeNumber(snapshot.lineIndex, 0)));
 
     if (snapshot.hasActiveBreach) {
@@ -133,15 +135,37 @@ export const getLaplaceIndustryAdvice = (
         };
     }
 
-    if (nodesCount > 0 && !snapshot.activeResearch) {
+    if (snapshot.eraStep === 'advance') {
+        return {
+            stage,
+            mood: 'happy',
+            severity: 'positive',
+            headline: `${snapshot.nextEraTitle} Pronta`,
+            message: 'A cota está completa e a planta está na mesa. Avance de era para abrir as máquinas novas e acelerar as antigas.',
+            actionLabel: 'Ver Projeto',
+            actionTarget: 'factory',
+        };
+    }
+
+    if (snapshot.eraStep === 'deliver') {
         return {
             stage,
             mood: 'surprised',
             severity: 'info',
-            headline: 'Pesquisa Industrial Ociosa',
-            message: 'A fábrica está rodando, mas nenhuma tecnologia está em andamento. Escolha uma pesquisa para não desperdiçar ciência.',
-            actionLabel: 'Escolher Pesquisa',
-            actionTarget: 'research',
+            headline: 'Cota de Era Pronta para Entrega',
+            message: 'O estoque já completa a cota da próxima era. Entregue os itens ao projeto.',
+            actionLabel: 'Ver Projeto',
+            actionTarget: 'factory',
+        };
+    }
+
+    if (snapshot.eraStep === 'blueprint') {
+        return {
+            stage,
+            mood: 'neutral',
+            severity: 'info',
+            headline: `Falta a Planta da ${snapshot.nextEraTitle}`,
+            message: 'A fábrica já entregou tudo. Agora a expedição precisa trazer a planta do Limiar.',
         };
     }
 
@@ -157,7 +181,7 @@ export const getLaplaceIndustryAdvice = (
         };
     }
 
-    const steadyMood: LaplaceMood = rocketsLaunched > 0 || unlockedTechsCount >= 4 ? 'happy' : 'neutral';
+    const steadyMood: LaplaceMood = rocketsLaunched > 0 || era >= 2 ? 'happy' : 'neutral';
     return {
         stage,
         mood: steadyMood,

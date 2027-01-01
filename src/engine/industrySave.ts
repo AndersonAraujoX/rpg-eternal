@@ -1,5 +1,6 @@
 import type { FactoryPerkId } from './factoryBonuses';
-import { MACHINES, RECIPES, getMaxTier, mergeLines, type MachineNode } from './industry';
+import { LAB_ID, MACHINES, RECIPES, getMaxTier, mergeLines, type MachineNode } from './industry';
+import { LAST_ERA, convertLegacyScience, type IndustryEra } from './industryEras';
 
 interface LegacyMachine {
     machineId: string;
@@ -73,6 +74,13 @@ const LEGACY_ITEMS: Record<string, LegacyItem> = {
     anomaly_part: {}
 };
 
+/** Ciências que saíram: a linha passa a fazer a que ficou no lugar. */
+const LEGACY_RECIPES: Record<string, string> = {
+    craft_science_green: 'craft_science_red',
+    craft_science_gray: 'craft_science_red',
+    craft_science_purple: 'craft_science_blue'
+};
+
 export interface UpgradedFactory {
     nodes: MachineNode[];
     inventory: Record<string, number>;
@@ -83,7 +91,7 @@ export interface UpgradedFactory {
 
 /** Converte a fábrica de um save antigo para as máquinas com níveis. Um save atual passa sem mudar nada. */
 export function upgradeSavedFactory(saved: readonly MachineNode[], savedInventory: Record<string, number>): UpgradedFactory {
-    const inventory = { ...savedInventory };
+    const inventory = convertLegacyScience(savedInventory);
     const addSpeedModules = (amount: number) => { inventory.speed_module_1 = (inventory.speed_module_1 || 0) + amount; };
     Object.entries(LEGACY_MODULES).forEach(([id, worth]) => {
         if (inventory[id] > 0) addSpeedModules(Math.floor(inventory[id]) * worth);
@@ -112,7 +120,7 @@ export function upgradeSavedFactory(saved: readonly MachineNode[], savedInventor
         refund += (legacy?.refund ?? 0) * node.count;
         const machine = MACHINES.find(m => m.id === (legacy?.machineId ?? node.machineId));
         if (!machine) { nodes.push(node); return; }
-        const recipeId = legacy?.recipeId ?? node.recipeId;
+        const recipeId = legacy?.recipeId ?? LEGACY_RECIPES[node.recipeId] ?? node.recipeId;
         const tier = Math.min(getMaxTier(machine), Math.max(1, Math.floor(legacy?.tier ?? node.tier ?? 1)));
         const modules = node.modules?.flatMap(id => {
             if (LEGACY_SPEED_MODULES.includes(id)) return ['speed_module_1'];
@@ -130,4 +138,21 @@ export function upgradeSavedFactory(saved: readonly MachineNode[], savedInventor
     if (wheels > 0) nodes.push({ id: 'solar_from_wheels', machineId: 'solar_panel', recipeId: 'gen_solar', count: Math.ceil(wheels / WHEELS_PER_PANEL) });
 
     return { nodes: mergeLines(nodes), inventory, refund, keptPerks };
+}
+
+/**
+ * O Laboratório agora só trabalha na Era do Foguete. Quem o comprou antes dela recebe de volta
+ * o ouro e os módulos, em vez de ficar com uma máquina parada.
+ */
+export function refundEarlyLabs(factory: Pick<UpgradedFactory, 'nodes' | 'inventory' | 'refund'>, era: IndustryEra): Pick<UpgradedFactory, 'nodes' | 'inventory' | 'refund'> {
+    const labs = factory.nodes.filter(n => n.machineId === LAB_ID);
+    if (era === LAST_ERA || labs.length === 0) return factory;
+    const price = MACHINES.find(m => m.id === LAB_ID)!.cost.gold;
+    const inventory = { ...factory.inventory };
+    labs.flatMap(lab => lab.modules ?? []).forEach(id => { inventory[id] = (inventory[id] || 0) + 1; });
+    return {
+        nodes: factory.nodes.filter(n => n.machineId !== LAB_ID),
+        inventory,
+        refund: factory.refund + price * labs.reduce((sum, lab) => sum + lab.count, 0)
+    };
 }

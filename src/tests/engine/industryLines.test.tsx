@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import React, { type ComponentProps } from 'react';
-import { FACTORIO_TECHS, MACHINES, RECIPES, simulateIndustryTick, type MachineNode } from '../../engine/industry';
-import { BACKROOMS_RESEARCHES } from '../../engine/backrooms';
+import { MACHINES, RECIPES, SPACE_TECH, simulateIndustryTick, type MachineNode } from '../../engine/industry';
+import type { IndustryEra } from '../../engine/industryEras';
 import { describeLineStatus, getLineFix, getRecipeLockText, type DiagnosisContext } from '../../engine/industryDiagnosis';
 import { IndustryModal } from '../../components/modals/IndustryModal';
 
@@ -13,12 +13,11 @@ const run = (nodes: MachineNode[], inventory: Record<string, number>, seconds: n
     for (let i = 1; i < seconds; i++) result = simulateIndustryTick(nodes, result.newInventory, 1);
     return result;
 };
-const ALL_MEG = BACKROOMS_RESEARCHES.map(t => t.id);
 const context = (nodes: MachineNode[], inventory: Record<string, number>, over: Partial<DiagnosisContext> = {}): DiagnosisContext => {
     const result = run(nodes, inventory, 30);
     return {
         nodes, inventory: result.newInventory, lineStatus: result.lineStatus, gold: 1e9,
-        megTechs: ALL_MEG, ...over
+        era: 4, ...over
     };
 };
 
@@ -30,12 +29,12 @@ describe('Energia', () => {
         expect(result.powerEfficiency).toBe(1);
     });
 
-    it('com meio material gasta metade; laboratório sem pesquisa não gasta nada', () => {
+    it('com meio material gasta metade; laboratório antes do Foguete não gasta nada', () => {
         const half = simulateIndustryTick([line('solar_panel', 'gen_solar'), line('assembler_1', 'craft_wire')], { copper_ingot: 0.25 }, 1);
         expect(half.powerConsumed).toBeCloseTo(15);
         const lab = line('research_lab', '');
-        expect(simulateIndustryTick([lab], { science_red: 9 }, 1)).toMatchObject({ powerConsumed: 0, lineStatus: { [lab.id]: { reason: 'no_research' } } });
-        const working = simulateIndustryTick([lab, line('solar_panel', 'gen_solar')], { science_red: 9 }, 1, 0, FACTORIO_TECHS[0]);
+        expect(simulateIndustryTick([lab], { science_white: 9 }, 1)).toMatchObject({ powerConsumed: 0, lineStatus: { [lab.id]: { reason: 'no_research' } } });
+        const working = simulateIndustryTick([lab, line('solar_panel', 'gen_solar')], { science_white: 9 }, 1, 0, SPACE_TECH);
         expect(working.powerConsumed).toBe(60);
         expect(working.researchPointsGained).toBeCloseTo(0.2);
     });
@@ -72,24 +71,16 @@ describe('Divisão de material', () => {
         const nodes = [line('solar_panel', 'gen_solar', 9), lab, line('assembler_1', 'craft_dense_concrete', 1), line('assembler_1', 'craft_gear', 30), ammo, red];
         // Um segundo com pouco ferro; a ciência vermelha puxa a engrenagem
         const at = (iron: number, arsenal: Record<string, number>, research: boolean) => simulateIndustryTick(
-            nodes, { iron_ingot: iron, copper_wire: 1e4, copper_ingot: 1e4, iron_gear: 0 }, 1, 0, research ? FACTORIO_TECHS[0] : null, 0, [], arsenal
+            nodes, { iron_ingot: iron, copper_wire: 1e4, copper_ingot: 1e4, iron_gear: 0 }, 1, 0, research ? SPACE_TECH : null, 0, 0, arsenal
         );
         const rest = at(1, {}, false).lineStatus[ammo.id].rate;
         const demanded = at(1, { overcharged_ammo: 1 / 30 }, false).lineStatus[ammo.id].rate;
         expect(demanded).toBeGreaterThan(rest * 2);
         // Com estoque folgado, o Arsenal não segura o material de ninguém
-        const full = simulateIndustryTick(nodes, { iron_ingot: 1, copper_wire: 1e4, overcharged_ammo: 1000 }, 1, 0, null, 0, [], { overcharged_ammo: 1 / 30 });
+        const full = simulateIndustryTick(nodes, { iron_ingot: 1, copper_wire: 1e4, overcharged_ammo: 1000 }, 1, 0, null, 0, 0, { overcharged_ammo: 1 / 30 });
         expect(full.lineStatus[ammo.id].rate).toBeCloseTo(rest);
         // O Arsenal leva só o que gasta (mais a folga): sobra ferro para as engrenagens
         expect(at(1, { overcharged_ammo: 1 / 30 }, false).newInventory.iron_gear).toBeGreaterThan(0.3);
-    });
-
-    it('a pesquisa ativa recebe o cobre antes das linhas comuns', () => {
-        const red = line('assembler_1', 'craft_science_red', 5);
-        const nodes = [line('solar_panel', 'gen_solar', 20), line('research_lab', '', 5), line('assembler_1', 'craft_wire', 40), red];
-        const rate = (research: boolean) => simulateIndustryTick(nodes, { copper_ingot: 2, iron_gear: 100 }, 1, 0, research ? FACTORIO_TECHS[0] : null).lineStatus[red.id].rate;
-        expect(rate(true)).toBe(1);
-        expect(rate(false)).toBeLessThan(0.2);
     });
 
     it('material que uma linha travada não usa volta para as outras, e o estoque nunca fica negativo', () => {
@@ -126,8 +117,8 @@ describe('Diagnóstico', () => {
         expect(describeLineStatus(ctx.lineStatus[wire.id])).toBe('Falta energia');
         // O vapor rende mais, mas não há carvão chegando
         expect(getLineFix(wire.id, ctx)).toMatchObject({ kind: 'build', machineId: 'solar_panel' });
-        expect(getLineFix(wire.id, { ...ctx, megTechs: [] })).toMatchObject({ kind: 'build', recipeId: 'mine_coal' });
-        const mined = context([wire, line('burner_miner', 'mine_coal')], { copper_ingot: 1000 }, { megTechs: [] });
+        expect(getLineFix(wire.id, { ...ctx, era: 0 })).toMatchObject({ kind: 'build', recipeId: 'mine_coal' });
+        const mined = context([wire, line('burner_miner', 'mine_coal')], { copper_ingot: 1000 }, { era: 0 });
         expect(getLineFix(wire.id, mined)).toMatchObject({ kind: 'build', machineId: 'steam_engine', recipeId: 'gen_steam' });
     });
 
@@ -138,11 +129,11 @@ describe('Diagnóstico', () => {
     });
 
     it('nunca sugere máquina ou receita bloqueada, para qualquer receita do jogo', () => {
-        for (const [megTechs, backroomsFloor] of [[[], 1], [ALL_MEG, 100]] as Array<[string[], number]>) {
+        for (const era of [0, 1, 2, 3, 4] as IndustryEra[]) {
             for (const recipe of RECIPES) {
                 const machine = MACHINES.find(m => m.type === recipe.machineType)!;
                 const node = line(machine.id, recipe.id);
-                const ctx = context([node], {}, { megTechs, backroomsFloor });
+                const ctx = context([node], {}, { era });
                 const fix = getLineFix(node.id, ctx);
                 if (fix?.kind === 'build') {
                     expect(getRecipeLockText(fix.recipeId, ctx), recipe.id).toBeNull();
@@ -163,17 +154,21 @@ describe('Tela', () => {
         const updateNode = vi.fn();
         const buyMachine = vi.fn((_cost: number, execute: () => void) => execute());
         const industryState = {
-            inventory: result.newInventory, nodes, unlockedTechs: [], metrics: result,
+            inventory: result.newInventory, nodes, era: 0, metrics: result,
             addNode: vi.fn(), removeNode: vi.fn(), updateNode, startResearch: vi.fn(), buildRocketPart: vi.fn(), launchRocket: vi.fn(() => false)
         } as unknown as ComponentProps<typeof IndustryModal>['industryState'];
-        render(<IndustryModal isOpen onClose={vi.fn()} industryState={industryState} gold={1e6} buyMachine={buyMachine} backroomsUnlockedTechs={['iron_metallurgy']} />);
+        render(<IndustryModal isOpen onClose={vi.fn()} industryState={industryState} gold={1e6} buyMachine={buyMachine} />);
         expect(screen.getByText('1 linha lenta')).toBeTruthy();
-        // No diagrama, como gargalo, e na própria linha
-        expect(screen.getAllByText('Falta Minério de Ferro: 1/s de 2/s')).toHaveLength(2);
-        expect(screen.getByTestId('flow-detail')).toHaveTextContent('Gargalo: Placa de Ferro');
+        // O cartão fechado traz a correção; aberto, explica o motivo
+        fireEvent.click(screen.getByRole('button', { name: /Placa de Ferro ×4/ }));
+        expect(screen.getByText('Falta Minério de Ferro: 1/s de 2/s')).toBeTruthy();
         fireEvent.click(screen.getAllByText(/Ampliar Minério de Ferro/)[0]);
         expect(buyMachine).toHaveBeenCalledWith(500, expect.any(Function));
         expect(updateNode).toHaveBeenCalledWith(miner.id, { count: 2 });
+        // No fluxo, a mesma linha aparece como gargalo
+        fireEvent.click(screen.getByTestId('line-view-flow'));
+        expect(screen.getByTestId('flow-detail')).toHaveTextContent('Gargalo: Placa de Ferro');
+        expect(screen.getByTestId('flow-stage-smelt_iron')).toHaveAttribute('data-signal', 'bottleneck');
         expect(screen.queryByRole('group', { name: 'Prioridade de material' })).toBeNull();
         expect(screen.getByTestId('auto-priority')).toHaveTextContent('Geradores, Arsenal, Pesquisa e depois o resto');
     });

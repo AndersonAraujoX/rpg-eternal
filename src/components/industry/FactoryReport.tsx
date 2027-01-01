@@ -1,5 +1,5 @@
 import React from 'react';
-import { FACTORIO_TECHS, INDUSTRY_ITEMS, getItemEffort } from '../../engine/industry';
+import { INDUSTRY_ITEMS, getItemEffort } from '../../engine/industry';
 import type { IndustryOfflineReport } from '../../engine/industryProgress';
 
 const SHOWN_ITEMS = 6;
@@ -20,9 +20,9 @@ export const FactoryReport: React.FC<{ report: IndustryOfflineReport }> = ({ rep
                 ))}
                 {hidden > 0 && <li className="text-stone-400">e mais {hidden} {hidden === 1 ? 'item' : 'itens'}</li>}
             </ul>
-            {report.techs.map(id => (
-                <p key={id} className="mt-1 text-stone-100">Pesquisa concluída: {FACTORIO_TECHS.find(t => t.id === id)?.name ?? id}</p>
-            ))}
+            {report.spaceLevels > 0 && (
+                <p className="mt-1 text-stone-100">Produtividade Espacial: +{report.spaceLevels} {report.spaceLevels === 1 ? 'nível' : 'níveis'}</p>
+            )}
         </section>
     );
 };

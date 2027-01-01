@@ -14,7 +14,7 @@ describe('IndustryModal - SCP Site-19 Expansion (AAA Pattern)', () => {
     const baseIndustryState = {
         inventory: { gold: 1000, iron_ingot: 10, steel_plate: 20, basic_circuit: 5 },
         nodes: [{ id: 'n1', machineId: 'assembler_1', recipeId: 'r1', count: 1 }],
-        unlockedTechs: ['tech_automation_1'],
+        era: 1,
         metrics: {
             powerGenerated: 100,
             powerConsumed: 40,
@@ -60,7 +60,7 @@ describe('IndustryModal - SCP Site-19 Expansion (AAA Pattern)', () => {
         const lockedIndustryState = {
             ...baseIndustryState,
             nodes: [],
-            unlockedTechs: [],
+            era: 0,
             scpFoundation: {
                 ...INITIAL_SCP_STATE,
                 unlocked: false

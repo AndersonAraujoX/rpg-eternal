@@ -47,13 +47,14 @@ function App() {
   const [showWorldBoss, setShowWorldBoss] = useState(false); // Phase 6 — must be before useGame
   const [unlockNotices, setUnlockNotices] = useState<UnlockMilestoneNotice[]>([]);
   const prevUnlocksRef = useRef<Record<string, boolean> | null>(null);
-  const factoryPerks = useMemo(() => getFactoryPerks(industry.unlockedTechs, industry.keptPerks), [industry.unlockedTechs, industry.keptPerks]);
+  const factoryPerks = useMemo(() => getFactoryPerks(industry.era, industry.keptPerks), [industry.era, industry.keptPerks]);
   const game = useGame(
     industry.inventory, industry.setIndustryState, showWorldBoss,
     industry.metrics.powerGenerated - industry.metrics.powerConsumed,
     arsenalEffects,
     industry.rocketsLaunched,
-    factoryPerks
+    factoryPerks,
+    industry.era
   );
   const {
     heroes, boss, recordBossLevel, logs, gameSpeed, isSoundOn, souls, gold, divinity, pets,

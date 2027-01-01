@@ -2,10 +2,12 @@ import {
     INDUSTRY_ITEMS, MACHINES, RECIPES, countMachines, getExpandPrice, getMachinePrice, getNodeMachine,
     type LineStatus, type MachineInfo, type MachineNode, type Recipe
 } from './industry';
-import { RECIPE_MEG_TECHS, describeLock, getMachineLock, getMegTechLock } from './industryMachines';
+import type { IndustryEra } from './industryEras';
+import { getMachineLock, getRecipeLock } from './industryMachines';
 
 export interface RecipeAccess {
-    megTechs: readonly string[];
+    /** Era que a fábrica já construiu */
+    era: IndustryEra;
 }
 
 export interface DiagnosisContext extends RecipeAccess {
@@ -30,10 +32,7 @@ export const GENERATOR_RECIPES: Record<string, string> = {
 };
 
 /** O que falta para usar a receita; `null` quando já está liberada. */
-export function getRecipeLockText(recipeId: string, access: RecipeAccess): string | null {
-    const lock = getMegTechLock(RECIPE_MEG_TECHS[recipeId], access.megTechs);
-    return lock ? describeLock(lock) : null;
-}
+export const getRecipeLockText = (recipeId: string, access: RecipeAccess): string | null => getRecipeLock(recipeId, access.era);
 
 export const formatLineRate = (value: number): string =>
     `${value.toLocaleString('pt-BR', { maximumFractionDigits: value < 1 ? 2 : 1 })}/s`;
@@ -42,7 +41,7 @@ export function describeLineStatus(status: LineStatus): string {
     switch (status.reason) {
         case 'full': return 'Ritmo máximo';
         case 'stopped': return 'Escolha uma receita';
-        case 'no_research': return 'Nenhuma pesquisa ativa';
+        case 'no_research': return 'Espera a Era do Foguete';
         case 'power': return 'Falta energia';
         case 'input': return `Falta ${itemName(status.itemId!)}: ${formatLineRate(status.have ?? 0)} de ${formatLineRate(status.need ?? 0)}`;
     }
@@ -77,7 +76,7 @@ function fixPower(ctx: DiagnosisContext, visited: ReadonlySet<string>): LineFix 
         (ctx.inventory[id] || 0) >= 1 && ctx.nodes.some(n => RECIPES.find(r => r.id === n.recipeId)?.outputs[id]));
     const unlocked = generators.flatMap(machine => {
         const recipe = RECIPES.find(r => r.id === GENERATOR_RECIPES[machine.id]);
-        if (!recipe || getMachineLock(machine.id, ctx.megTechs) || getRecipeLockText(recipe.id, ctx)) return [];
+        if (!recipe || getMachineLock(machine.id, ctx.era) || getRecipeLockText(recipe.id, ctx)) return [];
         return [{ machine, recipe, goldPerMw: priceOf(machine, ctx) / -recipe.powerDraw }];
     }).sort((a, b) => a.goldPerMw - b.goldPerMw);
     const options = unlocked.filter(o => hasFuel(o.recipe));
@@ -102,7 +101,7 @@ function fixItem(itemId: string, ctx: DiagnosisContext, visited: ReadonlySet<str
     // Quem já produz no máximo precisa crescer; se todos estão travados, a causa está antes deles
     const canGrow = producers.find(n => {
         const status = ctx.lineStatus[n.id];
-        return (!status || status.reason === 'full') && !getMachineLock(n.machineId, ctx.megTechs, n.tier);
+        return (!status || status.reason === 'full') && !getMachineLock(n.machineId, ctx.era, n.tier);
     });
     if (canGrow) return expandNode(canGrow, ctx);
     for (const node of producers) {
@@ -114,13 +113,13 @@ function fixItem(itemId: string, ctx: DiagnosisContext, visited: ReadonlySet<str
     const recipes = RECIPES.filter(r => r.outputs[itemId]);
     if (recipes.length === 0) return { kind: 'blocked', label: `${itemName(itemId)} não é fabricado aqui` };
     const recipe = recipes.find(r => !getRecipeLockText(r.id, ctx));
-    if (!recipe) return { kind: 'blocked', label: `${itemName(itemId)} depende de ${getRecipeLockText(recipes[0].id, ctx)}` };
+    if (!recipe) return { kind: 'blocked', label: `${itemName(itemId)}: ${getRecipeLockText(recipes[0].id, ctx)}` };
 
     const machines = MACHINES.filter(m => m.type === recipe.machineType);
-    const machine = cheapest(machines.filter(m => !getMachineLock(m.id, ctx.megTechs)), ctx);
+    const machine = cheapest(machines.filter(m => !getMachineLock(m.id, ctx.era)), ctx);
     if (!machine) {
-        const lock = getMachineLock(cheapest(machines, ctx)!.id, ctx.megTechs)!;
-        return { kind: 'blocked', label: `${itemName(itemId)} depende de ${describeLock(lock)}` };
+        const lock = getMachineLock(cheapest(machines, ctx)!.id, ctx.era)!;
+        return { kind: 'blocked', label: `${itemName(itemId)}: ${lock}` };
     }
     return { kind: 'build', machineId: machine.id, recipeId: recipe.id, cost: priceOf(machine, ctx), label: `Produzir ${itemName(itemId)}` };
 }

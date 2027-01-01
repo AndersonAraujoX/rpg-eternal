@@ -13,10 +13,11 @@ const makeSnapshot = (
     nodesCount: 4,
     slowLines: 0,
     readyOrders: 0,
-    activeResearch: 'automation_1',
+    eraStep: null,
+    nextEraTitle: 'Era Nuclear',
     rocketPartsBuilt: 0,
     rocketsLaunched: 0,
-    unlockedTechsCount: 2,
+    era: 1,
     hasActiveBreach: false,
     lineIndex: 0,
     ...overrides,
@@ -75,12 +76,12 @@ describe('laplaceIndustryAdvisor (AAA)', () => {
         expect(advice?.actionTarget).toBe('open_power');
     });
 
-    it('detects slow lines, rocket ready, ready orders, idle research, and empty factory in priority order', () => {
+    it('detects slow lines, rocket ready, ready orders, era project, and empty factory in priority order', () => {
         // Arrange & Act
         const slow = getLaplaceIndustryAdvice(makeSnapshot({ slowLines: 2 }));
         const rocket = getLaplaceIndustryAdvice(makeSnapshot({ rocketPartsBuilt: 100 }));
         const orders = getLaplaceIndustryAdvice(makeSnapshot({ readyOrders: 2 }));
-        const idleResearch = getLaplaceIndustryAdvice(makeSnapshot({ activeResearch: null }));
+        const [advance, deliver, blueprint] = (['advance', 'deliver', 'blueprint'] as const).map(eraStep => getLaplaceIndustryAdvice(makeSnapshot({ eraStep })));
         const emptyFactory = getLaplaceIndustryAdvice(makeSnapshot({ nodesCount: 0, powerConsumed: 0 }));
 
         // Assert
@@ -89,8 +90,8 @@ describe('laplaceIndustryAdvisor (AAA)', () => {
         expect(rocket?.mood).toBe('happy');
         expect(orders?.actionTarget).toBe('orders');
         expect(orders?.mood).toBe('happy');
-        expect(idleResearch?.actionTarget).toBe('research');
-        expect(idleResearch?.mood).toBe('surprised');
+        expect([advance, deliver, blueprint].map(a => a?.actionTarget)).toEqual(['factory', 'factory', undefined]);
+        expect(advance?.headline).toContain('Era Nuclear');
         expect(emptyFactory?.actionTarget).toBe('factory');
         expect(emptyFactory?.mood).toBe('neutral');
     });

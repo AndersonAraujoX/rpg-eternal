@@ -1,12 +1,11 @@
 import React, { useState } from 'react';
-import { Settings, Swords, Zap, Package, Beaker, Plus, Trash2, Cpu, Rocket, CheckCircle2, Lock, Play, ClipboardList, ShieldAlert, Wrench, X, Layers, ChevronDown, ChevronUp } from 'lucide-react';
-import { MACHINES, RECIPES, INDUSTRY_ITEMS, FACTORIO_TECHS, RESEARCH_SPEED_BONUS, countMachines, getExpandPrice, getLineEffects, getMachinePrice, getNodeMachine, getPowerDraw, getUpgradePrice, type LineStatus, type MachineInfo, type MachineNode, type TechNode } from '../../engine/industry';
+import { Settings, Swords, Zap, Package, FlaskConical, Plus, Trash2, Cpu, Rocket, Lock, ClipboardList, ShieldAlert, ShoppingCart, X, Layers, List, Workflow, ChevronDown, ChevronUp } from 'lucide-react';
+import { MACHINES, RECIPES, INDUSTRY_ITEMS, SPACE_TECH, countMachines, getExpandPrice, getLineEffects, getMachinePrice, getNodeMachine, getUpgradePrice, type LineStatus, type MachineInfo, type MachineNode } from '../../engine/industry';
 import {
     INDUSTRY_BLUEPRINTS,
     deployBlueprint,
     evaluateBlueprint,
-    filterVisibleInventory,
-    filterVisibleTechs
+    filterVisibleInventory
 } from '../../engine/industryBlueprints';
 import type { IndustryState } from '../../hooks/useIndustry';
 import {
@@ -15,20 +14,23 @@ import {
 } from '../../hooks/useLogistics';
 import { DRONE_SPECS, type DroneTier } from '../../engine/logisticsNetwork';
 import { GENERATOR_RECIPES, getLineFix, getRecipeLockText, type LineFix, type RecipeAccess } from '../../engine/industryDiagnosis';
-import { getTechPerkText } from '../../engine/factoryBonuses';
-import { MAX_ROCKET_BONUSES, ROCKET_SPEED_BONUS, SPACE_PRODUCTIVITY_BONUS, SPACE_TECH_ID, getRocketSpeed, getTechPoints } from '../../engine/industryProgress';
+import { LAST_ERA, getAdvanceBlock, getBlueprintEra, getEraTitle, getNextProject, getQuotaLines, type IndustryEra } from '../../engine/industryEras';
+import { MAX_ROCKET_BONUSES, ROCKET_SPEED_BONUS, SPACE_PRODUCTIVITY_BONUS, getRocketSpeed, getSpaceTechPoints } from '../../engine/industryProgress';
 import { MAX_FLEET_LAUNCHES, ROCKET_FLEET_BONUS, ROCKET_REWARDS, getRocketFleetMult } from '../../engine/rocketRewards';
 import { ORDER_CLIENTS, getOrder, type IndustryOrder, type OrderClient, type OrderReward } from '../../engine/industryOrders';
 import { AirQualityPanel } from '../industry/AirQualityPanel';
-import { FactoryFlowMap } from '../industry/FactoryFlowMap';
-import { formatAirSpeed, getAirBand } from '../../engine/pollution';
+import { EraProjectPanel } from '../industry/EraProjectPanel';
+import { FactoryColumns } from '../industry/FactoryColumns';
+import { ItemBadge } from '../industry/ItemBadge';
+import { LineCard } from '../industry/LineCard';
+import { PowerGridMeter } from '../industry/PowerGridMeter';
 import { ArsenalPanel } from '../industry/ArsenalPanel';
 import type { ArsenalLineId } from '../../engine/arsenal';
 import { OrdersPanel } from '../industry/OrdersPanel';
 import { LineStatusRow } from '../industry/LineStatusRow';
 import { TierUpgrade } from '../industry/TierUpgrade';
 import { ModuleSlots } from '../industry/ModuleSlots';
-import { describeLock, getDroneLock, getMachineLock } from '../../engine/industryMachines';
+import { getDroneLock, getMachineLock } from '../../engine/industryMachines';
 import { INITIAL_SCP_STATE, checkScpUnlockCondition } from '../../engine/scpFoundation';
 import { LaplaceIndustryAdvisor } from '../industry/LaplaceIndustryAdvisor';
 import type { LaplaceIndustryActionTarget } from '../../engine/laplaceIndustryAdvisor';
@@ -48,7 +50,9 @@ interface IndustryModalProps {
         updateNode: (nodeId: string, updates: Partial<MachineNode>) => void;
         setLineModule?: (nodeId: string, moduleId: string | null) => void;
         upgradeNode?: (nodeId: string) => void;
-        startResearch: (techId: string) => void;
+        shrinkNode?: (nodeId: string) => void;
+        deliverQuota?: () => void;
+        advanceToNextEra?: (blueprintEra: IndustryEra) => void;
         buildRocketPart: () => void;
         launchRocket: () => boolean;
         deliverOrder?: (order: IndustryOrder, access: RecipeAccess) => boolean;
@@ -76,7 +80,7 @@ interface IndustryModalProps {
     laplaceVoicePlayer?: Pick<LaplaceVoiceCuePlayer, 'playCue' | 'stop'>;
 }
 
-const LogisticsPanel: React.FC<{ logistics: Logistics; megTechs: string[] }> = ({ logistics, megTechs }) => {
+const LogisticsPanel: React.FC<{ logistics: Logistics; era: IndustryEra; megTechs: string[] }> = ({ logistics, era, megTechs }) => {
     const { state, hubs, reports, power, starlightBonus, automationMult, canAfford } = logistics;
     const tiers = Object.keys(DRONE_CATALOG) as DroneTier[];
     const droneCount = tiers.reduce((sum, tier) => sum + state.drones[tier], 0);
@@ -157,13 +161,13 @@ const LogisticsPanel: React.FC<{ logistics: Logistics; megTechs: string[] }> = (
                     {tiers.map(tier => {
                         const spec = DRONE_SPECS[tier];
                         const cost = getDroneCost(tier, state.drones[tier]);
-                        const lock = getDroneLock(tier, megTechs);
+                        const lock = getDroneLock(tier, era, megTechs);
                         return (
                             <div key={tier} className="bg-stone-900 border border-stone-700 rounded p-3 space-y-1.5">
-                                <div className="text-sm font-bold text-stone-100">{DRONE_CATALOG[tier].emoji} {DRONE_CATALOG[tier].name} × {state.drones[tier]}</div>
+                                <div className="text-sm font-bold text-stone-100">{DRONE_CATALOG[tier].name} × {state.drones[tier]}</div>
                                 <div className="text-[10px] text-stone-400">Carga {spec.capacity} • Velocidade {spec.speed} • {spec.energyUsage} MW</div>
                                 <div className="text-[10px] text-yellow-400">{formatLogisticsCost(cost)}</div>
-                                {lock && <div className="text-[10px] text-stone-300 flex items-center gap-1"><Lock size={10} className="shrink-0" /> {describeLock(lock)}</div>}
+                                {lock && <div className="text-[10px] text-stone-300 flex items-center gap-1"><Lock size={10} className="shrink-0" /> {lock}</div>}
                                 <button
                                     data-testid={`logistics-build-${tier}`}
                                     onClick={() => logistics.buildDrone(tier)}
@@ -192,7 +196,7 @@ const LogisticsPanel: React.FC<{ logistics: Logistics; megTechs: string[] }> = (
                     {hubs.map(hub => (
                         <div key={hub.id} className="bg-stone-900 border border-stone-700 rounded p-3 text-[11px]">
                             <div className="flex justify-between gap-2">
-                                <span className="text-stone-300">{hub.emoji} {hub.name}</span>
+                                <span className="text-stone-300">{hub.name}</span>
                                 <span className="text-stone-100 font-bold">{Math.floor(hub.stock).toLocaleString()}/{hub.capacity.toLocaleString()}</span>
                             </div>
                             <div className="h-1.5 bg-stone-800 rounded overflow-hidden mt-1.5">
@@ -206,13 +210,6 @@ const LogisticsPanel: React.FC<{ logistics: Logistics; megTechs: string[] }> = (
             </div>
         </div>
     );
-};
-
-/** Nome do que a receita entrega; geradores não têm produto, só energia. */
-const getRecipeProduct = (recipeId: string): string => {
-    const recipe = RECIPES.find(r => r.id === recipeId);
-    const product = INDUSTRY_ITEMS.find(i => i.id === Object.keys(recipe?.outputs ?? {})[0]);
-    return product?.name ?? recipe?.name ?? recipeId;
 };
 
 export const IndustryModal: React.FC<IndustryModalProps> = ({ 
@@ -236,11 +233,10 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
     laplaceVoicePlayer,
 }) => {
     const [activeTab, setActiveTab] = useState<IndustryTab>(initialTab);
-    const [researchSubTab, setResearchSubTab] = useState<'tree' | 'rocket'>('tree');
+    const [lineView, setLineView] = useState<'list' | 'flow'>('list');
     const [showPowerDrawer, setShowPowerDrawer] = useState(false);
     const [showAllInventory, setShowAllInventory] = useState(false);
     const [showAdvancedMachines, setShowAdvancedMachines] = useState(true);
-    const [showFutureTechs, setShowFutureTechs] = useState(false);
     const [itemFilter, setItemFilter] = useState<'all' | 'raw' | 'intermediate' | 'science' | 'advanced'>('all');
     const [launchMessage, setLaunchMessage] = useState<string | null>(null);
 
@@ -250,9 +246,7 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
         nodes, 
         inventory, 
         metrics, 
-        unlockedTechs = [], 
-        activeResearch, 
-        researchProgress = {}, 
+        era = 0,
         rocketPartsBuilt = 0, 
         rocketsLaunched = 0, 
         addNode, 
@@ -260,7 +254,9 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
         updateNode, 
         setLineModule,
         upgradeNode,
-        startResearch, 
+        shrinkNode,
+        deliverQuota,
+        advanceToNextEra,
         buildRocketPart, 
         launchRocket
     } = industryState;
@@ -268,14 +264,12 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
     const scpFoundation = industryState.scpFoundation || INITIAL_SCP_STATE;
     const isScpUnlocked = Boolean(
         scpFoundation.unlocked ||
-        checkScpUnlockCondition({ nodes, unlockedTechs }, [], backroomsFloor)
+        checkScpUnlockCondition({ nodes, era }, [], backroomsFloor)
     );
 
-    const activeTech = activeResearch ? FACTORIO_TECHS.find(t => t.id === activeResearch) : null;
-    const activeProgress = activeTech ? (researchProgress[activeTech.id] || 0) : 0;
     const spaceLevel = industryState.spaceProductivityLevel ?? 0;
-    const activePoints = activeTech ? getTechPoints(activeTech, spaceLevel) : 0;
-    const activePercent = activeTech ? Math.min(100, (activeProgress / activePoints) * 100) : 0;
+    const spacePoints = getSpaceTechPoints(spaceLevel);
+    const spaceProgress = industryState.spaceProgress ?? 0;
 
     const formatRate = (val: number) => {
         if (Math.abs(val) < 0.01) return '0.0/s';
@@ -291,14 +285,26 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
         }
     };
 
-    // Uma trava só por receita: o marco da M.E.G. ou o andar do Limiar
-    const recipeAccess = { megTechs: backroomsUnlockedTechs };
+    // Uma trava só por máquina e receita: a era que a fábrica construiu
+    const recipeAccess = { era };
     const isRecipeUnlocked = (recipeId: string) => getRecipeLockText(recipeId, recipeAccess) === null;
 
+    const lineNodes = nodes.filter(n => {
+        const type = MACHINES.find(m => m.id === n.machineId)?.type;
+        return type && type !== 'generator' && type !== 'silo';
+    });
     const readyOrders = ORDER_CLIENTS.filter(client => {
         const order = orderClients[client] ? getOrder(client, industryState.orders, recipeAccess) : null;
         return order !== null && (inventory[order.itemId] || 0) >= order.amount;
     }).length;
+    const blueprintEra = getBlueprintEra(backroomsUnlockedTechs);
+    const tickSpeed = industryState.tickSpeed ?? 1;
+    const realFlow = Object.fromEntries(Object.entries(metrics.flowPerSecond ?? {}).map(([id, rate]) => [id, (rate as number) * tickSpeed]));
+    const advanceBlock = getAdvanceBlock(industryState, blueprintEra);
+    const eraStep = advanceBlock === null ? 'advance' as const
+        : advanceBlock === 'blueprint' ? 'blueprint' as const
+        : advanceBlock === 'quota' && getQuotaLines(industryState).every(line => line.eta.status === 'done') ? 'deliver' as const : null;
+    const nextProject = getNextProject(era);
     const stalledArsenal = (industryState.arsenal?.enabled ?? []).filter(id => !industryState.arsenal?.running.includes(id)).length;
     const priceOf = (machine: MachineInfo) => getMachinePrice(machine, countMachines(nodes, machine.id));
     const lineStatus: Record<string, LineStatus> = metrics.lineStatus ?? {};
@@ -309,14 +315,14 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
     ));
 
     const purifier = MACHINES.find(m => m.id === 'air_purifier')!;
-    const purifierLock = getMachineLock(purifier.id, backroomsUnlockedTechs);
+    const purifierLock = getMachineLock(purifier.id, era);
     const purifierLine = nodes.find(n => n.machineId === purifier.id);
     const buyPurifier = () => buyMachine(priceOf(purifier), () => purifierLine
         ? updateNode(purifierLine.id, { count: purifierLine.count + 1 })
         : addNode(purifier.id, 'clean_air'));
     const smog = industryState.smog ?? 0;
 
-    const siloLock = rocketPartsBuilt > 0 || rocketsLaunched > 0 ? null : getMachineLock('rocket_silo', backroomsUnlockedTechs);
+    const siloLock = rocketPartsBuilt > 0 || rocketsLaunched > 0 ? null : getMachineLock('rocket_silo', era);
     const hasGenerator = nodes.some(n => MACHINES.find(m => m.id === n.machineId)?.type === 'generator');
     const visibleInventoryItems = filterVisibleInventory(
         INDUSTRY_ITEMS,
@@ -324,14 +330,6 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
         metrics.flowPerSecond || {},
         { showAll: showAllInventory, category: itemFilter }
     );
-    const visibleTechs = filterVisibleTechs(
-        FACTORIO_TECHS,
-        unlockedTechs,
-        activeResearch,
-        showFutureTechs
-    );
-    const hiddenTechCount = FACTORIO_TECHS.length - visibleTechs.length;
-
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 tabular-nums">
             <div className="bg-stone-900 border-2 border-stone-700 w-full max-w-6xl h-[88vh] p-4 rounded flex flex-col">
@@ -345,42 +343,19 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                             <h2 className="text-lg sm:text-2xl font-bold text-stone-200 tabular-nums flex items-center gap-2">
                                 COMPLEXO INDUSTRIAL
                             </h2>
-                            <p className="text-xs text-stone-400 tabular-nums">Automação • Petroquímica • Pesquisa • Foguete Espacial</p>
+                            <p className="text-xs text-stone-400 tabular-nums">{getEraTitle(era)}</p>
                         </div>
                     </div>
 
                     <div className="order-3 sm:order-2 w-full sm:w-auto flex flex-wrap items-center gap-2 sm:gap-3">
                         {assignedPet && (
-                            <div className="bg-stone-950 px-3 py-1.5 rounded border border-stone-700 flex flex-col items-center min-w-[130px] justify-center">
-                                <span className="text-[10px] text-stone-200 font-bold tabular-nums">Pet Operário</span>
-                                <span className="text-xs font-bold text-stone-100 flex items-center gap-1 mt-0.5">
-                                    {assignedPet.emoji} {assignedPet.name}
-                                </span>
-                                <span className="text-[10px] text-emerald-400 font-bold">
-                                    {assignedPet.element === 'fire' 
-                                        ? `+${(assignedPet.level * 2)}% Velocidade` 
-                                        : 'Sem Bônus (Não é Fogo)'}
+                            <div className="text-[11px] leading-tight text-stone-400">
+                                <span className="block">Pet Operário: <span className="font-bold text-stone-100">{assignedPet.name}</span></span>
+                                <span className="block text-emerald-400">
+                                    {assignedPet.element === 'fire' ? `+${(assignedPet.level * 2)}% Velocidade` : 'Sem Bônus (Não é Fogo)'}
                                 </span>
                             </div>
                         )}
-                        <div className="bg-stone-950 px-3 py-1.5 rounded border border-stone-700 flex flex-col items-center flex-1 sm:flex-none sm:min-w-[110px]">
-                            <span className="text-[10px] text-stone-400 tabular-nums">Geração</span>
-                            <span className="text-emerald-400 font-bold tabular-nums text-sm">{metrics.powerGenerated.toFixed(0)} MW</span>
-                        </div>
-                        <div className="bg-stone-950 px-3 py-1.5 rounded border border-stone-700 flex flex-col items-center flex-1 sm:flex-none sm:min-w-[110px]">
-                            <span className="text-[10px] text-stone-400 tabular-nums">Consumo</span>
-                            <span className="text-red-400 font-bold tabular-nums text-sm">{metrics.powerConsumed.toFixed(0)} MW</span>
-                        </div>
-                        <div className="bg-stone-950 px-3 py-1.5 rounded border border-stone-700 flex flex-col items-center flex-1 sm:flex-none sm:min-w-[110px]">
-                            <span className="text-[10px] text-stone-400 tabular-nums">Eficiência</span>
-                            <span className={`font-bold tabular-nums text-sm ${(metrics.powerEfficiency * 100) < 100 ? 'text-yellow-400' : 'text-emerald-400'}`}>
-                                {(metrics.powerEfficiency * 100).toFixed(1)}%
-                            </span>
-                        </div>
-                        <div data-testid="industry-air" title={`Fumaça no ar: ${Math.round(smog)}%`} className="bg-stone-950 px-3 py-1.5 rounded border border-stone-700 flex flex-col items-center flex-1 sm:flex-none sm:min-w-[110px]">
-                            <span className="text-[10px] text-stone-400 whitespace-nowrap">{getAirBand(smog).label}</span>
-                            <span className={`font-bold text-sm whitespace-nowrap ${getAirBand(smog).textClass}`}>{formatAirSpeed(getAirBand(smog).speed)}</span>
-                        </div>
                         <button
                             data-testid="toggle-power-drawer"
                             onClick={() => {
@@ -407,6 +382,9 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                     >
                         <X size={16} aria-hidden />
                     </button>
+                    <div className="order-4 w-full">
+                        <PowerGridMeter generated={metrics.powerGenerated} consumed={metrics.powerConsumed} efficiency={metrics.powerEfficiency} smog={smog} />
+                    </div>
                 </div>
 
                 {/* Tabs */}
@@ -440,10 +418,7 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                         onClick={() => setActiveTab('research')} 
                         className={`px-4 py-2 rounded font-bold text-xs flex items-center gap-2 transition-colors relative ${activeTab === 'research' ? 'bg-amber-600 text-stone-950' : 'bg-stone-800 text-stone-400 hover:bg-stone-700'}`}
                     >
-                        <Beaker size={16} /> Pesquisa & Foguete
-                        {activeTech && (
-                            <span className="w-2 h-2 rounded-full bg-amber-500" />
-                        )}
+                        <Rocket size={16} aria-hidden /> Foguete
                         {rocketPartsBuilt >= 100 && (
                             <span className="bg-amber-600 text-stone-950 text-[10px] font-bold px-1.5 rounded">PRONTO</span>
                         )}
@@ -461,7 +436,7 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                         data-testid="industry-scp-tab-btn"
                         onClick={onOpenScpSite}
                         disabled={!isScpUnlocked || !onOpenScpSite}
-                        title={isScpUnlocked ? "Abre o Sítio-19 no Terminal M.E.G., em Contenção & Anomalias" : "Requer Automação I ou ao menos 1 Máquina Operacional"}
+                        title={isScpUnlocked ? "Abre o Sítio-19 no Terminal M.E.G., em Contenção & Anomalias" : "Requer uma era construída ou ao menos 1 Máquina Operacional"}
                         className={`px-4 py-2 rounded font-bold text-xs flex items-center gap-2 transition-colors relative ${
                             !isScpUnlocked
                                 ? 'bg-stone-900 text-stone-500 border border-stone-700 cursor-not-allowed opacity-60'
@@ -487,10 +462,11 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                             nodesCount: nodes.length,
                             slowLines,
                             readyOrders,
-                            activeResearch: activeResearch ?? null,
+                            eraStep,
+                            nextEraTitle: nextProject?.title ?? null,
                             rocketPartsBuilt,
                             rocketsLaunched,
-                            unlockedTechsCount: unlockedTechs.length,
+                            era,
                             hasActiveBreach: Boolean(isScpUnlocked && scpFoundation.activeBreach),
                         }}
                         isSoundOn={isSoundOn}
@@ -531,7 +507,7 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
 
                                     <div className="flex gap-2 overflow-x-auto pb-1">
                                         {MACHINES.filter(m => m.type === 'generator').map(machine => {
-                                            const lock = getMachineLock(machine.id, backroomsUnlockedTechs);
+                                            const lock = getMachineLock(machine.id, era);
                                             return (
                                                 <button
                                                     key={machine.id}
@@ -543,7 +519,7 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                                                     <div className="text-xs font-bold text-emerald-400 text-center">{machine.name}</div>
                                                     <div className="text-[10px] text-stone-400 mt-1 text-center leading-tight">{machine.description}</div>
                                                     {lock ? (
-                                                        <div className="text-[10px] text-stone-300 mt-1 text-center leading-tight max-w-[130px]"><Lock size={10} className="inline mr-1" />{describeLock(lock)}</div>
+                                                        <div className="text-[10px] text-stone-300 mt-1 text-center leading-tight max-w-[130px]"><Lock size={10} className="inline mr-1" />{lock}</div>
                                                     ) : (
                                                         <div className="text-[10px] text-yellow-400 tabular-nums mt-1 font-bold">{priceOf(machine).toLocaleString('pt-BR')}g</div>
                                                     )}
@@ -593,7 +569,7 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                                                         </div>
                                                         <button
                                                             onClick={() => buyMachine(priceOf(machine), () => updateNode(node.id, { count: node.count + 1 }))}
-                                                            disabled={Boolean(getMachineLock(machine.id, backroomsUnlockedTechs)) || gold < priceOf(machine)}
+                                                            disabled={Boolean(getMachineLock(machine.id, era)) || gold < priceOf(machine)}
                                                             className="w-full bg-stone-800 hover:bg-stone-700 border border-stone-600 text-stone-200 text-[11px] py-1.5 rounded flex items-center justify-center gap-1 tabular-nums font-bold transition-colors disabled:opacity-40"
                                                         >
                                                             <Plus size={12} /> Adicionar Unidade ({priceOf(machine).toLocaleString('pt-BR')}g)
@@ -606,29 +582,89 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                                 </div>
                             )}
 
+                            <EraProjectPanel
+                                factory={industryState}
+                                blueprintEra={blueprintEra}
+                                flowPerSecond={realFlow}
+                                onDeliver={() => deliverQuota?.()}
+                                onAdvance={() => advanceToNextEra?.(blueprintEra)}
+                            />
+
+                            {/* Linhas em produção: cartões para mexer ou colunas para achar o gargalo */}
                             {nodes.length > 0 && (
-                                <>
-                                    <FactoryFlowMap
-                                        nodes={nodes}
-                                        lineStatus={lineStatus}
-                                        researchItems={activeTech ? Object.keys(activeTech.cost) : undefined}
-                                        arsenal={industryState.arsenal}
-                                        inventory={inventory}
-                                        gold={gold}
-                                        getFix={id => getLineFix(id, diagnosis)}
-                                        onFix={applyFix}
-                                    />
-                                    <AirQualityPanel
-                                        smog={smog}
-                                        emission={metrics.emission ?? 0}
-                                        cleaning={metrics.cleaning ?? 0}
-                                        purifiers={countMachines(nodes, purifier.id)}
-                                        price={priceOf(purifier)}
-                                        gold={gold}
-                                        lockText={purifierLock ? describeLock(purifierLock) : null}
-                                        onBuyPurifier={buyPurifier}
-                                    />
-                                </>
+                                <section data-testid="industry-lines-section" className="bg-stone-900 border border-stone-700 rounded p-4 space-y-3">
+                                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-700 pb-2">
+                                        <div className="flex flex-wrap items-baseline gap-x-2">
+                                            <h3 className="text-xs font-bold text-stone-200">Linhas de Produção</h3>
+                                            <span className="text-[11px] text-stone-400 tabular-nums">({nodes.length})</span>
+                                            {slowLines > 0 && (
+                                                <span className="text-[11px] text-amber-400 font-bold tabular-nums">{slowLines === 1 ? '1 linha lenta' : `${slowLines} linhas lentas`}</span>
+                                            )}
+                                        </div>
+                                        <div role="group" aria-label="Modo de exibição" className="flex overflow-hidden rounded border border-stone-600">
+                                            {([['list', 'Lista', List], ['flow', 'Fluxo', Workflow]] as const).map(([id, label, Icon]) => (
+                                                <button
+                                                    key={id} type="button" data-testid={`line-view-${id}`} aria-pressed={lineView === id} onClick={() => setLineView(id)}
+                                                    className={`flex items-center gap-1.5 px-3 py-1 text-[11px] font-bold transition-colors ${lineView === id ? 'bg-amber-600 text-stone-950' : 'bg-stone-800 text-stone-300 hover:bg-stone-700'}`}
+                                                >
+                                                    <Icon size={13} aria-hidden /> {label}
+                                                </button>
+                                            ))}
+                                        </div>
+                                    </div>
+
+                                    {lineView === 'flow' ? (
+                                        <FactoryColumns
+                                            nodes={nodes}
+                                            lineStatus={lineStatus}
+                                            researchItems={era === LAST_ERA ? Object.keys(SPACE_TECH.cost) : undefined}
+                                            arsenal={industryState.arsenal}
+                                            inventory={inventory}
+                                            gold={gold}
+                                            getFix={id => getLineFix(id, diagnosis)}
+                                            onFix={applyFix}
+                                        />
+                                    ) : lineNodes.length === 0 ? (
+                                        <p className="text-[11px] text-stone-400">Só há geradores por enquanto. Eles ficam em Geradores, no topo.</p>
+                                    ) : (
+                                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5 items-start">
+                                            {lineNodes.map(node => {
+                                                const machine = getNodeMachine(node);
+                                                return (
+                                                    <LineCard
+                                                        key={node.id}
+                                                        node={node}
+                                                        status={lineStatus[node.id]}
+                                                        fix={getLineFix(node.id, diagnosis)}
+                                                        gold={gold}
+                                                        expandPrice={getExpandPrice(node, nodes)}
+                                                        locked={getMachineLock(node.machineId, era, node.tier) !== null}
+                                                        recipes={RECIPES.filter(r => r.machineType === machine?.type && (isRecipeUnlocked(r.id) || r.id === node.recipeId))}
+                                                        onFix={applyFix}
+                                                        onExpand={() => buyMachine(getExpandPrice(node, nodes), () => updateNode(node.id, { count: node.count + 1 }))}
+                                                        onShrink={() => shrinkNode?.(node.id)}
+                                                        onRemove={() => removeNode(node.id)}
+                                                        onRecipe={recipeId => updateNode(node.id, { recipeId })}
+                                                    >
+                                                        <ModuleSlots
+                                                            node={node}
+                                                            effects={getLineEffects(node)}
+                                                            inventory={inventory}
+                                                            onChange={moduleId => setLineModule?.(node.id, moduleId)}
+                                                        />
+                                                        <TierUpgrade
+                                                            node={node}
+                                                            price={getUpgradePrice(node, nodes)}
+                                                            lock={getMachineLock(node.machineId, era, (node.tier ?? 1) + 1)}
+                                                            gold={gold}
+                                                            onUpgrade={cost => buyMachine(cost, () => upgradeNode?.(node.id))}
+                                                        />
+                                                    </LineCard>
+                                                );
+                                            })}
+                                        </div>
+                                    )}
+                                </section>
                             )}
 
                             {/* Seção 1: Linhas Prontas (Blueprints 1-Clique) */}
@@ -644,7 +680,7 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                                 </div>
                                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
                                     {INDUSTRY_BLUEPRINTS.map(bp => {
-                                        const evaluation = evaluateBlueprint(bp, { gold, megUnlockedTechs: backroomsUnlockedTechs, nodes });
+                                        const evaluation = evaluateBlueprint(bp, { gold, era, nodes });
                                         const firstLock = evaluation.missingLocks[0];
                                         return (
                                             <div key={bp.id} className="bg-stone-950 border border-stone-700 rounded p-3 flex flex-col justify-between gap-2.5">
@@ -667,13 +703,13 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                                                     {firstLock && (
                                                         <div className="text-[10px] text-stone-300 flex items-center gap-1">
                                                             <Lock size={10} className="shrink-0" aria-hidden />
-                                                            <span>{describeLock(firstLock)}</span>
+                                                            <span>{firstLock}</span>
                                                         </div>
                                                     )}
                                                 </div>
                                                 <button
                                                     data-testid={`deploy-blueprint-${bp.id}`}
-                                                    onClick={() => deployBlueprint(bp, { buyMachine, addNode }, { gold, megUnlockedTechs: backroomsUnlockedTechs, nodes })}
+                                                    onClick={() => deployBlueprint(bp, { buyMachine, addNode }, { gold, era, nodes })}
                                                     disabled={!evaluation.canBuild}
                                                     className="w-full bg-amber-600 hover:bg-amber-500 text-stone-950 font-bold text-[11px] py-1.5 rounded transition-colors disabled:bg-stone-800 disabled:text-stone-500 disabled:cursor-not-allowed"
                                                 >
@@ -734,7 +770,8 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                                         const rate = metrics.flowPerSecond[item.id] || 0;
                                         return (
                                             <div key={item.id} className="bg-stone-950 p-2.5 rounded border border-stone-700 flex flex-col items-center justify-between">
-                                                <div className="font-bold text-stone-200 text-[11px] text-center line-clamp-1">{item.name}</div>
+                                                <ItemBadge itemId={item.id} withIcon />
+                                                <div className="mt-1 font-bold text-stone-200 text-[11px] text-center line-clamp-1" aria-hidden>{item.name}</div>
                                                 <div className="text-stone-100 tabular-nums text-sm font-bold my-0.5">{Math.floor(amount).toLocaleString()}</div>
                                                 <div className={`text-[10px] tabular-nums font-bold px-1.5 py-0.5 rounded ${
                                                     rate > 0 ? 'text-emerald-400' : rate < 0 ? 'text-red-400' : 'text-stone-400'
@@ -747,16 +784,12 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                                 </div>
                             </section>
 
-                            {/* Seção 3: Modo Avançado (Máquinas & Linhas Ativas Individuais) */}
+                            {/* Seção 3: Máquinas avulsas */}
                             <section data-testid="industry-advanced-section" className="bg-stone-900 border border-stone-700 rounded p-4 space-y-4">
                                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-700 pb-2">
                                     <div className="flex items-center gap-2">
-                                        <Wrench size={15} className="text-stone-300" aria-hidden />
-                                        <h3 className="text-xs font-bold text-stone-200">Modo Avançado: Máquinas & Linhas Ativas</h3>
-                                        <span className="text-[10px] text-stone-400 tabular-nums">({nodes.length} linhas)</span>
-                                        {slowLines > 0 && (
-                                            <span className="text-[11px] text-amber-400 font-bold tabular-nums">{slowLines === 1 ? '1 linha lenta' : `${slowLines} linhas lentas`}</span>
-                                        )}
+                                        <ShoppingCart size={15} className="text-stone-300" aria-hidden />
+                                        <h3 className="text-xs font-bold text-stone-200">Comprar Máquinas Avulsas</h3>
                                     </div>
                                     <button
                                         data-testid="toggle-advanced-mode"
@@ -764,9 +797,9 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                                         className="px-2.5 py-1 rounded border border-stone-600 bg-stone-800 hover:bg-stone-700 text-stone-200 text-[11px] font-bold flex items-center gap-1 transition-colors"
                                     >
                                         {showAdvancedMachines ? (
-                                            <><ChevronUp size={13} aria-hidden /> Recolher Modo Avançado</>
+                                            <><ChevronUp size={13} aria-hidden /> Recolher</>
                                         ) : (
-                                            <><ChevronDown size={13} aria-hidden /> Expandir Modo Avançado</>
+                                            <><ChevronDown size={13} aria-hidden /> Expandir</>
                                         )}
                                     </button>
                                 </div>
@@ -775,16 +808,15 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                                     <div className="space-y-4">
                                         {/* Machines Purchase Bar */}
                                         <div className="space-y-1.5">
-                                            <div className="text-xs font-bold text-stone-400 tabular-nums">Comprar Novas Instalações:</div>
                                             <p className="text-[11px] text-stone-400">As 5 primeiras de cada tipo e nível têm preço fixo; cada máquina igual a mais custa 5% acima da anterior.</p>
                                             <p data-testid="auto-priority" className="text-[11px] text-stone-400">Quando falta material, a ordem é automática: Geradores, Arsenal, Pesquisa e depois o resto.</p>
                                             <p className="text-[11px] text-stone-400">
-                                                As máquinas básicas já vêm prontas. Cada marco da M.E.G. libera de uma vez as máquinas e receitas da época.
+                                                As máquinas básicas já vêm prontas. Cada era construída abre de uma vez as máquinas e receitas dela.
                                                 {!hasGenerator && ` A Fornalha Mk1 funciona a lenha; montadoras precisam de energia: abra Geradores no topo.`}
                                             </p>
                                             <div className="flex gap-2 overflow-x-auto pb-2">
                                                 {MACHINES.filter(m => m.type !== 'generator' && m.type !== 'silo' && m.type !== 'purifier').map(machine => {
-                                                    const lock = getMachineLock(machine.id, backroomsUnlockedTechs);
+                                                    const lock = getMachineLock(machine.id, era);
                                                     return (
                                                     <button
                                                         key={machine.id}
@@ -795,7 +827,7 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                                                     >
                                                         <div className="text-[11px] font-bold text-stone-200 text-center leading-tight">{machine.name}</div>
                                                         {lock ? (
-                                                            <div className="text-[10px] text-stone-300 mt-1 text-center leading-tight max-w-[130px]"><Lock size={10} className="inline mr-1" />{describeLock(lock)}</div>
+                                                            <div className="text-[10px] text-stone-300 mt-1 text-center leading-tight max-w-[130px]"><Lock size={10} className="inline mr-1" />{lock}</div>
                                                         ) : (
                                                             <div className="text-[10px] text-yellow-400 tabular-nums mt-1 font-bold">{priceOf(machine).toLocaleString('pt-BR')}g</div>
                                                         )}
@@ -804,104 +836,22 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                                                 })}
                                             </div>
                                         </div>
-
-                                        {/* Active Nodes Grid */}
-                                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
-                                            {nodes.filter(n => {
-                                                const m = MACHINES.find(mc => mc.id === n.machineId);
-                                                return m && m.type !== 'generator' && m.type !== 'silo';
-                                            }).map(node => {
-                                                const machine = getNodeMachine(node);
-                                                const currentRecipe = RECIPES.find(r => r.id === node.recipeId);
-                                                const compatibleRecipes = RECIPES.filter(r => 
-                                                    r.machineType === machine?.type &&
-                                                    (isRecipeUnlocked(r.id) || r.id === node.recipeId)
-                                                );
-
-                                                if (!machine) return null;
-
-                                                return (
-                                                    <div key={node.id} className="bg-stone-950 border border-stone-700 rounded p-3.5 flex flex-col justify-between">
-                                                        <div>
-                                                            <div className="flex justify-between items-start mb-2">
-                                                                <div>
-                                                                    <div className="font-bold text-sm text-stone-200">{machine.name}</div>
-                                                                    <div className="text-[10px] text-stone-400 tabular-nums">Máquinas: <span className="text-stone-100 font-bold">{node.count}</span></div>
-                                                                </div>
-                                                                <button onClick={() => removeNode(node.id)} className="text-red-400 hover:text-red-300 p-1 transition-colors" aria-label="Remover linha">
-                                                                    <Trash2 size={15} />
-                                                                </button>
-                                                            </div>
-
-                                                            <div className="pt-1">
-                                                                <div className="text-[10px] text-stone-400 mb-1 tabular-nums">Receita de Produção:</div>
-                                                                <select
-                                                                    value={node.recipeId}
-                                                                    onChange={(e) => updateNode(node.id, { recipeId: e.target.value })}
-                                                                    className="w-full bg-stone-900 text-xs text-stone-200 border border-stone-700 rounded p-1 mb-2 tabular-nums focus:border-amber-600 outline-none"
-                                                                >
-                                                                    <option value="">-- Parado --</option>
-                                                                    {compatibleRecipes.map(r => (
-                                                                        <option key={r.id} value={r.id}>{r.name} ({r.time}s)</option>
-                                                                    ))}
-                                                                </select>
-
-                                                                {currentRecipe && (
-                                                                    <div className="text-[10px] space-y-1 tabular-nums">
-                                                                        {getPowerDraw(currentRecipe, machine) > 0 ? (
-                                                                            <div className="text-red-400 font-bold">Gasto no ritmo máximo: {Math.round(currentRecipe.powerDraw * node.count * getLineEffects(node).power)} MW</div>
-                                                                        ) : (
-                                                                            <div className="text-emerald-400 font-bold">Gasto Elétrico: 0 MW (Autônomo)</div>
-                                                                        )}
-                                                                        {Object.keys(currentRecipe.inputs).length > 0 && (
-                                                                            <div className="text-stone-400 truncate">
-                                                                                In: {Object.entries(currentRecipe.inputs).map(([id, am]) => {
-                                                                                    const item = INDUSTRY_ITEMS.find(i => i.id === id);
-                                                                                    return `${am * node.count} ${item?.name || id}`;
-                                                                                }).join(', ')}
-                                                                            </div>
-                                                                        )}
-                                                                        <div className="text-emerald-400 font-bold truncate">
-                                                                            Out: {machine.cleaningPerSecond ? `-${machine.cleaningPerSecond * node.count} de fumaça/s` : Object.entries(currentRecipe.outputs).map(([id, am]) => {
-                                                                                const item = INDUSTRY_ITEMS.find(i => i.id === id);
-                                                                                return `${am * node.count} ${item?.name || id}`;
-                                                                            }).join(', ')}
-                                                                        </div>
-                                                                    </div>
-                                                                )}
-                                                                <LineStatusRow status={lineStatus[node.id]} fix={getLineFix(node.id, diagnosis)} gold={gold} onFix={applyFix} />
-                                                                <ModuleSlots
-                                                                    node={node}
-                                                                    effects={getLineEffects(node)}
-                                                                    inventory={inventory}
-                                                                    onChange={moduleId => setLineModule?.(node.id, moduleId)}
-                                                                />
-                                                            </div>
-                                                        </div>
-
-                                                        <div className="mt-3 space-y-1.5">
-                                                            <TierUpgrade
-                                                                node={node}
-                                                                price={getUpgradePrice(node, nodes)}
-                                                                lock={getMachineLock(node.machineId, backroomsUnlockedTechs, (node.tier ?? 1) + 1)}
-                                                                gold={gold}
-                                                                onUpgrade={cost => buyMachine(cost, () => upgradeNode?.(node.id))}
-                                                            />
-                                                            <button
-                                                                onClick={() => buyMachine(getExpandPrice(node, nodes), () => updateNode(node.id, { count: node.count + 1 }))}
-                                                                disabled={Boolean(getMachineLock(machine.id, backroomsUnlockedTechs, node.tier)) || gold < getExpandPrice(node, nodes)}
-                                                                className="w-full bg-stone-800 hover:bg-stone-700 border border-stone-600 text-stone-200 text-xs py-1.5 rounded flex items-center justify-center gap-1 tabular-nums font-bold transition-colors disabled:opacity-40"
-                                                            >
-                                                                <Plus size={13} /> Mais uma máquina ({getExpandPrice(node, nodes).toLocaleString('pt-BR')}g)
-                                                            </button>
-                                                        </div>
-                                                    </div>
-                                                );
-                                            })}
-                                        </div>
                                     </div>
                                 )}
                             </section>
+
+                            {nodes.length > 0 && (
+                                <AirQualityPanel
+                                    smog={smog}
+                                    emission={metrics.emission ?? 0}
+                                    cleaning={metrics.cleaning ?? 0}
+                                    purifiers={countMachines(nodes, purifier.id)}
+                                    price={priceOf(purifier)}
+                                    gold={gold}
+                                    lockText={purifierLock}
+                                    onBuyPurifier={buyPurifier}
+                                />
+                            )}
                         </div>
                     )}
 
@@ -929,258 +879,112 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                         />
                     )}
 
-                    {activeTab === 'logistics' && logistics && <LogisticsPanel logistics={logistics} megTechs={backroomsUnlockedTechs} />}
+                    {activeTab === 'logistics' && logistics && <LogisticsPanel logistics={logistics} era={era} megTechs={backroomsUnlockedTechs} />}
 
-                    {/* ── TAB 2: PESQUISA & FOGUETE ────────────────────────────────── */}
+                    {/* ── TAB 2: FOGUETE ────────────────────────────────── */}
                     {activeTab === 'research' && (
-                        <div className="space-y-5">
-                            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-700 pb-3">
-                                <div className="flex gap-2">
+                        <div className="max-w-3xl mx-auto space-y-6 py-2">
+                            {launchMessage && (
+                                <div className="bg-stone-900 border border-stone-700 text-stone-200 px-4 py-3 rounded text-center tabular-nums font-bold text-sm">
+                                    {launchMessage}
+                                </div>
+                            )}
+
+                            <div className="bg-stone-900 border border-stone-700 rounded p-6 flex flex-col items-center text-center">
+                                <div className="p-4 mb-3">
+                                    <Rocket className="text-stone-200 w-12 h-12" />
+                                </div>
+                                <h3 className="text-2xl font-bold text-stone-200 tabular-nums">SILO DE LANÇAMENTO ORBITAL</h3>
+                                <p className="text-xs text-stone-400 max-w-md mt-1">
+                                    Monte as 100 peças, coloque o satélite e lance. O foguete fortalece a fábrica, a Frota e a sua conta de uma vez.
+                                </p>
+
+                                <div className="w-full mt-6 p-4 space-y-3">
+                                    <div className="flex justify-between text-xs tabular-nums font-bold">
+                                        <span className="text-stone-300">Estrutura do Foguete:</span>
+                                        <span className="text-stone-200">{rocketPartsBuilt} / 100 Peças ({rocketPartsBuilt}%)</span>
+                                    </div>
+                                    <div className="w-full bg-stone-950 rounded h-4 border border-stone-700 overflow-hidden">
+                                        <div 
+                                            className="bg-amber-600 h-full transition-all duration-300"
+                                            style={{ width: `${rocketPartsBuilt}%` }}
+                                        />
+                                    </div>
+
+                                    <div className="flex justify-between items-center text-xs tabular-nums pt-2 border-t border-stone-700 text-stone-400">
+                                        <span>Satélites em Estoque: <strong className="text-stone-100">{(inventory['satellite'] || 0)}</strong></span>
+                                        <span>Total de Foguetes Lançados: <strong className="text-stone-200">{rocketsLaunched}</strong></span>
+                                    </div>
+                                </div>
+
+                                <div className="w-full mt-5 text-left" data-testid="rocket-rewards">
+                                    <h4 className="text-xs font-bold text-stone-300 mb-2">Cada lançamento entrega</h4>
+                                    <dl className="divide-y divide-stone-700 border-y border-stone-700 text-xs tabular-nums">
+                                        {([
+                                            ['Combustível Espacial', `Tanque da nave cheio e +${ROCKET_REWARDS.fuelCapacity} de capacidade`, null],
+                                            ['Ciência Cósmica', `+${ROCKET_REWARDS.science.toLocaleString('pt-BR')}`, null],
+                                            ['Luz Estelar', `+${ROCKET_REWARDS.firstStarlight} no primeiro foguete, +${ROCKET_REWARDS.starlight} nos seguintes`, null],
+                                            ['Frota na Galáxia', `+${Math.round(ROCKET_FLEET_BONUS * 100)}% de velocidade e de minério`, getRocketFleetMult(rocketsLaunched)],
+                                            ['Fábrica', `+${Math.round(ROCKET_SPEED_BONUS * 100)}% de velocidade`, getRocketSpeed(rocketsLaunched)]
+                                        ] as Array<[string, string, number | null]>).map(([name, reward, total]) => (
+                                            <div key={name} className="flex flex-wrap justify-between gap-x-4 py-2">
+                                                <dt className="text-stone-400">{name}</dt>
+                                                <dd className="text-stone-100">
+                                                    {reward}
+                                                    {total !== null && <span className="text-stone-400"> (hoje +{Math.round((total - 1) * 100)}%)</span>}
+                                                </dd>
+                                            </div>
+                                        ))}
+                                    </dl>
+                                    <p className="text-[10px] text-stone-400 mt-2">O bônus da Frota soma até {MAX_FLEET_LAUNCHES} foguetes, e o da fábrica até {MAX_ROCKET_BONUSES}. As outras recompensas vêm em todo lançamento.</p>
+                                </div>
+
+                                {siloLock && (
+                                    <p className="text-xs text-stone-300 mt-4 flex items-center gap-1.5"><Lock size={12} /> Silo bloqueado. {siloLock}</p>
+                                )}
+                                <div className="flex gap-3 w-full mt-5">
                                     <button
-                                        onClick={() => setResearchSubTab('tree')}
-                                        className={`px-3.5 py-1.5 rounded text-xs font-bold flex items-center gap-1.5 transition-colors ${
-                                            researchSubTab === 'tree'
-                                                ? 'bg-amber-600 text-stone-950'
-                                                : 'bg-stone-800 text-stone-300 hover:bg-stone-700'
-                                        }`}
+                                        onClick={buildRocketPart}
+                                        disabled={
+                                            Boolean(siloLock) ||
+                                            rocketPartsBuilt >= 100 || 
+                                            (inventory['low_density_structure'] || 0) < 1 || 
+                                            (inventory['rocket_fuel'] || 0) < 1 || 
+                                            (inventory['rocket_control_unit'] || 0) < 1
+                                        }
+                                        className="flex-1 bg-stone-800 hover:bg-stone-700 border border-stone-700 text-stone-200 text-xs py-3 rounded tabular-nums font-bold transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                                     >
-                                        <Beaker size={14} aria-hidden /> Melhorias
+                                        +1 Peça de Foguete (1 Estrutura + 1 Combustível + 1 Controle)
                                     </button>
+
                                     <button
-                                        onClick={() => setResearchSubTab('rocket')}
-                                        className={`px-3.5 py-1.5 rounded text-xs font-bold flex items-center gap-1.5 transition-colors ${
-                                            researchSubTab === 'rocket'
-                                                ? 'bg-amber-600 text-stone-950'
-                                                : 'bg-stone-800 text-stone-300 hover:bg-stone-700'
-                                        }`}
+                                        onClick={handleLaunch}
+                                        disabled={rocketPartsBuilt < 100 || (inventory['satellite'] || 0) < 1}
+                                        className="flex-1 bg-amber-600 hover:bg-amber-500 text-stone-950 text-xs py-3 rounded tabular-nums font-bold transition-colors disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2"
                                     >
-                                        <Rocket size={14} aria-hidden /> Silo de Foguete ({rocketPartsBuilt}/100)
+                                        <Rocket size={16} /> LANÇAR FOGUETE COM SATÉLITE
                                     </button>
                                 </div>
-                                {researchSubTab === 'tree' && (hiddenTechCount > 0 || showFutureTechs) && (
-                                    <button
-                                        data-testid="toggle-future-techs"
-                                        onClick={() => setShowFutureTechs(prev => !prev)}
-                                        className="px-3 py-1.5 rounded border border-stone-600 bg-stone-800 hover:bg-stone-700 text-stone-200 text-[11px] font-bold transition-colors"
-                                    >
-                                        {showFutureTechs ? 'Ocultar Tiers Futuros' : `Mostrar Tiers Futuros (+${hiddenTechCount})`}
-                                    </button>
-                                )}
                             </div>
 
-                            {researchSubTab === 'tree' && (
-                                <div className="space-y-6">
-                                    {/* Active Research Progress */}
-                                    <div className="bg-stone-900 border border-stone-700 rounded p-4">
-                                        <div className="flex justify-between items-center mb-2">
-                                            <div className="flex items-center gap-2">
-                                                <Beaker className="text-stone-200 w-5 h-5" />
-                                                <span className="font-bold text-sm text-stone-200 tabular-nums">
-                                                    {activeTech ? `PESQUISA ATIVA: ${activeTech.name}` : 'NENHUMA PESQUISA SELECIONADA'}
-                                                </span>
-                                            </div>
-                                            <div className="text-xs tabular-nums text-stone-400">
-                                                {metrics.labsActiveCount > 0 ? (
-                                                    <span className="text-emerald-400 font-bold">{metrics.labsActiveCount} Laboratório(s) em Operação</span>
-                                                ) : (
-                                                    <span className="text-stone-200 font-bold">Construa Laboratórios para pesquisar!</span>
-                                                )}
-                                            </div>
-                                        </div>
-
-                                        {activeTech && (
-                                            <div className="space-y-2">
-                                                <div className="w-full h-3.5 bg-stone-950 border border-stone-700 rounded overflow-hidden">
-                                                    <div 
-                                                        className="bg-amber-600 h-full transition-all duration-300"
-                                                        style={{ width: `${activePercent}%` }}
-                                                    />
-                                                </div>
-                                                <div className="flex justify-between text-xs tabular-nums text-stone-400">
-                                                    <span>{activeProgress.toFixed(1)} / {activePoints} Pontos ({activePercent.toFixed(1)}%)</span>
-                                                    <span>Consumo por ponto: {Object.keys(activeTech.cost).map(sci => {
-                                                        const item = INDUSTRY_ITEMS.find(i => i.id === sci);
-                                                        return `1 ${item?.name || sci}`;
-                                                    }).join(' + ')}</span>
-                                                </div>
-                                            </div>
-                                        )}
-                                    </div>
-
-                                    {/* Tech Tree Grid */}
-                                    <div className="space-y-2">
-                                        <div className="text-xs font-bold text-stone-400 tabular-nums">Melhorias de produção ({visibleTechs.length}/{FACTORIO_TECHS.length})</div>
-                                        <p className="text-xs text-stone-400">O laboratório deixa a fábrica mais rápida e não bloqueia nenhuma receita. Máquinas e receitas novas vêm dos marcos da M.E.G.</p>
-                                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
-                                            {visibleTechs.map(tech => {
-                                                const isUnlocked = unlockedTechs.includes(tech.id);
-                                                const isCurrent = activeResearch === tech.id;
-                                                const hasPrereqs = tech.prerequisites.every(p => unlockedTechs.includes(p));
-                                                const progress = researchProgress[tech.id] || 0;
-                                                const points = getTechPoints(tech, spaceLevel);
-                                                const percent = Math.min(100, (progress / points) * 100);
-
-                                                return (
-                                                    <div 
-                                                        key={tech.id} 
-                                                        className={`rounded p-3.5 border flex flex-col justify-between transition-colors ${
-                                                            isUnlocked 
-                                                                ? 'bg-stone-900 border-stone-700' 
-                                                                : isCurrent 
-                                                                ? 'bg-stone-900 border-amber-600' 
-                                                                : hasPrereqs 
-                                                                ? 'bg-stone-900 border-stone-700' 
-                                                                : 'bg-stone-950 border-stone-700 opacity-60'
-                                                        }`}
-                                                    >
-                                                        <div>
-                                                            <div className="flex justify-between items-start mb-1.5">
-                                                                <div>
-                                                                    <div className="font-bold text-sm text-stone-200">{tech.name}</div>
-                                                                    <div className="text-[10px] text-stone-400 tabular-nums">Tier {tech.tier}</div>
-                                                                </div>
-                                                                {isUnlocked ? (
-                                                                    <span className="text-emerald-400 text-xs flex items-center gap-1 tabular-nums font-bold">
-                                                                        <CheckCircle2 size={14} /> Concluída
-                                                                    </span>
-                                                                ) : isCurrent ? (
-                                                                    <span className="text-amber-500 text-xs flex items-center gap-1 tabular-nums font-bold">
-                                                                        <Play size={12} /> Pesquisando
-                                                                    </span>
-                                                                ) : !hasPrereqs ? (
-                                                                    <span className="text-stone-400 text-xs flex items-center gap-1 tabular-nums">
-                                                                        <Lock size={12} /> Bloqueado
-                                                                    </span>
-                                                                ) : null}
-                                                            </div>
-
-                                                            <p className="text-xs text-stone-400 mb-2 leading-relaxed">{tech.description}</p>
-                                                            
-                                                            <div className="text-[10px] text-stone-200 tabular-nums font-bold mb-2">
-                                                                {tech.bonusDescription ?? `+${Math.round(RESEARCH_SPEED_BONUS * 100)}% em: ${tech.boostedRecipes.map(getRecipeProduct).join(', ')}`}
-                                                            </div>
-
-                                                            {getTechPerkText(tech.id) && (
-                                                                <div className="text-[10px] text-stone-200 font-bold mb-2">{getTechPerkText(tech.id)}</div>
-                                                            )}
-
-                                                            <div className="bg-stone-950 p-2 rounded border border-stone-700 text-[10px] tabular-nums text-stone-400 space-y-1 mb-3">
-                                                                {tech.id === SPACE_TECH_ID && spaceLevel > 0 && (
-                                                                    <div className="text-stone-200">Nível {spaceLevel}: +{Math.round(spaceLevel * SPACE_PRODUCTIVITY_BONUS * 100)}% de produtos</div>
-                                                                )}
-                                                                <div>Custo: {Object.entries(tech.cost).map(([sci, base]) => {
-                                                                    const am = tech.id === SPACE_TECH_ID ? points : base;
-                                                                    const item = INDUSTRY_ITEMS.find(i => i.id === sci);
-                                                                    return `${am} ${item?.name || sci}`;
-                                                                }).join(' + ')}</div>
-                                                                {!isUnlocked && progress > 0 && (
-                                                                    <div className="text-stone-200">Progresso: {progress.toFixed(0)}/{points} ({percent.toFixed(0)}%)</div>
-                                                                )}
-                                                            </div>
-                                                        </div>
-
-                                                        {!isUnlocked && hasPrereqs && !isCurrent && (
-                                                            <button
-                                                                onClick={() => startResearch(tech.id)}
-                                                                className="w-full bg-amber-600 hover:bg-amber-500 text-stone-950 font-bold text-xs py-1.5 rounded flex items-center justify-center gap-1 tabular-nums transition-colors"
-                                                            >
-                                                                <Play size={12} /> Iniciar Pesquisa
-                                                            </button>
-                                                        )}
-                                                    </div>
-                                                );
-                                            })}
-                                        </div>
-                                    </div>
+                            <section data-testid="space-research" className="bg-stone-900 border border-stone-700 rounded p-4 space-y-2 text-xs tabular-nums">
+                                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                                    <h3 className="flex items-center gap-2 font-bold text-stone-200"><FlaskConical size={15} aria-hidden /> {SPACE_TECH.name}</h3>
+                                    <span className="text-stone-300">Nível {spaceLevel}: +{Math.round(spaceLevel * SPACE_PRODUCTIVITY_BONUS * 100)}% de produtos</span>
                                 </div>
-                            )}
-
-                            {researchSubTab === 'rocket' && (
-                                <div className="max-w-3xl mx-auto space-y-6 py-2">
-                                    {launchMessage && (
-                                        <div className="bg-stone-900 border border-stone-700 text-stone-200 px-4 py-3 rounded text-center tabular-nums font-bold text-sm">
-                                            {launchMessage}
-                                        </div>
-                                    )}
-
-                                    <div className="bg-stone-900 border border-stone-700 rounded p-6 flex flex-col items-center text-center">
-                                        <div className="p-4 mb-3">
-                                            <Rocket className="text-stone-200 w-12 h-12" />
-                                        </div>
-                                        <h3 className="text-2xl font-bold text-stone-200 tabular-nums">SILO DE LANÇAMENTO ORBITAL</h3>
-                                        <p className="text-xs text-stone-400 max-w-md mt-1">
-                                            Monte as 100 peças, coloque o satélite e lance. O foguete fortalece a fábrica, a Frota e a sua conta de uma vez.
-                                        </p>
-
-                                        <div className="w-full mt-6 p-4 space-y-3">
-                                            <div className="flex justify-between text-xs tabular-nums font-bold">
-                                                <span className="text-stone-300">Estrutura do Foguete:</span>
-                                                <span className="text-stone-200">{rocketPartsBuilt} / 100 Peças ({rocketPartsBuilt}%)</span>
-                                            </div>
-                                            <div className="w-full bg-stone-950 rounded h-4 border border-stone-700 overflow-hidden">
-                                                <div 
-                                                    className="bg-amber-600 h-full transition-all duration-300"
-                                                    style={{ width: `${rocketPartsBuilt}%` }}
-                                                />
-                                            </div>
-
-                                            <div className="flex justify-between items-center text-xs tabular-nums pt-2 border-t border-stone-700 text-stone-400">
-                                                <span>Satélites em Estoque: <strong className="text-stone-100">{(inventory['satellite'] || 0)}</strong></span>
-                                                <span>Total de Foguetes Lançados: <strong className="text-stone-200">{rocketsLaunched}</strong></span>
-                                            </div>
-                                        </div>
-
-                                        <div className="w-full mt-5 text-left" data-testid="rocket-rewards">
-                                            <h4 className="text-xs font-bold text-stone-300 mb-2">Cada lançamento entrega</h4>
-                                            <dl className="divide-y divide-stone-700 border-y border-stone-700 text-xs tabular-nums">
-                                                {([
-                                                    ['Combustível Espacial', `Tanque da nave cheio e +${ROCKET_REWARDS.fuelCapacity} de capacidade`, null],
-                                                    ['Ciência Cósmica', `+${ROCKET_REWARDS.science.toLocaleString('pt-BR')}`, null],
-                                                    ['Luz Estelar', `+${ROCKET_REWARDS.firstStarlight} no primeiro foguete, +${ROCKET_REWARDS.starlight} nos seguintes`, null],
-                                                    ['Frota na Galáxia', `+${Math.round(ROCKET_FLEET_BONUS * 100)}% de velocidade e de minério`, getRocketFleetMult(rocketsLaunched)],
-                                                    ['Fábrica', `+${Math.round(ROCKET_SPEED_BONUS * 100)}% de velocidade`, getRocketSpeed(rocketsLaunched)]
-                                                ] as Array<[string, string, number | null]>).map(([name, reward, total]) => (
-                                                    <div key={name} className="flex flex-wrap justify-between gap-x-4 py-2">
-                                                        <dt className="text-stone-400">{name}</dt>
-                                                        <dd className="text-stone-100">
-                                                            {reward}
-                                                            {total !== null && <span className="text-stone-400"> (hoje +{Math.round((total - 1) * 100)}%)</span>}
-                                                        </dd>
-                                                    </div>
-                                                ))}
-                                            </dl>
-                                            <p className="text-[10px] text-stone-400 mt-2">O bônus da Frota soma até {MAX_FLEET_LAUNCHES} foguetes, e o da fábrica até {MAX_ROCKET_BONUSES}. As outras recompensas vêm em todo lançamento.</p>
-                                        </div>
-
-                                        {siloLock && (
-                                            <p className="text-xs text-stone-300 mt-4 flex items-center gap-1.5"><Lock size={12} /> Silo bloqueado. {describeLock(siloLock)}</p>
-                                        )}
-                                        <div className="flex gap-3 w-full mt-5">
-                                            <button
-                                                onClick={buildRocketPart}
-                                                disabled={
-                                                    Boolean(siloLock) ||
-                                                    rocketPartsBuilt >= 100 || 
-                                                    (inventory['low_density_structure'] || 0) < 1 || 
-                                                    (inventory['rocket_fuel'] || 0) < 1 || 
-                                                    (inventory['rocket_control_unit'] || 0) < 1
-                                                }
-                                                className="flex-1 bg-stone-800 hover:bg-stone-700 border border-stone-700 text-stone-200 text-xs py-3 rounded tabular-nums font-bold transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-                                            >
-                                                +1 Peça de Foguete (1 Estrutura + 1 Combustível + 1 Controle)
-                                            </button>
-
-                                            <button
-                                                onClick={handleLaunch}
-                                                disabled={rocketPartsBuilt < 100 || (inventory['satellite'] || 0) < 1}
-                                                className="flex-1 bg-amber-600 hover:bg-amber-500 text-stone-950 text-xs py-3 rounded tabular-nums font-bold transition-colors disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-                                            >
-                                                <Rocket size={16} /> LANÇAR FOGUETE COM SATÉLITE
-                                            </button>
-                                        </div>
-                                    </div>
+                                <p className="text-[11px] text-stone-400">{SPACE_TECH.description}</p>
+                                <div className="h-2.5 overflow-hidden rounded border border-stone-700 bg-stone-950" role="meter" aria-label="Progresso da Produtividade Espacial" aria-valuemin={0} aria-valuemax={spacePoints} aria-valuenow={Math.floor(spaceProgress)}>
+                                    <div className="h-full bg-amber-600" style={{ width: `${Math.min(100, (spaceProgress / spacePoints) * 100)}%` }} />
                                 </div>
-                            )}
+                                <div className="flex flex-wrap justify-between gap-x-4 text-[11px] text-stone-400">
+                                    <span>{Math.floor(spaceProgress).toLocaleString('pt-BR')} / {spacePoints.toLocaleString('pt-BR')} pontos. Cada ponto gasta 1 Ciência Cósmica ({Math.floor(inventory.science_white || 0).toLocaleString('pt-BR')} no estoque).</span>
+                                    <span>
+                                        {era < LAST_ERA ? 'Abre na Era do Foguete'
+                                            : metrics.labsActiveCount > 0 ? `${metrics.labsActiveCount} ${metrics.labsActiveCount === 1 ? 'laboratório trabalhando' : 'laboratórios trabalhando'}`
+                                            : nodes.some(n => n.machineId === 'research_lab') ? 'Laboratório parado' : 'Construa um Laboratório na aba Fábrica'}
+                                    </span>
+                                </div>
+                            </section>
                         </div>
                     )}
                 </div>

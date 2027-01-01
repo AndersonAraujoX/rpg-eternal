@@ -59,12 +59,11 @@ describe('Recompensas do foguete', () => {
         const onRocketLaunched = vi.fn();
         const launchRocket = vi.fn().mockReturnValueOnce(false).mockReturnValue(true);
         const industryState = {
-            inventory: { satellite: 1 }, nodes: [], unlockedTechs: [], rocketPartsBuilt: 100, rocketsLaunched: 2, launchRocket,
+            inventory: { satellite: 1 }, nodes: [], era: 4, rocketPartsBuilt: 100, rocketsLaunched: 2, launchRocket,
             metrics: { powerGenerated: 0, powerConsumed: 0, powerEfficiency: 1, flowPerSecond: {}, labsActiveCount: 0 }
         } as unknown as ComponentProps<typeof IndustryModal>['industryState'];
         render(<IndustryModal isOpen onClose={vi.fn()} industryState={industryState} gold={0} buyMachine={vi.fn()} onRocketLaunched={onRocketLaunched} />);
-        fireEvent.click(screen.getByRole('button', { name: /Pesquisa & Foguete/ }));
-        fireEvent.click(screen.getByRole('button', { name: /Silo de Foguete/ }));
+        fireEvent.click(screen.getByRole('button', { name: /^Foguete\s*PRONTO$/ }));
         const rewards = screen.getByTestId('rocket-rewards');
         ['Combustível Espacial', 'Ciência Cósmica', 'Luz Estelar', 'Frota na Galáxia', 'Fábrica'].forEach(name =>
             expect(within(rewards).getByText(name)).toBeInTheDocument());

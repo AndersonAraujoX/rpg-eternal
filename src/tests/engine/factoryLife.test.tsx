@@ -3,7 +3,7 @@ import { act, fireEvent, render, renderHook, screen } from '@testing-library/rea
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { AirQualityPanel } from '../../components/industry/AirQualityPanel';
-import { FactoryFlowMap } from '../../components/industry/FactoryFlowMap';
+import { FactoryColumns } from '../../components/industry/FactoryColumns';
 import { RECIPES, simulateIndustryTick, type MachineNode } from '../../engine/industry';
 import { buildFactoryFlow, findBottleneck, getFlowChain } from '../../engine/industryFlow';
 import { advanceIndustry, type IndustryProgress } from '../../engine/industryProgress';
@@ -13,7 +13,7 @@ import { useIndustry } from '../../hooks/useIndustry';
 const line = (id: string, machineId: string, recipeId: string, count = 1, modules?: string[]): MachineNode => ({ id, machineId, recipeId, count, modules });
 const tick = (nodes: MachineNode[], inventory: Record<string, number> = {}) => simulateIndustryTick(nodes, inventory, 1);
 const run = (nodes: MachineNode[], seconds: number, smog?: number) => {
-    let state: IndustryProgress = { nodes, inventory: { coal: 1e6, iron_ore: 1e6 }, unlockedTechs: [], smog };
+    let state: IndustryProgress = { nodes, inventory: { coal: 1e6, iron_ore: 1e6 }, smog };
     for (let i = 0; i < seconds; i++) state = advanceIndustry(state, 1).state;
     return state;
 };
@@ -53,7 +53,7 @@ describe('Poluição', () => {
     });
 
     it('o ar muda o ritmo da produção', () => {
-        const make = (smog: number) => advanceIndustry({ nodes: [line('m', 'burner_miner', 'mine_iron')], inventory: {}, unlockedTechs: [], smog }, 1).state.inventory.iron_ore;
+        const make = (smog: number) => advanceIndustry({ nodes: [line('m', 'burner_miner', 'mine_iron')], inventory: {}, smog }, 1).state.inventory.iron_ore;
         expect(make(0)).toBeCloseTo(1.05);
         expect(make(40)).toBeCloseTo(1);
         expect(make(70)).toBeCloseTo(0.9);
@@ -67,7 +67,7 @@ describe('Poluição', () => {
         it('guarda a fumaça e ignora valor estragado', () => {
             expect(sanitizeSmog('x')).toBeUndefined();
             expect(sanitizeSmog(900)).toBe(100);
-            localStorage.setItem('rpg_eternal_industry', JSON.stringify({ inventory: {}, nodes: [], unlockedTechs: [], smog: 70 }));
+            localStorage.setItem('rpg_eternal_industry', JSON.stringify({ inventory: {}, nodes: [], smog: 70 }));
             const { result } = renderHook(() => useIndustry());
             expect(result.current.smog).toBe(70);
             act(() => result.current.processTick(1));
@@ -83,12 +83,12 @@ describe('Poluição', () => {
         expect(screen.getByTestId('air-quality')).toHaveTextContent('Subindo para 80%');
         fireEvent.click(screen.getByTestId('buy-machine-air_purifier'));
         expect(onBuyPurifier).toHaveBeenCalledTimes(1);
-        rerender(<AirQualityPanel {...props} lockText="M.E.G.: Motor a Vapor (andar 16)" />);
+        rerender(<AirQualityPanel {...props} lockText="Abre na Era do Vapor" />);
         expect(screen.getByTestId('buy-machine-air_purifier')).toBeDisabled();
     });
 });
 
-describe('Diagrama de fluxo', () => {
+describe('Fluxo da fábrica', () => {
     const nodes = [
         line('m', 'burner_miner', 'mine_iron'), line('f', 'stone_furnace', 'smelt_iron', 4),
         line('w', 'solar_panel', 'gen_solar'), line('g', 'assembler_1', 'craft_gear'), line('c', 'assembler_1', 'craft_wire')
@@ -129,7 +129,7 @@ describe('Diagrama de fluxo', () => {
 
     it('clicar em um produto destaca a cadeia e mostra a correção', () => {
         const onFix = vi.fn();
-        render(<FactoryFlowMap nodes={nodes} lineStatus={lineStatus} inventory={{}} gold={1e6} onFix={onFix}
+        render(<FactoryColumns nodes={nodes} lineStatus={lineStatus} inventory={{}} gold={1e6} onFix={onFix}
             getFix={() => ({ kind: 'expand', nodeId: 'm', count: 2, cost: 500, label: 'Ampliar Minério de Ferro' })} />);
         expect(screen.getByTestId('flow-detail')).toHaveTextContent('Gargalo: Placa de Ferro');
         fireEvent.click(screen.getByTestId('flow-stage-smelt_iron'));

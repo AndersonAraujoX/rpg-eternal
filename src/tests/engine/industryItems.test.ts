@@ -4,26 +4,25 @@ import { ARSENAL_LINES } from '../../engine/arsenal';
 import {
     CARD_FUSION_COST, DEITY_OFFERING, FACTORY_PERKS, SIEGE_STRIKES, VOID_STABILIZER_COST, getFactoryPerks
 } from '../../engine/factoryBonuses';
-import { FACTORIO_TECHS, INDUSTRY_ITEMS, INDUSTRY_MODULES, RECIPES } from '../../engine/industry';
+import { INDUSTRY_ITEMS, INDUSTRY_MODULES, RECIPES, SPACE_TECH } from '../../engine/industry';
 import { ORDER_CLIENTS, getOrderChoices } from '../../engine/industryOrders';
 import { upgradeSavedFactory } from '../../engine/industrySave';
-import { BACKROOMS_RESEARCHES } from '../../engine/backrooms';
+import { ERA_PROJECTS, RECIPE_ERAS } from '../../engine/industryEras';
 import { useIndustry } from '../../hooks/useIndustry';
 import { DRONE_CATALOG, LOGISTICS_ROUTES } from '../../hooks/useLogistics';
 
 const ids = new Set(INDUSTRY_ITEMS.map(i => i.id));
 
 describe('Itens da Indústria', () => {
-    it('todo item alimenta o Arsenal, o foguete, a pesquisa, uma máquina, os drones ou uma encomenda', () => {
-        const access = { megTechs: BACKROOMS_RESEARCHES.map(t => t.id) };
+    it('todo item alimenta o Arsenal, o foguete, a cota de uma era, uma máquina, os drones ou uma encomenda', () => {
         const useful = new Set<string>([
             ...ARSENAL_LINES.map(l => l.itemId),
             'low_density_structure', 'rocket_fuel', 'rocket_control_unit', 'satellite',
-            ...FACTORIO_TECHS.flatMap(t => Object.keys(t.cost)),
+            ...Object.keys(SPACE_TECH.cost),
+            ...ERA_PROJECTS.flatMap(p => Object.keys(p.quota)),
             ...Object.keys(INDUSTRY_MODULES),
             ...[...Object.values(DRONE_CATALOG), ...Object.values(LOGISTICS_ROUTES)].flatMap(x => Object.keys(x.cost.items)),
-            ...ORDER_CLIENTS.flatMap(c => getOrderChoices(c, access)),
-            'science_gray'
+            ...ORDER_CLIENTS.flatMap(c => ([0, 1, 2, 3, 4] as const).flatMap(era => getOrderChoices(c, { era })))
         ]);
         // O que entra na receita de algo útil também é útil
         for (let size = 0; size !== useful.size;) {
@@ -32,21 +31,21 @@ describe('Itens da Indústria', () => {
         }
         // Os dois isótopos saem da mesma receita
         expect([...ids].filter(id => !useful.has(id))).toEqual([]);
-        expect(ids.size).toBeLessThanOrEqual(41);
+        expect(ids.size).toBeLessThanOrEqual(38);
     });
 
-    it('nenhuma receita, pesquisa, custo ou bônus aponta para algo que não existe', () => {
+    it('nenhuma receita, era, custo ou bônus aponta para algo que não existe', () => {
         RECIPES.forEach(r => [...Object.keys(r.inputs), ...Object.keys(r.outputs)].forEach(id => expect(ids.has(id), `${r.id}: ${id}`).toBe(true)));
-        FACTORIO_TECHS.forEach(t => t.boostedRecipes.forEach(id => expect(RECIPES.some(r => r.id === id), id).toBe(true)));
-        FACTORY_PERKS.forEach(p => expect(FACTORIO_TECHS.some(t => t.id === p.techId), p.id).toBe(true));
+        Object.keys(RECIPE_ERAS).forEach(id => expect(RECIPES.some(r => r.id === id), id).toBe(true));
+        ERA_PROJECTS.forEach(p => expect(FACTORY_PERKS.some(perk => perk.era === p.era), p.name).toBe(true));
         [DEITY_OFFERING, CARD_FUSION_COST, VOID_STABILIZER_COST, ...Object.values(SIEGE_STRIKES)].forEach(c => expect(ids.has(c.itemId), c.itemId).toBe(true));
     });
 });
 
 describe('Bônus que não dependem mais de itens', () => {
-    it('vêm da pesquisa ou do que o save antigo já tinha', () => {
+    it('vêm da era construída ou do que o save antigo já tinha', () => {
         expect(getFactoryPerks()).toEqual([]);
-        expect(getFactoryPerks(['tech_nuclear_power'], ['reality_anchor'])).toEqual(['portal_stabilizer', 'reality_anchor']);
+        expect(getFactoryPerks(1, ['reality_anchor']).sort()).toEqual(['auto_fishing', 'forge_press', 'garden_irrigation', 'reality_anchor']);
     });
 });
 

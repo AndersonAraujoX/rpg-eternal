@@ -26,9 +26,9 @@ describe('SCP Foundation Site-19 Engine (AAA Pattern)', () => {
             expect(isUnlocked).toBe(true);
         });
 
-        it('deve desbloquear se a pesquisa tech_automation_1 estiver presente', () => {
+        it('deve desbloquear se uma era já foi construída', () => {
             // Arrange
-            const industryState = { nodes: [], unlockedTechs: ['tech_automation_1'] };
+            const industryState = { nodes: [], era: 1 };
 
             // Act
             const isUnlocked = checkScpUnlockCondition(industryState);
@@ -39,7 +39,7 @@ describe('SCP Foundation Site-19 Engine (AAA Pattern)', () => {
 
         it('deve desbloquear se o prédio industrial existir na vila com nível > 0', () => {
             // Arrange
-            const industryState = { nodes: [], unlockedTechs: [] };
+            const industryState = { nodes: [], era: 0 };
             const buildings = [{ id: 'industry', level: 1 }];
 
             // Act
@@ -51,7 +51,7 @@ describe('SCP Foundation Site-19 Engine (AAA Pattern)', () => {
 
         it('deve permanecer bloqueado se nenhum requisito industrial for atendido', () => {
             // Arrange
-            const industryState = { nodes: [], unlockedTechs: [] };
+            const industryState = { nodes: [], era: 0 };
             const buildings = [{ id: 'forge', level: 2 }];
             const floor = 10;
 

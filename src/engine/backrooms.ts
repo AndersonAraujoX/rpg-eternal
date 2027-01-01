@@ -1089,7 +1089,7 @@ export const BACKROOMS_RESEARCHES: BackroomsResearch[] = [
         name: 'Supercondutores Liminares',
         description: 'Materiais de resistência nula recuperados de salas liminares para redes elétricas perfeitas.',
         cost: { scrap: 65, almondWater: 2, anomalyParts: 1 },
-        effectText: '🏭 Abre a era elétrica da Indústria: petróleo, Painel Solar e máquinas Mk2',
+        effectText: '🏭 Traz à Indústria a planta da Era dos Supercondutores',
         minFloor: 18,
         era: 'Era Industrial & Vapor'
     },

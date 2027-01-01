@@ -7,10 +7,9 @@ import {
     deployBlueprint,
     evaluateBlueprint,
     filterVisibleInventory,
-    filterVisibleTechs,
     type ProductionBlueprint
 } from '../../engine/industryBlueprints';
-import { INDUSTRY_ITEMS, type MachineInfo, type Recipe, type TechNode } from '../../engine/industry';
+import { INDUSTRY_ITEMS, type MachineInfo, type Recipe } from '../../engine/industry';
 
 describe('industryBlueprints', () => {
     describe('calculateBlueprintCost', () => {
@@ -28,8 +27,8 @@ describe('industryBlueprints', () => {
                 ]
             };
             const machines: MachineInfo[] = [
-                { id: 'm1', name: 'M1', description: '', type: 'extractor', emoji: '', cost: { gold: 500 } },
-                { id: 'm2', name: 'M2', description: '', type: 'smelter', emoji: '', cost: { gold: 1200 } }
+                { id: 'm1', name: 'M1', description: '', type: 'extractor', cost: { gold: 500 } },
+                { id: 'm2', name: 'M2', description: '', type: 'smelter', cost: { gold: 1200 } }
             ];
 
             // Act
@@ -65,7 +64,7 @@ describe('industryBlueprints', () => {
                 steps: [{ machineId: 'm1', recipeId: '', count: 0 }]
             };
             const machines: MachineInfo[] = [
-                { id: 'm1', name: 'M1', description: '', type: 'extractor', emoji: '', cost: { gold: 100 } }
+                { id: 'm1', name: 'M1', description: '', type: 'extractor', cost: { gold: 100 } }
             ];
 
             // Act & Assert
@@ -89,9 +88,9 @@ describe('industryBlueprints', () => {
                 ]
             };
             const machines: MachineInfo[] = [
-                { id: 'gen', name: 'Gen', description: '', type: 'generator', emoji: '', cost: { gold: 100 } },
-                { id: 'asm', name: 'Asm', description: '', type: 'assembler', emoji: '', cost: { gold: 100 } },
-                { id: 'lab', name: 'Lab', description: '', type: 'lab', emoji: '', cost: { gold: 100 } }
+                { id: 'gen', name: 'Gen', description: '', type: 'generator', cost: { gold: 100 } },
+                { id: 'asm', name: 'Asm', description: '', type: 'assembler', cost: { gold: 100 } },
+                { id: 'lab', name: 'Lab', description: '', type: 'lab', cost: { gold: 100 } }
             ];
             const recipes: Recipe[] = [
                 { id: 'gen_r', name: 'G', inputs: {}, outputs: {}, time: 1, machineType: 'generator', powerDraw: -100 },
@@ -129,8 +128,8 @@ describe('industryBlueprints', () => {
             const buyMachine = vi.fn((_cost: number, execute: () => void) => execute());
 
             // Act
-            const evaluation = evaluateBlueprint(bp, { gold: 5000, megUnlockedTechs: [] });
-            const result = deployBlueprint(bp, { buyMachine, addNode }, { gold: 5000, megUnlockedTechs: [] });
+            const evaluation = evaluateBlueprint(bp, { gold: 5000, era: 0 });
+            const result = deployBlueprint(bp, { buyMachine, addNode }, { gold: 5000, era: 0 });
 
             // Assert
             expect(evaluation.missingLocks).toHaveLength(0);
@@ -143,19 +142,19 @@ describe('industryBlueprints', () => {
             expect(addNode).toHaveBeenNthCalledWith(3, 'burner_miner', 'mine_coal');
         });
 
-        it('deve deduplicar travas M.E.G. e recusar implantação quando bloqueado', () => {
+        it('deve deduplicar travas de era e recusar implantação quando bloqueado', () => {
             // Arrange
             const bp = INDUSTRY_BLUEPRINTS.find(b => b.id === 'bp_oil_petrochem')!;
             const addNode = vi.fn();
             const buyMachine = vi.fn((_cost: number, execute: () => void) => execute());
 
             // Act
-            const evaluation = evaluateBlueprint(bp, { gold: 100000, megUnlockedTechs: [] });
-            const result = deployBlueprint(bp, { buyMachine, addNode }, { gold: 100000, megUnlockedTechs: [] });
+            const evaluation = evaluateBlueprint(bp, { gold: 100000, era: 0 });
+            const result = deployBlueprint(bp, { buyMachine, addNode }, { gold: 100000, era: 0 });
 
             // Assert
             expect(evaluation.missingLocks).toHaveLength(1);
-            expect(evaluation.missingLocks[0].techId).toBe('superconductors_liminal');
+            expect(evaluation.missingLocks[0]).toBe('Abre na Era dos Supercondutores');
             expect(evaluation.canBuild).toBe(false);
             expect(result).toEqual({ deployed: false, reason: 'locked' });
             expect(buyMachine).not.toHaveBeenCalled();
@@ -169,7 +168,7 @@ describe('industryBlueprints', () => {
             const buyMachine = vi.fn();
 
             // Act
-            const result = deployBlueprint(bp, { buyMachine, addNode }, { gold: 0, megUnlockedTechs: [] });
+            const result = deployBlueprint(bp, { buyMachine, addNode }, { gold: 0, era: 0 });
 
             // Assert
             expect(result).toEqual({ deployed: false, reason: 'insufficient_gold' });
@@ -195,13 +194,13 @@ describe('industryBlueprints', () => {
             const result = deployBlueprint(
                 bp,
                 { buyMachine, addNode },
-                { gold: 10000, megUnlockedTechs: [] },
+                { gold: 10000, era: 0 },
                 { resolveMachineLock }
             );
 
             // Assert
             expect(result).toEqual({ deployed: true });
-            expect(resolveMachineLock).toHaveBeenCalledWith('burner_miner', []);
+            expect(resolveMachineLock).toHaveBeenCalledWith('burner_miner', 0);
             expect(addNode).toHaveBeenCalledTimes(2);
             expect(addNode).toHaveBeenCalledWith('burner_miner', 'mine_stone');
         });
@@ -244,38 +243,6 @@ describe('industryBlueprints', () => {
             expect(all).toHaveLength(INDUSTRY_ITEMS.length);
             expect(science.length).toBeGreaterThan(0);
             expect(science.every(item => item.category === 'science')).toBe(true);
-        });
-    });
-
-    describe('filterVisibleTechs', () => {
-        const sampleTechs: TechNode[] = [
-            { id: 't1', name: 'T1', description: '', emoji: '', tier: 1, cost: {}, pointsRequired: 10, prerequisites: [], boostedRecipes: [] },
-            { id: 't2', name: 'T2', description: '', emoji: '', tier: 2, cost: {}, pointsRequired: 20, prerequisites: ['t1'], boostedRecipes: [] },
-            { id: 't4', name: 'T4', description: '', emoji: '', tier: 4, cost: {}, pointsRequired: 40, prerequisites: ['t2'], boostedRecipes: [] }
-        ];
-
-        it('deve ocultar tiers futuros bloqueados por padrão', () => {
-            // Arrange & Act
-            const visible = filterVisibleTechs(sampleTechs, [], null, false);
-
-            // Assert
-            expect(visible.map(t => t.id)).toEqual(['t1', 't2']);
-        });
-
-        it('deve manter tecnologia ativa visível mesmo se for de tier alto', () => {
-            // Arrange & Act
-            const visible = filterVisibleTechs(sampleTechs, [], 't4', false);
-
-            // Assert
-            expect(visible.map(t => t.id)).toEqual(['t1', 't2', 't4']);
-        });
-
-        it('deve exibir todas as tecnologias quando showFutureLocked=true', () => {
-            // Arrange & Act
-            const visible = filterVisibleTechs(sampleTechs, [], null, true);
-
-            // Assert
-            expect(visible).toHaveLength(3);
         });
     });
 });
