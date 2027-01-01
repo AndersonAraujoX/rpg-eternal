@@ -17,12 +17,21 @@ export const saveSoundPreference = (on: boolean): void => {
     }
 };
 
+interface ToneOptions {
+    /** Segundos */
+    duration: number;
+    volume: number;
+    /** Segundos até começar */
+    delay?: number;
+}
+
 const GESTURES = ['pointerdown', 'keydown'] as const;
 
 export class SoundManager {
     private ctx: AudioContext | null = null;
     private enabled: boolean = false;
     private waitingGesture: boolean = false;
+    private noise: AudioBuffer | null = null;
 
     toggle(on: boolean) {
         this.enabled = on;
@@ -72,6 +81,47 @@ export class SoundManager {
 
         osc.start();
         osc.stop(this.ctx.currentTime + duration);
+    }
+
+    /** Nota que desliza de uma frequência a outra */
+    playSweep({ from, to, type, duration, volume, delay = 0 }: ToneOptions & { from: number; to: number; type: OscillatorType }) {
+        if (!this.canPlay() || !this.ctx) return;
+        const start = this.ctx.currentTime + delay;
+        const osc = this.ctx.createOscillator();
+        osc.type = type;
+        osc.frequency.setValueAtTime(from, start);
+        osc.frequency.exponentialRampToValueAtTime(to, start + duration);
+        osc.connect(this.fadeOut(start, duration, volume));
+        osc.start(start);
+        osc.stop(start + duration);
+    }
+
+    /** Chiado abafado: dá o corpo de um impacto */
+    playNoise({ cutoff, duration, volume, delay = 0 }: ToneOptions & { cutoff: number }) {
+        if (!this.canPlay() || !this.ctx) return;
+        if (!this.noise) {
+            this.noise = this.ctx.createBuffer(1, this.ctx.sampleRate / 2, this.ctx.sampleRate);
+            const data = this.noise.getChannelData(0);
+            for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+        }
+        const start = this.ctx.currentTime + delay;
+        const source = this.ctx.createBufferSource();
+        source.buffer = this.noise;
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.value = cutoff;
+        source.connect(filter);
+        filter.connect(this.fadeOut(start, duration, volume));
+        source.start(start);
+        source.stop(start + duration);
+    }
+
+    private fadeOut(start: number, duration: number, volume: number): GainNode {
+        const gain = this.ctx!.createGain();
+        gain.gain.setValueAtTime(volume, start);
+        gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+        gain.connect(this.ctx!.destination);
+        return gain;
     }
 
     playAttack() { this.playTone(150, 'square', 0.1); }

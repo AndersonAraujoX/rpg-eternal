@@ -1,3 +1,4 @@
+import { combatSound, type CombatSoundMode } from '../../engine/combatSound';
 import React from 'react';
 import { Settings, Download, Upload, RotateCcw, X } from 'lucide-react';
 import type { GameActions } from '../../engine/types';
@@ -24,6 +25,20 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose, a
                 <h2 className="text-2xl font-bold text-stone-100 mb-4 flex items-center justify-center gap-2"><Settings /> CONFIGURAÇÕES</h2>
 
                 <div className="space-y-4">
+                    <div className="bg-stone-700 p-2 rounded text-left">
+                        <label htmlFor="combat-sound" className="text-xs text-stone-400 block mb-1">Sons do Combate</label>
+                        <select
+                            id="combat-sound"
+                            defaultValue={combatSound.getMode()}
+                            onChange={(e) => combatSound.setMode(e.target.value as CombatSoundMode)}
+                            className="w-full bg-stone-950 text-stone-100 p-2 rounded border border-stone-600"
+                        >
+                            <option value="all">Todos</option>
+                            <option value="key">Só os importantes (sem golpes)</option>
+                            <option value="off">Desligados</option>
+                        </select>
+                    </div>
+
                     <div className="bg-stone-700 p-2 rounded text-left">
                         <label className="text-xs text-stone-400 block mb-1">Tema da Interface</label>
                         <select

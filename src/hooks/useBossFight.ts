@@ -6,6 +6,7 @@ import {
     type DpsTracker, type FightMode
 } from '../engine/bossFight';
 import { DEFAULT_TACTICS, getStance, type CombatStanceId, type CombatTactics } from '../engine/combatStance';
+import { combatSound } from '../engine/combatSound';
 import type { Boss, CombatEvent, LogEntry } from '../engine/types';
 
 interface EngineTurn {
@@ -57,10 +58,14 @@ export function useBossFight(addLog: (message: string, type?: LogEntry['type']) 
 
         let recoveredHp = 0;
         let next = fight;
+        let shellRaised = false;
+        let failed = false;
         if (!defeated) {
             const outcome = endBossTurn(fight, { hp: hp - turn.totalDmg, maxHp, seconds, clockRate: rate, frozen: isFrozen(turn) });
             next = outcome.fight;
             recoveredHp = outcome.recoveredHp;
+            shellRaised = outcome.shellRaised;
+            failed = outcome.expired;
             if (outcome.shellRaised) addLog(`🛡️ ${monsterLabel(boss.name)} ergueu a Carapaça! Solte o Ultimate agora para quebrá-la.`, 'danger');
             if (outcome.expired) {
                 addLog(fight.milestone
@@ -68,6 +73,9 @@ export function useBossFight(addLog: (message: string, type?: LogEntry['type']) 
                     : `⏱️ Tentativa falhou! O ${monsterLabel(boss.name)} ainda está vivo. Nova tentativa de 60s!`, 'danger');
             }
         }
+        combatSound.playTurn({
+            damage: turn.totalDmg, crit: (turn.crits ?? 0) > 0, ultimate: isUltimate, shellRaised, shellBroken: broke, defeated, failed
+        });
         fights.current[mode] = defeated ? undefined : next;
         setView(describeBossFight(next, {
             hp: defeated ? 0 : hp - turn.totalDmg + recoveredHp, maxHp, dps: getTrackedDps(dps.current), clockRate: rate,
