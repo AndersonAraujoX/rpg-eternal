@@ -18,7 +18,7 @@ Uma etapa é uma mudança completa que funciona sozinha, normalmente um passo da
 bash .claude/skills/publicar-etapa/scripts/publicar-etapa.sh -m "feat(area): what changed" arquivo1 arquivo2
 ```
 
-O script monta a etapa numa cópia temporária, roda a compilação e todos os testes nela, e só então faz commit e push. Leva cerca de um minuto. Se algo falhar, nada é commitado.
+O script monta a etapa numa cópia temporária, roda a compilação e todos os testes nela, e só então faz commit e push. Leva de um a dois minutos. Se algo falhar, nada é commitado. Se outra sessão estiver publicando, ele espera a vez, então use um tempo limite de 10 minutos ou rode em segundo plano.
 
 - Mensagem em inglês no formato `tipo(area): resumo`, como no histórico. Para o rodapé de coautoria, passe outro `-m`.
 - Arquivo com mudanças suas e de outra pessoa: prepare só a sua parte no índice (`git apply --cached`) e rode com `--preparado` no lugar da lista de arquivos.

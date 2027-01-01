@@ -32,6 +32,14 @@ raiz="$(git rev-parse --show-toplevel 2>/dev/null)" || { echo "ERRO: não é um 
 for f in MERGE_HEAD CHERRY_PICK_HEAD REVERT_HEAD BISECT_LOG rebase-merge rebase-apply index.lock; do
     [ ! -e "$(git rev-parse --git-path "$f")" ] || { echo "PAREI: há uma operação do git em andamento ($f)."; exit 3; }
 done
+# Uma publicação por vez: testes de duas sessões juntos sobrecarregam o computador e falham à toa
+if command -v flock >/dev/null; then
+    exec 9>"$(git rev-parse --path-format=absolute --git-common-dir)/publicar-etapa.lock"
+    if ! flock -n 9; then
+        echo "Outra sessão está publicando. Esperando a vez..."
+        flock -w 480 9 || { echo "PAREI: a outra publicação não terminou em 8 minutos. Rode de novo."; exit 3; }
+    fi
+fi
 if [ "$preparado" = 0 ] && ! git diff --cached --quiet; then
     echo "PAREI: já há mudanças preparadas no índice, talvez de outra sessão:"; git diff --cached --name-status; exit 3
 fi
@@ -45,6 +53,7 @@ github_em_dia || exit 3
 tmp="$(mktemp -d)"
 copia="$tmp/copia"
 limpar() {
+    cd "$raiz" || cd /
     rm -f "$copia/node_modules" # é só um atalho; sem ele a remoção não alcança a pasta real
     git -C "$raiz" worktree remove --force "$copia" >/dev/null 2>&1
     rm -rf "$tmp"
@@ -70,6 +79,12 @@ fi
 
 echo "Etapa:"; git diff --stat "$base" "$arvore"
 
+# O índice é de todos: se ficasse preparado durante os testes, um commit de outra sessão levaria esta etapa junto
+if [ "$preparado" = 1 ]; then
+    git read-tree "$base" || exit 3
+    echo "Guardei a etapa e limpei o índice. Se algo falhar, prepare os arquivos de novo."
+fi
+
 # Só arquivos do jogo precisam de compilação e testes
 if git diff --name-only "$base" "$arvore" | grep -qvE '(\.md$|^\.claude/)'; then
     [ -d "$raiz/node_modules" ] || { echo "ERRO: rode 'npm install' antes."; exit 1; }
@@ -83,9 +98,10 @@ if git diff --name-only "$base" "$arvore" | grep -qvE '(\.md$|^\.claude/)'; then
         tail -25 "$tmp/build.log"
         echo "PAREI: a compilação falhou. Nada foi commitado."; exit 2
     fi
+    # O tempo limite maior evita falhas à toa quando o computador está carregado
     echo "Rodando os testes..."
-    npx vitest run --shard=1/2 --maxWorkers=5 >"$tmp/t1.log" 2>&1 & p1=$!
-    npx vitest run --shard=2/2 --maxWorkers=5 >"$tmp/t2.log" 2>&1 & p2=$!
+    npx vitest run --shard=1/2 --maxWorkers=5 --testTimeout=30000 >"$tmp/t1.log" 2>&1 & p1=$!
+    npx vitest run --shard=2/2 --maxWorkers=5 --testTimeout=30000 >"$tmp/t2.log" 2>&1 & p2=$!
     falhou=0
     wait "$p1" || falhou=1
     wait "$p2" || falhou=1
@@ -98,14 +114,10 @@ fi
 if [ "$(git rev-parse HEAD)" != "$base" ] || [ "$(git branch --show-current)" != main ]; then
     echo "PAREI: a main mudou durante a verificação. Rode de novo."; exit 3
 fi
-if [ "$preparado" = 1 ]; then
-    [ "$(git write-tree)" = "$arvore" ] || { echo "PAREI: o índice mudou durante a verificação."; exit 3; }
-else
-    git diff --cached --quiet || { echo "PAREI: outra sessão preparou mudanças durante a verificação."; exit 3; }
-    git read-tree "$arvore" || exit 3
-fi
+git diff --cached --quiet || { echo "PAREI: outra sessão preparou mudanças durante a verificação. Rode de novo."; exit 3; }
+git read-tree "$arvore" || exit 3
 if ! git commit --quiet "${mensagens[@]}"; then
-    [ "$preparado" = 1 ] || git read-tree "$base"
+    git read-tree "$base"
     echo "PAREI: o git recusou o commit."; exit 3
 fi
 echo "Commit: $(git log -1 --format='%h %s')"
