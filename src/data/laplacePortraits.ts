@@ -10,19 +10,32 @@ import laplaceCutoutImg from '../assets/npc/laplace_meg_cutout.webp';
 import laplaceHappyCutoutImg from '../assets/npc/laplace_meg_happy_cutout.webp';
 import laplaceSurprisedCutoutImg from '../assets/npc/laplace_meg_surprised_cutout.webp';
 import laplaceSteampunkImg from '../assets/npc/laplace_theme_steampunk.webp';
+import laplaceSteampunkHappyImg from '../assets/npc/laplace_theme_steampunk_happy.webp';
+import laplaceSteampunkSeriousImg from '../assets/npc/laplace_theme_steampunk_serious.webp';
 import laplaceDieselpunkImg from '../assets/npc/laplace_theme_dieselpunk.webp';
+import laplaceDieselpunkHappyImg from '../assets/npc/laplace_theme_dieselpunk_happy.webp';
+import laplaceDieselpunkSeriousImg from '../assets/npc/laplace_theme_dieselpunk_serious.webp';
 import laplaceRetroFutureImg from '../assets/npc/laplace_theme_retro_future.webp';
 import laplaceRetroFutureHappyImg from '../assets/npc/laplace_theme_retro_future_happy.webp';
+import laplaceRetroFutureSeriousImg from '../assets/npc/laplace_theme_retro_future_serious.webp';
 import laplaceModernImg from '../assets/npc/laplace_theme_modern.webp';
+import laplaceModernHappyImg from '../assets/npc/laplace_theme_modern_happy.webp';
+import laplaceModernSeriousImg from '../assets/npc/laplace_theme_modern_serious.webp';
 import laplaceCyberpunkImg from '../assets/npc/laplace_theme_cyberpunk.webp';
 import laplaceCyberpunkHappyImg from '../assets/npc/laplace_theme_cyberpunk_happy.webp';
+import laplaceCyberpunkSeriousImg from '../assets/npc/laplace_theme_cyberpunk_serious.webp';
 import laplaceMedievalImg from '../assets/npc/laplace_theme_medieval.webp';
 import laplaceMedievalHappyImg from '../assets/npc/laplace_theme_medieval_happy.webp';
+import laplaceMedievalSeriousImg from '../assets/npc/laplace_theme_medieval_serious.webp';
 import laplaceSolarpunkImg from '../assets/npc/laplace_theme_solarpunk.webp';
 import laplaceSolarpunkHappyImg from '../assets/npc/laplace_theme_solarpunk_happy.webp';
+import laplaceSolarpunkSeriousImg from '../assets/npc/laplace_theme_solarpunk_serious.webp';
 import laplaceNasapunkImg from '../assets/npc/laplace_theme_nasapunk.webp';
 import laplaceNasapunkHappyImg from '../assets/npc/laplace_theme_nasapunk_happy.webp';
+import laplaceNasapunkSeriousImg from '../assets/npc/laplace_theme_nasapunk_serious.webp';
 import laplaceCosmopunkImg from '../assets/npc/laplace_theme_cosmopunk.webp';
+import laplaceCosmopunkHappyImg from '../assets/npc/laplace_theme_cosmopunk_happy.webp';
+import laplaceCosmopunkSeriousImg from '../assets/npc/laplace_theme_cosmopunk_serious.webp';
 import type { LaplaceMood, LaplaceStage } from '../engine/megLaplace';
 import type { LaplaceThemeId, LaplaceThemeSelection } from '../engine/laplaceTheme';
 
@@ -52,56 +65,56 @@ export const LAPLACE_DISCOVERY_CUTOUTS: Record<LaplaceMood, string> = {
 export const LAPLACE_THEME_MOOD_PORTRAITS: Record<LaplaceThemeId, Record<LaplaceMood, string>> = {
     steampunk: {
         neutral: laplaceSteampunkImg,
-        happy: laplaceSteampunkImg,
-        serious: laplaceSteampunkImg,
+        happy: laplaceSteampunkHappyImg,
+        serious: laplaceSteampunkSeriousImg,
         surprised: laplaceSteampunkImg,
     },
     dieselpunk: {
         neutral: laplaceDieselpunkImg,
-        happy: laplaceDieselpunkImg,
-        serious: laplaceDieselpunkImg,
+        happy: laplaceDieselpunkHappyImg,
+        serious: laplaceDieselpunkSeriousImg,
         surprised: laplaceDieselpunkImg,
     },
     retro_future: {
         neutral: laplaceRetroFutureImg,
         happy: laplaceRetroFutureHappyImg,
-        serious: laplaceRetroFutureImg,
+        serious: laplaceRetroFutureSeriousImg,
         surprised: laplaceRetroFutureImg,
     },
     modern: {
         neutral: laplaceModernImg,
-        happy: laplaceModernImg,
-        serious: laplaceModernImg,
+        happy: laplaceModernHappyImg,
+        serious: laplaceModernSeriousImg,
         surprised: laplaceModernImg,
     },
     cyberpunk: {
         neutral: laplaceCyberpunkImg,
         happy: laplaceCyberpunkHappyImg,
-        serious: laplaceCyberpunkImg,
+        serious: laplaceCyberpunkSeriousImg,
         surprised: laplaceCyberpunkImg,
     },
     medieval: {
         neutral: laplaceMedievalImg,
         happy: laplaceMedievalHappyImg,
-        serious: laplaceMedievalImg,
+        serious: laplaceMedievalSeriousImg,
         surprised: laplaceMedievalImg,
     },
     solarpunk: {
         neutral: laplaceSolarpunkImg,
         happy: laplaceSolarpunkHappyImg,
-        serious: laplaceSolarpunkImg,
+        serious: laplaceSolarpunkSeriousImg,
         surprised: laplaceSolarpunkImg,
     },
     nasapunk: {
         neutral: laplaceNasapunkImg,
         happy: laplaceNasapunkHappyImg,
-        serious: laplaceNasapunkImg,
+        serious: laplaceNasapunkSeriousImg,
         surprised: laplaceNasapunkImg,
     },
     cosmopunk: {
         neutral: laplaceCosmopunkImg,
-        happy: laplaceCosmopunkImg,
-        serious: laplaceCosmopunkImg,
+        happy: laplaceCosmopunkHappyImg,
+        serious: laplaceCosmopunkSeriousImg,
         surprised: laplaceCosmopunkImg,
     },
 };

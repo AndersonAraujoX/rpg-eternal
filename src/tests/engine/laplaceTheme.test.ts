@@ -158,20 +158,14 @@ describe('laplaceTheme (AAA)', () => {
         // Assert
         expect(autoSteamSurvivor).toBe(getLaplacePortrait('survivor', 'neutral'));
         expect(autoSteamDirector).toBe(getLaplacePortrait('director', 'neutral'));
-        expect(autoDiesel).toBe(LAPLACE_THEME_PORTRAITS.dieselpunk);
+        expect(autoDiesel).toBe(LAPLACE_THEME_MOOD_PORTRAITS.dieselpunk.happy);
         expect(manualSteam).toBe(LAPLACE_THEME_PORTRAITS.steampunk);
     });
 
-    it('covers all 9 themes x 4 moods in LAPLACE_THEME_MOOD_PORTRAITS with distinct happy variants where generated', () => {
+    it('covers all 9 themes x 4 moods with 27 distinct neutral/happy/serious assets and safe fallbacks', () => {
         // Arrange
         const moods = ['neutral', 'happy', 'serious', 'surprised'] as const;
-        const withHappyArt: LaplaceThemeId[] = [
-            'cyberpunk',
-            'nasapunk',
-            'medieval',
-            'retro_future',
-            'solarpunk',
-        ];
+        const completedAssets: string[] = [];
 
         // Act & Assert
         for (const themeId of LAPLACE_THEME_IDS) {
@@ -180,12 +174,15 @@ describe('laplaceTheme (AAA)', () => {
                 expect(typeof src).toBe('string');
                 expect(src.length).toBeGreaterThan(0);
             }
+            const neutral = getLaplaceThemePortrait(themeId, 'neutral');
+            const happy = getLaplaceThemePortrait(themeId, 'happy');
+            const serious = getLaplaceThemePortrait(themeId, 'serious');
+            expect(happy).not.toBe(neutral);
+            expect(serious).not.toBe(neutral);
+            expect(serious).not.toBe(happy);
+            completedAssets.push(neutral, happy, serious);
         }
-        for (const themeId of withHappyArt) {
-            expect(getLaplaceThemePortrait(themeId, 'happy')).not.toBe(
-                getLaplaceThemePortrait(themeId, 'neutral')
-            );
-        }
+        expect(new Set(completedAssets).size).toBe(27);
         expect(getLaplaceThemePortrait('cyberpunk', 'invalid' as any)).toBe(
             LAPLACE_THEME_PORTRAITS.cyberpunk
         );
