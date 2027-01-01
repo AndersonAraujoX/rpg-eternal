@@ -1,4 +1,5 @@
 import type { Guild, GuildChampion, GuildRole } from './types';
+import { applyGuildXp } from './guild';
 
 /** Lutadores vencidos na Arena servem à guilda com nome, poder e uma função. */
 export const MAX_CHAMPIONS = 10;
@@ -47,6 +48,25 @@ export function addChampions(guild: Guild, recruits: Recruit[]): Guild {
         }
     }
     return { ...guild, champions };
+}
+
+export const RECRUIT_XP = 500;
+
+/** Saves antigos não têm a lista: os campeões atuais são os únicos recrutas conhecidos */
+const getRecruitedNames = (guild: Pick<Guild, 'champions' | 'recruited'>): string[] =>
+    [...(Array.isArray(guild.recruited) ? guild.recruited : []), ...getChampions(guild).map(c => c.name)];
+
+/** Nomes que ainda não entraram na guilda, sem repetir */
+export const getNewRecruits = (guild: Pick<Guild, 'champions' | 'recruited'>, recruits: Recruit[]): string[] => {
+    const known = new Set(getRecruitedNames(guild));
+    return [...new Set(recruits.map(r => r.name))].filter(name => name && !known.has(name));
+};
+
+/** Toda vitória na Arena dá XP; cada lutador vira membro uma vez só. Os mais fortes viram campeões. */
+export function recruitFighters(guild: Guild, recruits: Recruit[]): Guild {
+    const newcomers = getNewRecruits(guild, recruits);
+    const recruited = [...new Set([...getRecruitedNames(guild), ...newcomers])];
+    return addChampions({ ...applyGuildXp(guild, recruits.length * RECRUIT_XP, newcomers.length), recruited }, recruits);
 }
 
 export const setChampionRole = (guild: Guild, name: string, role: GuildRole): Guild =>

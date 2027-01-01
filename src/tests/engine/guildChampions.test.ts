@@ -2,7 +2,7 @@ import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { createGuild } from '../../engine/guild';
 import {
-    MAX_CHAMPIONS, addChampions, describeRoleBonus, getChampionStrength, getRoleBonus, setChampionRole
+    MAX_CHAMPIONS, addChampions, describeRoleBonus, getChampionStrength, getNewRecruits, getRoleBonus, recruitFighters, setChampionRole
 } from '../../engine/guildChampions';
 import { resolvePermanentBonuses } from '../../engine/permanentBonuses';
 import { useGuild } from '../../hooks/useGuild';
@@ -42,6 +42,26 @@ describe('campeões da guilda', () => {
         expect(getRoleBonus(setChampionRole(guild, 'Rex', 'support'), 'support')).toBe(4);
         expect(getRoleBonus(null, 'attack')).toBe(0);
         expect(describeRoleBonus('support', 4)).toBe('+4 de sucata por minuto');
+    });
+
+    it('o mesmo lutador vira membro uma vez só, mas toda vitória dá XP', () => {
+        const once = recruitFighters(base, [fighter('Rex', 500), fighter('Rex', 600)]);
+        expect(once).toMatchObject({ members: 2, level: 2, xp: 0 });
+        const again = recruitFighters(once, [fighter('Rex', 700)]);
+        expect(again).toMatchObject({ members: 2, xp: 500, champions: [{ name: 'Rex', power: 700 }] });
+    });
+
+    it('quem perdeu a vaga de campeão continua contado', () => {
+        const full = recruitFighters(base, Array.from({ length: MAX_CHAMPIONS + 1 }, (_, i) => fighter(`L${i}`, 1000 + i)));
+        expect(full.members).toBe(MAX_CHAMPIONS + 2);
+        expect(full.champions!.some(c => c.name === 'L0')).toBe(false);
+        expect(recruitFighters(full, [fighter('L0', 1000)]).members).toBe(full.members);
+    });
+
+    it('save antigo mantém os membros e reconhece os campeões atuais', () => {
+        const old = { ...addChampions(base, [fighter('Rex', 500)]), members: 37 };
+        expect(getNewRecruits(old, [fighter('Rex', 1), fighter('Lia', 1)])).toEqual(['Lia']);
+        expect(recruitFighters(old, [fighter('Rex', 900)]).members).toBe(37);
     });
 
     it('recrutar soma membro, XP e campeão de uma vez', () => {

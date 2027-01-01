@@ -1,6 +1,6 @@
 import { ROCKET_FLEET_BONUS, ROCKET_REWARDS, getRocketStarlight, refuelFromRocket } from '../engine/rocketRewards';
 import { getGuildClassMult } from '../engine/guild';
-import { getRoleBonus } from '../engine/guildChampions';
+import { getNewRecruits, getRoleBonus } from '../engine/guildChampions';
 import { calculateGuildContrabandDefenseBonus } from '../engine/socialBridges';
 import { useClanAssault } from './useClanAssault';
 import { useGuildExpedition } from './useGuildExpedition';
@@ -2031,8 +2031,10 @@ export const useGame = (
 
                     // Defeated fighter always joins guild (or waits in queue)
                     if (stateRef.current.guild) {
-                        guildState.recruitFighters([{ name: opponent.name, emoji: opponent.avatar, power: opponent.power }]);
-                        addLog(`⚔️ ${opponent.name} foi derrotado e juntou-se à sua Guilda! (+1 Membro, +500 XP da Guilda, +${gloryGain} Glória, +${goldReward} Ouro)`, 'achievement');
+                        const recruits = [{ name: opponent.name, emoji: opponent.avatar, power: opponent.power }];
+                        const isNew = getNewRecruits(stateRef.current.guild, recruits).length > 0;
+                        guildState.recruitFighters(recruits);
+                        addLog(`⚔️ ${opponent.name} foi derrotado${isNew ? ' e juntou-se à sua Guilda' : ' de novo e já é membro da sua Guilda'}! (${isNew ? '+1 Membro, ' : ''}+500 XP da Guilda, +${gloryGain} Glória, +${goldReward} Ouro)`, 'achievement');
                     } else {
                         setGuildQueue(q => [...q, { name: opponent.name, emoji: opponent.avatar, power: opponent.power }]);
                         addLog(`⚔️ ${opponent.name} foi derrotado e aguarda na Fila de Recrutas! Funde sua guilda para aceitá-lo (+${gloryGain} Glória, +${goldReward} Ouro).`, 'achievement');
@@ -2558,9 +2560,10 @@ export const useGame = (
                 if (!stateRef.current.guild || stateRef.current.guildQueue.length === 0) return;
                 const count = stateRef.current.guildQueue.length;
                 const xpGain = count * 500;
+                const newMembers = getNewRecruits(stateRef.current.guild, stateRef.current.guildQueue).length;
                 guildState.recruitFighters(stateRef.current.guildQueue);
                 setGuildQueue([]);
-                addLog(`🎖️ ${count} lutador(es) da Arena foram aceitos na sua Guilda! (+${count} Membros, +${xpGain} XP da Guilda)`, 'achievement');
+                addLog(`🎖️ A fila da Arena entrou na sua Guilda! (+${newMembers} ${newMembers === 1 ? 'Membro' : 'Membros'}, +${xpGain} XP da Guilda)`, 'achievement');
                 soundManager.playLevelUp();
             },
             summonTavernLine: (amount: number) => {

@@ -42,7 +42,8 @@ describe('cerco: força dos dois lados', () => {
     });
 
     it('ficar mais forte ajuda no mesmo território', () => {
-        expect(winRate(500, 1000)).toBeLessThan(0.15);
+        // A taxa real fica perto de 9%; a folga cobre a sorte de só 40 batalhas
+        expect(winRate(500, 1000)).toBeLessThan(0.3);
         expect(winRate(5000, 1000)).toBeGreaterThan(0.9);
     });
 

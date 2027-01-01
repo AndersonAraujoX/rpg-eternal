@@ -659,6 +659,8 @@ export interface Guild {
     weekly?: GuildWeekly;
     /** Lutadores vencidos na Arena, cada um com uma função */
     champions?: GuildChampion[];
+    /** Nomes de quem já entrou pela Arena: vencer de novo não soma outro membro */
+    recruited?: string[];
     /** Batalhas vencidas contra cada clã */
     clanVictories?: Record<string, number>;
     /** Só existem em saves antigos; migrateGuild converte em técnica */

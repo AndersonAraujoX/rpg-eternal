@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Guild, GuildRole, LogEntry, WeeklyTask } from '../engine/types';
 import { WEEKLY_POINTS, advanceWeekly } from '../engine/guildWeekly';
-import { addChampions, setChampionRole as withChampionRole, type Recruit } from '../engine/guildChampions';
+import { recruitFighters as withRecruits, setChampionRole as withChampionRole, type Recruit } from '../engine/guildChampions';
 import {
     CLAN_TECHNIQUES, MONUMENT_DEFINITIONS, applyGuildXp, cleanGuildName, createGuild, getClanVictories, getGuildNameError,
     getMonumentCost, getTechniqueLevel, learnTechnique, recordClanVictory
@@ -40,9 +40,9 @@ export const useGuild = (
         setGuild(prev => (prev ? applyGuildXp(prev, xp, newMembers) : prev));
     }, []);
 
-    /** Lutadores da Arena: +1 membro e +500 XP cada, e os mais fortes viram campeões */
+    /** Lutadores vencidos na Arena entram na guilda */
     const recruitFighters = useCallback((recruits: Recruit[]) => {
-        setGuild(prev => (prev ? addChampions(applyGuildXp(prev, recruits.length * 500, recruits.length), recruits) : prev));
+        setGuild(prev => (prev ? withRecruits(prev, recruits) : prev));
     }, []);
 
     const setChampionRole = useCallback((name: string, role: GuildRole) => {
