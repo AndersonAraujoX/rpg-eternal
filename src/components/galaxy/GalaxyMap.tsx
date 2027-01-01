@@ -15,7 +15,6 @@ interface GalaxyMapProps {
     starlightScanner?: number;
     megTechs?: string[];
     onConquer: (sector: GalaxySector) => void;
-    onExplore: (sector: GalaxySector) => void;
     /** Ações extras no painel do setor, como despachar naves */
     renderSectorActions?: (sector: GalaxySector) => ReactNode;
 }
@@ -39,7 +38,7 @@ function SectorGlyph({ type, size = 18 }: { type: GalaxySector['type']; size?: n
     );
 }
 
-export function GalaxyMap({ sectors, spaceship, partyPower, starlightScanner = 0, megTechs, onConquer, onExplore, renderSectorActions }: GalaxyMapProps) {
+export function GalaxyMap({ sectors, spaceship, partyPower, starlightScanner = 0, megTechs, onConquer, renderSectorActions }: GalaxyMapProps) {
     const [selectedId, setSelectedId] = useState<string | null>(null);
     const range = getJumpRange(spaceship);
     const jumpCost = getJumpFuelCost(megTechs?.includes(WARP_TECH_ID) ?? false);
@@ -145,16 +144,14 @@ export function GalaxyMap({ sectors, spaceship, partyPower, starlightScanner = 0
                             ))}
                         </ul>
                     )}
-                    {selected.state === 'owned' ? (
-                        <button type="button" onClick={() => onExplore(selected.sector)} className={`px-3 py-2 text-xs font-bold ${theme.secondaryButtonClass}`}>Explorar de novo</button>
-                    ) : (
+                    {selected.state !== 'owned' && (
                         <button
                             type="button"
                             disabled={selected.missing.length > 0}
                             onClick={() => onConquer(selected.sector)}
                             className={`px-3 py-2 text-xs font-bold disabled:cursor-not-allowed ${selected.missing.length ? 'bg-zinc-800 text-zinc-500 border border-zinc-700' : theme.primaryButtonClass}`}
                         >
-                            {selected.missing.length ? `Falta: ${selected.missing.map(r => r.label).join(', ')}` : 'Iniciar conquista'}
+                            {selected.missing.length ? `Falta: ${selected.missing.map(r => r.label).join(', ')}` : 'Conquistar setor'}
                         </button>
                     )}
                     {renderSectorActions?.(selected.sector)}

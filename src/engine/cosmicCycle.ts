@@ -59,6 +59,7 @@ export interface CosmicCycleSummary {
         mithril: number;
         souls: number;
         starlight: number;
+        starFragments: number;
     };
     starForgeSynergy: {
         galaxyQualityBonus: number;
@@ -87,7 +88,7 @@ export function computeCosmicCycleSummary(input: CosmicCycleInput): CosmicCycleS
     const missions = input.missions ?? [];
 
     const totalSectors = galaxy.length;
-    const sectorsOwned = galaxy.filter(s => s.isOwned).length;
+    const sectorsOwned = galaxy.filter(s => s?.isOwned).length;
     const completionPercent = totalSectors > 0 ? Math.round((sectorsOwned / totalSectors) * 100) : 0;
 
     const fleetCount = ships.length;
@@ -126,7 +127,9 @@ export function computeCosmicCycleSummary(input: CosmicCycleInput): CosmicCycleS
 export function refineSpaceOreToStarFragments(
     oreId: string,
     spaceOres: Record<string, number>,
-    recipes: readonly SpaceOreRefineRecipe[] = SPACE_ORE_REFINE_RECIPES
+    recipes: readonly SpaceOreRefineRecipe[] = SPACE_ORE_REFINE_RECIPES,
+    /** `Infinity` refina todo o estoque */
+    batches = 1
 ): RefineSpaceOreResult {
     const recipe = recipes.find(r => r.oreId === oreId);
     if (!recipe) {
@@ -138,14 +141,15 @@ export function refineSpaceOreToStarFragments(
         return { ok: false, reason: 'insufficient_ore' };
     }
 
+    const done = Math.max(1, Math.min(batches, Math.floor(available / recipe.oreCost)));
     return {
         ok: true,
         oreId: recipe.oreId,
-        oreSpent: recipe.oreCost,
-        starFragmentsGained: recipe.starFragmentsGain,
+        oreSpent: recipe.oreCost * done,
+        starFragmentsGained: recipe.starFragmentsGain * done,
         updatedOres: {
             ...spaceOres,
-            [recipe.oreId]: available - recipe.oreCost
+            [recipe.oreId]: available - recipe.oreCost * done
         }
     };
 }

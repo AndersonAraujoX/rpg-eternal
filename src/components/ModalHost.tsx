@@ -206,7 +206,7 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
     patronDeity, deityLevel, deityFavor, deityEnergy, pledgeDeity, offerToDeity,
     runes, craftRune, socketRune, combineRunes, invokeWeather,
     roguelikeRun,
-    preparePlanetaryRun, clearPlanetaryExpedition,
+    clearPlanetaryExpedition,
     backroomsExplorers, backroomsOutpost, backroomsResources, backroomsLogs,
     recruitExplorer, enlistMegHero, dismissMegHero, sendExplorer, recallExplorer, restExplorer, adjustSector, requestEmergencyRescue, backroomsStudy, useAlmondWater,
     upgradeOutpost, craftGear, backroomsUnlockedTechs, researchTech,
@@ -688,11 +688,6 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
           starlightUpgrades={starlightUpgrades}
           spaceship={spaceship}
           onUpgradeShip={upgradeSpaceship}
-          onPreparePlanetaryRun={(sector) => {
-            preparePlanetaryRun(sector.id, sector.name, sector.type as any, sector.level);
-            setShowGalaxy(false);
-            setShowRiftModal(true);
-          }}
           fusionLoops={fusion}
           industryInventory={industry.inventory}
           rocketsLaunched={industry.rocketsLaunched}

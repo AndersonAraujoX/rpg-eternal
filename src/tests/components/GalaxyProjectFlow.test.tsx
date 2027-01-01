@@ -22,7 +22,7 @@ const Modal = ({ ctx, onProjectStage }: { ctx: FusionLoopsContext; onProjectStag
     const fusion = useFusionLoops(ctx);
     React.useEffect(() => { fusion.hydrate({ spaceOres: { starlight_ore: 2500, void_alloy: 1000 } }); }, [fusion.hydrate]);
     return <GalaxyModal isOpen onClose={vi.fn()} galaxy={galaxy} onConquer={vi.fn()} partyPower={1} starlightUpgrades={{}}
-        spaceship={INITIAL_SPACESHIP} onUpgradeShip={vi.fn()} onPreparePlanetaryRun={vi.fn()} fusionLoops={fusion}
+        spaceship={INITIAL_SPACESHIP} onUpgradeShip={vi.fn()} fusionLoops={fusion}
         industryInventory={{ steel_plate: 1000 }} megTechs={['space_warp']} rocketsLaunched={2} onProjectStage={onProjectStage} />;
 };
 

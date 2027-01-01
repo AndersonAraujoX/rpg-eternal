@@ -1,5 +1,5 @@
 import { rarityLabel, statLabel, resourceLabel } from '../utils/labels';
-import { ROCKET_FLEET_BONUS, ROCKET_REWARDS, WARP_TECH_ID, getRocketStarlight, refuelFromRocket } from '../engine/rocketRewards';
+import { ROCKET_FLEET_BONUS, ROCKET_REWARDS, getRocketStarlight, refuelFromRocket } from '../engine/rocketRewards';
 import { getGuildClassMult } from '../engine/guild';
 import { getNewRecruits, getRoleBonus } from '../engine/guildChampions';
 import { calculateGuildContrabandDefenseBonus } from '../engine/socialBridges';
@@ -124,7 +124,7 @@ import { useHybridAvatar } from './useHybridAvatar';
 import { useExpeditionModes } from './useExpeditionModes';
 import { useLogistics } from './useLogistics';
 import { useMegFrontier } from './useMegFrontier';
-import { getArmadaEscort, getVoidPortalLoot } from '../engine/spaceFleet';
+import { SPACE_ORES, getArmadaEscort, getVoidPortalLoot } from '../engine/spaceFleet';
 import { getProjectBonuses } from '../engine/galaxyProject';
 import { GALAXY_INCOME_SECONDS, boostGalaxyIncome, calculateGalaxyIncome, calculateHazardYield, isSectorVisible } from '../engine/galaxy';
 import { useAriaMissions } from './useAriaMissions';
@@ -852,6 +852,7 @@ export const useGame = (
 
     /** Luz Estelar é rara: a fração do Observatório acumula em vez de sumir no arredondamento. */
     const starlightFraction = useRef(0);
+    const fragmentFraction = useRef(0);
     const projectStarlightRef = useRef(1);
     projectStarlightRef.current = projectBonuses.starlightMult;
     const gainStarlight = useCallback((amount: number) => {
@@ -985,7 +986,7 @@ export const useGame = (
     }), [galaxyState.galaxy, backrooms.backroomsUnlockedTechs, fusion.state.ships, fusion.state.missions, projectBonuses.forgePerfectBonus]);
 
     const refineSpaceOre = useCallback((oreId: string) => {
-        const res = refineSpaceOreToStarFragments(oreId, fusion.state.spaceOres);
+        const res = refineSpaceOreToStarFragments(oreId, fusion.state.spaceOres, undefined, Infinity);
         if (!res.ok) {
             if (res.reason === 'insufficient_ore') {
                 addLog('Minério espacial insuficiente para refinar em Fragmentos Estelares.', 'error');
@@ -995,7 +996,7 @@ export const useGame = (
         const consumed = fusion.consumeSpaceOre(res.oreId, res.oreSpent);
         if (!consumed) return;
         setResources(r => ({ ...r, starFragments: (r.starFragments || 0) + res.starFragmentsGained }));
-        addLog(`Forja Estelar: refinou ${res.oreSpent} ${res.oreId} em +${res.starFragmentsGained} Fragmentos Estelares.`, 'loot');
+        addLog(`Forja Estelar: refinou ${res.oreSpent} ${SPACE_ORES[res.oreId]?.name ?? res.oreId} em +${res.starFragmentsGained} Fragmentos Estelares.`, 'loot');
     }, [fusion, setResources, addLog]);
 
 
@@ -1474,6 +1475,12 @@ export const useGame = (
             const hazard = calculateHazardYield(galaxyState.galaxy);
             const starlight = (rewards.starlight + hazard.starlight) * GALAXY_INCOME_SECONDS / 60;
             if (starlight > 0) gainStarlight(starlight);
+            fragmentFraction.current += rewards.starFragments * GALAXY_INCOME_SECONDS / 60;
+            const fragments = Math.floor(fragmentFraction.current + 1e-9);
+            if (fragments > 0) {
+                fragmentFraction.current -= fragments;
+                setResources(r => ({ ...r, starFragments: (r.starFragments || 0) + fragments }));
+            }
             fusion.addSpaceOre('astral_platinum', hazard.platinum);
         }, GALAXY_INCOME_SECONDS * 1000);
         return () => clearInterval(timer);
@@ -2035,7 +2042,24 @@ export const useGame = (
                 setArenaAdrenalineActive(true);
                 addLog("💉 Injeção de Adrenalina preparada para a próxima luta na Arena!", "success");
             },
-            attackSector: (id: string) => galaxyState.attackSector(id, backrooms.backroomsUnlockedTechs.includes(WARP_TECH_ID)),
+            attackSector: (id: string) => {
+                const sector = galaxyState.attackSector(id, {
+                    partyPower: stateRef.current.partyPower,
+                    starlightScanner: stateRef.current.starlightUpgrades.galaxy_scanner || 0,
+                    megTechs: backrooms.backroomsUnlockedTechs
+                });
+                if (!sector) return;
+                const relics = Math.floor(Math.random() * 2) + 1;
+                const portal = getVoidPortalLoot(backrooms.backroomsUnlockedTechs, 1 + sector.level / 100);
+                setUnpurifiedRelics(r => r + relics);
+                setResources(r => ({ ...r, starFragments: (r.starFragments || 0) + sector.level }));
+                if (portal.voidMatter > 0) {
+                    setCosmicDust(d => d + portal.cosmicDust);
+                    setVoidMatter(v => v + portal.voidMatter);
+                }
+                addLog(`${sector.name} conquistado! +${sector.level} Fragmentos Estelares e +${relics} Relíquias Não Purificadas.`
+                    + (portal.voidMatter > 0 ? ` O Portal trouxe +${portal.cosmicDust} Poeira Cósmica e +${portal.voidMatter} Matéria do Vazio.` : ''), 'achievement');
+            },
             upgradeTerritory: (id: string) => {
                 const t = stateRef.current.territories.find((t: any) => t.id === id);
                 if (!t || t.owner !== 'player') return;
@@ -2496,7 +2520,7 @@ export const useGame = (
                     setResources(r => ({ ...r, starFragments: r.starFragments - fCost }));
                     setItems(p => [...p, item]);
                     setStarForgeDailyUses(u => u + 1);
-                    addLog(`Forged ${item.name}!`, 'achievement');
+                    addLog(`Forja Estelar: ${item.name} forjada!`, 'achievement');
                 }
             },
             foundGuild: (name: string) => guildState.foundGuild(name),

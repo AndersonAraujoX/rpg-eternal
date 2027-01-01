@@ -5,7 +5,7 @@ import { GalaxyMap } from '../../components/galaxy/GalaxyMap';
 import { INITIAL_GALAXY } from '../../engine/galaxy';
 import { INITIAL_SPACESHIP } from '../../engine/initialData';
 
-const props = { spaceship: INITIAL_SPACESHIP, partyPower: 1e9, onConquer: vi.fn(), onExplore: vi.fn() };
+const props = { spaceship: INITIAL_SPACESHIP, partyPower: 1e9, onConquer: vi.fn() };
 const own = (...ids: string[]) => INITIAL_GALAXY.map(s => ({ ...s, isOwned: ids.includes(s.id) }));
 
 describe('mapa estelar', () => {
@@ -39,10 +39,10 @@ describe('mapa estelar', () => {
         const onConquer = vi.fn();
         const { rerender } = render(<GalaxyMap {...props} onConquer={onConquer} sectors={own()} />);
         fireEvent.click(screen.getByRole('button', { name: /^Terra Nova/ }));
-        fireEvent.click(screen.getByRole('button', { name: 'Iniciar conquista' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Conquistar setor' }));
         expect(onConquer).toHaveBeenCalledWith(expect.objectContaining({ id: 'g1' }));
         rerender(<GalaxyMap {...props} sectors={own('g1')} />);
-        expect(screen.getByRole('button', { name: 'Explorar de novo' })).toBeTruthy();
+        expect(screen.queryByRole('button', { name: 'Conquistar setor' })).toBeNull();
         expect(screen.queryByTestId('requirement-range')).toBeNull();
     });
 });

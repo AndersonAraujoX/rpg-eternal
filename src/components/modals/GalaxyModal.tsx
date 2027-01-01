@@ -26,7 +26,6 @@ interface GalaxyModalProps {
     starlightUpgrades: Record<string, number>;
     spaceship: Spaceship;
     onUpgradeShip: (part: 'shields' | 'engine' | 'scanners') => void;
-    onPreparePlanetaryRun: (sector: GalaxySector) => void;
     fusionLoops?: FusionLoops;
     industryInventory?: Record<string, number>;
     /** Pesquisas da M.E.G.; sem a lista, nada fica oculto nem travado */
@@ -46,7 +45,7 @@ const HAZARD_LABELS: Record<SectorHazard, string> = { low: 'Baixo', medium: 'Mé
 
 export const GalaxyModal: React.FC<GalaxyModalProps> = ({
     isOpen, onClose, galaxy, onConquer, partyPower, starlightUpgrades, spaceship, onUpgradeShip,
-    onPreparePlanetaryRun, fusionLoops, industryInventory, megTechs, rocketsLaunched = 0, megFrontier,
+    fusionLoops, industryInventory, megTechs, rocketsLaunched = 0, megFrontier,
     cosmicCycle, onOpenStarForge, onOpenIndustry, onProjectStage
 }) => {
     const [view, setView] = useState<'map' | 'hangar' | 'fleet' | 'armada' | 'project'>('map');
@@ -174,8 +173,7 @@ export const GalaxyModal: React.FC<GalaxyModalProps> = ({
                             partyPower={partyPower}
                             starlightScanner={starlightUpgrades['galaxy_scanner'] || 0}
                             megTechs={megTechs}
-                            onConquer={sector => { onConquer(sector.id); onPreparePlanetaryRun(sector); }}
-                            onExplore={onPreparePlanetaryRun}
+                            onConquer={sector => onConquer(sector.id)}
                         />
                     ) : view === 'hangar' ? (
                         <div className="p-8 h-full bg-stone-900 overflow-y-auto">

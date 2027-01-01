@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import type { GalaxySector, Territory, Spaceship, LogEntry } from '../engine/types';
-import { FUEL_REGEN, getJumpFuelCost } from '../engine/rocketRewards';
+import { FUEL_REGEN, WARP_TECH_ID, getJumpFuelCost } from '../engine/rocketRewards';
 import { soundManager } from '../engine/sound';
-import { INITIAL_GALAXY, calculateGalaxyIncome, calculateGalaxyBuffs } from '../engine/galaxy';
+import { INITIAL_GALAXY, calculateGalaxyBuffs, calculateGalaxyIncome, isSectorVisible } from '../engine/galaxy';
+import { getSectorRequirements } from '../engine/sectorRequirements';
 
 export const useGalaxy = (
     initialGalaxy: GalaxySector[],
@@ -17,32 +18,30 @@ export const useGalaxy = (
     const [spaceship, setSpaceship] = useState<Spaceship>(initialSpaceship);
 
 
-    const attackSector = (sectorId: string, hasWarpDrive: boolean = false, hasDreadnought: boolean = false) => {
+    /** Conquista o setor na hora se tudo o que o mapa pede estiver atendido. Devolve o setor só quando ele é tomado. */
+    const attackSector = (
+        sectorId: string, { partyPower, starlightScanner = 0, megTechs = [] }: { partyPower: number; starlightScanner?: number; megTechs?: readonly string[] }
+    ): GalaxySector | null => {
         const sector = galaxy.find(s => s.id === sectorId);
-        if (!sector || sector.isOwned) return;
+        if (!sector || sector.isOwned || !isSectorVisible(sector, megTechs)) return null;
 
-        const fuelCost = getJumpFuelCost(hasWarpDrive);
-        if (spaceship.fuel < fuelCost) {
-            addLog("Combustível insuficiente para o salto! Aguarde a regeneração.", 'error');
-            return;
+        const fuelCost = getJumpFuelCost(megTechs.includes(WARP_TECH_ID));
+        const missing = getSectorRequirements(sector, spaceship, partyPower, starlightScanner, fuelCost).find(r => !r.met);
+        if (missing) {
+            addLog(`${sector.name}: falta ${missing.label}. ${missing.hint}`, 'error');
+            return null;
         }
 
-        if (spaceship.hull <= 0 && !hasDreadnought) {
-            addLog("Casco destruído! Repare a nave antes de atacar.", 'error');
-            return;
-        }
-
-        setSpaceship(prev => ({ 
-            ...prev, 
+        const upgradesEngine = sector.type === 'star' && sector.level >= 100;
+        setSpaceship(prev => ({
+            ...prev,
             fuel: Math.max(0, prev.fuel - fuelCost),
-            maxHull: hasDreadnought ? Math.max(prev.maxHull, 500) : prev.maxHull
+            ...(upgradesEngine ? { parts: { ...prev.parts, engine: prev.parts.engine + 1 }, level: prev.level + 1 } : {})
         }));
-        
-        if (hasWarpDrive) {
-            addLog(`🌌 Salto de Dobra Espacial Instantâneo para o setor ${sector.name}!`, 'achievement');
-        } else {
-            addLog(`Nave saltou para o setor ${sector.name}! Iniciando missão de conquista.`, 'info');
-        }
+        setGalaxy(prev => prev.map(s => s.id === sectorId ? { ...s, isOwned: true } : s));
+        if (upgradesEngine) addLog('O Motor da nave subiu um nível pela conquista de uma Estrela!', 'achievement');
+        soundManager.playLevelUp();
+        return sector;
     };
 
     const upgradeSpaceship = (part: keyof Spaceship['parts']) => {

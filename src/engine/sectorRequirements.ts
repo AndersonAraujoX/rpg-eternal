@@ -52,7 +52,7 @@ export function getSectorRequirements(sector: GalaxySector, ship: Spaceship, par
 }
 
 const PASSIVE_LABEL: Partial<Record<GalaxySector['reward']['type'], string>> = {
-    global_gold: 'de ouro em todo o jogo', global_damage: 'de dano dos heróis', global_xp: 'de XP', mining_speed: 'de velocidade de mineração'
+    global_gold: 'de ouro em todo o jogo', global_damage: 'de dano dos heróis', global_xp: 'de XP', mining_speed: 'de velocidade da Fábrica'
 };
 const INCOME_LABEL = { gold: 'de ouro', mithril: 'de mithril', souls: 'almas' } as const;
 
@@ -68,6 +68,7 @@ export function describeSectorYield(sector: GalaxySector, techs: readonly string
     const parts = [
         passive && `+${Math.round(reward.value * 100)}% ${passive}`,
         key && `+${income[key].toLocaleString('pt-BR')} ${INCOME_LABEL[key]} a cada ${GALAXY_INCOME_SECONDS} s`,
+        income.starFragments > 0 && `+${income.starFragments} Fragmentos Estelares por minuto`,
         starlight > 0 && `+${starlight} de Luz Estelar por minuto`,
         hazard.platinum > 0 && `+${hazard.platinum} de Platina Astral a cada ${GALAXY_INCOME_SECONDS} s`
     ].filter(Boolean);

@@ -78,7 +78,8 @@ describe('🔬 Backrooms Tech Integration with Industry and Galaxy', () => {
             const rewards = calculateGalaxyIncome(mockOwned);
 
             expect(rewards.starlight).toBeGreaterThan(0);
-            expect(rewards.gold).toBeGreaterThan(0);
+            expect(rewards.gold).toBe(0);
+            expect(rewards.starFragments).toBeGreaterThan(0);
         });
     });
 });

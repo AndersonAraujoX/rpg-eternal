@@ -179,7 +179,8 @@ function App() {
 
       const relicGearCount = town?.relics?.find(r => r.id === 'relic_gear')?.count || 0;
       const costReduction = relicGearCount * 0.10;
-      industrySpeedMult *= globalModifiers.doctrine.industrySpeed * getMegFactorySpeed(backroomsUnlockedTechs);
+      industrySpeedMult *= globalModifiers.doctrine.industrySpeed * getMegFactorySpeed(backroomsUnlockedTechs)
+        * (1 + game.cosmicCycle.buffs.miningSpeedBonus); // setores conquistados e naves da Frota
       industry.processTick(1 * industrySpeedMult, costReduction, isFighting(heroes, tower));
 
       // Máquinas que saíram do jogo: o ouro volta uma única vez, já com o save carregado
