@@ -24,7 +24,6 @@ import type { OfficeId } from '../engine/offices';
 import { OfficePostPanel } from './OfficePostPanel';
 import { AlchemyPotionSelect, CurseChoices, ExpeditionTargetSelect, ForgeOreSelect, MerchantWishlist, OfferingLimits } from './OfficeSettings';
 import type { EternityTabId } from './modals/EternityHubModal';
-import { IncursionsHubModal, IncursionsDungeonLobby, type IncursionTabId } from './modals/IncursionsHubModal';
 
 // Lazy-loaded modal components (Code Splitting)
 const ShopModal = lazyNamed(() => import('./modals/ShopModal'), 'ShopModal');
@@ -52,7 +51,6 @@ const StarlightModal = lazyNamed(() => import('./modals/StarlightModal'), 'Starl
 const LogModal = lazyNamed(() => import('./modals/LogModal'), 'LogModal');
 const GalaxyModal = lazyNamed(() => import('./modals/GalaxyModal'), 'GalaxyModal');
 const LeaderboardModal = lazyNamed(() => import('./modals/LeaderboardModal'), 'LeaderboardModal');
-const DungeonModal = lazyNamed(() => import('./modals/DungeonModal'), 'DungeonModal');
 const StarForgeModal = lazyNamed(() => import('./modals/StarForgeModal'), 'StarForgeModal');
 const FishingModal = lazyNamed(() => import('./modals/FishingModal'), 'FishingModal');
 const AlchemyModal = lazyNamed(() => import('./modals/AlchemyModal'), 'AlchemyModal');
@@ -64,7 +62,6 @@ const EternityHubModal = lazyNamed(() => import('./modals/EternityHubModal'), 'E
 const EternityPortalOverview = lazyNamed(() => import('./modals/EternityHubModal'), 'EternityPortalOverview');
 const EternityAscensionOverview = lazyNamed(() => import('./modals/EternityHubModal'), 'EternityAscensionOverview');
 const GardenModal = lazyNamed(() => import('./modals/GardenModal'), 'GardenModal');
-const DungeonMasteryModal = lazyNamed(() => import('./modals/DungeonMasteryModal'), 'DungeonMasteryModal');
 const MarketModal = lazyNamed(() => import('./modals/MarketModal'), 'MarketModal');
 const RiftModal = lazyNamed(() => import('./modals/RiftModal'), 'RiftModal');
 const GuildWarModal = lazyNamed(() => import('./modals/GuildWarModal'), 'GuildWarModal');
@@ -94,8 +91,6 @@ export interface ModalVisibilityState {
   setShowDailyRewards: (v: boolean) => void;
   showMarket: boolean;
   setShowMarket: (v: boolean) => void;
-  showMastery: boolean;
-  setShowMastery: (v: boolean) => void;
   showRiftModal: boolean;
   setShowRiftModal: (v: boolean) => void;
   showHelp: boolean;
@@ -192,19 +187,18 @@ export interface ModalHostProps {
 export function ModalHost({ game, industry, modals, importString, setImportString, showLockedSystems = false, onToggleShowLockedSystems }: ModalHostProps) {
   const {
     heroes, boss, logs, gameSpeed, souls, gold, divinity, pets, offlineGains,
-    talents, cards, constellations, dungeonActive, resources, items, keys, riftFragments,
+    talents, cards, constellations, resources, items, riftFragments,
     tower, guild, voidMatter, voidActive, voidTimer, worldBossCooldownUntil, worldBossSiegeShieldUntil,
     arenaRank, glory, quests, achievements, starlight, starlightUpgrades, recordBossLevel, autoSellRarity, autoFeedPets, arenaOpponents,
     victory, classMastery, actions, partyPower, theme, galaxy, monsterKills, gameStats,
     outerSpaceUnlocked, assignHero, showCampfire, setShowCampfire, setOuterSpaceUnlocked,
     activeExpeditions, activePotions, gardenPlots, setGardenPlots, setResources, setGold,
     marketStock, marketTimer, buyMarketItem, setItems, setAchievements, setBuildings,
-    dungeonMastery, buyMasteryUpgrade, activeRift, riftTimer, exitRift,
+    activeRift, riftTimer, exitRift,
     startRift, selectBlessing, riftState, worldBoss, worldBossDamage, worldBossCanClaim,
     breedPets, territories, buildings, upgradeBuilding,
     dailyQuests, dailyLoginClaimed, claimLoginReward, claimDailyQuest, titleStats,
-    spaceship, upgradeSpaceship, dungeonState, moveDungeon, exitDungeon,
-    handleDungeonEvent, descendDungeon, synergies, voidAscensions, activeEvent,
+    spaceship, upgradeSpaceship, synergies, voidAscensions, activeEvent,
     prestigeNodes, guildQueue, setSouls, setDivinity, setStarlight, setHeroes, setGameSpeed,
     portalConfig, setPortalConfig, monuments, enshrineHero,
     patronDeity, deityLevel, deityFavor, deityEnergy, pledgeDeity, offerToDeity,
@@ -234,7 +228,7 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
   const {
     showShop, setShowShop, showTown, setShowTown, showIndustry, setShowIndustry, industryTab,
     showDailyRewards, setShowDailyRewards,
-    showMarket, setShowMarket, showMastery, setShowMastery, showRiftModal, setShowRiftModal,
+    showMarket, setShowMarket, showRiftModal, setShowRiftModal,
     showHelp, setShowHelp, showPrestigeTree, setShowPrestigeTree, showTavern, setShowTavern,
     showStars, setShowStars, showBestiary, setShowBestiary, showDevTools, setShowDevTools,
     showStats, setShowStats, showSettings, setShowSettings, showForge, setShowForge,
@@ -254,8 +248,6 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
   const [townView, setTownView] = useState<'overview' | 'pantheon' | 'deities' | 'sanctuary'>('overview');
   const [showPortalOverview, setShowPortalOverview] = useState(false);
   const [showAscension, setShowAscension] = useState(false);
-  const [incursionTabOverride, setIncursionTabOverride] = useState<IncursionTabId | null>(null);
-  const [openTacticalInHub, setOpenTacticalInHub] = useState(false);
   // A Vila só abre direto numa aba quando vem da tela de Ofícios
   useEffect(() => { if (!showTown) setTownView('overview'); }, [showTown]);
 
@@ -331,40 +323,11 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
     }
   }
 
-  const hasIncursionOpen = Boolean(showRiftModal || dungeonActive || showMastery || openTacticalInHub);
-  const activeIncursionTab: IncursionTabId | null = !hasIncursionOpen
-    ? null
-    : (incursionTabOverride ?? (showMastery ? 'mastery' : (dungeonActive || openTacticalInHub) ? 'dungeon' : 'rifts'));
-
-  const incursionLockedTabs: Partial<Record<IncursionTabId, string>> = {};
-  const riftsAccess = isDestinationUnlocked('rifts', provisionsAccessState);
-  if (!riftsAccess.unlocked) {
-    incursionLockedTabs.rifts = riftsAccess.reason || 'Requisitos não atingidos.';
-  }
-  const dungeonAccess = isDestinationUnlocked('dungeon', provisionsAccessState);
-  if (!dungeonActive && !dungeonAccess.unlocked) {
-    incursionLockedTabs.dungeon = dungeonAccess.reason || 'Requisitos não atingidos.';
-    incursionLockedTabs.mastery = dungeonAccess.reason || 'Requisitos não atingidos.';
-  }
-
-  const closeIncursionsHub = () => {
-    setIncursionTabOverride(null);
-    setOpenTacticalInHub(false);
-    setShowMastery(false);
+  const closeRifts = () => {
     if (roguelikeRun.planetaryExpedition) {
       clearPlanetaryExpedition();
     }
     setShowRiftModal(false);
-    if (dungeonActive) {
-      exitDungeon();
-    }
-  };
-
-  const selectIncursionTab = (tab: IncursionTabId) => {
-    if (incursionLockedTabs[tab]) return;
-    setIncursionTabOverride(tab);
-    setShowRiftModal(tab === 'rifts');
-    setShowMastery(tab === 'mastery');
   };
 
   const eternityLockedTabs: Partial<Record<EternityTabId, string>> = {};
@@ -915,84 +878,24 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
         </div>
       )}
 
-      {/* HUB UNIFICADO: FENDAS & MASMORRAS */}
-      {activeIncursionTab && (
-        <IncursionsHubModal
+      {showRiftModal && (
+        <RiftModal
           isOpen
-          activeTab={activeIncursionTab}
-          onSelectTab={selectIncursionTab}
-          onClose={closeIncursionsHub}
-          summary={{
-            keys: keys || 0,
-            dungeonTokens: resources.dungeonTokens || 0,
-            highestRiftFloor: gameStats?.highestRiftFloor || 0,
-            riftFragments: riftFragments || 0,
-            dungeonActive: Boolean(dungeonActive),
-            riftActive: Boolean(riftState?.active),
-          }}
-          lockedTabs={incursionLockedTabs}
-          showLockedSystems={showLockedSystems}
-          renderTab={(tab) => {
-            if (tab === 'rifts') {
-              return (
-                <RiftModal
-                  embedded
-                  isOpen
-                  onClose={closeIncursionsHub}
-                  riftState={riftState}
-                  startRift={startRift}
-                  selectBlessing={selectBlessing}
-                  exitRift={exitRift}
-                  gameStats={gameStats}
-                  expeditionModes={expeditionModes}
-                  cards={cards}
-                  industryInventory={industry.inventory}
-                  mechanizedCardsFused={mechanizedCardsFused}
-                  fuseMechanizedCards={fuseMechanizedCards}
-                  collectionBonus={collectionBonus}
-                  resolveRiftEvent={actions.resolveRiftEvent}
-                  planetaryExpedition={roguelikeRun.planetaryExpedition}
-                />
-              );
-            }
-            if (tab === 'mastery') {
-              return (
-                <DungeonMasteryModal
-                  embedded
-                  isOpen
-                  onClose={closeIncursionsHub}
-                  mastery={dungeonMastery}
-                  tokens={resources.dungeonTokens || 0}
-                  buyUpgrade={buyMasteryUpgrade}
-                />
-              );
-            }
-            if (dungeonActive || openTacticalInHub) {
-              return (
-                <DungeonModal
-                  embedded
-                  dungeon={dungeonState}
-                  onMove={(dx, dy) => {
-                    const event = moveDungeon(dx, dy);
-                    if (event) handleDungeonEvent(event);
-                  }}
-                  onDescend={descendDungeon}
-                  onExit={exitDungeon}
-                  onOpenMastery={() => selectIncursionTab('mastery')}
-                  expeditionModes={expeditionModes}
-                  tacticalOpen={openTacticalInHub}
-                  onCloseTactical={() => setOpenTacticalInHub(false)}
-                />
-              );
-            }
-            return (
-              <IncursionsDungeonLobby
-                keys={keys || 0}
-                onEnterDungeon={() => actions.enterDungeon?.(boss?.level || 1)}
-                onOpenTactical={expeditionModes ? () => setOpenTacticalInHub(true) : undefined}
-              />
-            );
-          }}
+          onClose={closeRifts}
+          riftState={riftState}
+          startRift={startRift}
+          selectBlessing={selectBlessing}
+          exitRift={exitRift}
+          gameStats={gameStats}
+          expeditionModes={expeditionModes}
+          cards={cards}
+          industryInventory={industry.inventory}
+          mechanizedCardsFused={mechanizedCardsFused}
+          fuseMechanizedCards={fuseMechanizedCards}
+          collectionBonus={collectionBonus}
+          resolveRiftEvent={actions.resolveRiftEvent}
+          planetaryExpedition={roguelikeRun.planetaryExpedition}
+          riftFragments={riftFragments || 0}
         />
       )}
       {showGuildWar && (() => {
@@ -1052,42 +955,6 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
       provisionsLockedTabs[key] = access.reason || 'Requisitos não atingidos.';
     }
   }
-
-  const hasIncursionOpen = Boolean(showRiftModal || dungeonActive || showMastery || openTacticalInHub);
-  const activeIncursionTab: IncursionTabId | null = !hasIncursionOpen
-    ? null
-    : (incursionTabOverride ?? (showMastery ? 'mastery' : (dungeonActive || openTacticalInHub) ? 'dungeon' : 'rifts'));
-
-  const incursionLockedTabs: Partial<Record<IncursionTabId, string>> = {};
-  const riftsAccess = isDestinationUnlocked('rifts', provisionsAccessState);
-  if (!riftsAccess.unlocked) {
-    incursionLockedTabs.rifts = riftsAccess.reason || 'Requisitos não atingidos.';
-  }
-  const dungeonAccess = isDestinationUnlocked('dungeon', provisionsAccessState);
-  if (!dungeonActive && !dungeonAccess.unlocked) {
-    incursionLockedTabs.dungeon = dungeonAccess.reason || 'Requisitos não atingidos.';
-    incursionLockedTabs.mastery = dungeonAccess.reason || 'Requisitos não atingidos.';
-  }
-
-  const closeIncursionsHub = () => {
-    setIncursionTabOverride(null);
-    setOpenTacticalInHub(false);
-    setShowMastery(false);
-    if (roguelikeRun.planetaryExpedition) {
-      clearPlanetaryExpedition();
-    }
-    setShowRiftModal(false);
-    if (dungeonActive) {
-      exitDungeon();
-    }
-  };
-
-  const selectIncursionTab = (tab: IncursionTabId) => {
-    if (incursionLockedTabs[tab]) return;
-    setIncursionTabOverride(tab);
-    setShowRiftModal(tab === 'rifts');
-    setShowMastery(tab === 'mastery');
-  };
 
   const eternityLockedTabs: Partial<Record<EternityTabId, string>> = {};
   const prestigeAccess = isDestinationUnlocked('prestige', provisionsAccessState);

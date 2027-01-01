@@ -211,7 +211,7 @@ button.bg-amber-600:disabled {
 
 
 /* Procedural Pixel Art Backgrounds */
-.bg-dungeon {
+.bg-stone-dots {
   background: radial-gradient(circle, #2d2d2d 10%, transparent 10%), radial-gradient(circle, #2d2d2d 10%, transparent 10%);
   background-color: #1a1a1a;
   background-position: 0 0, 10px 10px;

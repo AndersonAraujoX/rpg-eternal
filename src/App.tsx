@@ -58,7 +58,7 @@ function App() {
   );
   const {
     heroes, boss, recordBossLevel, logs, gameSpeed, isSoundOn, souls, gold, divinity, pets,
-    keys, dungeonActive, dungeonTimer, resources, items,
+    resources, items,
     ultimateCharge, raidActive, tower, towerBoss, guild, voidMatter, voidActive, voidTimer,
     autoFeedPets, actions, partyDps, partyPower, combatEvents, theme,
     outerSpaceUnlocked, setResources, setGold,
@@ -99,7 +99,6 @@ function App() {
   const showIndustry = Boolean(industryScreen);
   const [showDailyRewards, setShowDailyRewards] = useState(false); // Phase 56
   const [showMarket, setShowMarket] = useState(false);
-  const [showMastery, setShowMastery] = useState(false);
   const [showRiftModal, setShowRiftModal] = useState(false);
   const [showHelp, setShowHelp] = useState(false);
   const [showPrestigeTree, setShowPrestigeTree] = useState(false);
@@ -274,7 +273,6 @@ function App() {
     else if (destination === 'alchemy') setShowAlchemy(true);
     else if (destination === 'starlight') setShowStarlight(true);
     else if (destination === 'prestige') setShowPrestigeTree(true);
-    else if (destination === 'dungeon') setShowMastery(true);
     else if (destination === 'fishing') setShowFishing(true);
     else if (destination === 'garden') setShowGarden(true);
     else if (destination === 'runes') setShowRunes(true);
@@ -348,7 +346,6 @@ function App() {
     : showStarlight ? 'starlight'
     : showPrestigeTree ? 'prestige'
     : showArena ? 'arena'
-    : showMastery ? 'dungeon'
     : showWorldBoss ? 'world_boss'
     : showShop ? 'shop'
     : showInventory ? 'inventory'
@@ -497,7 +494,7 @@ function App() {
         setShowElementalResonance(false); setShowRelicChamber(false); setShowVoidInfusion(false);
         setShowClassMastery(false);
         setShowTown(false); setShowIndustry(false); setShowDailyRewards(false);
-        setShowMarket(false); setShowMastery(false); setShowRiftModal(false); setShowPrestigeTree(false);
+        setShowMarket(false); setShowRiftModal(false); setShowPrestigeTree(false);
         setShowDevTools(false); setShowStats(false); setShowGalaxy(false); setShowStarForge(false);
         setShowLeaderboard(false);
         setIsAriaSidebarOpen(false);
@@ -542,7 +539,6 @@ function App() {
 
   const getBackgroundClass = (level: number) => {
     if (riftState?.active) return 'bg-rift'; // Update 81
-    if (dungeonActive) return 'bg-amber-500'; // Gold Vault
     if (voidActive) return 'bg-void'; // Void Dimension
     if (tower.active) return 'bg-slate-900'; // Tower
     if (level > 900) return 'bg-void';
@@ -551,7 +547,7 @@ function App() {
     const biome = level % 3;
     if (biome === 1) return 'bg-forest';
     if (biome === 2) return 'bg-cave';
-    return 'bg-dungeon';
+    return 'bg-stone-dots';
   };
 
   const getThemeClasses = (t: string) => {
@@ -619,8 +615,7 @@ function App() {
 
         <Header
           boss={boss} souls={souls} gold={gold} divinity={divinity} resources={resources}
-          tower={tower} guild={guild} keys={keys} voidMatter={voidMatter}
-          dungeonActive={dungeonActive}
+          tower={tower} guild={guild} voidMatter={voidMatter}
           voidActive={voidActive} voidTimer={voidTimer}
           isSoundOn={isSoundOn} gameSpeed={gameSpeed} actions={{ ...actions, triggerRebirth: game.triggerRebirth, visitTown: () => { actions.visitTown(); setShowTown(true); } }}
           setShowShop={setShowShop} setShowTavern={setShowTavern} setShowStars={setShowStars}
@@ -668,7 +663,7 @@ function App() {
         />
 
          <BattleArea
-          boss={tower.active ? towerBoss : boss} dungeonActive={dungeonActive} dungeonTimer={dungeonTimer}
+          boss={tower.active ? towerBoss : boss}
           ultimateCharge={ultimateCharge} actions={actions} artifacts={game.artifacts} partyDps={partyDps} partyPower={partyPower}
           combatEvents={combatEvents}
           synergies={synergies}
@@ -905,7 +900,6 @@ function App() {
           showIndustry, setShowIndustry, industryTab: industryScreen === 'arsenal' ? 'arsenal' : undefined,
           showDailyRewards, setShowDailyRewards,
           showMarket, setShowMarket,
-          showMastery, setShowMastery,
           showRiftModal, setShowRiftModal,
           showHelp, setShowHelp,
           showPrestigeTree, setShowPrestigeTree,

@@ -25,7 +25,6 @@ Todos os sistemas são organizados em 4 eixos contínuos com indicadores de aç�
 
 1. **Combate**
    - **Torre da Eternidade** — progressão principal de andares, chefes cronometrados e desbloqueios.
-   - **Masmorras & Catacumbas** — exploração tática em grid 2D com maestria de masmorra.
    - **Fendas Dimensionais & Expedição Abissal** — modo roguelite com escolhas e relíquias de alto risco.
    - **Chefe Mundial** e **Arena** — desafios globais e duelos contra ecossistema de bots simulados.
 
@@ -136,7 +135,7 @@ Definidos em `src/engine/shortcutGuard.ts` (respeitam os requisitos de desbloque
 
 **Terras Eternas do Abismo** (*RPG Eternal*) is a retro incremental web RPG built with **React 19**, **TypeScript 5.9**, and **Vite 7**. It connects **62 modals** and **97 pure engine modules** across a continuous multi-era progression loop:
 
-- **Combat:** Eternity Tower, 2D Tactical Dungeons, Dimensional Rifts & Abyssal Expeditions, World Boss, and Bot-populated Arena.
+- **Combat:** Eternity Tower, Dimensional Rifts & Abyssal Expeditions, World Boss, and Bot-populated Arena.
 - **Build & Party:** Tavern (recruiting & cooking buffs), Forge & Runes, Class Mastery, Relic Chamber (including Cursed Relics), Pet Space & Gene-Hacking, Hybrid Avatar, and Alchemy.
 - **Empire & Economy:** Village & Offices, Dynamic Market & Stock Exchange, Industry & Drone Logistics, Fishing, Mystic Garden, and Guilds & MOBA Territory Wars.
 - **Anomalous & Cosmic:** Limiar (M.E.G. Terminal, Sanity, Black Market & Smuggling), SCP Foundation & Containment Breaches, Modular Space Fleets, Starlight era automation, and Prestige & Void.

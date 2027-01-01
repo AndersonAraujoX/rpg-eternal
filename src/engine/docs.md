@@ -18,7 +18,6 @@ Esta pasta contém o núcleo de simulação, cálculos matemáticos, regras de n
 | **`combat.ts`** | Mecânica central de combate turnado e processamento de turnos. | `processCombatTurn`, afixos do Vazio (`void_dodge`, `void_execute`) |
 | **`combos.ts`** | Lógica para execução de combos de habilidades de classe. | `checkCombos` |
 | **`dailies.ts`** | Prêmios de logins diários e verificação de missões ativas. | `checkDailies` |
-| **`dungeon.ts`** | Estruturação de dungeons padrão, eventos de casas e navegação. | `moveDungeon`, `handleDungeonEvent` |
 | **`expeditions.ts`** | Expedições de heróis ociosos em busca de fragmentos e caixas. | `startExpedition` |
 | **`features.ts`** | Definição dos requisitos de desbloqueio das telas de jogo. | `FEATURES_LIST` |
 | **`fishing.ts`** | Sistema de pescaria, taxas de peixes normais e lendários. | `manualFish` |

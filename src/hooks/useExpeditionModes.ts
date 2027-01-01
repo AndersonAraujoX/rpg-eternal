@@ -1,4 +1,3 @@
-import { getBaseClass } from '../engine/classes';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Hero, LogEntry } from '../engine/types';
 import type { BackroomsResources } from '../engine/backrooms';
@@ -6,10 +5,6 @@ import {
     concludeAbyssalRun, createAbyssalMember, evaluateMentalState, generateAbyssalFloor, resolveMoralChoice,
     type AbyssalMember, type AbyssalNode, type AbyssalRunState
 } from '../engine/abyssalExpedition';
-import {
-    createDungeonGrid, movePlayerGrid,
-    type DungeonGridState, type GridTile, type GridTileType, type MoveDirection
-} from '../engine/tacticalDungeonGrid';
 
 export const EXPEDITION_DAILY_LIMIT = 3;
 export const EXPEDITION_PARTY_SIZE = 4;
@@ -18,47 +13,25 @@ export const ABYSSAL_MAX_DEPTH = 5;
 export const ABYSSAL_RETREAT_MULT = 0.5;
 export const ABYSSAL_WIPE_FATIGUE = 30;
 export const ABYSSAL_WIPE_INSANITY = 15;
-export const GRID_GOLD_COST = 1000;
-export const GRID_SIZE = 8;
-export const GRID_MAX_DEPTH = 5;
-export const GRID_ABANDON_MULT = 0.5;
-export const GRID_DEATH_FATIGUE = 20;
-export const GRID_FRAGMENTS_PER_FLOOR = 5;
-export const GRID_FLEE_DAMAGE = 25;
 const COMPASS_THRESHOLD = 50;
-const MAX_GRID_REROLLS = 20;
 
 export interface ExpeditionReport {
-    mode: 'abyssal' | 'grid';
     outcome: 'victory' | 'escaped' | 'wiped';
     message: string;
     scraps: number;
     riftFragments: number;
-    gold: number;
-    keys: number;
-}
-
-export interface TacticalGridRun {
-    grid: DungeonGridState;
-    partyIds: string[];
-    partyClasses: string[];
-    /** Sucata tirada dos guardiões; só é paga no encerramento */
-    scraps: number;
-    message: string;
 }
 
 export interface ExpeditionModesState {
     abyssal: AbyssalRunState | null;
-    grid: TacticalGridRun | null;
     /** Entradas usadas no dia `date` */
-    daily: { date: string; abyssal: number; grid: number };
+    daily: { date: string; abyssal: number };
     lastReport: ExpeditionReport | null;
 }
 
 export const INITIAL_EXPEDITION_MODES_STATE: ExpeditionModesState = {
     abyssal: null,
-    grid: null,
-    daily: { date: '', abyssal: 0, grid: 0 },
+    daily: { date: '', abyssal: 0 },
     lastReport: null
 };
 
@@ -71,7 +44,6 @@ const isDepth = (v: unknown, max: number): v is number => isIndex(v, max + 1) &&
 const isTextList = (v: unknown): v is string[] => Array.isArray(v) && v.every(x => typeof x === 'string');
 
 const NODE_TYPES: string[] = ['encounter', 'moral_choice', 'anomaly_cache', 'rest_haven', 'liminal_boss'] satisfies AbyssalNode['type'][];
-const TILE_TYPES: string[] = ['floor', 'wall', 'trap', 'chest', 'altar', 'elite_monster', 'stairs_down'] satisfies GridTileType[];
 
 const isMember = (v: unknown): v is AbyssalMember => isObject(v)
     && typeof v.id === 'string' && typeof v.name === 'string' && typeof v.classType === 'string'
@@ -100,27 +72,11 @@ const hydrateAbyssal = (v: unknown): AbyssalRunState | null => {
     return { ...v, maxDepth: ABYSSAL_MAX_DEPTH, party: v.party.map(evaluateMentalState) } as unknown as AbyssalRunState;
 };
 
-const hydrateGrid = (v: unknown): TacticalGridRun | null => {
-    if (!isObject(v) || !isObject(v.grid) || !isCount(v.scraps)) return null;
-    if (!isTextList(v.partyIds) || !isTextList(v.partyClasses)) return null;
-    const { width, height, depth, tiles, playerPosition: pos, partyHp, maxPartyHp, goldLooted, keysFound, floorCompleted, combatTriggered } = v.grid;
-    if (width !== GRID_SIZE || height !== GRID_SIZE || !isDepth(depth, GRID_MAX_DEPTH)) return null;
-    if (!isCount(partyHp) || partyHp <= 0 || !isCount(maxPartyHp) || partyHp > maxPartyHp) return null;
-    if (!isCount(goldLooted) || !isCount(keysFound)) return null;
-    if (typeof floorCompleted !== 'boolean' || typeof combatTriggered !== 'boolean') return null;
-    const validTiles = Array.isArray(tiles) && tiles.length === GRID_SIZE && tiles.every((row, y) =>
-        Array.isArray(row) && row.length === GRID_SIZE && row.every((t, x) =>
-            isObject(t) && t.x === x && t.y === y && TILE_TYPES.includes(t.type as string)));
-    if (!validTiles || !isObject(pos) || !isIndex(pos.x, GRID_SIZE) || !isIndex(pos.y, GRID_SIZE)) return null;
-    if ((tiles as GridTile[][])[pos.y][pos.x].type === 'wall') return null;
-    return { ...v, message: typeof v.message === 'string' ? v.message : '' } as unknown as TacticalGridRun;
-};
-
 const hydrateReport = (v: unknown): ExpeditionReport | null => isObject(v)
-    && (v.mode === 'abyssal' || v.mode === 'grid')
+    && v.mode !== 'grid'
     && (v.outcome === 'victory' || v.outcome === 'escaped' || v.outcome === 'wiped')
-    && typeof v.message === 'string' && [v.scraps, v.riftFragments, v.gold, v.keys].every(isCount)
-    ? v as unknown as ExpeditionReport : null;
+    && typeof v.message === 'string' && [v.scraps, v.riftFragments].every(isCount)
+    ? { outcome: v.outcome, message: v.message, scraps: v.scraps, riftFragments: v.riftFragments } as ExpeditionReport : null;
 
 /** Aceita saves antigos ou corrompidos: cada corrida inválida é descartada sem afetar o resto. */
 export const hydrateExpeditionModesState = (saved: unknown): ExpeditionModesState => {
@@ -128,11 +84,9 @@ export const hydrateExpeditionModesState = (saved: unknown): ExpeditionModesStat
     const daily = isObject(saved.daily) ? saved.daily : {};
     return {
         abyssal: hydrateAbyssal(saved.abyssal),
-        grid: hydrateGrid(saved.grid),
         daily: {
             date: typeof daily.date === 'string' ? daily.date : '',
-            abyssal: isCount(daily.abyssal) ? daily.abyssal : 0,
-            grid: isCount(daily.grid) ? daily.grid : 0
+            abyssal: isCount(daily.abyssal) ? daily.abyssal : 0
         },
         lastReport: hydrateReport(saved.lastReport)
     };
@@ -166,56 +120,19 @@ const clamp = (v: number, max: number) => Math.max(0, Math.min(max, v));
 
 const nextNodeId = (nodes: AbyssalNode[]): string | null => nodes.find(n => !n.cleared)?.id ?? null;
 
-// ── Regras da Grade Tática ───────────────────────────────────────────────
-const isStairsReachable = ({ tiles, width, height }: DungeonGridState): boolean => {
-    const seen = new Set(['1,1']);
-    const queue = [[1, 1]];
-    for (const [x, y] of queue) {
-        if (x === width - 2 && y === height - 2) return true;
-        for (const [nx, ny] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]) {
-            if (seen.has(`${nx},${ny}`) || tiles[ny][nx].type === 'wall') continue;
-            seen.add(`${nx},${ny}`);
-            queue.push([nx, ny]);
-        }
-    }
-    return false;
-};
-
-/** O motor sorteia paredes sem garantir caminho: sorteia de novo e, em último caso, abre um corredor. */
-export const createSolvableGrid = (depth: number, rng: () => number): DungeonGridState => {
-    let grid = createDungeonGrid(GRID_SIZE, GRID_SIZE, depth, rng);
-    for (let i = 0; i < MAX_GRID_REROLLS && !isStairsReachable(grid); i++) {
-        grid = createDungeonGrid(GRID_SIZE, GRID_SIZE, depth, rng);
-    }
-    if (isStairsReachable(grid)) return grid;
-    const inner = GRID_SIZE - 2;
-    return {
-        ...grid,
-        tiles: grid.tiles.map(row => row.map(t => {
-            const inCorridor = (t.y === 1 && t.x >= 1 && t.x <= inner) || (t.x === inner && t.y >= 1 && t.y <= inner);
-            return inCorridor && t.type === 'wall' ? { ...t, type: 'floor' as const } : t;
-        }))
-    };
-};
-
-export const getEliteForecast = (depth: number) => ({ damage: 50 + 25 * depth, scraps: 6 + 4 * depth });
-
 /** Heróis que entrariam agora: até quatro em combate, vivos, do maior nível para o menor. */
 export const getExpeditionParty = (heroes: Hero[]): Hero[] => heroes
     .filter(h => h.unlocked && !h.isDead && h.assignment === 'combat')
     .sort((a, b) => b.level - a.level)
     .slice(0, EXPEDITION_PARTY_SIZE);
 
-export const getRemainingEntries = (state: ExpeditionModesState, mode: 'abyssal' | 'grid', now = Date.now()): number =>
-    Math.max(0, EXPEDITION_DAILY_LIMIT - (state.daily.date === new Date(now).toDateString() ? state.daily[mode] : 0));
+export const getRemainingEntries = (state: ExpeditionModesState, now = Date.now()): number =>
+    Math.max(0, EXPEDITION_DAILY_LIMIT - (state.daily.date === new Date(now).toDateString() ? state.daily.abyssal : 0));
 
 export interface ExpeditionModesContext {
     heroes: Hero[];
-    gold: number;
     backroomsResources: BackroomsResources;
     setHeroes: React.Dispatch<React.SetStateAction<Hero[]>>;
-    setGold: React.Dispatch<React.SetStateAction<number>>;
-    setKeys: React.Dispatch<React.SetStateAction<number>>;
     setBackroomsResources: React.Dispatch<React.SetStateAction<BackroomsResources>>;
     /** A "energia de fenda" do motor é paga em Fragmentos de Fenda */
     setRiftFragments: React.Dispatch<React.SetStateAction<number>>;
@@ -226,7 +143,7 @@ export interface ExpeditionModesContext {
 }
 
 /**
- * Expedição Abissal (RiftModal) e Grade Tática (DungeonModal).
+ * Expedição Abissal (RiftModal).
  * O saque fica na corrida e só é creditado no encerramento, que a apaga no mesmo passo.
  */
 export function useExpeditionModes(ctx: ExpeditionModesContext) {
@@ -258,16 +175,16 @@ export function useExpeditionModes(ctx: ExpeditionModesContext) {
     }, []);
 
     /** Valida equipe e limite diário; devolve o contador já com a nova entrada. */
-    const prepareEntry = useCallback((mode: 'abyssal' | 'grid') => {
+    const prepareEntry = useCallback(() => {
         const c = ctxRef.current;
         const now = (c.now ?? Date.now)();
         const s = stateRef.current;
-        if (getRemainingEntries(s, mode, now) <= 0) throw new Error(`Limite de ${EXPEDITION_DAILY_LIMIT} entradas por dia atingido.`);
+        if (getRemainingEntries(s, now) <= 0) throw new Error(`Limite de ${EXPEDITION_DAILY_LIMIT} entradas por dia atingido.`);
         const party = getExpeditionParty(c.heroes);
         if (party.length === 0) throw new Error('Nenhum herói vivo em combate para formar a equipe.');
         const date = new Date(now).toDateString();
-        const used = s.daily.date === date ? s.daily : { date, abyssal: 0, grid: 0 };
-        return { party, now, daily: { ...used, [mode]: used[mode] + 1 } };
+        const used = s.daily.date === date ? s.daily : { date, abyssal: 0 };
+        return { party, now, daily: { ...used, abyssal: used.abyssal + 1 } };
     }, []);
 
     /** Único ponto de crédito: quem chama apaga a corrida no mesmo `patch`. */
@@ -275,13 +192,9 @@ export function useExpeditionModes(ctx: ExpeditionModesContext) {
         const c = ctxRef.current;
         if (report.scraps > 0) c.setBackroomsResources(r => ({ ...r, scrap: (r.scrap || 0) + report.scraps }));
         if (report.riftFragments > 0) c.setRiftFragments(v => v + report.riftFragments);
-        if (report.gold > 0) c.setGold(v => v + report.gold);
-        if (report.keys > 0) c.setKeys(v => v + report.keys);
         const loot = [
             report.scraps > 0 && `+${report.scraps} Sucata`,
-            report.riftFragments > 0 && `+${report.riftFragments} Fragmentos de Fenda`,
-            report.gold > 0 && `+${report.gold.toLocaleString()} Ouro`,
-            report.keys > 0 && `+${report.keys} Chave(s)`
+            report.riftFragments > 0 && `+${report.riftFragments} Fragmentos de Fenda`
         ].filter(Boolean).join(', ');
         c.addLog(`${report.message} ${loot || 'Nenhum saque recuperado.'}`, report.outcome === 'wiped' ? 'danger' : 'loot');
     }, []);
@@ -298,7 +211,7 @@ export function useExpeditionModes(ctx: ExpeditionModesContext) {
     const startAbyssal = useCallback(() => attempt(() => {
         if (stateRef.current.abyssal) return;
         const c = ctxRef.current;
-        const { party, now, daily } = prepareEntry('abyssal');
+        const { party, now, daily } = prepareEntry();
         if (c.backroomsResources.scrap < ABYSSAL_SCRAP_COST) throw new Error(`Requer ${ABYSSAL_SCRAP_COST} Sucatas do Limiar.`);
         const paid = (r: BackroomsResources) => ({ ...r, scrap: Math.max(0, r.scrap - ABYSSAL_SCRAP_COST) });
         c.setBackroomsResources(paid);
@@ -333,13 +246,10 @@ export function useExpeditionModes(ctx: ExpeditionModesContext) {
         const wiped = newState.status === 'wiped';
         const mult = retreat && !wiped ? ABYSSAL_RETREAT_MULT : 1;
         const report: ExpeditionReport = {
-            mode: 'abyssal',
             outcome: wiped ? 'wiped' : retreat ? 'escaped' : 'victory',
             message: retreat && !wiped ? 'A equipe recuou às pressas e largou metade do saque.' : summaryLog,
             scraps: Math.floor(rewards.backroomsScraps * mult),
-            riftFragments: Math.floor(rewards.riftEnergy * mult),
-            gold: 0,
-            keys: 0
+            riftFragments: Math.floor(rewards.riftEnergy * mult)
         };
         patch({ abyssal: null, lastReport: report });
         if (wiped) exhaustHeroes(run.party.map(m => m.id), ABYSSAL_WIPE_FATIGUE, ABYSSAL_WIPE_INSANITY);
@@ -400,95 +310,6 @@ export function useExpeditionModes(ctx: ExpeditionModesContext) {
         if (run && run.currentNodeId !== null) settleAbyssal(run, true);
     }, [settleAbyssal]);
 
-    // ── Grade Tática ─────────────────────────────────────────────────────
-    const startGrid = useCallback(() => attempt(() => {
-        if (stateRef.current.grid) return;
-        const c = ctxRef.current;
-        const { party, daily } = prepareEntry('grid');
-        if (c.gold < GRID_GOLD_COST) throw new Error(`Requer ${GRID_GOLD_COST.toLocaleString()} Ouro.`);
-        c.setGold(g => Math.max(0, g - GRID_GOLD_COST));
-        ctxRef.current = { ...c, gold: c.gold - GRID_GOLD_COST };
-        patch({
-            daily,
-            lastReport: null,
-            grid: {
-                grid: createSolvableGrid(1, random),
-                partyIds: party.map(h => h.id),
-                partyClasses: party.map(h => getBaseClass(h.class)),
-                scraps: 0,
-                message: 'A equipe entrou nas catacumbas. Encontre a escada.'
-            }
-        });
-        c.addLog(`🗺️ Incursão tática iniciada (-${GRID_GOLD_COST.toLocaleString()} Ouro).`, 'action');
-    }), [attempt, patch, prepareEntry, random]);
-
-    const settleGrid = useCallback((run: TacticalGridRun, outcome: ExpeditionReport['outcome']) => {
-        const mult = outcome === 'victory' ? 1 : outcome === 'escaped' ? GRID_ABANDON_MULT : 0;
-        const report: ExpeditionReport = {
-            mode: 'grid',
-            outcome,
-            message: outcome === 'victory'
-                ? `Catacumbas vencidas até o andar ${run.grid.depth}!`
-                : outcome === 'escaped'
-                    ? 'A equipe abandonou as catacumbas e largou metade do saque.'
-                    : 'A equipe caiu nas catacumbas e perdeu o saque.',
-            scraps: Math.floor(run.scraps * mult),
-            riftFragments: outcome === 'victory' ? run.grid.depth * GRID_FRAGMENTS_PER_FLOOR : 0,
-            gold: Math.floor(run.grid.goldLooted * mult),
-            keys: Math.floor(run.grid.keysFound * mult)
-        };
-        patch({ grid: null, lastReport: report });
-        if (outcome === 'wiped') exhaustHeroes(run.partyIds, GRID_DEATH_FATIGUE, 0);
-        payReport(report);
-    }, [exhaustHeroes, patch, payReport]);
-
-    const moveGrid = useCallback((direction: MoveDirection) => {
-        const run = stateRef.current.grid;
-        // O guardião precisa ser enfrentado ou contornado antes do próximo passo
-        if (!run || run.grid.combatTriggered || run.grid.floorCompleted) return;
-        const { newState, message } = movePlayerGrid(run.grid, direction, run.partyClasses);
-        patch({ grid: { ...run, grid: newState, message } });
-    }, [patch]);
-
-    const resolveGridElite = useCallback((action: 'fight' | 'flee') => {
-        const run = stateRef.current.grid;
-        if (!run || !run.grid.combatTriggered) return;
-        const elite = getEliteForecast(run.grid.depth);
-        const fought = action === 'fight';
-        const damage = fought ? Math.floor(elite.damage * (0.8 + random() * 0.4)) : GRID_FLEE_DAMAGE;
-        // Contornar machuca, mas nunca mata
-        const partyHp = Math.max(fought ? 0 : 1, run.grid.partyHp - damage);
-        const next: TacticalGridRun = {
-            ...run,
-            scraps: run.scraps + (fought ? elite.scraps : 0),
-            message: fought
-                ? `Guardião derrotado! -${damage} de vida, +${elite.scraps} Sucata.`
-                : `A equipe contornou o guardião e sofreu ${damage} de dano.`,
-            grid: { ...run.grid, partyHp, combatTriggered: false }
-        };
-        if (partyHp <= 0) return settleGrid(next, 'wiped');
-        patch({ grid: next });
-    }, [patch, random, settleGrid]);
-
-    const descendGrid = useCallback((fromDepth: number) => {
-        const run = stateRef.current.grid;
-        if (!run || !run.grid.floorCompleted || run.grid.depth !== fromDepth || fromDepth >= GRID_MAX_DEPTH) return;
-        const { partyHp, maxPartyHp, goldLooted, keysFound } = run.grid;
-        patch({
-            grid: {
-                ...run,
-                message: `Andar ${fromDepth + 1}: os guardiões estão mais fortes.`,
-                grid: { ...createSolvableGrid(fromDepth + 1, random), partyHp, maxPartyHp, goldLooted, keysFound }
-            }
-        });
-    }, [patch, random]);
-
-    /** Na escada paga tudo; antes dela conta como abandono. */
-    const finishGrid = useCallback(() => {
-        const run = stateRef.current.grid;
-        if (run) settleGrid(run, run.grid.floorCompleted ? 'victory' : 'escaped');
-    }, [settleGrid]);
-
     return {
         state,
         hydrate,
@@ -497,12 +318,7 @@ export function useExpeditionModes(ctx: ExpeditionModesContext) {
         chooseMoral,
         descendAbyssal,
         concludeAbyssal,
-        retreatAbyssal,
-        startGrid,
-        moveGrid,
-        resolveGridElite,
-        descendGrid,
-        finishGrid
+        retreatAbyssal
     };
 }
 

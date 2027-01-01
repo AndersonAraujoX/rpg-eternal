@@ -66,8 +66,6 @@ export interface TowerFloorClearedPayload {
 export interface CombatTimersState {
     bossTimerSeconds: number;
     bossFrozenSeconds: number;
-    dungeonActive: boolean;
-    dungeonTimerSeconds: number;
     voidActive: boolean;
     voidTimerSeconds: number;
 }
@@ -76,8 +74,6 @@ export interface CombatTimersTickResult {
     bossTimerSeconds: number;
     bossFrozenSeconds: number;
     bossTimerExpired: boolean;
-    dungeonTimerSeconds: number;
-    dungeonExpired: boolean;
     voidTimerSeconds: number;
     voidExpired: boolean;
 }
@@ -157,8 +153,6 @@ export interface CombatLoopContext {
     riftRestriction?: RiftRestriction;
     mutator?: TowerMutator;
     vitalityByHero?: Record<string, number>;
-    dungeonActive?: boolean;
-    dungeonTimer?: number;
     voidActive?: boolean;
     voidTimer?: number;
     setBoss: Dispatch<SetStateAction<Boss>>;
@@ -168,13 +162,11 @@ export interface CombatLoopContext {
     setGold: Dispatch<SetStateAction<number>>;
     setCombatEvents?: Dispatch<SetStateAction<CombatEvent[]>>;
     setItems?: Dispatch<SetStateAction<Item[]>>;
-    setDungeonTimer?: Dispatch<SetStateAction<number>>;
     setVoidTimer?: Dispatch<SetStateAction<number>>;
     setVoidActive?: Dispatch<SetStateAction<boolean>>;
     setVoidMatter?: Dispatch<SetStateAction<number>>;
     onBossDefeated?: (payload: BossDefeatedPayload) => void;
     onTowerFloorCleared?: (payload: TowerFloorClearedPayload) => void;
-    onDungeonExpired?: () => void;
     onVoidExpired?: () => void;
     addLog: (message: string, type?: LogEntry['type']) => void;
 }
@@ -306,7 +298,7 @@ export const tickCountdownTimer = (active: boolean, currentSeconds: number, step
     return { nextSeconds: safeCurrent - safeStep, expired: false };
 };
 
-/** Avança os timers de boss, congelamento, masmorra e vazio em um único cálculo puro. */
+/** Avança os timers de boss, congelamento e vazio em um único cálculo puro. */
 export const tickCombatTimers = (
     state: CombatTimersState,
     deltaSeconds: number,
@@ -332,15 +324,12 @@ export const tickCombatTimers = (
         }
     }
 
-    const dungeon = tickCountdownTimer(state.dungeonActive, state.dungeonTimerSeconds, 1);
     const voidState = tickCountdownTimer(state.voidActive, state.voidTimerSeconds, 1);
 
     return {
         bossTimerSeconds,
         bossFrozenSeconds,
         bossTimerExpired,
-        dungeonTimerSeconds: dungeon.nextSeconds,
-        dungeonExpired: dungeon.expired,
         voidTimerSeconds: voidState.nextSeconds,
         voidExpired: voidState.expired
     };
@@ -520,7 +509,7 @@ const safeInvokeCallback = (
 };
 
 /**
- * Hook dedicado ao loop de combate (turno, DPS/poder, timers de boss/dungeon/void,
+ * Hook dedicado ao loop de combate (turno, DPS/poder, timers de boss/void,
  * `fusion` modifiers, `ultimateCharge` e disparo seguro de callbacks).
  * Segue o mesmo padrão de DI via `ctx` e `options` de `useTownEconomy` e `useFusionLoops`.
  */
@@ -555,8 +544,6 @@ export function useCombatLoop(ctx: CombatLoopContext, options: CombatLoopOptions
             {
                 bossTimerSeconds: bossTimerRef.current,
                 bossFrozenSeconds: bossFrozenTimeRemainingRef.current,
-                dungeonActive: Boolean(c.dungeonActive),
-                dungeonTimerSeconds: c.dungeonTimer ?? 0,
                 voidActive: Boolean(c.voidActive),
                 voidTimerSeconds: c.voidTimer ?? 0
             },
@@ -572,13 +559,6 @@ export function useCombatLoop(ctx: CombatLoopContext, options: CombatLoopOptions
 
         if (result.bossTimerExpired) {
             c.addLog(`⏱️ Tentativa falhou! O ${c.boss.name} ainda está vivo. Nova tentativa de ${DEFAULT_BOSS_TIMER_SECONDS}s!`, 'danger');
-        }
-
-        if (c.dungeonActive) {
-            c.setDungeonTimer?.(result.dungeonTimerSeconds);
-            if (result.dungeonExpired) {
-                safeInvokeCallback(c.onDungeonExpired, 'onDungeonExpired', c.addLog);
-            }
         }
 
         if (c.voidActive) {

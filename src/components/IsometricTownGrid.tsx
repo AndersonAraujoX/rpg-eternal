@@ -46,7 +46,7 @@ const RPG_DIALOGUES = [
     "Preciso forjar nova armadura!",
     "Nossa cidade está crescendo rápido!",
     "Rezei no altar e recebi uma bênção!",
-    "Pronto para a próxima dungeon!",
+    "Pronto para a próxima Fenda!",
     "Os impostos estão rendendo bem!",
     "Belo dia na praça central!"
 ];

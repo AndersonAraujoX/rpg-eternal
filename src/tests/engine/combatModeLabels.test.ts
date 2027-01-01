@@ -21,11 +21,10 @@ describe('combatModeLabels (AAA)', () => {
         expect(tower.roleSummary).toContain('Prova de build');
     });
 
-    it('prioritizes tower, then void, then dungeon, then world', () => {
+    it('prioritizes tower, then void, then world', () => {
         // Arrange & Act & Assert
         expect(resolveCombatModePresentation({ voidActive: true, bossLevel: 10 }).mode).toBe('void');
-        expect(resolveCombatModePresentation({ dungeonActive: true, bossLevel: 10 }).mode).toBe('dungeon');
-        expect(resolveCombatModePresentation({ towerActive: true, voidActive: true, dungeonActive: true, towerFloor: 7 }).mode).toBe('tower');
+        expect(resolveCombatModePresentation({ towerActive: true, voidActive: true, towerFloor: 7 }).mode).toBe('tower');
     });
 
     it('sanitizes invalid, negative, zero, and decimal floor/boss values to >= 1', () => {

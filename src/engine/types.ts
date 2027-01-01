@@ -491,7 +491,7 @@ export interface AncientRelic {
     id: string;
     name: string;
     description: string;
-    bonusType: 'gold_gain' | 'price_reduction' | 'exp_gain' | 'dungeon_reveal' | 'prosperity' | 'stability' | 'market' | 'crime' | 'gvg_defense' | 'industry_cost';
+    bonusType: 'gold_gain' | 'price_reduction' | 'exp_gain' | 'prosperity' | 'stability' | 'market' | 'crime' | 'gvg_defense' | 'industry_cost';
     bonusValue: number;
     count: number;
     emoji: string;
@@ -558,7 +558,6 @@ export type Resources = {
     fish: number;
     herbs: number;
     starFragments: number; // Phase 1
-    dungeonTokens?: number; // Phase 87
     automatedDredges?: number;
     hydroponicIrrigation?: number;
     overchargedAmmo?: number;
@@ -569,13 +568,6 @@ export type Resources = {
     backroomsScrap?: number;
     food?: number;
 };
-
-export interface DungeonMastery {
-    explorerLevel: number; // Reveal radius
-    slayerLevel: number;   // Damage bonus
-    looterLevel: number;   // Drop chance
-    trapSenseLevel: number; // Trap mitigation
-}
 
 export interface Potion {
     id: string;
@@ -813,8 +805,6 @@ export interface LeaderboardEntry {
 
 
 
-import type { DungeonInteraction } from './dungeon';
-export type { DungeonInteraction };
 
 export interface GameActions {
     // Basic
@@ -842,11 +832,6 @@ export interface GameActions {
     // Exploration & Combat
     enterTower: () => void;
     prestigeTower: () => void;
-    enterDungeon: (bossLevel: number) => void;
-    descendDungeon: () => void;
-    exitDungeon: () => void;
-    moveDungeon: (dx: number, dy: number) => DungeonInteraction | null;
-    handleDungeonEvent: (event: DungeonInteraction) => void;
     toggleRaid: () => void;
     fightArena: (opponent: ArenaOpponent) => void;
     useAdrenalineShot: () => void;
@@ -949,7 +934,6 @@ export interface GameActions {
     setVictory: (val: boolean) => void;
 
     // Mastery
-    buyMasteryUpgrade: (type: keyof DungeonMastery) => void;
     assignHero: (id: string) => void;
 
     // Phase 92: Town Events

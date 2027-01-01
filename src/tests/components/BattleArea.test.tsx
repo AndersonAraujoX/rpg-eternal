@@ -15,8 +15,6 @@ describe('BattleArea Component', () => {
             element: 'neutral',
             stats: { hp: 500, maxHp: 1000, mp: 0, maxMp: 0, attack: 50, magic: 0, defense: 10, speed: 10 }
         },
-        dungeonActive: false,
-        dungeonTimer: 0,
         ultimateCharge: 45,
         actions: {
             manualAttack: vi.fn()

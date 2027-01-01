@@ -2,37 +2,32 @@ import { createElement, useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, renderHook, screen } from '@testing-library/react';
 import {
-    ABYSSAL_MAX_DEPTH, ABYSSAL_SCRAP_COST, ABYSSAL_WIPE_FATIGUE, ABYSSAL_WIPE_INSANITY, EXPEDITION_DAILY_LIMIT, GRID_GOLD_COST,
-    INITIAL_EXPEDITION_MODES_STATE, createSolvableGrid, hydrateExpeditionModesState, useExpeditionModes,
+    ABYSSAL_MAX_DEPTH, ABYSSAL_SCRAP_COST, ABYSSAL_WIPE_FATIGUE, ABYSSAL_WIPE_INSANITY, EXPEDITION_DAILY_LIMIT,
+    INITIAL_EXPEDITION_MODES_STATE, hydrateExpeditionModesState, useExpeditionModes,
     type ExpeditionModes, type ExpeditionModesState
 } from '../../hooks/useExpeditionModes';
-import type { GridTileType } from '../../engine/tacticalDungeonGrid';
-import type { DungeonState } from '../../engine/dungeon';
 import { INITIAL_HEROES } from '../../engine/initialData';
 import { RiftModal } from '../../components/modals/RiftModal';
-import { DungeonModal } from '../../components/modals/DungeonModal';
 
 const NOON = new Date(2026, 0, 10, 12).getTime();
 const DAY = 24 * 3600 * 1000;
 
-interface Setup { scrap?: number; gold?: number; insanity?: number; rng?: () => number }
+interface Setup { scrap?: number; insanity?: number; rng?: () => number }
 
 /** Carteira com estado real, para que cobranças e créditos em dobro apareçam no saldo. */
-const setup = ({ scrap = 100, gold = 5000, insanity = 0, rng = () => 0.5 }: Setup = {}) => {
+const setup = ({ scrap = 100, insanity = 0, rng = () => 0.5 }: Setup = {}) => {
     const clock = { now: NOON };
     const addLog = vi.fn();
     const view = renderHook(() => {
         const [heroes, setHeroes] = useState([{ ...INITIAL_HEROES[0], unlocked: true, assignment: 'combat' as const, insanity, fatigue: 0 }]);
-        const [goldNow, setGold] = useState(gold);
-        const [keys, setKeys] = useState(0);
         const [riftFragments, setRiftFragments] = useState(0);
         const [backroomsResources, setBackroomsResources] = useState({ scrap, almondWater: 0, anomalyParts: 0 });
         const modes = useExpeditionModes({
-            heroes, gold: goldNow, backroomsResources,
-            setHeroes: setHeroes as never, setGold, setKeys, setRiftFragments, setBackroomsResources: setBackroomsResources as never,
+            heroes, backroomsResources,
+            setHeroes: setHeroes as never, setRiftFragments, setBackroomsResources: setBackroomsResources as never,
             addLog, rng, now: () => clock.now
         });
-        return { modes, heroes, gold: goldNow, keys, riftFragments, scrap: backroomsResources.scrap };
+        return { modes, heroes, riftFragments, scrap: backroomsResources.scrap };
     });
     const get = () => view.result.current;
     const run = (action: (m: ExpeditionModes) => void) => act(() => action(get().modes));
@@ -45,16 +40,6 @@ const clearAbyssalFloor = ({ get, run }: Game, choice: 'optionA' | 'optionB' = '
         const id = node;
         run(m => id.endsWith('_2') ? m.chooseMoral(id, choice) : m.advanceAbyssal(id));
     }
-};
-
-/** Corrida com o ladrilho pedido logo à direita da equipe. */
-const loadGridWith = (game: Game, type: GridTileType, partyHp = 500) => {
-    const grid = createSolvableGrid(1, () => 0.9);
-    grid.tiles[1][2] = { ...grid.tiles[1][2], type };
-    game.run(m => m.hydrate({
-        ...INITIAL_EXPEDITION_MODES_STATE,
-        grid: { grid: { ...grid, partyHp }, partyIds: ['h1'], partyClasses: ['Warrior'], scraps: 0, message: '' }
-    }));
 };
 
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
@@ -163,83 +148,10 @@ describe('Expedição Abissal', () => {
     });
 });
 
-describe('Grade Tática', () => {
-    it('conclui a incursão e credita baú, guardião e escada uma única vez', () => {
-        const game = setup({ rng: () => 0.9 });
-        game.run(m => { m.startGrid(); m.startGrid(); });
-        expect(game.get().gold).toBe(5000 - GRID_GOLD_COST);
-        const run = game.get().modes.state.grid!;
-        const tiles = run.grid.tiles.map(r => [...r]);
-        tiles[1][2] = { ...tiles[1][2], type: 'chest' };
-        tiles[1][3] = { ...tiles[1][3], type: 'elite_monster' };
-        game.run(m => m.hydrate({ ...m.state, grid: { ...run, grid: { ...run.grid, tiles } } }));
-
-        game.run(m => { m.moveGrid('right'); m.moveGrid('right'); });
-        game.run(m => { m.resolveGridElite('fight'); m.resolveGridElite('fight'); });
-        for (let i = 0; i < 3; i++) game.run(m => m.moveGrid('right'));
-        for (let i = 0; i < 5; i++) game.run(m => m.moveGrid('down'));
-        expect(game.get().modes.state.grid!.grid.floorCompleted).toBe(true);
-        game.run(m => { m.finishGrid(); m.finishGrid(); });
-
-        expect(game.get()).toMatchObject({ gold: 5000 - GRID_GOLD_COST + 250, keys: 1, scrap: 110, riftFragments: 5 });
-        expect(game.get().modes.state.grid).toBeNull();
-    });
-
-    it('parede bloqueia o movimento', () => {
-        const game = setup();
-        loadGridWith(game, 'floor');
-        game.run(m => m.moveGrid('up'));
-        expect(game.get().modes.state.grid!.grid.playerPosition).toEqual({ x: 1, y: 1 });
-        expect(game.get().modes.state.grid!.message).toContain('parede');
-    });
-
-    it('guardião pendente trava o movimento até ser resolvido', () => {
-        const game = setup();
-        loadGridWith(game, 'elite_monster');
-        game.run(m => { m.moveGrid('right'); m.moveGrid('right'); });
-        expect(game.get().modes.state.grid!.grid.playerPosition).toEqual({ x: 2, y: 1 });
-        game.run(m => m.resolveGridElite('flee'));
-        game.run(m => m.moveGrid('right'));
-        expect(game.get().modes.state.grid).toMatchObject({ scraps: 0, grid: { partyHp: 475, playerPosition: { x: 3, y: 1 } } });
-    });
-
-    it('morrer para o guardião perde o saque e cansa a equipe', () => {
-        const game = setup();
-        loadGridWith(game, 'elite_monster', 10);
-        game.run(m => m.moveGrid('right'));
-        game.run(m => m.resolveGridElite('fight'));
-        expect(game.get()).toMatchObject({ gold: 5000, keys: 0, scrap: 100, riftFragments: 0 });
-        expect(game.get().heroes[0].fatigue).toBe(20);
-        expect(game.get().modes.state).toMatchObject({ grid: null, lastReport: { outcome: 'wiped' } });
-    });
-
-    it('sem ouro suficiente não entra', () => {
-        const game = setup({ gold: GRID_GOLD_COST - 1 });
-        game.run(m => m.startGrid());
-        expect(game.get().modes.state.grid).toBeNull();
-        expect(game.get().gold).toBe(GRID_GOLD_COST - 1);
-    });
-
-    it('descer mantém vida e saque e aprofunda o andar', () => {
-        const game = setup({ rng: () => 0.9 });
-        loadGridWith(game, 'stairs_down', 320);
-        game.run(m => m.moveGrid('right'));
-        game.run(m => { m.descendGrid(1); m.descendGrid(1); });
-        expect(game.get().modes.state.grid!.grid).toMatchObject({ depth: 2, partyHp: 320, floorCompleted: false });
-    });
-
-    it('garante caminho até a escada mesmo quando o sorteio só gera paredes', () => {
-        const { tiles } = createSolvableGrid(1, () => 0);
-        const corridor = [...tiles[1].slice(1, 7), ...tiles.slice(1, 7).map(r => r[6])];
-        expect(corridor.some(t => t.type === 'wall')).toBe(false);
-        expect(tiles[6][6].type).toBe('stairs_down');
-    });
-});
-
 describe('Persistência', () => {
     it('a corrida em andamento sobrevive a salvar e recarregar', () => {
         const game = setup();
-        game.run(m => { m.startAbyssal(); m.startGrid(); });
+        game.run(m => { m.startAbyssal(); });
         const saved = game.get().modes.state;
         expect(hydrateExpeditionModesState(JSON.parse(JSON.stringify(saved)))).toEqual(saved);
     });
@@ -250,38 +162,35 @@ describe('Persistência', () => {
 
     it('descarta corridas corrompidas e preserva o limite diário', () => {
         const game = setup();
-        game.run(m => { m.startAbyssal(); m.startGrid(); });
+        game.run(m => { m.startAbyssal(); });
         const good = game.get().modes.state as ExpeditionModesState;
-        const { abyssal, grid, daily } = hydrateExpeditionModesState({
+        const { abyssal, daily } = hydrateExpeditionModesState({
             ...good,
-            abyssal: { ...good.abyssal, party: [{ id: 'h1' }] },
-            grid: { ...good.grid, grid: { ...good.grid!.grid, playerPosition: { x: 99, y: 1 } } }
+            abyssal: { ...good.abyssal, party: [{ id: 'h1' }] }
         });
-        expect({ abyssal, grid }).toEqual({ abyssal: null, grid: null });
+        expect(abyssal).toBeNull();
         expect(daily).toEqual(good.daily);
+    });
+
+    it('save antigo perde a Grade Tática e mantém o último relatório da Expedição Abissal', () => {
+        const report = { outcome: 'victory', message: 'Evacuou.', scraps: 40, riftFragments: 3, gold: 0, keys: 0 };
+        const old = { abyssal: null, grid: null, daily: { date: '2026-01-10', abyssal: 2, grid: 3 } };
+        const kept = hydrateExpeditionModesState({ ...old, lastReport: { ...report, mode: 'abyssal' } });
+        expect(kept).toEqual({
+            abyssal: null, daily: { date: '2026-01-10', abyssal: 2 },
+            lastReport: { outcome: 'victory', message: 'Evacuou.', scraps: 40, riftFragments: 3 }
+        });
+        expect(hydrateExpeditionModesState({ ...old, lastReport: { ...report, mode: 'grid' } }).lastReport).toBeNull();
     });
 });
 
 describe('Abas nos modais', () => {
-    const dungeonProps = () => ({ onMove: vi.fn(), onDescend: vi.fn(), onExit: vi.fn(), onOpenMastery: vi.fn() });
-    const classic: DungeonState = {
-        active: true, level: 1, width: 1, height: 1, grid: [['start']], revealed: [[true]], playerPos: { x: 0, y: 0 }, keys: {}
-    } as unknown as DungeonState;
     const riftProps = { isOpen: true, onClose: vi.fn(), riftState: null, startRift: vi.fn(), selectBlessing: vi.fn(), exitRift: vi.fn(), gameStats: {} };
 
     it('sem a prop opcional os modais continuam como antes', () => {
         render(createElement(RiftModal, riftProps));
         expect(screen.queryByRole('tab')).toBeNull();
         expect(screen.getByText('Entrar na Fenda')).toBeTruthy();
-        cleanup();
-        const props = dungeonProps();
-        const { container } = render(createElement(DungeonModal, { ...props, dungeon: null }));
-        expect(container.innerHTML).toBe('');
-        cleanup();
-        render(createElement(DungeonModal, { ...props, dungeon: classic }));
-        fireEvent.keyDown(window, { key: 'ArrowUp' });
-        expect(props.onMove).toHaveBeenCalledWith(0, -1);
-        expect(screen.queryByRole('tab')).toBeNull();
     });
 
     it('RiftModal mostra equipe e consequências do dilema', () => {
@@ -294,43 +203,5 @@ describe('Abas nos modais', () => {
         expect(screen.getByText('Sanidade -15 · Sucata +50 · Moral -25')).toBeTruthy();
         act(() => { fireEvent.click(screen.getByText('Sacrificar Pesquisador')); });
         expect(game.get().modes.state.abyssal!.moralCompass).toBe(-25);
-    });
-
-    it('as setas movem só a grade com a aba aberta e param ao fechar', () => {
-        const game = setup();
-        loadGridWith(game, 'floor');
-        const modes = { ...game.get().modes, moveGrid: vi.fn() };
-        const props = dungeonProps();
-        const view = render(createElement(DungeonModal, { ...props, dungeon: classic, expeditionModes: modes }));
-
-        fireEvent.keyDown(window, { key: 'ArrowRight' });
-        expect(modes.moveGrid).not.toHaveBeenCalled();
-        expect(props.onMove).toHaveBeenCalledTimes(1);
-
-        fireEvent.click(screen.getByRole('tab', { name: /Grade Tática/ }));
-        fireEvent.keyDown(window, { key: 'ArrowRight' });
-        fireEvent.keyDown(window, { key: 's' });
-        expect(modes.moveGrid.mock.calls).toEqual([['right']]);
-        expect(props.onMove).toHaveBeenCalledTimes(1);
-
-        // Esc volta à masmorra sem abandoná-la
-        fireEvent.keyDown(window, { key: 'Escape' });
-        expect(props.onExit).not.toHaveBeenCalled();
-        view.unmount();
-        fireEvent.keyDown(window, { key: 'ArrowRight' });
-        expect(modes.moveGrid).toHaveBeenCalledTimes(1);
-    });
-
-    it('a Grade Tática abre sem masmorra ativa e esconde ladrilhos na névoa', () => {
-        const game = setup();
-        loadGridWith(game, 'chest');
-        const onCloseTactical = vi.fn();
-        render(createElement(DungeonModal, { ...dungeonProps(), dungeon: null, expeditionModes: game.get().modes, tacticalOpen: true, onCloseTactical }));
-        expect(screen.getByLabelText('Baú')).toBeTruthy();
-        expect(screen.queryByLabelText('Escada')).toBeNull();
-        act(() => { fireEvent.click(screen.getByLabelText('Mover para a direita')); });
-        expect(game.get().modes.state.grid!.grid.keysFound).toBe(1);
-        fireEvent.click(screen.getByLabelText('Fechar Grade Tática'));
-        expect(onCloseTactical).toHaveBeenCalledOnce();
     });
 });

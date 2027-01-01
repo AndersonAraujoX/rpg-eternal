@@ -1,10 +1,9 @@
-export type CombatModeId = 'world' | 'tower' | 'dungeon' | 'void';
+export type CombatModeId = 'world' | 'tower' | 'void';
 
 export interface CombatModeInput {
     towerActive?: boolean;
     towerFloor?: number;
     bossLevel?: number;
-    dungeonActive?: boolean;
     voidActive?: boolean;
 }
 
@@ -51,17 +50,6 @@ export const resolveCombatModePresentation = (
             progressLabel: `Chefe Nv. ${bossLevel}`,
             headerBadge: `Vazio · Chefe ${bossLevel}`,
             tooltip: `Dimensão do Vazio: desafio temporário para farmar Matéria do Vazio.`,
-        };
-    }
-
-    if (input?.dungeonActive) {
-        return {
-            mode: 'dungeon',
-            modeName: 'Masmorra (Cofre)',
-            roleSummary: 'Exploração por tesouros e chaves',
-            progressLabel: `Chefe Nv. ${bossLevel}`,
-            headerBadge: `Masmorra · Chefe ${bossLevel}`,
-            tooltip: `Masmorra (Cofre): exploração manual por tesouros, ouro e relíquias.`,
         };
     }
 

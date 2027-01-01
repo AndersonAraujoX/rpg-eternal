@@ -297,7 +297,7 @@ describe('Quarta Camada de Sinergias Globais (Cross-System Synergies)', () => {
                 cosmicDust: 0,
                 industryInventory: {},
                 starlightUpgrades: {},
-                dungeonFirstTickBuff: false,
+                overchargedComboBuff: false,
                 backroomsFloor: 1,
                 isBackroomsUnlocked: false,
                 patronDeity: null,
@@ -318,7 +318,7 @@ describe('Quarta Camada de Sinergias Globais (Cross-System Synergies)', () => {
                 cosmicDust: 0,
                 industryInventory: {},
                 starlightUpgrades: {},
-                dungeonFirstTickBuff: false,
+                overchargedComboBuff: false,
                 backroomsFloor: 1,
                 isBackroomsUnlocked: false,
                 patronDeity: null,
@@ -357,8 +357,8 @@ describe('Quarta Camada de Sinergias Globais (Cross-System Synergies)', () => {
         });
     });
 
-    describe('4. Calibragem de Forja por Maestria (Masmorras ⇄ Oficina de Forja)', () => {
-        it('should verify that Class Mastery is updated via Dungeon enemies', () => {
+    describe('4. Calibragem de Forja por Maestria (Maestria ⇄ Oficina de Forja)', () => {
+        it('should verify that Class Mastery levels can be updated', () => {
             const { result } = renderHook(() => useGame());
 
             // Initial mastery level for Warrior is 1 (xp: 0)

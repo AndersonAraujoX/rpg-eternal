@@ -31,12 +31,37 @@ const ORPHAN_PHASE1_KEYS = [
     'showCardBattle',
 ] as const;
 
+const DUNGEON_KEYS = ['dungeonActive', 'dungeonTimer', 'dungeonState', 'dungeonMastery', 'keys'] as const;
+const MASTERY_KEYS = ['explorerLevel', 'slayerLevel', 'looterLevel', 'trapSenseLevel'] as const;
+/** Um baú da Masmorra rendia 100 de Ouro por nível e 2 Fichas */
+const GOLD_PER_TOKEN_LEVEL = 50;
+/** Um baú da Grade Tática rendia 250 de Ouro e 1 chave */
+const GOLD_PER_KEY = 250;
+/** Entrada da Grade Tática, devolvida a quem estava no meio de uma incursão */
+const GRID_ENTRY_GOLD = 1000;
+const MAX_MASTERY_LEVEL = 40;
+
+/** Ouro devolvido pelo que a Masmorra removida guardava no save. */
+export function getDungeonRefund(save: Record<string, any>): number {
+    const mastery = isPlainObject(save.dungeonMastery) ? save.dungeonMastery : {};
+    let tokens = isPlainObject(save.resources) ? num(save.resources.dungeonTokens) : 0;
+    for (const key of MASTERY_KEYS) {
+        const level = Math.min(MAX_MASTERY_LEVEL, num(mastery[key]));
+        for (let i = 0; i < level; i++) tokens += Math.floor(10 * Math.pow(1.5, i));
+    }
+    const run = isPlainObject(save.expeditionModesState) ? save.expeditionModesState.grid : null;
+    const runGold = isPlainObject(run) ? GRID_ENTRY_GOLD + num(run.grid?.goldLooted) : 0;
+    const bossLevel = isPlainObject(save.boss) ? Math.max(1, num(save.boss.level)) : 1;
+    return tokens * GOLD_PER_TOKEN_LEVEL * bossLevel + num(save.keys) * GOLD_PER_KEY + runGold;
+}
+
 /**
  * Migra saves antigos de forma pura e idempotente para o estado unificado da Fase 1:
  * - RoguelikeModal -> RiftModal (promove recorde de andar, sanitiza upgrades/fragmentos/riftState)
  * - CardBattleModal -> RiftModal (preserva mechanizedCardsFused como booleano)
  * - Campfire -> combate e Expeditions (remove entradas inválidas e libera heróis)
  * - Remove chaves órfãs dos modais eliminados
+ * - Masmorra removida: converte fichas, chaves e maestria em Ouro, uma única vez
  */
 export function migrateLegacySaveState(rawState: unknown): Record<string, any> {
     if (!isPlainObject(rawState)) {
@@ -118,6 +143,29 @@ export function migrateLegacySaveState(rawState: unknown): Record<string, any> {
     // 4. Limpa chaves órfãs dos modais removidos
     for (const key of ORPHAN_PHASE1_KEYS) {
         delete next[key];
+    }
+
+    // 5. Masmorra removida: os campos somem daqui, então a devolução não se repete
+    delete next.dungeonRefundGold;
+    const refund = getDungeonRefund(next);
+    if (refund > 0) {
+        next.gold = num(next.gold) + refund;
+        next.dungeonRefundGold = refund;
+    }
+    for (const key of DUNGEON_KEYS) {
+        delete next[key];
+    }
+    if (isPlainObject(next.resources) && 'dungeonTokens' in next.resources) {
+        next.resources = { ...next.resources };
+        delete next.resources.dungeonTokens;
+    }
+    if (isPlainObject(next.expeditionModesState) && 'grid' in next.expeditionModesState) {
+        next.expeditionModesState = { ...next.expeditionModesState };
+        delete next.expeditionModesState.grid;
+    }
+    if (next.dungeonFirstTickBuff !== undefined) {
+        next.overchargedComboBuff ??= Boolean(next.dungeonFirstTickBuff);
+        delete next.dungeonFirstTickBuff;
     }
 
     return next;

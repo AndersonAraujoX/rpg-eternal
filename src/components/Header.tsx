@@ -1,6 +1,6 @@
 import React from 'react';
 import {
-    Ghost, Coins, Crown, Hammer, Briefcase, Castle, Building as BuildingIcon, Key, Skull,
+    Ghost, Coins, Crown, Hammer, Briefcase, Castle, Building as BuildingIcon, Skull,
     Volume2, VolumeX, Zap, Settings, Swords, Scroll, Gem, Trophy, HelpCircle, BookOpen,
     BarChart2, Anchor, GraduationCap, FlaskConical, Map, Leaf, Home, Calendar, Flame, Clock, ShieldAlert,
     Lock, PawPrint, Droplets, Orbit, Compass, Sun, CloudRain, Wind, Eclipse, Waves,
@@ -138,9 +138,7 @@ interface HeaderProps {
     resources: Resources;
     tower: Tower;
     guild: Guild | null;
-    keys: number;
     voidMatter: number;
-    dungeonActive: boolean;
     voidActive: boolean;
     voidTimer: number;
     isSoundOn: boolean;
@@ -215,7 +213,7 @@ interface HeaderProps {
 }
 
 export const Header: React.FC<HeaderProps> = ({
-    boss, souls, gold, divinity, tower, keys, voidMatter, dungeonActive, voidActive, voidTimer, isSoundOn, gameSpeed, actions,
+    boss, souls, gold, divinity, tower, voidMatter, voidActive, voidTimer, isSoundOn, gameSpeed, actions,
     setShowShop, setShowTavern, setShowStars, setShowForge, setShowInventory, setShowBestiary, setShowSettings, setShowStats,
     setShowTower, setShowGuild, setShowArena, setShowQuests, setShowDailyRewards, setShowRunes, setShowAchievements, setShowStarlight, setShowHelp, setShowGalaxy,
     setShowLeaderboard,
@@ -276,16 +274,18 @@ export const Header: React.FC<HeaderProps> = ({
                 destination: 'tower',
                 badgeKeys: ['tower'],
             },
-            {
-                id: 'dungeon',
-                label: 'Masmorra',
-                title: 'Entrar na Masmorra (Cofre)',
-                icon: Castle,
-                onClick: () => actions?.enterDungeon?.(),
-                destination: 'dungeon',
-                badgeKeys: ['dungeon', 'catacombs'],
-            },
         ];
+        if (setShowRiftModal) {
+            combatItems.push({
+                id: 'rifts',
+                label: 'Fendas',
+                title: 'Fendas Temporais',
+                icon: Clock,
+                onClick: () => setShowRiftModal(true),
+                destination: 'rifts',
+                badgeKeys: ['rifts', 'abyss'],
+            });
+        }
         if (setShowArena) {
             combatItems.push({
                 id: 'arena',
@@ -459,17 +459,6 @@ export const Header: React.FC<HeaderProps> = ({
                 badgeKeys: ['backrooms', 'contraband', 'liminal'],
             });
         }
-        if (setShowRiftModal) {
-            cosmicItems.push({
-                id: 'rifts',
-                label: 'Fendas',
-                title: 'Fendas Temporais',
-                icon: Clock,
-                onClick: () => setShowRiftModal(true),
-                destination: 'rifts',
-                badgeKeys: ['rifts', 'abyss'],
-            });
-        }
         if (setShowGalaxy) {
             cosmicItems.push({
                 id: 'galaxy',
@@ -526,7 +515,7 @@ export const Header: React.FC<HeaderProps> = ({
                 id: 'combat',
                 label: 'Combate',
                 icon: Swords,
-                badgeKeys: ['combat', 'tower', 'dungeon', 'catacombs', 'arena', 'boss_rush', 'world_boss', 'raid', 'guild_war', 'tributes'],
+                badgeKeys: ['combat', 'tower', 'rifts', 'abyss', 'arena', 'boss_rush', 'world_boss', 'raid', 'guild_war', 'tributes'],
                 items: combatItems,
             },
             {
@@ -547,7 +536,7 @@ export const Header: React.FC<HeaderProps> = ({
                 id: 'cosmic',
                 label: 'Anômalo & Cósmico',
                 icon: Orbit,
-                badgeKeys: ['cosmic', 'backrooms', 'contraband', 'liminal', 'scp', 'breach', 'industry_scp', 'rifts', 'abyss', 'galaxy', 'fleet', 'star_forge', 'starlight', 'automation', 'void_infusion', 'prestige', 'void'],
+                badgeKeys: ['cosmic', 'backrooms', 'contraband', 'liminal', 'scp', 'breach', 'industry_scp', 'galaxy', 'fleet', 'star_forge', 'starlight', 'automation', 'void_infusion', 'prestige', 'void'],
                 items: cosmicItems,
             },
         ];
@@ -624,7 +613,6 @@ export const Header: React.FC<HeaderProps> = ({
                             towerActive: tower?.active,
                             towerFloor: tower?.floor,
                             bossLevel: boss?.level,
-                            dungeonActive,
                             voidActive,
                         });
                         return (
@@ -657,11 +645,7 @@ export const Header: React.FC<HeaderProps> = ({
                         </div>
                     </div>
 
-                    {/* Keys, Void & Raid Status (Indicadores Contínuos) */}
-                    {keys > 0 && <span className={CHIP} title="Chaves de Masmorra"><Key size={12} /> {keys}</span>}
-                    {keys > 0 && !dungeonActive && (
-                        <button onClick={actions.enterDungeon} className={PRIMARY}>Cofre</button>
-                    )}
+                    {/* Void & Raid Status (Indicadores Contínuos) */}
                     {voidMatter > 0 && (
                         <span className={CHIP} title="Matéria do Vazio">
                             <Orbit size={12} aria-hidden /> {formatNumber(voidMatter)}

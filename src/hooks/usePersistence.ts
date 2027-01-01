@@ -10,7 +10,6 @@ import type { AriaMissionsState } from './useAriaMissions';
 import type { LiminalMarketState } from './useLiminalMarket';
 import { calcOfflineRiftFragments } from '../engine/modifiersManager';
 import { hydrateUnlockedEraAutomations, type EraAutomationId } from '../engine/eraAutomation';
-import type { DungeonState } from '../engine/dungeon';
 import type { WeatherType } from '../engine/weather';
 import { INITIAL_HEROES, INITIAL_PET_DATA, INITIAL_CONSTELLATIONS, INITIAL_BOSS } from '../engine/initialData';
 import { hydrateTalents } from '../engine/soulTalents';
@@ -27,7 +26,6 @@ import { resolvePermanentBonuses } from '../engine/permanentBonuses';
 import { getHeroMaxXp } from '../engine/heroProgression';
 import { mergeEvolvedMastery } from '../engine/classMastery';
 import { migrateLegacySaveState, resolveSavedAscensions } from '../engine/saveMigration';
-import type { DungeonMastery } from '../engine/types';
 import { INITIAL_GARDEN } from '../engine/garden';
 import type { BackroomsExplorer, BackroomsOutpost, BackroomsResources, ContainedEntity, SectorModules } from '../engine/backrooms';
 import { migrateExplorersToEra } from '../engine/megEras';
@@ -62,8 +60,6 @@ export interface PersistenceProps {
     setCards: React.Dispatch<React.SetStateAction<MonsterCard[]>>;
     constellations: ConstellationNode[];
     setConstellations: React.Dispatch<React.SetStateAction<ConstellationNode[]>>;
-    keys: number;
-    setKeys: React.Dispatch<React.SetStateAction<number>>;
     resources: Resources;
     setResources: React.Dispatch<React.SetStateAction<Resources>>;
     tower: Tower;
@@ -107,7 +103,6 @@ export interface PersistenceProps {
     buildings: Building[];
     setBuildings: React.Dispatch<React.SetStateAction<Building[]>>;
     setRaidActive: React.Dispatch<React.SetStateAction<boolean>>;
-    setDungeonActive: React.Dispatch<React.SetStateAction<boolean>>;
     setOfflineGains: React.Dispatch<React.SetStateAction<string | null>>;
     dailyQuests: DailyQuest[];
     setDailyQuests: React.Dispatch<React.SetStateAction<DailyQuest[]>>;
@@ -207,11 +202,6 @@ export interface PersistenceProps {
     setTown: React.Dispatch<React.SetStateAction<TownState>>;
     townVisited: boolean;
     setTownVisited: React.Dispatch<React.SetStateAction<boolean>>;
-    dungeonActive: boolean;
-    dungeonTimer: number;
-    setDungeonTimer: React.Dispatch<React.SetStateAction<number>>;
-    dungeonState: DungeonState | null;
-    setDungeonState: React.Dispatch<React.SetStateAction<DungeonState | null>>;
     riftState: RiftState;
     setRiftState: React.Dispatch<React.SetStateAction<RiftState>>;
     riftTimer: number;
@@ -251,13 +241,12 @@ export interface PersistenceProps {
     riftFragments?: number;
     voidAscensions?: number;
     setVoidAscensions?: React.Dispatch<React.SetStateAction<number>>;
-    dungeonMastery?: DungeonMastery;
-    setDungeonMastery?: React.Dispatch<React.SetStateAction<DungeonMastery>>;
     cosmicDust?: number;
     setCosmicDust?: React.Dispatch<React.SetStateAction<number>>;
+    addLog?: (message: string, type?: import('../engine/types').LogEntry['type']) => void;
     setRiftFragments?: React.Dispatch<React.SetStateAction<number>>;
-    dungeonFirstTickBuff: boolean;
-    setDungeonFirstTickBuff: React.Dispatch<React.SetStateAction<boolean>>;
+    overchargedComboBuff: boolean;
+    setOverchargedComboBuff: React.Dispatch<React.SetStateAction<boolean>>;
     // ── Sinergias Globais de Indústria ──
     starForgeDailyUses: number;
     setStarForgeDailyUses: React.Dispatch<React.SetStateAction<number>>;
@@ -283,7 +272,7 @@ export const usePersistence = (props: PersistenceProps) => {
     const {
         setHeroes, setBoss, setItems, setSouls, setGold,
         setDivinity, setPets, setTalents, setArtifacts,
-        setCards, setConstellations, setKeys, setResources,
+        setCards, setConstellations, setResources,
         setTower, setTowerBoss, setGuild, setGuildQueue, setVoidMatter,
         setArenaRank, setGlory, setQuests,
         setAchievements,
@@ -299,7 +288,7 @@ export const usePersistence = (props: PersistenceProps) => {
         setActiveExpeditions,
         setActivePotions,
         setBuildings,
-        setRaidActive, setDungeonActive, setOfflineGains,
+        setRaidActive, setOfflineGains,
         setDailyQuests,
         setDailyLoginClaimed,
         setLastDailyReset,
@@ -374,11 +363,6 @@ export const usePersistence = (props: PersistenceProps) => {
         setTown,
         townVisited,
         setTownVisited,
-        dungeonActive,
-        dungeonTimer,
-        setDungeonTimer,
-        dungeonState,
-        setDungeonState,
         riftState,
         setRiftState,
         riftTimer,
@@ -398,8 +382,8 @@ export const usePersistence = (props: PersistenceProps) => {
         marketTimer,
         setMarketTrend, hydrateFusion, hydrateHybridAvatar, hydrateExpeditionModes, hydrateLogistics, hydrateAriaMissions, hydrateLiminalMarket, hydrateMegFrontier,
         setMarketTimer,
-        dungeonFirstTickBuff,
-        setDungeonFirstTickBuff,
+        overchargedComboBuff,
+        setOverchargedComboBuff,
         starForgeDailyUses,
         setStarForgeDailyUses,
         lastStarForgeResetDate,
@@ -493,6 +477,9 @@ export const usePersistence = (props: PersistenceProps) => {
                 setItems(state.items || []);
                 setSouls(state.souls || 0);
                 setGold(state.gold || 0);
+                if (state.dungeonRefundGold > 0) {
+                    props.addLog?.(`A Masmorra foi removida do jogo. Fichas, chaves e maestria viraram ${state.dungeonRefundGold.toLocaleString()} de Ouro.`, 'loot');
+                }
                 setDivinity(state.divinity || 0);
                 if (state.pets) {
                     setPets(state.pets);
@@ -512,7 +499,6 @@ export const usePersistence = (props: PersistenceProps) => {
                         return savedC ? { ...initC, level: savedC.level ?? initC.level } : initC;
                     }));
                 }
-                if (state.keys) setKeys(state.keys);
                 if (state.resources) setResources(state.resources);
                 if (state.tower) setTower(state.tower);
                 if (state.towerBoss) {
@@ -629,13 +615,10 @@ export const usePersistence = (props: PersistenceProps) => {
                 if (state.fakePlayers) setFakePlayers(state.fakePlayers);
                 hydrateMobaWar?.(restoreMobaBattle(state.mobaWarState));
 
-                // Persistir estados da Vila, Masmorras, Fendas, World Boss e Mercado
+                // Persistir estados da Vila, Fendas, World Boss e Mercado
                 if (state.classMastery) setClassMastery(mergeEvolvedMastery(state.classMastery));
                 if (state.town) setTown(state.town);
                 if (state.townVisited !== undefined) setTownVisited(state.townVisited);
-                if (state.dungeonActive !== undefined) setDungeonActive(state.dungeonActive);
-                if (state.dungeonTimer !== undefined) setDungeonTimer(state.dungeonTimer);
-                if (state.dungeonState) setDungeonState(state.dungeonState);
                 if (state.riftState) setRiftState(state.riftState);
                 if (state.riftTimer !== undefined) setRiftTimer(state.riftTimer);
                 if (state.activeRift) setActiveRift(state.activeRift);
@@ -655,9 +638,8 @@ export const usePersistence = (props: PersistenceProps) => {
                 if (state.megFrontierState) hydrateMegFrontier?.(state.megFrontierState);
                 if (typeof state.riftFragments === 'number') props.setRiftFragments?.(state.riftFragments);
                 props.setVoidAscensions?.(resolveSavedAscensions(state));
-                if (state.dungeonMastery) props.setDungeonMastery?.(prev => ({ ...prev, ...state.dungeonMastery }));
                 if (typeof state.cosmicDust === 'number') props.setCosmicDust?.(state.cosmicDust);
-                if (state.dungeonFirstTickBuff !== undefined) setDungeonFirstTickBuff(state.dungeonFirstTickBuff);
+                if (state.overchargedComboBuff !== undefined) setOverchargedComboBuff(state.overchargedComboBuff);
                 if (state.starForgeDailyUses !== undefined) setStarForgeDailyUses(state.starForgeDailyUses);
                 if (state.lastStarForgeResetDate !== undefined) setLastStarForgeResetDate(state.lastStarForgeResetDate);
                 if (state.arenaAdrenalineActive !== undefined) setArenaAdrenalineActive(state.arenaAdrenalineActive);
@@ -673,9 +655,6 @@ export const usePersistence = (props: PersistenceProps) => {
                 }
 
                 setRaidActive(false);
-                if (state.dungeonActive === undefined) {
-                    setDungeonActive(false);
-                }
 
                 // Offline Calc (omitted for brevity, assume unchanged logic)
                 if (state.lastSaveTime) {
@@ -779,7 +758,7 @@ export const usePersistence = (props: PersistenceProps) => {
 
             const state = {
                 heroes: compactHeroes,
-                boss: p.boss, souls: p.souls, gold: p.gold, divinity: p.divinity, pets: p.pets, talents: p.talents, artifacts: p.artifacts, cards: p.cards, constellations: p.constellations, keys: p.keys,
+                boss: p.boss, souls: p.souls, gold: p.gold, divinity: p.divinity, pets: p.pets, talents: p.talents, artifacts: p.artifacts, cards: p.cards, constellations: p.constellations,
                 resources: p.resources, tower: p.tower, towerBoss: p.towerBoss, guild: p.guild, guildQueue: p.guildQueue || [], voidMatter: p.voidMatter, arenaRank: p.arenaRank, glory: p.glory, quests: p.quests, achievements: p.achievements, starlight: p.starlight,
                 starlightUpgrades: p.starlightUpgrades, theme: p.theme, galaxy: p.galaxy, monsterKills: filteredKills, gameStats: p.gameStats, autoSellRarity: p.autoSellRarity, autoFeedPets: p.autoFeedPets,
                 activeExpeditions: p.activeExpeditions, activePotions: p.activePotions, buildings: p.buildings,
@@ -828,9 +807,6 @@ export const usePersistence = (props: PersistenceProps) => {
                 classMastery: p.classMastery,
                 town: p.town,
                 townVisited: p.townVisited,
-                dungeonActive: p.dungeonActive,
-                dungeonTimer: p.dungeonTimer,
-                dungeonState: p.dungeonState,
                 riftState: p.riftState,
                 riftTimer: p.riftTimer,
                 activeRift: p.activeRift,
@@ -850,9 +826,8 @@ export const usePersistence = (props: PersistenceProps) => {
                 megFrontierState: p.megFrontierState,
                 riftFragments: p.riftFragments,
                 voidAscensions: p.voidAscensions,
-                dungeonMastery: p.dungeonMastery,
                 cosmicDust: p.cosmicDust,
-                dungeonFirstTickBuff: p.dungeonFirstTickBuff,
+                overchargedComboBuff: p.overchargedComboBuff,
                 starForgeDailyUses: p.starForgeDailyUses,
                 lastStarForgeResetDate: p.lastStarForgeResetDate,
                 arenaAdrenalineActive: p.arenaAdrenalineActive,

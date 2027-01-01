@@ -62,7 +62,7 @@ function createMockGlobalModifiers(overrides: Partial<GlobalModifiers> = {}): Gl
     return {
         combat: {
             waterHeroCritDamageBonus: 0,
-            dungeonFirstTickBonus: false,
+            overchargedComboBonus: false,
             divineRetribution: false,
             fusion: {
                 freezeImmune: false,
@@ -370,7 +370,7 @@ describe('PowerBreakdownPanel', () => {
             activeSynergyIds: ['syn_1', 'syn_2'],
             combat: {
                 waterHeroCritDamageBonus: 0.2,
-                dungeonFirstTickBonus: false,
+                overchargedComboBonus: false,
                 divineRetribution: false,
                 fusion: {
                     freezeImmune: true,

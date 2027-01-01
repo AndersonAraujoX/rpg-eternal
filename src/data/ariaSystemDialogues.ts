@@ -191,14 +191,6 @@ export const SYSTEM_INTRO_DIALOGUES: Record<string, SystemIntroEntry> = {
             'Teste a força da sua equipe em duelos rápidos e prove o valor da nossa guilda!'
         ]
     },
-    dungeon: {
-        systemId: 'dungeon',
-        title: 'Masmorras & Catacumbas',
-        emotion: 'serious',
-        lines: [
-            'Masmorras guardam maestria e tesouros raros. Atenção ao tempo!'
-        ]
-    },
     world_boss: {
         systemId: 'world_boss',
         title: 'Chefe Mundial',

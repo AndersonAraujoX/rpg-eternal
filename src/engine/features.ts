@@ -138,20 +138,6 @@ export const FEATURES_LIST: FeatureDefinition[] = [
         },
     },
     {
-        id: 'dungeon',
-        name: 'Masmorra (Cofre)',
-        description: 'Explore salas perigosas por tesouros e chaves.',
-        icon: '🪙',
-        era: 'town',
-        unlockRequirementText: `Alcançar Andar ${TOWN_GATE} na Torre`,
-        tab: 'combat',
-        checkUnlocked: (state) => safeNonNegative(state.highestFloor) >= TOWN_GATE,
-        getProgress: (state) => {
-            const current = Math.min(TOWN_GATE, safeNonNegative(state.highestFloor));
-            return { current, max: TOWN_GATE, percentage: Math.floor((current / TOWN_GATE) * 100) };
-        },
-    },
-    {
         id: 'forge_workshop',
         name: 'Oficina de Forja',
         description: 'Melhore slots de equipamentos usando minérios.',

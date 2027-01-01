@@ -160,4 +160,45 @@ describe('saveMigration (AAA)', () => {
             expect(resolveSavedAscensions({})).toBe(0);
         });
     });
+
+    describe('Masmorra removida', () => {
+        const oldSave = () => ({
+            gold: 1000,
+            keys: 2,
+            boss: { level: 10 },
+            resources: { copper: 7, dungeonTokens: 5 },
+            dungeonActive: true,
+            dungeonTimer: 30,
+            dungeonState: { active: true },
+            dungeonMastery: { explorerLevel: 2, slayerLevel: 0, looterLevel: 0, trapSenseLevel: 0 },
+            expeditionModesState: { abyssal: null, grid: { grid: { goldLooted: 250 } }, daily: { date: 'x', abyssal: 1, grid: 2 } },
+            dungeonFirstTickBuff: true,
+        });
+
+        it('converte fichas, maestria, chaves e a incursão aberta em Ouro uma única vez', () => {
+            const migrated = migrateLegacySaveState(oldSave());
+
+            // (5 fichas + 10 + 15 da maestria) x 50 x nível 10, 2 chaves x 250, entrada 1000 + saque 250
+            expect(migrated.dungeonRefundGold).toBe(30 * 500 + 500 + 1250);
+            expect(migrated.gold).toBe(1000 + 16750);
+            expect(migrated.resources).toEqual({ copper: 7 });
+            expect(migrated.expeditionModesState.grid).toBeUndefined();
+            expect(migrated.overchargedComboBuff).toBe(true);
+            for (const key of ['keys', 'dungeonActive', 'dungeonTimer', 'dungeonState', 'dungeonMastery', 'dungeonFirstTickBuff']) {
+                expect(migrated).not.toHaveProperty(key);
+            }
+
+            const again = migrateLegacySaveState(migrated);
+            expect(again.gold).toBe(migrated.gold);
+            expect(again.dungeonRefundGold).toBeUndefined();
+        });
+
+        it('não quebra nem paga nada com valores inválidos', () => {
+            const migrated = migrateLegacySaveState({
+                gold: 10, keys: -3, resources: { dungeonTokens: Number.NaN }, dungeonMastery: 'x', expeditionModesState: { grid: null }
+            });
+            expect(migrated.gold).toBe(10);
+            expect(migrated.dungeonRefundGold).toBeUndefined();
+        });
+    });
 });

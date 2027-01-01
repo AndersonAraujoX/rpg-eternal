@@ -96,7 +96,6 @@ describe('shortcutGuard (AAA Pattern)', () => {
             };
             const destinations = [
                 'town',
-                'dungeon',
                 'forge',
                 'fishing',
                 'alchemy',
@@ -147,7 +146,6 @@ describe('shortcutGuard (AAA Pattern)', () => {
                 'backrooms',
                 'runes',
                 'town',
-                'dungeon',
                 'forge',
                 'fishing',
                 'alchemy',

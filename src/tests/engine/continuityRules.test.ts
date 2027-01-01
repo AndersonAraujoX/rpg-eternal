@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { canBuildIndustry, canOpenGalaxy, type AccessRuleState } from '../../engine/accessRules';
-import { getDungeonReward, getMasteryCost } from '../../engine/dungeonRewards';
 import { HARD_GATES } from '../../engine/hardGates';
 import { gainHeroXp, getHeroMaxXp, resetHero } from '../../engine/heroProgression';
 import { INITIAL_HEROES } from '../../engine/initialData';
@@ -66,19 +65,11 @@ describe('Progressão dos heróis', () => {
     });
 });
 
-describe('Save e Masmorra', () => {
+describe('Save antigo', () => {
     it('save antigo recupera Ascensões pela Divindade obtida e gasta', () => {
         expect(resolveSavedAscensions({ divinity: 2, constellations: [{ level: 3, cost: 1 }] })).toBe(5);
         expect(resolveSavedAscensions({ buildings: [{ id: 'breeding_center', level: 1 }] })).toBe(1);
         expect(resolveSavedAscensions({ voidAscensions: 0, divinity: 9 })).toBe(0);
         expect(resolveSavedAscensions({})).toBe(0);
-    });
-
-    it('inimigos rendem XP e Fichas, e a Maestria pesa', () => {
-        const mob = { name: 'x', level: 2, hp: 1, maxHp: 1, damage: 1, type: 'mob' as const, xp: 20 };
-        const mastery = { explorerLevel: 0, slayerLevel: 5, looterLevel: 2, trapSenseLevel: 0 };
-        expect(getDungeonReward({ type: 'enemy', level: 2, mob }, mastery)).toMatchObject({ xp: 40, tokens: 1 });
-        expect(getDungeonReward({ type: 'chest', level: 2 }, mastery).itemChance).toBeCloseTo(0.4);
-        expect(getMasteryCost(1)).toBe(15);
     });
 });

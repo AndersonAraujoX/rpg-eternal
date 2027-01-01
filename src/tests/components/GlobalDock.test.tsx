@@ -74,9 +74,9 @@ describe('GlobalDock Component - 4-Axis Navigation & Badges (AAA Pattern)', () =
         const empireAxis = screen.getByTestId('dock-axis-empire');
         const cosmicAxis = screen.getByTestId('dock-axis-cosmic');
 
-        // Combate: Torre, Masmorra, Fendas, Boss, Arena
+        // Combate: Torre, Fendas, Boss, Arena
         expect(within(combatAxis).getByTestId('dock-btn-tower')).toBeInTheDocument();
-        expect(within(combatAxis).getByTestId('dock-btn-dungeon')).toBeInTheDocument();
+        expect(within(combatAxis).queryByTestId('dock-btn-dungeon')).toBeNull();
         expect(within(combatAxis).getByTestId('dock-btn-rifts')).toBeInTheDocument();
         expect(within(combatAxis).getByTestId('dock-btn-world-boss')).toBeInTheDocument();
         expect(within(combatAxis).getByTestId('dock-btn-arena')).toBeInTheDocument();

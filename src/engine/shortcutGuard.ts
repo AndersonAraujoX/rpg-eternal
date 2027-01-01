@@ -132,10 +132,6 @@ export const isDestinationUnlocked = (
             return unlocks.town
                 ? { unlocked: true }
                 : { unlocked: false, reason: 'Requer Andar 10 na Torre ou Chefe Nível 10.' };
-        case 'dungeon':
-            return unlocks.dungeon
-                ? { unlocked: true }
-                : { unlocked: false, reason: 'Requer Andar 10 na Torre.' };
         case 'forge':
             return unlocks.forge_workshop
                 ? { unlocked: true }

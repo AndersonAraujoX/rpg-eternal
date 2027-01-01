@@ -19,8 +19,6 @@ import type {
 
 interface BattleAreaProps {
     boss: Boss;
-    dungeonActive: boolean;
-    dungeonTimer: number;
     ultimateCharge: number;
     actions: any;
     artifacts: Artifact[];
@@ -58,7 +56,7 @@ interface Particle {
     age: number;
 }
 
-export const BattleArea: React.FC<BattleAreaProps> = ({ boss, dungeonActive, dungeonTimer, ultimateCharge, artifacts, actions, partyDps = 0, partyPower = 0, combatEvents = [], suggestions = [], synergies = [], globalSynergies = [], availableProtocols, protocolSlotLimit, protocolEffects, isProtocolSwapLocked = false, onToggleProtocol, tower, voidActive = false, bossTimer = 60, arsenal }) => {
+export const BattleArea: React.FC<BattleAreaProps> = ({ boss, ultimateCharge, artifacts, actions, partyDps = 0, partyPower = 0, combatEvents = [], suggestions = [], synergies = [], globalSynergies = [], availableProtocols, protocolSlotLimit, protocolEffects, isProtocolSwapLocked = false, onToggleProtocol, tower, voidActive = false, bossTimer = 60, arsenal }) => {
     const [particles, setParticles] = React.useState<Particle[]>([]);
     const [showSynergyTracker, setShowSynergyTracker] = React.useState(false);
     const [shake, setShake] = React.useState(false);
@@ -119,14 +117,12 @@ export const BattleArea: React.FC<BattleAreaProps> = ({ boss, dungeonActive, dun
         towerActive: tower?.active,
         towerFloor: tower?.floor,
         bossLevel: boss?.level,
-        dungeonActive,
         voidActive,
     });
 
     const getBackgroundClass = () => {
         if (voidActive) return 'bg-void';
         if (isTower) return 'bg-tower';
-        if (dungeonActive) return 'bg-dungeon';
         if (boss.level > 300) return 'bg-space';
         if (boss.level > 100) return 'bg-cave';
         return 'bg-forest';
@@ -172,7 +168,6 @@ export const BattleArea: React.FC<BattleAreaProps> = ({ boss, dungeonActive, dun
                     <span className={isTower ? 'text-amber-400 font-semibold' : 'text-stone-300'}>{modeInfo.progressLabel}</span>
                     <span className="text-stone-500 hidden sm:inline">({modeInfo.roleSummary})</span>
                 </div>
-                {dungeonActive && <div className="text-yellow-400 font-bold tabular-nums mb-1">Cofre de ouro: {Math.floor(dungeonTimer)}s</div>}
                 
                 <div className="flex items-center gap-2">
                     <div 

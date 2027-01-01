@@ -34,8 +34,7 @@ interface RiftModalProps {
     resolveRiftEvent?: (option: RiftEventOption) => void;
     /** Contexto opcional quando aberto via expedição planetária da Galáxia */
     planetaryExpedition?: PlanetaryExpedition | null;
-    /** Renderiza o conteúdo embutido dentro do IncursionsHubModal */
-    embedded?: boolean;
+    riftFragments?: number;
 }
 
 const MENTAL_LABELS = {
@@ -66,7 +65,7 @@ const AbyssalPanel: React.FC<{ modes: ExpeditionModes }> = ({ modes }) => {
     const { abyssal: run, lastReport } = modes.state;
 
     if (!run) {
-        const remaining = getRemainingEntries(modes.state, 'abyssal');
+        const remaining = getRemainingEntries(modes.state);
         return (
             <div className="text-center space-y-4 max-w-xl">
                 <h3 className="text-2xl font-semibold text-stone-100">Expedição Abissal</h3>
@@ -79,7 +78,7 @@ const AbyssalPanel: React.FC<{ modes: ExpeditionModes }> = ({ modes }) => {
                     <li>Recuar no meio do andar: metade do saque.</li>
                     <li>Equipe derrotada: 30% da sucata, +{ABYSSAL_WIPE_FATIGUE} de fadiga e +{ABYSSAL_WIPE_INSANITY} de insanidade.</li>
                 </ul>
-                {lastReport?.mode === 'abyssal' && (
+                {lastReport && (
                     <div className="bg-stone-800 border border-stone-700 rounded p-3 text-sm text-stone-200">
                         {lastReport.message} Sucata +{lastReport.scraps} · Fragmentos de Fenda +{lastReport.riftFragments}
                     </div>
@@ -183,7 +182,7 @@ const AbyssalPanel: React.FC<{ modes: ExpeditionModes }> = ({ modes }) => {
 export const RiftModal: React.FC<RiftModalProps> = ({
     isOpen, onClose, riftState, startRift, selectBlessing, exitRift, gameStats, expeditionModes,
     cards, industryInventory, mechanizedCardsFused = false, fuseMechanizedCards, collectionBonus,
-    resolveRiftEvent, planetaryExpedition, embedded = false,
+    resolveRiftEvent, planetaryExpedition, riftFragments,
 }) => {
     const [blessingOptions, setBlessingOptions] = useState<RiftBlessing[]>([]);
     const [tab, setTab] = useState<'rift' | 'abyssal'>('rift');
@@ -251,21 +250,19 @@ export const RiftModal: React.FC<RiftModalProps> = ({
     };
 
     const content = (
-        <div className={embedded ? 'bg-stone-900 border border-stone-700 rounded p-6 w-full relative flex flex-col tabular-nums' : 'bg-stone-900 border border-stone-700 rounded p-8 max-w-4xl w-full mx-4 relative min-h-[600px] max-h-[95vh] overflow-y-auto flex flex-col'}>
-            {!embedded && (
-                <button
-                    onClick={onClose}
-                    className="absolute top-4 right-4 text-stone-400 hover:text-stone-100" aria-label="Fechar"><X size={16} aria-hidden /></button>
-            )}
+        <div className="bg-stone-900 border border-stone-700 rounded p-4 sm:p-8 max-w-4xl w-full mx-4 relative min-h-[600px] max-h-[95vh] overflow-y-auto flex flex-col">
+            <button
+                onClick={onClose}
+                className="absolute top-4 right-4 text-stone-400 hover:text-stone-100" aria-label="Fechar"><X size={16} aria-hidden /></button>
 
                 <div className="flex items-center gap-3 mb-2">
                     <Clock className="w-8 h-8 text-stone-200" />
                     <h2 className="text-3xl font-bold text-stone-100">
-                        Temporal Anomalies
+                        Fendas Temporais
                     </h2>
                 </div>
                 <p className="text-stone-400 mb-4 border-b border-stone-700 pb-4">
-                    The fabric of time is weak here. Step into the rift to claim power from other timelines.
+                    O tempo é fino aqui. Entre na Fenda e traga poder de outras linhas do tempo.
                 </p>
 
                 {planetaryExpedition && (
@@ -321,6 +318,12 @@ export const RiftModal: React.FC<RiftModalProps> = ({
                                         <TrendingUp className="w-4 h-4" />
                                         <span>Maior andar: <span className="text-stone-100">{record}</span></span>
                                     </div>
+                                    {riftFragments !== undefined && (
+                                        <div className="flex items-center gap-2">
+                                            <Gem className="w-4 h-4" />
+                                            <span>Fragmentos de Fenda: <span className="text-stone-100">{formatNumber(riftFragments)}</span></span>
+                                        </div>
+                                    )}
                                 </div>
                             </div>
 
@@ -523,8 +526,6 @@ export const RiftModal: React.FC<RiftModalProps> = ({
                 </div>
             </div>
     );
-
-    if (embedded) return content;
 
     return (
         <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 tabular-nums">

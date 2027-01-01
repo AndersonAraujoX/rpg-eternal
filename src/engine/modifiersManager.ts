@@ -55,8 +55,8 @@ export interface ModifiersState {
     factoryPerks?: readonly FactoryPerkId[];
     /** Upgrades comprados no painel Starlight */
     starlightUpgrades?: Record<string, number>;
-    /** Flag para o buff de DungeonFirstTick */
-    dungeonFirstTickBuff?: boolean;
+    /** Flag para o buff de OverchargedCombo */
+    overchargedComboBuff?: boolean;
     /** Nível atual do Limiar (1 a 100) */
     backroomsFloor?: number;
     /** Se o recurso Limiar está desbloqueado */
@@ -168,8 +168,8 @@ export interface GlobalModifiers {
     combat: {
         /** Multiplicador de Dano Crítico para heróis de água (Sinergia 1) */
         waterHeroCritDamageBonus: number;
-        /** Flag se o buff de primeiro tick da dungeon está ativo (Sinergia 2) */
-        dungeonFirstTickBonus: boolean;
+        /** Flag se o bônus da Munição Sobrecarregada está ativo (Sinergia 2) */
+        overchargedComboBonus: boolean;
         /** Flag se o modificador 'divine_retribution' está ativo */
         divineRetribution: boolean;
         /** Culinária + Relíquias Amaldiçoadas + Pets */
@@ -477,7 +477,7 @@ export function calculateGlobalModifiers(state: ModifiersState): GlobalModifiers
         industryInventory: rawIndustryInventory = {},
         factoryPerks = [],
         starlightUpgrades: rawStarlightUpgrades = {},
-        dungeonFirstTickBuff = false,
+        overchargedComboBuff = false,
         backroomsFloor: rawBackroomsFloor = 1,
         isBackroomsUnlocked = false,
         patronDeity = null,
@@ -620,8 +620,8 @@ export function calculateGlobalModifiers(state: ModifiersState): GlobalModifiers
     const gardenSpeedMult = gardenSpeedBonus;
 
     // ── Sinergia Industrial 2: Carga Bélica Sobrecarregada ────────────────
-    const dungeonFirstTickBonus = dungeonFirstTickBuff;
-    if (dungeonFirstTickBonus) {
+    const overchargedComboBonus = overchargedComboBuff;
+    if (overchargedComboBonus) {
         activeIds.push('carga_belica_sobrecarregada');
     }
 
@@ -856,7 +856,7 @@ export function calculateGlobalModifiers(state: ModifiersState): GlobalModifiers
             },
             avatar,
             waterHeroCritDamageBonus: clampFinite(waterHeroCritDamageBonus, 0, MAX_RARE_FISH_CRIT_DMG_BONUS, 0),
-            dungeonFirstTickBonus,
+            overchargedComboBonus,
             divineRetribution,
         },
         crafting: {

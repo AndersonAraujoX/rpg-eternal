@@ -11,11 +11,10 @@ import {
     FORGE_BASE_SUCCESS, FORGE_RECIPES, createForgedItem, findCompletedAchievements, getForgeCost, getMasteryBonuses,
     getSellValue, pickLoot, resolveLifetimeSouls, resolvePermanentBonuses, shouldAutoSell, type ForgeMaterial
 } from '../engine/permanentBonuses';
-import { getDungeonReward, getMasteryCost } from '../engine/dungeonRewards';
 import { gainHeroXp, resetHero } from '../engine/heroProgression';
 import { canOpenGalaxy, type AccessRuleState } from '../engine/accessRules';
 
-import type { Hero, Boss, LogEntry, Item, Quest, ArenaOpponent, Achievement, GameStats, Resources, Building, DailyQuest, CombatEvent, Potion, MarketItem, GardenPlot, Expedition, GameActions, Stats, Pet, Rift, RiftBlessing, DungeonInteraction, ClassMastery, HeroClass, ElementType, WorldBossRewards } from '../engine/types';
+import type { Hero, Boss, LogEntry, Item, Quest, ArenaOpponent, Achievement, GameStats, Resources, Building, DailyQuest, CombatEvent, Potion, MarketItem, GardenPlot, Expedition, GameActions, Stats, Pet, Rift, RiftBlessing, ClassMastery, HeroClass, ElementType, WorldBossRewards } from '../engine/types';
 import { getStarlightSynergyBonuses, getStarlightUpgradeCost, STARLIGHT_UPGRADES } from '../engine/starlight';
 import { getAscensionMilestoneBonuses } from '../engine/ascensionMilestones';
 import { calculateDarkGiftSoulBonus, getVoidDarkGiftById } from '../engine/mysteriousEntity';
@@ -225,7 +224,6 @@ export const useGame = (
     const [cards, setCards] = useState<import('../engine/types').MonsterCard[]>([]);
     const [monsterKills, setMonsterKills] = useState<Record<string, number>>({});
     const [constellations, setConstellations] = useState<import('../engine/types').ConstellationNode[]>(INITIAL_CONSTELLATIONS);
-    const [keys, setKeys] = useState<number>(0);
     const [resources, setResources] = useState<Resources>({ copper: 0, iron: 0, mithril: 0, fish: 0, herbs: 0, starFragments: 0 });
     const [buildings, setBuildings] = useState<Building[]>(INITIAL_BUILDINGS);
     const [dailyQuests, setDailyQuests] = useState<DailyQuest[]>(() => generateDailyQuests());
@@ -271,9 +269,6 @@ export const useGame = (
         bossFrozenTimeRemainingRef.current = bossFrozenTimeRemaining;
     }, [bossFrozenTimeRemaining]);
     const [isMiningFrenzy, setIsMiningFrenzy] = useState<boolean>(false);
-    const [dungeonMastery, setDungeonMastery] = useState<import('../engine/types').DungeonMastery>({
-        explorerLevel: 0, slayerLevel: 0, looterLevel: 0, trapSenseLevel: 0
-    });
     const [activeEvent, setActiveEvent] = useState<import('../engine/types').TownEvent | null>(null);
     const [outerSpaceUnlocked, setOuterSpaceUnlocked] = useState(false);
     const [prestigeNodes, setPrestigeNodes] = useState<Record<string, number>>({});
@@ -301,8 +296,8 @@ export const useGame = (
     const [diceLuckUntil, setDiceLuckUntil] = useState<number>(0);
     /** Timestamp até o qual o buff "Vitória Perfeita" nos dados (Vila ouro +25%) está ativo */
     const [dicePerfectWinUntil, setDicePerfectWinUntil] = useState<number>(0);
-    /** Flag indicando que o buff de primeiro tick da Dungeon está ativo (Sinergia Industrial 2) */
-    const [dungeonFirstTickBuff, setDungeonFirstTickBuff] = useState<boolean>(false);
+    /** Flag indicando que o bônus da Munição Sobrecarregada espera o primeiro combo elemental */
+    const [overchargedComboBuff, setOverchargedComboBuff] = useState<boolean>(false);
 
     // ── Sinergias Globais de Indústria ──
     const [starForgeDailyUses, setStarForgeDailyUses] = useState<number>(0);
@@ -500,8 +495,8 @@ export const useGame = (
     });
 
     const expeditionModes = useExpeditionModes({
-        heroes, gold, backroomsResources: backrooms.backroomsResources,
-        setHeroes, setGold, setKeys, setRiftFragments,
+        heroes, backroomsResources: backrooms.backroomsResources,
+        setHeroes, setRiftFragments,
         setBackroomsResources: backrooms.setBackroomsResources, addLog
     });
 
@@ -1056,7 +1051,7 @@ export const useGame = (
         [globalSynergies]
     );
 
-    const isProtocolSwapLocked = Boolean(world.riftState.active || world.dungeonActive);
+    const isProtocolSwapLocked = Boolean(world.riftState.active);
 
     const toggleSynergyProtocol = useCallback((protocolId: GlobalSynergyId) => {
         const eligibleIds = availableProtocols.map(p => p.id);
@@ -1286,7 +1281,6 @@ export const useGame = (
         territories: galaxyState.territories,
         weather: world.weather,
         gameStats,
-        dungeonMastery,
         ownedRelics,
         equippedRelics,
         // Sinergias Transversais
@@ -1294,7 +1288,7 @@ export const useGame = (
         riftFragments,
         diceLuckUntil,
         dicePerfectWinUntil,
-        dungeonFirstTickBuff,
+        overchargedComboBuff,
         industryInventory: finalIndustryInventory,
         starForgeDailyUses,
         lastStarForgeResetDate,
@@ -1362,7 +1356,6 @@ export const useGame = (
             territories: galaxyState.territories,
             weather: world.weather,
             gameStats,
-            dungeonMastery,
             ownedRelics,
             equippedRelics,
             globalSynergies,
@@ -1373,7 +1366,7 @@ export const useGame = (
             riftFragments,
             diceLuckUntil,
             dicePerfectWinUntil,
-            dungeonFirstTickBuff,
+            overchargedComboBuff,
             industryInventory: finalIndustryInventory,
             starForgeDailyUses,
             lastStarForgeResetDate,
@@ -1385,7 +1378,7 @@ export const useGame = (
             voidOvergrowthActive,
             monsterKills
         };
-    }, [heroes, souls, talents, constellations, artifacts, cards, achievements, petsState.pets, activeSynergies, boss, ultimateCharge, gold, gameSpeed, galaxyBuffs.damageMult, classMastery, artifactMultipliers, patronDeity, deityLevel, deityFavor, deityEnergy, divinity, resources, items, runes, world.tower, world.towerBoss, fakePlayers, mobaWarState, currentTutorialIndex, backrooms.backroomsUnlockedTechs, backrooms.backroomsFloor, teamMorale, prestigeNodes, activeEvent, town, marketTrend, arenaRank, glory, guildQueue, arenaOpponents, marketStock, quests, dailyQuests, activePotions, activeExpeditions, theme, autoSellRarity, autoFeedPets, offlineGains, voidActive, voidTimer, voidAscensions, raidActive, raidTimer, dailyLoginClaimed, townVisited, partyPower, monuments, buildings, voidMatter, lastDailyReset, starlightUpgrades, starlight, guildState.guild, galaxyState.territories, world.weather, gameStats, dungeonMastery, ownedRelics, equippedRelics, globalSynergies, galaxyState.galaxy, galaxyState.spaceship, cosmicDust, riftFragments, diceLuckUntil, dicePerfectWinUntil, dungeonFirstTickBuff, finalIndustryInventory, starForgeDailyUses, lastStarForgeResetDate, arenaAdrenalineActive, hasDonatedHighTierIndustry, unpurifiedRelics, unlockedRiftPerks, voidOvergrowthActive, monsterKills]);
+    }, [heroes, souls, talents, constellations, artifacts, cards, achievements, petsState.pets, activeSynergies, boss, ultimateCharge, gold, gameSpeed, galaxyBuffs.damageMult, classMastery, artifactMultipliers, patronDeity, deityLevel, deityFavor, deityEnergy, divinity, resources, items, runes, world.tower, world.towerBoss, fakePlayers, mobaWarState, currentTutorialIndex, backrooms.backroomsUnlockedTechs, backrooms.backroomsFloor, teamMorale, prestigeNodes, activeEvent, town, marketTrend, arenaRank, glory, guildQueue, arenaOpponents, marketStock, quests, dailyQuests, activePotions, activeExpeditions, theme, autoSellRarity, autoFeedPets, offlineGains, voidActive, voidTimer, voidAscensions, raidActive, raidTimer, dailyLoginClaimed, townVisited, partyPower, monuments, buildings, voidMatter, lastDailyReset, starlightUpgrades, starlight, guildState.guild, galaxyState.territories, world.weather, gameStats, ownedRelics, equippedRelics, globalSynergies, galaxyState.galaxy, galaxyState.spaceship, cosmicDust, riftFragments, diceLuckUntil, dicePerfectWinUntil, overchargedComboBuff, finalIndustryInventory, starForgeDailyUses, lastStarForgeResetDate, arenaAdrenalineActive, hasDonatedHighTierIndustry, unpurifiedRelics, unlockedRiftPerks, voidOvergrowthActive, monsterKills]);
 
     // O loop de combate vive em uma closure antiga: tudo que muda durante a luta é lido daqui
     const combatRef = useRef({ heroes: activeHeroesWithBonusStats, itemStats, fusionInputs });
@@ -1415,7 +1408,7 @@ export const useGame = (
                 industryInventory: finalIndustryInventory,
                 factoryPerks,
                 starlightUpgrades: stateRef.current.starlightUpgrades,
-                dungeonFirstTickBuff: stateRef.current.dungeonFirstTickBuff,
+                overchargedComboBuff: stateRef.current.overchargedComboBuff,
                 backroomsFloor: stateRef.current.backroomsFloor,
                 isBackroomsUnlocked: stateRef.current.backroomsFloor > 1 || stateRef.current.backroomsUnlockedTechs.includes('meg_outpost'),
                 patronDeity: stateRef.current.patronDeity,
@@ -1546,16 +1539,6 @@ export const useGame = (
                         setVoidActive(false);
                         setVoidMatter(m => m + 1);
                         addLog("Distorção do Vazio dissipada! +1 Matéria do Vazio obtida.", "achievement");
-                        return 0;
-                    }
-                    return prev - 1;
-                });
-            }
-
-            if (world.dungeonActive) {
-                world.setDungeonTimer(prev => {
-                    if (prev <= 1) {
-                        world.exitDungeon();
                         return 0;
                     }
                     return prev - 1;
@@ -1862,6 +1845,16 @@ export const useGame = (
                     // Ensure the tower boss is ready for this floor
                     const tBoss = getNextBoss(currentFloor, 'tower');
                     world.setTowerBoss({ ...tBoss, id: `tower-${currentFloor}` });
+
+                    const ammo = finalIndustryInventory?.['overcharged_ammo'] || 0;
+                    if (ammo > 0 && setIndustryState && !stateRef.current.overchargedComboBuff) {
+                        setIndustryState((prev: IndustryState) => ({
+                            ...prev,
+                            inventory: { ...prev.inventory, overcharged_ammo: Math.max(0, (prev.inventory['overcharged_ammo'] || 0) - 1) }
+                        }));
+                        setOverchargedComboBuff(true);
+                        addLog('Munição Sobrecarregada carregada (-1). O primeiro combo elemental causará +300% de dano.', 'success');
+                    }
                 } else {
                     addLog("Recuou da Torre.", "info");
                 }
@@ -1934,70 +1927,6 @@ export const useGame = (
                             setPortalConfig(null);
                         }
                     });
-                }
-            },
-            enterDungeon: (lvl: number) => {
-                if (finalIndustryInventory && (finalIndustryInventory['overcharged_ammo'] || 0) > 0) {
-                    if (setIndustryState) {
-                        setIndustryState((prev: IndustryState) => {
-                            const current = prev.inventory['overcharged_ammo'] || 0;
-                            if (current > 0) {
-                                return {
-                                    ...prev,
-                                    inventory: {
-                                        ...prev.inventory,
-                                        ['overcharged_ammo']: current - 1
-                                    }
-                                };
-                            }
-                            return prev;
-                        });
-                    } else {
-                        try {
-                            const raw = localStorage.getItem('rpg_eternal_industry');
-                            if (raw) {
-                                const parsed = JSON.parse(raw);
-                                if (parsed && parsed.inventory && (parsed.inventory['overcharged_ammo'] || 0) > 0) {
-                                    parsed.inventory['overcharged_ammo']--;
-                                    localStorage.setItem('rpg_eternal_industry', JSON.stringify(parsed));
-                                }
-                            }
-                        } catch (e) {
-                            console.error(e);
-                        }
-                    }
-                    setDungeonFirstTickBuff(true);
-                    addLog("⚡ Carga Bélica Sobrecarregada ativada! O primeiro combo elemental causará +300% de dano.", "success");
-                }
-                world.enterDungeon(lvl);
-            },
-            descendDungeon: () => world.descendDungeon(),
-            exitDungeon: () => world.exitDungeon(),
-            moveDungeon: (x: number, y: number): DungeonInteraction | null => world.moveDungeon(x, y),
-            handleDungeonEvent: (e: DungeonInteraction) => {
-                const { gold: dungeonGold, xp: dungeonXp, tokens, itemChance } = getDungeonReward(e, stateRef.current.dungeonMastery);
-                if (dungeonGold > 0) setGold(old => old + dungeonGold);
-                if (tokens > 0) setResources(r => ({ ...r, dungeonTokens: (r.dungeonTokens || 0) + tokens }));
-                if (dungeonXp > 0) setHeroes(prev => prev.map(h => h.assignment === 'combat' && h.unlocked ? { ...h, ...gainHeroXp(h, dungeonXp) } : h));
-                if (Math.random() < itemChance) addToInventory(generateLoot(e.level));
-                if (dungeonGold > 0 || dungeonXp > 0) {
-                    addLog(`Masmorra: +${tokens} Fichas${dungeonGold > 0 ? `, +${dungeonGold} Ouro` : ''}${dungeonXp > 0 ? `, +${dungeonXp} XP` : ''}.`, 'loot');
-                }
-                if (e.type === 'exit') {
-                    if (Math.random() < 0.3) {
-                        const combatants = stateRef.current.heroes.filter(h => h.assignment === 'combat');
-                        if (combatants.length > 0) {
-                            const luckyHero = combatants[Math.floor(Math.random() * combatants.length)];
-                            const curseList = ['blood', 'evil', 'abyss'];
-                            const currentCurses = luckyHero.curses || [];
-                            const availableCurses = curseList.filter(c => !currentCurses.includes(c));
-                            if (availableCurses.length > 0) {
-                                const newCurse = availableCurses[Math.floor(Math.random() * availableCurses.length)];
-                                setHeroes(prev => prev.map(h => h.id === luckyHero.id ? { ...h, curses: [...(h.curses || []), newCurse] } : h));
-                                addLog(`⚠️ ${luckyHero.name} foi amaldiçoado com ${newCurse === 'blood' ? 'Maldição do Sangue 🩸' : newCurse === 'evil' ? 'Olho Maligno 👁️' : 'Correntes do Abismo ⛓️'}!`, 'danger');
-                            }
-                        }
-                    }
                 }
             },
             toggleRaid: () => {
@@ -2522,7 +2451,7 @@ export const useGame = (
                     industryInventory: finalIndustryInventory,
                     factoryPerks,
                     starlightUpgrades: stateRef.current.starlightUpgrades,
-                    dungeonFirstTickBuff: stateRef.current.dungeonFirstTickBuff,
+                    overchargedComboBuff: stateRef.current.overchargedComboBuff,
                     backroomsFloor: stateRef.current.backroomsFloor,
                     isBackroomsUnlocked: stateRef.current.backroomsFloor > 1 || stateRef.current.backroomsUnlockedTechs.includes('meg_outpost'),
                     patronDeity: stateRef.current.patronDeity,
@@ -3111,13 +3040,6 @@ export const useGame = (
                 }
             },
             dismissEvent: () => setActiveEvent(null),
-            buyMasteryUpgrade: (type: keyof import('../engine/types').DungeonMastery) => {
-                const cost = getMasteryCost(stateRef.current.dungeonMastery[type]);
-                if ((stateRef.current.resources.dungeonTokens || 0) >= cost) {
-                    setResources(r => ({ ...r, dungeonTokens: (r.dungeonTokens || 0) - cost }));
-                    setDungeonMastery(prev => ({ ...prev, [type]: prev[type] + 1 }));
-                }
-            },
             assignHero: (id: string, assignment?: Hero['assignment']) => {
                 const h = stateRef.current.heroes.find(x => x.id === id);
                 if (h && h.curses?.includes('abyss') && h.assignment === 'combat') {
@@ -3309,7 +3231,7 @@ export const useGame = (
             }
         };
         return baseActions as any as GameActions;
-    }, [petsState.setPets, guildState.setGuild, guildState.foundGuild, guildState.renameGuild, guildState.learnTechnique, guildState.recordVictory, guildState.recruitFighters, guildState.setChampionRole, guildState.contributeGuild, guildState.upgradeMonument, galaxyState.setTerritories, galaxyState.setSpaceship, galaxyState.setGalaxy, galaxyState.attackSector, galaxyState.upgradeSpaceship, world.setTower, world.setTowerBoss, world.setWeather, world.setWeatherTimer, world.enterDungeon, world.descendDungeon, world.exitDungeon, world.moveDungeon, world.enterRift, world.exitRift, world.startRift, world.selectBlessing, world.resolveRiftEvent, world.saveFormation, world.loadFormation, world.deleteFormation, world.setDungeonActive, voidGuardian.startChallenge, worldBossState.attackWorldBoss, worldBossState.claimReward, backrooms.researchTech, backrooms.setBackroomsResources, addLog, setIsSoundOn, setGameSpeed, setHeroes, setGold, setSouls, setTalents, setDivinity, setConstellations, setArtifacts, setClassMastery, setStarlightUpgrades, setStarlight, setPrestigeNodes, setTownVisited, setTown, setMarketStock, setArenaOpponents, setArenaRank, setGlory, setGuildQueue, setFakePlayers, setCurrentTutorialIndex, setActiveEvent, setDailyLoginClaimed, setDailyQuests, setLastDailyReset, setVoidActive, setVoidTimer, setRaidActive, setRaidTimer, setMonuments, setDungeonMastery, setTheme, setAutoSellRarity, setOfflineGains, ownedRelics, equippedRelics, elementalResonance, elementalEssences, voidMatter, finalIndustryInventory, setIndustryState, setLastStarForgeResetDate, setStarForgeDailyUses, mechanizedCardsFused, isWorldBossModalActive, backrooms.backroomsUnlockedTechs]);
+    }, [petsState.setPets, guildState.setGuild, guildState.foundGuild, guildState.renameGuild, guildState.learnTechnique, guildState.recordVictory, guildState.recruitFighters, guildState.setChampionRole, guildState.contributeGuild, guildState.upgradeMonument, galaxyState.setTerritories, galaxyState.setSpaceship, galaxyState.setGalaxy, galaxyState.attackSector, galaxyState.upgradeSpaceship, world.setTower, world.setTowerBoss, world.setWeather, world.setWeatherTimer, world.enterRift, world.exitRift, world.startRift, world.selectBlessing, world.resolveRiftEvent, world.saveFormation, world.loadFormation, world.deleteFormation, voidGuardian.startChallenge, worldBossState.attackWorldBoss, worldBossState.claimReward, backrooms.researchTech, backrooms.setBackroomsResources, addLog, setIsSoundOn, setGameSpeed, setHeroes, setGold, setSouls, setTalents, setDivinity, setConstellations, setArtifacts, setClassMastery, setStarlightUpgrades, setStarlight, setPrestigeNodes, setTownVisited, setTown, setMarketStock, setArenaOpponents, setArenaRank, setGlory, setGuildQueue, setFakePlayers, setCurrentTutorialIndex, setActiveEvent, setDailyLoginClaimed, setDailyQuests, setLastDailyReset, setVoidActive, setVoidTimer, setRaidActive, setRaidTimer, setMonuments, setTheme, setAutoSellRarity, setOfflineGains, ownedRelics, equippedRelics, elementalResonance, elementalEssences, voidMatter, finalIndustryInventory, setIndustryState, setLastStarForgeResetDate, setStarForgeDailyUses, mechanizedCardsFused, isWorldBossModalActive, backrooms.backroomsUnlockedTechs]);
 
     /** Alguns lugares guardam uma relíquia para quem os conquista */
     const collectTerritoryRelic = (territoryName: string) => {
@@ -3359,7 +3281,7 @@ export const useGame = (
                 industryInventory: finalIndustryInventory,
                 factoryPerks,
                 starlightUpgrades,
-                dungeonFirstTickBuff,
+                overchargedComboBuff,
                 backroomsFloor: stateRef.current.backroomsFloor,
                 isBackroomsUnlocked: stateRef.current.backroomsFloor > 1 || stateRef.current.backroomsUnlockedTechs.includes('meg_outpost'),
                 patronDeity: stateRef.current.patronDeity,
@@ -3586,9 +3508,9 @@ export const useGame = (
             );
 
             const activeGlobalSynergyIds = [...globalSynergies.map(s => s.id), ...globalMods.activeSynergyIds];
-            if (globalMods.combat.dungeonFirstTickBonus && hasReactionActive) {
+            if (globalMods.combat.overchargedComboBonus && hasReactionActive) {
                 activeGlobalSynergyIds.push('overcharged_ammo_buff');
-                setDungeonFirstTickBuff(false);
+                setOverchargedComboBuff(false);
             }
 
             const isBackroomsUnlocked = backrooms.backroomsUnlockedTechs.includes('meg_outpost') || backrooms.backroomsFloor > 1;
@@ -4441,9 +4363,10 @@ export const useGame = (
     }, []);
 
     usePersistence({
+        addLog,
         heroes, setHeroes, boss, setBoss, towerBoss: world.towerBoss, setTowerBoss: world.setTowerBoss, items, setItems, souls, setSouls, gold, setGold, divinity, setDivinity,
         pets: petsState.pets, setPets: petsState.setPets, talents, setTalents, artifacts, setArtifacts, cards, setCards,
-        constellations, setConstellations, keys, setKeys, resources, setResources, tower: world.tower, setTower: world.setTower,
+        constellations, setConstellations, resources, setResources, tower: world.tower, setTower: world.setTower,
         guild: guildState.guild, setGuild: guildState.setGuild, guildQueue, setGuildQueue, voidMatter, setVoidMatter, arenaRank, setArenaRank, glory, setGlory,
         quests, setQuests, runes, setRunes, achievements, setAchievements, starlight, setStarlight, starlightUpgrades, setStarlightUpgrades,
         autoSellRarity, setAutoSellRarity, autoFeedPets, setAutoFeedPets, theme, setTheme, galaxy: galaxyState.galaxy, setGalaxy: galaxyState.setGalaxy,
@@ -4454,7 +4377,6 @@ export const useGame = (
         outerSpaceUnlocked, setOuterSpaceUnlocked,
         prestigeNodes, setPrestigeNodes,
         voidAscensions, setVoidAscensions,
-        dungeonMastery, setDungeonMastery,
         cosmicDust, setCosmicDust,
         teamMorale, setTeamMorale,
         heroBonds, setHeroBonds,
@@ -4516,9 +4438,6 @@ export const useGame = (
         classMastery, setClassMastery,
         town, setTown,
         townVisited, setTownVisited,
-        dungeonActive: world.dungeonActive, setDungeonActive: world.setDungeonActive,
-        dungeonTimer: world.dungeonTimer, setDungeonTimer: world.setDungeonTimer,
-        dungeonState: world.dungeonState, setDungeonState: world.setDungeonState,
         riftState: world.riftState, setRiftState: world.setRiftState,
         riftTimer: world.riftTimer, setRiftTimer: world.setRiftTimer,
         activeRift: world.activeRift, setActiveRift: world.setActiveRift,
@@ -4540,8 +4459,8 @@ export const useGame = (
         highestRiftFloor: gameStats.highestRiftFloor || 0,
         riftFragments,
         setRiftFragments,
-        dungeonFirstTickBuff,
-        setDungeonFirstTickBuff,
+        overchargedComboBuff,
+        setOverchargedComboBuff,
         // Sinergias Globais de Indústria
         starForgeDailyUses,
         setStarForgeDailyUses,
@@ -4624,7 +4543,7 @@ export const useGame = (
         industryInventory: finalIndustryInventory,
         factoryPerks,
         starlightUpgrades,
-        dungeonFirstTickBuff,
+        overchargedComboBuff,
         backroomsFloor: backrooms.backroomsFloor,
         isBackroomsUnlocked,
         patronDeity,
@@ -4655,7 +4574,7 @@ export const useGame = (
         teamMorale,
     }), [
         heroes, activeSynergies, buildings, items, gameStats.highestRiftFloor, diceLuckUntil,
-        cosmicDust, finalIndustryInventory, starlightUpgrades, dungeonFirstTickBuff,
+        cosmicDust, finalIndustryInventory, starlightUpgrades, overchargedComboBuff,
         backrooms.backroomsFloor, isBackroomsUnlocked, patronDeity, starForgeDailyUses,
         hasDonatedHighTierIndustry, activeEvent, voidMatter, voidOvergrowthActive, runes,
         deityFavor, worldBossState.worldBoss, mechanizedCardsFused, isWorldBossModalActive,
@@ -4687,15 +4606,15 @@ export const useGame = (
     }, [gameStats.totalKills, gameStats.oreMined, gameStats.itemsForged, gameStats.totalGoldEarned]);
 
     const result = useMemo(() => {
-        const setUIState = { setVictory, setMarketTimer, setRaidTimer, setVoidActive, setVoidTimer, setIsStarlightModalOpen, setPartyPower, setCombatEvents, setGameSpeed, setTheme, setIsSoundOn, setShowCampfire, setResources, setGold, setSouls, setHeroes, setItems, setDungeonMastery, setGardenPlots, setDivinity, setStarlight, setStarlightUpgrades, setAchievements, setBuildings, setOuterSpaceUnlocked, setRunes, setPatronDeity, setDeityLevel, setDeityFavor, setDeityEnergy, setElementalResonance, setElementalEssences, setOwnedRelics, setEquippedRelics, setBossRushWave, setBossRushMaxWave, setVoidMatter, setPets: petsState.setPets, setActiveExpeditions, setTerritories: galaxyState.setTerritories, setMechanizedCardsFused };
+        const setUIState = { setVictory, setMarketTimer, setRaidTimer, setVoidActive, setVoidTimer, setIsStarlightModalOpen, setPartyPower, setCombatEvents, setGameSpeed, setTheme, setIsSoundOn, setShowCampfire, setResources, setGold, setSouls, setHeroes, setItems, setGardenPlots, setDivinity, setStarlight, setStarlightUpgrades, setAchievements, setBuildings, setOuterSpaceUnlocked, setRunes, setPatronDeity, setDeityLevel, setDeityFavor, setDeityEnergy, setElementalResonance, setElementalEssences, setOwnedRelics, setEquippedRelics, setBossRushWave, setBossRushMaxWave, setVoidMatter, setPets: petsState.setPets, setActiveExpeditions, setTerritories: galaxyState.setTerritories, setMechanizedCardsFused };
         return {
             gold, souls, divinity, starlight, heroes, items, inventory: items, runes,
             mechanizedCardsFused,
-            dungeonMastery, gardenPlots, lastDailyReset, dailyLoginClaimed, dailyQuests, gameStats,
+            gardenPlots, lastDailyReset, dailyLoginClaimed, dailyQuests, gameStats,
             guild: guildState.guild, activeHeroes: activeHeroesWithBonusStats, partyPower, partyDps, activeEvent,
             victory, boss, resources, starlightUpgrades, achievements, combatEvents,
             logs, isSoundOn, voidAscensions, offlineGains, marketStock, marketTimer, raidActive,
-            raidTimer, voidActive, voidTimer, isStarlightModalOpen, cards, constellations, keys,
+            raidTimer, voidActive, voidTimer, isStarlightModalOpen, cards, constellations,
             monsterKills, activeExpeditions, activePotions, ultimateCharge, voidMatter, showCampfire,
             outerSpaceUnlocked, prestigeNodes, townVisited, portalConfig, guildQueue,
             arenaRank, glory, quests, theme, autoSellRarity, autoFeedPets, setAutoFeedPets, arenaOpponents,
@@ -4706,11 +4625,8 @@ export const useGame = (
 
             // App.tsx State
             gameSpeed, pets: petsState.pets, artifacts, talents, classMastery,
-            dungeonActive: world.dungeonActive,
-            dungeonTimer: world.dungeonTimer,
             tower: world.tower,
             towerBoss: world.towerBoss,
-            dungeonState: world.dungeonState,
             weather: world.weather,
             weatherTimer: world.weatherTimer,
             activeRift: world.activeRift,
@@ -4827,8 +4743,8 @@ export const useGame = (
             setRiftFragments,
             diceLuckUntil,
             setDiceLuckUntil,
-            dungeonFirstTickBuff,
-            setDungeonFirstTickBuff,
+            overchargedComboBuff,
+            setOverchargedComboBuff,
             isMiningFrenzy,
             setIsMiningFrenzy,
             hasDonatedHighTierIndustry,
@@ -4864,7 +4780,7 @@ export const useGame = (
             refineSpaceOre,
             recordBossLevel,
         };
-    }, [mobaWarState, clanAssault, guildDefense, reinforceTerritory, guildExpedition, toggleGuildExpedition, buildings, gold, items, heroes, souls, resources, divinity, activeEvent, starlight, starlightUpgrades, partyPower, artifacts, petsState, guildState, galaxyState, gameStats, activeHeroes, boss.level, lastDailyReset, voidMatter, voidActive, voidTimer, world, worldBossState, dungeonMastery, classMastery, town, marketTrend, teamMorale, heroBonds, monuments, patronDeity, deityLevel, deityFavor, deityEnergy, runes, roguelike.roguelikeRun, roguelike.emberFragments, roguelike.roguelikeUpgrades, roguelike.startPlanetaryRun, roguelike.preparePlanetaryRun, roguelike.clearPlanetaryExpedition, abandonRoguelikeRun, backrooms.backroomsExplorers, backrooms.backroomsOutpost, backrooms.backroomsResources, backrooms.backroomsLogs, backrooms.backroomsFloor, backrooms.backroomsFloorProgress, backrooms.backroomsBossHp, backrooms.encounterChoices, fakePlayers, currentTutorialIndex, globalSynergies, cosmicDust, riftFragments, diceLuckUntil, activeSynergies, finalIndustryInventory, setIndustryState, dungeonFirstTickBuff, isMiningFrenzy, starForgeDailyUses, lastStarForgeResetDate, arenaAdrenalineActive, hasDonatedHighTierIndustry, unpurifiedRelics, unlockedRiftPerks, voidOvergrowthActive, mechanizedCardsFused, isWorldBossModalActive, autoFeedPets, fusionInputs, fusion.state, powerBreakdown, combatPowerReport, worldLeagueBuffs, cosmicCycle, refineSpaceOre, hybridAvatar, expeditionModes.state, logistics, offices, ariaMissions, liminalMarket, memoGlobalModifiers, unlockedEraAutomations, progression.gates, megFrontier]);
+    }, [mobaWarState, clanAssault, guildDefense, reinforceTerritory, guildExpedition, toggleGuildExpedition, buildings, gold, items, heroes, souls, resources, divinity, activeEvent, starlight, starlightUpgrades, partyPower, artifacts, petsState, guildState, galaxyState, gameStats, activeHeroes, boss.level, lastDailyReset, voidMatter, voidActive, voidTimer, world, worldBossState, classMastery, town, marketTrend, teamMorale, heroBonds, monuments, patronDeity, deityLevel, deityFavor, deityEnergy, runes, roguelike.roguelikeRun, roguelike.emberFragments, roguelike.roguelikeUpgrades, roguelike.startPlanetaryRun, roguelike.preparePlanetaryRun, roguelike.clearPlanetaryExpedition, abandonRoguelikeRun, backrooms.backroomsExplorers, backrooms.backroomsOutpost, backrooms.backroomsResources, backrooms.backroomsLogs, backrooms.backroomsFloor, backrooms.backroomsFloorProgress, backrooms.backroomsBossHp, backrooms.encounterChoices, fakePlayers, currentTutorialIndex, globalSynergies, cosmicDust, riftFragments, diceLuckUntil, activeSynergies, finalIndustryInventory, setIndustryState, overchargedComboBuff, isMiningFrenzy, starForgeDailyUses, lastStarForgeResetDate, arenaAdrenalineActive, hasDonatedHighTierIndustry, unpurifiedRelics, unlockedRiftPerks, voidOvergrowthActive, mechanizedCardsFused, isWorldBossModalActive, autoFeedPets, fusionInputs, fusion.state, powerBreakdown, combatPowerReport, worldLeagueBuffs, cosmicCycle, refineSpaceOre, hybridAvatar, expeditionModes.state, logistics, offices, ariaMissions, liminalMarket, memoGlobalModifiers, unlockedEraAutomations, progression.gates, megFrontier]);
 
 
     return result;

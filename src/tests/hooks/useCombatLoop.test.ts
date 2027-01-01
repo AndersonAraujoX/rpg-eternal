@@ -140,13 +140,11 @@ const makeContext = (overrides: Partial<CombatLoopContext> = {}) => {
     const setGold = vi.fn();
     const setCombatEvents = vi.fn();
     const setItems = vi.fn();
-    const setDungeonTimer = vi.fn();
     const setVoidTimer = vi.fn();
     const setVoidActive = vi.fn();
     const setVoidMatter = vi.fn();
     const onBossDefeated = vi.fn();
     const onTowerFloorCleared = vi.fn();
-    const onDungeonExpired = vi.fn();
     const onVoidExpired = vi.fn();
     const addLog = vi.fn();
 
@@ -169,13 +167,11 @@ const makeContext = (overrides: Partial<CombatLoopContext> = {}) => {
         setGold,
         setCombatEvents,
         setItems,
-        setDungeonTimer,
         setVoidTimer,
         setVoidActive,
         setVoidMatter,
         onBossDefeated,
         onTowerFloorCleared,
-        onDungeonExpired,
         onVoidExpired,
         addLog,
         ...overrides
@@ -190,13 +186,11 @@ const makeContext = (overrides: Partial<CombatLoopContext> = {}) => {
         setGold,
         setCombatEvents,
         setItems,
-        setDungeonTimer,
         setVoidTimer,
         setVoidActive,
         setVoidMatter,
         onBossDefeated,
         onTowerFloorCleared,
-        onDungeonExpired,
         onVoidExpired,
         addLog
     };
@@ -304,21 +298,17 @@ describe('useCombatLoop helpers', () => {
         expect(invalidRewards.xpGain).toBe(10);
     });
 
-    it('tickCombatTimers deve pausar timer quando congelado e expirar boss/dungeon/void corretamente', () => {
+    it('tickCombatTimers deve pausar timer quando congelado e expirar boss/void corretamente', () => {
         // Arrange
         const frozenState = {
             bossTimerSeconds: 40,
             bossFrozenSeconds: 3,
-            dungeonActive: true,
-            dungeonTimerSeconds: 1,
             voidActive: true,
             voidTimerSeconds: 1
         };
         const expiringBossState = {
             bossTimerSeconds: 1,
             bossFrozenSeconds: 0,
-            dungeonActive: false,
-            dungeonTimerSeconds: 10,
             voidActive: false,
             voidTimerSeconds: 10
         };
@@ -331,7 +321,6 @@ describe('useCombatLoop helpers', () => {
         // Assert
         expect(frozenResult.bossTimerSeconds).toBe(40);
         expect(frozenResult.bossFrozenSeconds).toBe(2);
-        expect(frozenResult.dungeonExpired).toBe(true);
         expect(frozenResult.voidExpired).toBe(true);
 
         expect(expiredResult.bossTimerExpired).toBe(true);
@@ -503,7 +492,7 @@ describe('useCombatLoop', () => {
             globalMods: {
                 combat: {
                     waterHeroCritDamageBonus: 0,
-                    dungeonFirstTickBonus: false,
+                    overchargedComboBonus: false,
                     divineRetribution: false,
                     fusion: makeFusionMods({ bossGoldBonus: 0.5 }),
                     avatar: { name: null, title: null, tier: 0, attackBonus: 0, defenseBonus: 0, critChanceBonus: 0 }
@@ -587,11 +576,6 @@ describe('useCombatLoop', () => {
             onTowerFloorCleared: vi.fn(() => {
                 throw new Error('falha no listener de torre');
             }),
-            dungeonActive: true,
-            dungeonTimer: 1,
-            onDungeonExpired: vi.fn(() => {
-                throw new Error('falha na dungeon');
-            }),
             voidActive: true,
             voidTimer: 1,
             onVoidExpired: vi.fn(() => {
@@ -615,7 +599,6 @@ describe('useCombatLoop', () => {
         expect(setGold).toHaveBeenCalledTimes(1);
         expect(addLog).toHaveBeenCalledWith(expect.stringContaining('onTowerFloorCleared'), 'error');
         expect(addLog).toHaveBeenCalledWith(expect.stringContaining('onBossDefeated'), 'error');
-        expect(addLog).toHaveBeenCalledWith(expect.stringContaining('onDungeonExpired'), 'error');
         expect(addLog).toHaveBeenCalledWith(expect.stringContaining('onVoidExpired'), 'error');
     });
 

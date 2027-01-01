@@ -169,7 +169,7 @@ export const EVENTS_POOL: RoguelikeEvent[] = [
     },
     {
         title: 'Mercador Vagante',
-        description: 'Um mercador misterioso oferece itens em troca de ouro das masmorras.',
+        description: 'Um mercador misterioso oferece itens em troca de ouro das Fendas.',
         options: [
             { text: 'Comprar relíquia estranha (-15 Ouro da corrida por 1 Relíquia)', effect: 'lose_gold_gain_relic' as const },
             { text: 'Recusar e seguir em frente (Nada)', effect: 'nothing' as const }
@@ -186,7 +186,7 @@ export function generateRoguelikeNodes(): RoguelikeNode[] {
         event: 'Evento Desconhecido',
         rest: 'Fogueira de Descanso',
         treasure: 'Tesouro Escondido',
-        boss: 'Chefe da Masmorra'
+        boss: 'Chefe da Fenda'
     };
     const icons = {
         combat: '⚔️',

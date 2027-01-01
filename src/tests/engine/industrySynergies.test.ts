@@ -15,7 +15,7 @@ describe('Industry Global Synergies', () => {
         expect(result.current.globalModifiers.collection.gardenSpeedMult).toBe(1.25);
     });
 
-    it('should consume overcharged ammunition on entering dungeon and set first tick buff', async () => {
+    it('should consume overcharged ammunition once when entering the Tower', async () => {
         let testInventory = {
             'overcharged_ammo': 5
         };
@@ -31,14 +31,14 @@ describe('Industry Global Synergies', () => {
         const { result } = renderHook(() => useGame(testInventory, mockSetIndustryState));
 
         act(() => {
-            result.current.actions.enterDungeon(1);
+            result.current.actions.enterTower();
         });
 
         await new Promise(r => setTimeout(r, 10));
 
         // Inventory should be decremented
         expect(testInventory['overcharged_ammo']).toBe(4);
-        expect(result.current.dungeonFirstTickBuff).toBe(true);
+        expect(result.current.overchargedComboBuff).toBe(true);
     });
 
     it('should apply offline bot cargo capacity boost when starlight upgrade is purchased', async () => {

@@ -24,13 +24,11 @@ describe('Header Hub (AAA Pattern)', () => {
         tower: { floor: 25, maxFloor: 50, active: false } as any,
         keys: 0,
         voidMatter: 0,
-        dungeonActive: false,
         voidActive: false,
         voidTimer: 0,
         isSoundOn: true,
         gameSpeed: 1,
         actions: {
-            enterDungeon: vi.fn(),
             toggleSound: vi.fn(),
             setGameSpeed: vi.fn(),
             unlockOuterSpace: vi.fn(),
@@ -123,7 +121,8 @@ describe('Header Hub (AAA Pattern)', () => {
         // Assert - Tab 1: Combate (default)
         expect(screen.getByTestId('header-tab-combat')).toHaveAttribute('aria-selected', 'true');
         expect(screen.getByTestId('header-btn-tower')).toHaveTextContent('Torre 225');
-        expect(screen.getByTestId('header-btn-dungeon')).toBeEnabled();
+        expect(screen.queryByTestId('header-btn-dungeon')).toBeNull();
+        expect(screen.getByTestId('header-btn-rifts')).toBeEnabled();
         expect(screen.getByTestId('header-btn-arena')).toBeEnabled();
         expect(screen.getByTestId('header-btn-boss_rush')).toBeEnabled();
         expect(screen.getByTestId('header-btn-world_boss')).toBeEnabled();
@@ -172,7 +171,6 @@ describe('Header Hub (AAA Pattern)', () => {
         // Assert
         expect(screen.getByTestId('header-tab-cosmic')).toHaveAttribute('aria-selected', 'true');
         expect(screen.getByTestId('header-btn-backrooms')).toBeEnabled();
-        expect(screen.getByTestId('header-btn-rifts')).toBeEnabled();
         expect(screen.getByTestId('header-btn-galaxy')).toBeEnabled();
         expect(screen.getByTestId('header-btn-star_forge')).toBeEnabled();
         expect(screen.queryByTestId('header-btn-starlight')).toBeNull();
