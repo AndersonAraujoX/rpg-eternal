@@ -274,7 +274,7 @@ export function MuseumModal({ onClose, heroes, pets, cards, items, relics = [], 
     if (embedded) return content;
 
     return (
-        <div className="fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4 tabular-nums">
+        <div data-place="book" className="fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4 tabular-nums">
             {content}
         </div>
     );

@@ -16,6 +16,8 @@ interface TabbedHubModalProps<T extends string> {
     onSelectTab: (tab: T) => void;
     onClose: () => void;
     testIdPrefix?: string;
+    /** Material da tela (src/styles/places.css) */
+    place?: 'book' | 'wilds';
     renderTab: (tab: T) => React.ReactNode;
 }
 
@@ -28,12 +30,13 @@ export function TabbedHubModal<T extends string>({
     onSelectTab,
     onClose,
     testIdPrefix = 'hub',
+    place = 'book',
     renderTab
 }: TabbedHubModalProps<T>) {
     if (!isOpen) return null;
 
     return (
-        <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-3 tabular-nums">
+        <div data-place={place} className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-3 tabular-nums">
             <div className="bg-stone-900 border-2 border-stone-700 rounded w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden">
                 {/* Cabeçalho */}
                 <div className="px-4 py-3 bg-stone-900 border-b border-stone-700 flex items-center justify-between gap-3">

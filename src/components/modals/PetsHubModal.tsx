@@ -74,6 +74,7 @@ export const PetsHubModal: React.FC<PetsHubModalProps> = ({
             onSelectTab={onSelectTab}
             onClose={onClose}
             testIdPrefix="pets-hub"
+            place="wilds"
             renderTab={(tab) => (
                 <div className="space-y-3">
                     <div

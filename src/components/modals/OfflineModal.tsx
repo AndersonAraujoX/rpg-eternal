@@ -12,7 +12,7 @@ export const OfflineModal: React.FC<OfflineModalProps> = ({ offlineGains, factor
     if (!offlineGains) return null;
 
     return (
-        <div className="absolute inset-0 z-50 flex items-center justify-center bg-stone-950">
+        <div data-place="book" className="absolute inset-0 z-50 flex items-center justify-center bg-stone-950">
             <div className="bg-stone-800 border-2 border-yellow-500 p-6 rounded max-w-sm text-center">
                 <h2 className="text-2xl text-stone-100 mb-4 font-bold">BEM-VINDO DE VOLTA!</h2>
                 <div className="text-stone-100 whitespace-pre-line mb-6 tabular-nums text-sm">{offlineGains}</div>

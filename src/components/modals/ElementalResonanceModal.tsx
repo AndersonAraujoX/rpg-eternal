@@ -194,7 +194,7 @@ export const ElementalResonanceModal: React.FC<ElementalResonanceModalProps> = (
     if (embedded) return content;
 
     return (
-        <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4 tabular-nums">
+        <div data-place="armory" className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4 tabular-nums">
             {content}
         </div>
     );

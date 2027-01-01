@@ -20,7 +20,7 @@ export const TowerModal: React.FC<TowerModalProps> = ({ isOpen, onClose, tower, 
     const isGlacial = Boolean(getTowerFloorMutator(tower.floor));
 
     return (
-        <div className="fixed inset-0 z-40 flex items-center justify-center bg-stone-950 p-2 sm:p-4">
+        <div data-place="war" className="fixed inset-0 z-40 flex items-center justify-center bg-stone-950 p-2 sm:p-4">
             <div data-testid="tower-panel" className="flex max-h-full w-full max-w-2xl flex-col overflow-hidden rounded border-2 border-stone-700 bg-stone-900">
                 <div className="flex shrink-0 items-center justify-between gap-2 border-b border-stone-700 px-3 py-2 sm:px-4">
                     <h2 className="flex min-w-0 items-center gap-2 text-base font-bold text-stone-200 sm:text-xl"><Castle size={20} className="shrink-0" aria-hidden /> TORRE DA ETERNIDADE</h2>

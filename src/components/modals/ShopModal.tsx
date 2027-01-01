@@ -75,7 +75,7 @@ export const ShopModal: React.FC<ShopModalProps> = ({ isOpen, onClose, actions, 
     if (embedded) return content;
 
     return (
-        <div className="absolute inset-0 z-40 flex items-center justify-center bg-stone-950">
+        <div data-place="town" className="absolute inset-0 z-40 flex items-center justify-center bg-stone-950">
             {content}
         </div>
     );

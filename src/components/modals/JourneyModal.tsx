@@ -405,7 +405,7 @@ export const JourneyModal: React.FC<JourneyModalProps> = ({ isOpen, onClose, sta
     if (embedded) return content;
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 transition-colors duration-300 p-2 sm:p-4 tabular-nums">
+        <div data-place="book" className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 transition-colors duration-300 p-2 sm:p-4 tabular-nums">
             {content}
         </div>
     );

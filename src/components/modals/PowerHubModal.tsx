@@ -72,7 +72,7 @@ export const PowerHubModal: React.FC<PowerHubModalProps> = ({
     ];
 
     return (
-        <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-3 tabular-nums">
+        <div data-place="armory" className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-3 tabular-nums">
             <div
                 role="dialog"
                 aria-modal="true"

@@ -28,7 +28,7 @@ export const WorldBossModal: React.FC<WorldBossModalProps> = ({
         const cSecs = cdLeft % 60;
 
         return (
-            <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 tabular-nums">
+            <div data-place="war" className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 tabular-nums">
                 <div className="bg-stone-900 p-6 rounded border-2 border-stone-600 text-center max-w-md w-full">
                     <h2 className="text-2xl font-bold text-stone-400 mb-4">Chefe Mundial</h2>
                     <p className="text-stone-400 mb-4">O chefe fugiu ou foi derrotado. Um novo titã surgirá em breve...</p>
@@ -56,7 +56,7 @@ export const WorldBossModal: React.FC<WorldBossModalProps> = ({
     const minutes = Math.floor((timeLeft % 3600) / 60);
 
     return (
-        <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 tabular-nums">
+        <div data-place="war" className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 tabular-nums">
             <div className="bg-stone-900 w-full max-w-2xl rounded border-2 border-red-800 overflow-hidden flex flex-col max-h-[90vh]">
 
                 {/* Cabeçalho */}

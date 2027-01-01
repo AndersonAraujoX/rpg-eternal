@@ -114,7 +114,7 @@ export const VoidModal: React.FC<VoidModalProps> = ({ isOpen, onClose, voidMatte
     if (embedded) return content;
 
     return (
-        <div className="absolute inset-0 z-50 flex items-center justify-center bg-stone-950 p-3">
+        <div data-place="eternity" className="absolute inset-0 z-50 flex items-center justify-center bg-stone-950 p-3">
             {content}
         </div>
     );

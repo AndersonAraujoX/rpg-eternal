@@ -47,7 +47,7 @@ export const ArenaModal: React.FC<ArenaModalProps> = ({ isOpen, onClose, rank, g
     };
 
     return (
-        <div className="absolute inset-0 z-50 flex items-center justify-center bg-stone-950">
+        <div data-place="war" className="absolute inset-0 z-50 flex items-center justify-center bg-stone-950">
             <div className="bg-stone-900 border-2 border-stone-700 w-full max-w-2xl max-h-[92vh] overflow-y-auto p-6 rounded relative">
                 <button aria-label="Fechar" onClick={onClose} className="absolute top-2 right-2 text-stone-400 hover:text-stone-100"><X size={16} aria-hidden /></button>
 

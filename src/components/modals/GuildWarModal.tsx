@@ -131,7 +131,7 @@ export function GuildWarModal({
     const canPaySiege = Boolean(targetTerritory) && gold >= siegeCost;
 
     return (
-        <div className="fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-3 tabular-nums">
+        <div data-place="war" className="fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-3 tabular-nums">
             <div className="bg-stone-900 border border-stone-700 rounded w-full max-w-6xl h-[88vh] flex flex-col relative overflow-hidden">
                 <button aria-label="Fechar"
                     onClick={onClose}

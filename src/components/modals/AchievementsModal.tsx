@@ -308,7 +308,7 @@ export const AchievementsModal: React.FC<AchievementsModalProps> = ({
     return (
         <div
             data-testid="titles-modal"
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 tabular-nums"
+            data-place="book" className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 tabular-nums"
         >
             {content}
         </div>

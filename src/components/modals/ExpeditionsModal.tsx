@@ -270,7 +270,7 @@ export const ExpeditionsModal: React.FC<ExpeditionsModalProps> = ({
     if (!isOpen) return null;
 
     return (
-        <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4 tabular-nums">
+        <div data-place="wilds" className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4 tabular-nums">
             <div className="bg-stone-900 border-2 border-stone-700 rounded p-6 max-w-2xl w-full max-h-[90vh] overflow-y-auto relative">
                 <button
                     onClick={onClose}

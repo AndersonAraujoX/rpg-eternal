@@ -15,7 +15,7 @@ export const VictoryModal: React.FC<VictoryModalProps> = ({ isOpen, playTime, as
     const minutes = Math.floor((playTime % 3600) / 60);
 
     return (
-        <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-[100] duration-1000 tabular-nums">
+        <div data-place="war" className="fixed inset-0 bg-black/80 flex items-center justify-center z-[100] duration-1000 tabular-nums">
             <div className="max-w-2xl w-full bg-stone-900 border-2 border-yellow-500 rounded p-8 text-center relative">
 
                 <div className="absolute -top-12 left-1/2 transform -translate-x-1/2">

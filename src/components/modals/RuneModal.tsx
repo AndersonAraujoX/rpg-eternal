@@ -355,7 +355,7 @@ export const RuneModal: React.FC<RuneModalProps> = ({ isOpen, onClose, items, re
     if (embedded) return content;
 
     return (
-        <div className="absolute inset-0 z-50 flex items-center justify-center bg-stone-950">
+        <div data-place="armory" className="absolute inset-0 z-50 flex items-center justify-center bg-stone-950">
             {content}
         </div>
     );

@@ -311,7 +311,7 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({
     if (embedded) return content;
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 tabular-nums">
+        <div data-place="book" className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 tabular-nums">
             {content}
         </div>
     );

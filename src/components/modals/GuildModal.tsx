@@ -57,7 +57,7 @@ export const GuildModal: React.FC<GuildModalProps> = ({
     const isLeader = isGuildLeader(guild);
 
     return (
-        <div className="absolute inset-0 z-40 flex items-center justify-center bg-stone-950">
+        <div data-place="war" className="absolute inset-0 z-40 flex items-center justify-center bg-stone-950">
             <div className="bg-stone-900 border-2 border-emerald-600 w-full max-w-4xl max-h-[90vh] overflow-y-auto p-6 rounded relative">
                 <button aria-label="Fechar" onClick={onClose} className="absolute top-4 right-4 text-stone-400 hover:text-stone-100"><X size={16} aria-hidden /></button>
                 <h2 className="text-stone-100 text-3xl font-bold mb-4 flex items-center justify-center gap-2 border-b border-stone-700 pb-2">

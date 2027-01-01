@@ -29,7 +29,7 @@ const palette = (place: string) => {
 };
 
 describe('materiais de cada lugar', () => {
-    it.each(['town', 'meg', 'industry', 'eternity'])('%s mantém o texto legível (WCAG AA)', place => {
+    it.each(['town', 'meg', 'industry', 'eternity', 'war', 'book', 'armory', 'wilds'])('%s mantém o texto legível (WCAG AA)', place => {
         const colors = palette(place);
         expect(Object.keys(colors)).toHaveLength(13);
         for (const surface of ['stone-950', 'stone-900', 'stone-800']) {

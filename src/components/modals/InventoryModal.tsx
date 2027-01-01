@@ -54,7 +54,7 @@ export const InventoryModal: React.FC<InventoryModalProps> = ({ isOpen, onClose,
     const topLegendaries = items.filter(i => i.rarity === 'legendary').slice(0, 5);
 
     return (
-        <div className="absolute inset-0 z-40 flex items-center justify-center bg-stone-950">
+        <div data-place="armory" className="absolute inset-0 z-40 flex items-center justify-center bg-stone-950">
             <div className="bg-stone-900 border-2 border-stone-500 w-full max-w-lg p-6 rounded relative">
                 <button aria-label="Fechar" onClick={onClose} className="absolute top-3 right-3 text-stone-400 hover:text-stone-100 font-bold text-lg">×</button>
 

@@ -529,7 +529,7 @@ export const RiftModal: React.FC<RiftModalProps> = ({
     );
 
     return (
-        <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 tabular-nums">
+        <div data-place="wilds" className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 tabular-nums">
             {content}
         </div>
     );

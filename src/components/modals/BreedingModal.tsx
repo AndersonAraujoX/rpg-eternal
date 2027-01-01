@@ -283,7 +283,7 @@ export function BreedingModal({ isOpen, onClose, pets, breedPets, gold, hybridAv
     if (embedded) return content;
 
     return (
-        <div className="fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4 tabular-nums">
+        <div data-place="wilds" className="fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4 tabular-nums">
             {content}
         </div>
     );

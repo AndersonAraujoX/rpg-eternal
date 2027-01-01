@@ -11,7 +11,7 @@ export const HelpModal: React.FC<HelpModalProps> = ({ isOpen, onClose }) => {
     if (!isOpen) return null;
 
     return (
-        <div className="absolute inset-0 z-50 flex items-center justify-center bg-stone-950">
+        <div data-place="book" className="absolute inset-0 z-50 flex items-center justify-center bg-stone-950">
             <div className="bg-stone-900 border-2 border-yellow-500 w-full max-w-2xl h-[80vh] p-6 rounded relative flex flex-col">
                 <button aria-label="Fechar" onClick={onClose} className="absolute top-2 right-2 text-stone-400 hover:text-stone-100"><X size={16} aria-hidden /></button>
                 <h2 className="text-stone-100 text-2xl font-bold mb-4 flex items-center justify-center gap-2"><Book /> GUIA DO AVENTUREIRO</h2>
