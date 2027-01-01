@@ -1,5 +1,6 @@
+import { UiIcon } from '../common/UiIcon';
 import { useState } from 'react';
-import { Shield, Flag, Zap, Heart, Flame, Activity, Target, Award, Trophy, Skull, Dna, DoorOpen, type LucideIcon } from 'lucide-react';
+import { Shield, Flag, Zap, Heart, Flame, Activity, Target, Award, Trophy, Skull, Dna, DoorOpen, Castle, Crown, Landmark, LandPlot, type LucideIcon } from 'lucide-react';
 import {
     ABILITY_COST, BATTLE_SECONDS, COMMAND_MAX, LANE_NAMES, SCORE_FLAG, SCORE_TO_WIN, SCORE_TOWER, STANCE_INFO,
     type GuildWarMobaState,
@@ -34,6 +35,12 @@ const ENTITIES: { id: MobaEntityId; name: string; effect: string }[] = [
     { id: 'skin_stealer', name: 'Skin-Stealer', effect: 'avança invisível' },
     { id: 'partygoer', name: 'Partygoer', effect: 'enfraquece os inimigos da rota' }
 ];
+
+/** Torre de pé ou só o terreno marcado onde ela caiu */
+function TowerIcon({ destroyed, className }: { destroyed: boolean; className: string }) {
+    const Icon = destroyed ? LandPlot : Castle;
+    return <Icon size={18} className={className} aria-hidden />;
+}
 
 function CommandButton({ icon: Icon, label, cost, detail, blocked, onClick }: {
     icon: LucideIcon; label: string; cost: number; detail: string; blocked: boolean; onClick: () => void;
@@ -132,7 +139,7 @@ export function GuildWarMobaBattle({
                                     }`}>
                                     <Flag className="w-3.5 h-3.5" />
                                     <span>
-                                        {flagCarrier.avatar} {flagCarrier.name} ({flagCarrier.side === 'allied' ? 'Aliado' : 'Rival'}) levando à base ({flagCarrier.position.toFixed(0)}%)!
+                                        <UiIcon glyph={flagCarrier.avatar} size={16} className="inline align-text-bottom" /> {flagCarrier.name} ({flagCarrier.side === 'allied' ? 'Aliado' : 'Rival'}) levando à base ({flagCarrier.position.toFixed(0)}%)!
                                     </span>
                                 </div>
                             )}
@@ -230,7 +237,7 @@ export function GuildWarMobaBattle({
                                         <div
                                             className="absolute left-1 z-20 flex flex-col items-center"
                                         >
-                                            <div className="text-xl">🏛️</div>
+                                            <Landmark size={20} className="text-emerald-400" aria-hidden />
                                             <div className="text-[10px] font-bold text-emerald-400">Altar</div>
                                             <div className="w-10 h-1 bg-stone-800 rounded overflow-hidden">
                                                 <div
@@ -247,7 +254,7 @@ export function GuildWarMobaBattle({
                                             className={`absolute left-[22%] z-20 flex flex-col items-center transition-colors ${alliedTower.destroyed ? 'opacity-30' : ''
                                                 }`}
                                         >
-                                            <div className="text-lg">{alliedTower.destroyed ? '🏚️' : '🏰'}</div>
+                                            <TowerIcon destroyed={alliedTower.destroyed} className="text-emerald-400" />
                                             <div className="text-[10px] tabular-nums text-emerald-400">{alliedTower.destroyed ? 'Caída' : `${Math.round((alliedTower.hp / alliedTower.maxHp) * 100)}%`}</div>
                                             {!alliedTower.destroyed && (
                                                 <div className="w-8 h-1 bg-stone-800 rounded overflow-hidden">
@@ -264,7 +271,7 @@ export function GuildWarMobaBattle({
                                     {lane.id === 'mid' && (
                                         <div className="absolute left-[50%] -translate-x-1/2 z-10 flex flex-col items-center pointer-events-none">
                                             <div className="w-8 h-8 rounded-full border border-stone-700 bg-stone-900 flex items-center justify-center">
-                                                <span className="text-sm">⚜️</span>
+                                                <Crown size={16} className="text-yellow-400" aria-hidden />
                                             </div>
                                             <div className="text-[10px] text-yellow-400 font-bold">Altar Central</div>
                                         </div>
@@ -276,7 +283,7 @@ export function GuildWarMobaBattle({
                                             className="absolute z-25 -translate-x-1/2 flex flex-col items-center"
                                             style={{ left: `${battleState.flag.position}%` }}
                                         >
-                                            <div className="text-base">🚩</div>
+                                            <Flag size={16} className="text-yellow-400 fill-yellow-400" aria-hidden />
                                             <div className="text-[10px] bg-stone-900 text-yellow-200 px-1 rounded font-bold">No Chão</div>
                                         </div>
                                     )}
@@ -286,7 +293,7 @@ export function GuildWarMobaBattle({
                                         <div
                                             className={`absolute left-[75%] z-20 flex flex-col items-center transition-colors ${rivalTower.destroyed ? 'opacity-30' : ''}`}
                                         >
-                                            <div className="text-lg">{rivalTower.destroyed ? '🏚️' : '🏰'}</div>
+                                            <TowerIcon destroyed={rivalTower.destroyed} className="text-red-400" />
                                             <div className="text-[10px] tabular-nums text-red-400">{rivalTower.destroyed ? 'Caída' : `${Math.round((rivalTower.hp / rivalTower.maxHp) * 100)}%`}</div>
                                             {!rivalTower.destroyed && (
                                                 <div className="w-8 h-1 bg-stone-800 rounded overflow-hidden">
@@ -304,7 +311,7 @@ export function GuildWarMobaBattle({
                                         <div
                                             className="absolute right-1 z-20 flex flex-col items-center"
                                         >
-                                            <div className="text-xl">🏯</div>
+                                            <Castle size={20} className="text-red-400" aria-hidden />
                                             <div className="text-[10px] font-bold text-red-400">Cidadela</div>
                                             <div className="w-10 h-1 bg-stone-800 rounded overflow-hidden">
                                                 <div
@@ -331,7 +338,7 @@ export function GuildWarMobaBattle({
                                                 {/* Indicador de Bandeira no Portador */}
                                                 {unit.isCarrier && (
                                                     <div className="absolute -top-4 text-xs">
-                                                        🚩
+                                                        <Flag size={12} className="text-yellow-400 fill-yellow-400" aria-hidden />
                                                     </div>
                                                 )}
 
@@ -354,7 +361,7 @@ export function GuildWarMobaBattle({
                                                         } ${unit.isCarrier ? 'ring-2 ring-yellow-400' : ''}`}
                                                     title={`${unit.name} (${hpPct}% HP)`}
                                                 >
-                                                    {unit.avatar}
+                                                    <UiIcon glyph={unit.avatar} size={14} />
                                                 </div>
 
                                                 {battleState.units.some(u => u.protectingId === unit.id) && (
@@ -463,7 +470,7 @@ export function GuildWarMobaBattle({
                                 const guarded = battleState.units.find(u => u.id === hero.protectingId);
                                 return (
                                     <div key={hero.id} className="bg-stone-950 border border-stone-700 rounded px-1.5 py-1 flex items-center gap-2 text-[11px]">
-                                        <span className="text-base">{hero.avatar}</span>
+                                        <span className="text-base"><UiIcon glyph={hero.avatar} size={18} /></span>
                                         <span className="flex-1 min-w-0 font-bold text-stone-200">
                                             <span className="block truncate" title={hero.name}>{hero.name}</span>
                                             {guarded && <span className="block truncate text-[10px] font-normal text-emerald-400">Protege {guarded.name}</span>}

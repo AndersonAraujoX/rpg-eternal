@@ -1,3 +1,4 @@
+import { UiIcon } from '../common/UiIcon';
 import { CARD_FUSION_COST } from '../../engine/factoryBonuses';
 import React, { useState, useEffect } from 'react';
 import { Zap, TrendingUp, Gem, Clock, X, Layers } from 'lucide-react';
@@ -427,7 +428,7 @@ export const RiftModal: React.FC<RiftModalProps> = ({
                             <ul className="grid grid-cols-2 md:grid-cols-3 gap-2 mb-6" aria-label="Equipe na Fenda">
                                 {party.map(h => (
                                     <li key={h.id} className={`flex items-center gap-2 p-2 rounded border text-xs ${h.isDead ? 'border-red-800 text-red-400' : 'border-stone-700 text-stone-200'}`}>
-                                        <span className={`text-xl ${h.isDead ? 'grayscale opacity-50' : ''}`} aria-hidden>{h.emoji}</span>
+                                        <span className={`text-xl ${h.isDead ? 'grayscale opacity-50' : ''}`} aria-hidden><UiIcon glyph={h.emoji} size={20} /></span>
                                         <div className="flex-1 min-w-0">
                                             <div className="flex justify-between gap-2">
                                                 <span className="font-bold truncate">{h.name}</span>

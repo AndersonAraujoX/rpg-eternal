@@ -137,7 +137,7 @@ export const StarForgeModal: React.FC<StarForgeModalProps> = ({
     if (!isOpen) return null;
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 tabular-nums">
+        <div data-place="eternity" className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 tabular-nums">
             <div className="bg-stone-900 border-2 border-stone-700 rounded w-full max-w-2xl overflow-hidden">
 
                 {/* Header */}

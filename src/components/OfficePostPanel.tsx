@@ -1,3 +1,4 @@
+import { UiIcon } from './common/UiIcon';
 import React from 'react';
 import { AlertTriangle, UserPlus, X } from 'lucide-react';
 import { OFFICES, getOfficeEfficiency, isIdealFor, getAssignBlock, type OfficeId } from '../engine/offices';
@@ -49,7 +50,7 @@ export const OfficePostPanel: React.FC<OfficePostPanelProps> = ({ office, office
                         const status = worker?.id === hero.id ? 'Trabalhando' : post.resting.includes(hero.id) ? 'Descansando' : 'Pronto';
                         return (
                             <div key={slot} className="flex items-center gap-2 p-2 rounded border border-stone-700 bg-stone-900 min-w-0">
-                                <span className="text-xl" aria-hidden>{hero.emoji}</span>
+                                <span className="text-xl" aria-hidden><UiIcon glyph={hero.emoji} size={20} /></span>
                                 <div className="flex-1 min-w-0 text-[11px] leading-tight">
                                     <div className="font-bold text-stone-100 truncate">{hero.name} <span className="font-normal text-stone-400 tabular-nums">Nv.{hero.level}</span></div>
                                     <div className={status === 'Trabalhando' ? 'text-emerald-400' : 'text-stone-400'}>

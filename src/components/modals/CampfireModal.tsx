@@ -19,7 +19,7 @@ export const CampfireModal: React.FC<CampfireModalProps> = ({ isOpen, onClose, h
     const availableHeroes = heroes.filter(h => !h.isDead);
 
     return (
-        <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 duration-200 tabular-nums">
+        <div data-place="town" className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 duration-200 tabular-nums">
             <div className="bg-stone-900 border border-stone-700 rounded p-6 max-w-2xl w-full relative overflow-hidden">
 
                 <div className="flex justify-between items-center mb-6 relative z-10">

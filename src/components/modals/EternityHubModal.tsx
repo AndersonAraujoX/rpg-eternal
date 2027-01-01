@@ -284,7 +284,7 @@ export const EternityHubModal: React.FC<EternityHubModalProps> = ({
         .find((t) => t.id === activeTab);
 
     return (
-        <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-3 tabular-nums">
+        <div data-place="eternity" className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-3 tabular-nums">
             <div className="bg-stone-900 border-2 border-stone-700 rounded w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden">
                 {/* Cabeçalho */}
                 <div className="px-4 py-3 bg-stone-900 border-b border-stone-700 flex items-center justify-between gap-3">

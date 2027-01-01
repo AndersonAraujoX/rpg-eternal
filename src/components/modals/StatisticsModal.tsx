@@ -1,3 +1,4 @@
+import { UiIcon } from '../common/UiIcon';
 import React from 'react';
 import { X } from 'lucide-react';
 import type { GameStats, Hero } from '../../engine/types';
@@ -79,7 +80,7 @@ export const StatisticsModal: React.FC<StatisticsModalProps> = ({
                                         {team.map(hero => (
                                             <tr key={hero.id} className="border-t border-stone-800">
                                                 <th scope="row" className="text-left font-medium text-stone-100 py-1.5 pr-2">
-                                                    <span aria-hidden className="mr-1.5">{hero.emoji}</span>{hero.name}
+                                                    <span aria-hidden className="mr-1.5 inline-block align-middle"><UiIcon glyph={hero.emoji} size={14} /></span>{hero.name}
                                                     {hero.isDead && <span className="ml-1.5 text-xs font-normal text-red-400">caído</span>}
                                                 </th>
                                                 <td className="text-right text-stone-300">{hero.level}</td>

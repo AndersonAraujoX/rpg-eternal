@@ -70,7 +70,7 @@ export const EconomyHubModal: React.FC<EconomyHubModalProps> = ({
                     : 'text-stone-200';
 
     return (
-        <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-3 tabular-nums">
+        <div data-place="town" className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-3 tabular-nums">
             <div
                 role="dialog"
                 aria-modal="true"

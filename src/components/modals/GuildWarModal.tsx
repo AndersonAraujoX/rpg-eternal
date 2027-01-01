@@ -1,3 +1,4 @@
+import { UiIcon } from '../common/UiIcon';
 import { type SiegeStrikeId } from '../../engine/factoryBonuses';
 import { useState } from 'react';
 import { X, Sword, Map as MapIcon, Coins, Lock, Flag, Flame, Sparkles, Swords } from 'lucide-react';
@@ -286,7 +287,7 @@ export function GuildWarModal({
                                     <div className="grid grid-cols-3 gap-2">
                                         {activeHeroes.slice(0, 5).map((hero) => (
                                             <div key={hero.id} className="p-2 flex items-center gap-2">
-                                                <span className="text-xl">{hero.emoji || <Sword size={16} aria-hidden />}</span>
+                                                <span className="text-xl"><UiIcon glyph={hero.emoji || '🗡️'} size={20} /></span>
                                                 <div className="overflow-hidden">
                                                     <div className="font-bold text-xs text-stone-100 truncate">{hero.name}</div>
                                                     <div className="text-[10px] text-stone-400 tabular-nums">Lv.{hero.level} {hero.class}</div>

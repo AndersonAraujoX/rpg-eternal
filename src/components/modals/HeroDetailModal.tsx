@@ -1,3 +1,5 @@
+import { HERO_CRESTS } from '../../data/heroCrests';
+import { UiIcon } from '../common/UiIcon';
 import React from 'react';
 import type { Hero, GameActions, Stats, Building } from '../../engine/types';
 import { X, Sword, Shield, Zap, Heart, Wind, Flame, Droplets, Leaf } from 'lucide-react';
@@ -102,8 +104,6 @@ export const HeroDetailModal: React.FC<HeroDetailModalProps> = ({ isOpen, onClos
 
     if (!isOpen || !hero) return null;
 
-    const EMOJIS = ['⚔️', '🧙', '🌿', '🛡️', '🏹', '🗡️', '🔥', '❄️', '⚡', '🐉', '🧛', '👹', '🧚'];
-
     const handleRename = () => {
         if (newName.trim()) {
             actions.renameHero(hero.id, newName.trim());
@@ -140,13 +140,13 @@ export const HeroDetailModal: React.FC<HeroDetailModalProps> = ({ isOpen, onClos
                 <div className="flex items-center gap-4 mb-6">
                     <div className="group relative">
                         <div className="text-4xl bg-stone-800 rounded p-2 border border-stone-700 cursor-pointer hover:bg-stone-700 transition-colors">
-                            {hero.emoji}
+                            <UiIcon glyph={hero.emoji} size={36} />
                         </div>
-                        {/* Emoji Picker Overlay */}
-                        <div className="absolute top-full left-0 mt-2 bg-stone-800 border border-stone-700 p-2 rounded grid grid-cols-4 gap-1 opacity-0 group-hover:opacity-100 pointer-events-none group-hover:pointer-events-auto z-10 transition-opacity">
-                            {EMOJIS.map(e => (
-                                <button key={e} onClick={() => actions.changeHeroEmoji(hero.id, e)} className="hover:bg-stone-700 p-1 rounded transition-colors">
-                                    {e}
+                        {/* Escolha do brasão */}
+                        <div className="absolute top-full left-0 mt-2 bg-stone-800 border border-stone-700 p-2 rounded grid w-max grid-cols-5 gap-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100 pointer-events-none group-hover:pointer-events-auto focus-within:pointer-events-auto z-10 transition-opacity">
+                            {HERO_CRESTS.map(({ glyph, name }) => (
+                                <button key={glyph} type="button" aria-label={`Brasão: ${name}`} title={name} aria-pressed={hero.emoji === glyph} onClick={() => actions.changeHeroEmoji(hero.id, glyph)} className={`p-1.5 rounded transition-colors ${hero.emoji === glyph ? 'bg-amber-600 text-stone-950' : 'text-stone-200 hover:bg-stone-700'}`}>
+                                    <UiIcon glyph={glyph} size={18} />
                                 </button>
                             ))}
                         </div>

@@ -1,3 +1,4 @@
+import { UiIcon } from '../common/UiIcon';
 import React, { useState } from 'react';
 import { Lock, Shield } from 'lucide-react';
 import { BACKROOMS_RESEARCHES, type BackroomsExplorer } from '../../engine/backrooms';
@@ -41,7 +42,7 @@ export const MegHeroSlots: React.FC<MegHeroSlotsProps> = ({ explorers, heroes, u
                     if (hero) {
                         return (
                             <div key={hero.id} className={`${box} items-center gap-2 border-stone-700`}>
-                                <span className="text-lg" aria-hidden>{hero.emoji}</span>
+                                <span className="text-lg" aria-hidden><UiIcon glyph={hero.emoji} size={18} /></span>
                                 <span className="flex flex-col leading-tight min-w-0 flex-1">
                                     <span className="text-xs font-bold text-stone-100 truncate">{hero.name}</span>
                                     <span className="text-stone-400">{MEG_ROLE_LABELS[hero.classType].label}</span>

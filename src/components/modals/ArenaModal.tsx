@@ -1,3 +1,4 @@
+import { UiIcon } from '../common/UiIcon';
 import React, { useState } from 'react';
 import { Swords, Trophy, Coins, Star, Users, X } from 'lucide-react';
 import type { Hero, ArenaOpponent } from '../../engine/types';
@@ -97,7 +98,7 @@ export const ArenaModal: React.FC<ArenaModalProps> = ({ isOpen, onClose, rank, g
                         <h3 className="text-stone-400 text-sm mb-2">Seu Time</h3>
                         <div className="flex gap-1 flex-wrap">
                             {heroes.filter(h => h.unlocked && h.assignment === 'combat').map(h => (
-                                <div key={h.id} className="text-2xl" title={h.name}>{h.emoji}</div>
+                                <div key={h.id} className="text-2xl" title={h.name}><UiIcon glyph={h.emoji} size={24} /></div>
                             ))}
                         </div>
                         <div className="mt-2 text-stone-200 font-bold">Poder: {formatNumber(Math.floor(teamPower))}</div>

@@ -49,7 +49,7 @@ export const OfficesModal: React.FC<OfficesModalProps> = ({
     const blocked = open.filter(id => offices.views[id].warning && offices.state[id].slots.some(Boolean));
 
     return (
-        <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4">
+        <div data-place="town" className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4">
             <div role="dialog" aria-label="Ofícios da Vila" className="bg-stone-900 border border-stone-700 rounded max-w-5xl w-full max-h-[90vh] flex flex-col">
                 <header className="flex items-start justify-between gap-3 p-4 border-b border-stone-700">
                     <div>

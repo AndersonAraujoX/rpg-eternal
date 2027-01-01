@@ -1,0 +1,244 @@
+/*
+ * Cada lugar do jogo tem material próprio, na linha dos temas de Era de laplaceTheme.ts:
+ * Vila = medieval, M.E.G. = terminal de fósforo, Indústria = dieselpunk, Eternidade = cosmopunk.
+ *
+ * As classes stone-* e amber-* leem as variáveis abaixo (ver tailwind.config no index.html).
+ * Basta pôr data-place="..." na raiz da tela: os componentes de dentro não mudam.
+ * Cores com significado (raridade, perigo, sucesso) não usam essas variáveis.
+ */
+
+[data-place='town'] {
+  --stone-950: 24 15 9;
+  --stone-900: 41 27 17;
+  --stone-800: 59 40 25;
+  --stone-700: 101 71 43;
+  --stone-600: 133 97 61;
+  --stone-500: 158 124 84;
+  --stone-400: 193 163 121;
+  --stone-300: 217 192 152;
+  --stone-200: 236 218 184;
+  --stone-100: 249 237 212;
+  --amber-600: 207 140 45;
+  --amber-500: 222 160 69;
+  --amber-400: 236 184 104;
+  --place-display: 'Almendra', serif;
+  --place-title: 1.875rem;
+  --place-radius: 3px;
+}
+
+[data-place='meg'] {
+  --stone-950: 4 11 7;
+  --stone-900: 9 20 13;
+  --stone-800: 17 35 23;
+  --stone-700: 35 78 50;
+  --stone-600: 50 108 70;
+  --stone-500: 72 142 95;
+  --stone-400: 105 181 130;
+  --stone-300: 141 211 163;
+  --stone-200: 178 238 196;
+  --stone-100: 219 255 228;
+  --amber-600: 65 214 117;
+  --amber-500: 99 230 145;
+  --amber-400: 142 243 175;
+  --place-display: 'VT323', monospace;
+  --place-body: 'Share Tech Mono', monospace;
+  --place-title: 1.625rem;
+  --place-radius: 0;
+}
+
+[data-place='industry'] {
+  --stone-950: 13 16 18;
+  --stone-900: 23 28 31;
+  --stone-800: 36 43 47;
+  --stone-700: 64 75 81;
+  --stone-600: 91 105 112;
+  --stone-500: 124 138 145;
+  --stone-400: 158 171 177;
+  --stone-300: 189 200 205;
+  --stone-200: 216 224 227;
+  --stone-100: 238 242 243;
+  --amber-600: 236 111 38;
+  --amber-500: 245 133 66;
+  --amber-400: 250 160 104;
+  --place-display: 'Saira Stencil One', sans-serif;
+  --place-title: 1.625rem;
+  --place-radius: 0;
+}
+
+[data-place='eternity'] {
+  --stone-950: 5 8 20;
+  --stone-900: 12 17 36;
+  --stone-800: 22 30 56;
+  --stone-700: 47 60 98;
+  --stone-600: 70 86 130;
+  --stone-500: 104 121 166;
+  --stone-400: 145 161 201;
+  --stone-300: 181 194 224;
+  --stone-200: 212 221 241;
+  --stone-100: 238 242 252;
+  --amber-600: 221 195 128;
+  --amber-500: 231 209 152;
+  --amber-400: 240 223 179;
+  --place-display: 'Forum', serif;
+  --place-title: 1.875rem;
+  --place-radius: 0;
+}
+
+[data-place] * {
+  scrollbar-color: rgb(var(--stone-600)) rgb(var(--stone-950));
+}
+
+/* ---------- Tipografia ---------- */
+
+[data-place] {
+  font-family: var(--place-body, inherit);
+}
+
+[data-place] :is(h1, h2, h3, .font-retro) {
+  font-family: var(--place-display);
+  font-weight: 400;
+}
+
+[data-place] h2 {
+  font-size: var(--place-title);
+  line-height: 1.15;
+}
+
+[data-place='town'] :is(h1, h2, h3) {
+  font-weight: 700;
+}
+
+[data-place='industry'] h2 {
+  text-transform: uppercase;
+}
+
+/* Fontes de título são mais estreitas que a de leitura: compensa nos subtítulos */
+[data-place] h3:is(.text-xs, .text-sm) {
+  font-size: 1.0625rem;
+  line-height: 1.2;
+}
+
+/* ---------- Moldura da tela ---------- */
+
+[data-place] .rounded {
+  border-radius: var(--place-radius);
+}
+
+.fixed[data-place] > div {
+  position: relative;
+  border-color: rgb(var(--stone-700));
+}
+
+/* Divisória dupla sob o cabeçalho */
+.fixed[data-place] > div > .border-b:not(.border-b ~ .border-b) {
+  border-bottom-width: 4px;
+  border-bottom-style: double;
+}
+
+/* Vila: tábuas de madeira com filete duplo de latão */
+.fixed[data-place='town'] > div {
+  border: 6px double rgb(var(--stone-600));
+  background-image: repeating-linear-gradient(90deg, transparent 0 117px, rgb(var(--stone-950) / 0.55) 117px 118px, rgb(var(--stone-700) / 0.25) 118px 119px);
+}
+
+[data-place='town'] button.bg-amber-600:not(:disabled) {
+  box-shadow: inset 0 1px 0 rgb(var(--amber-400)), inset 0 -2px 0 rgb(var(--stone-950) / 0.45);
+}
+
+/* M.E.G. e Indústria: chapa com cantos chanfrados; o ::after redesenha a linha no corte */
+.fixed:is([data-place='meg'], [data-place='industry']) > div {
+  --cut: 16px;
+  border: 2px solid rgb(var(--stone-600));
+}
+
+.fixed[data-place='meg'] > div {
+  clip-path: polygon(0 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% 100%, var(--cut) 100%, 0 calc(100% - var(--cut)));
+}
+
+.fixed[data-place='industry'] > div {
+  clip-path: polygon(var(--cut) 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, var(--cut) 100%, 0 calc(100% - var(--cut)), 0 var(--cut));
+}
+
+.fixed:is([data-place='meg'], [data-place='industry']) > div::after {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  z-index: 60;
+  pointer-events: none;
+  --line: rgb(var(--stone-600)) calc(var(--cut) * 0.7071 + 2px), transparent 0;
+  background-repeat: no-repeat;
+  background-size: 20px 20px;
+}
+
+.fixed[data-place='meg'] > div::after {
+  background-image: linear-gradient(225deg, var(--line)), linear-gradient(45deg, var(--line));
+  background-position: top right, bottom left;
+}
+
+.fixed[data-place='industry'] > div::after {
+  background-image: linear-gradient(135deg, var(--line)), linear-gradient(225deg, var(--line)), linear-gradient(45deg, var(--line)), linear-gradient(315deg, var(--line));
+  background-position: top left, top right, bottom left, bottom right;
+}
+
+/* Indústria: papel de planta baixa, com malha fina e malha mestra */
+.fixed[data-place='industry'] > div {
+  background-image:
+    linear-gradient(rgb(var(--stone-600) / 0.16) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(var(--stone-600) / 0.16) 1px, transparent 1px),
+    linear-gradient(rgb(var(--stone-600) / 0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(var(--stone-600) / 0.07) 1px, transparent 1px);
+  background-size: 80px 80px, 80px 80px, 16px 16px, 16px 16px;
+}
+
+/* Faixa de segurança no topo da chapa */
+.fixed[data-place='industry'] > div::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 6px;
+  pointer-events: none;
+  background: repeating-linear-gradient(135deg, rgb(var(--amber-600)) 0 10px, rgb(var(--stone-950)) 10px 20px);
+}
+
+/* Eternidade: carta celeste, com segundo filete por fora */
+.fixed[data-place='eternity'] > div {
+  border: 1px solid rgb(var(--stone-600));
+  outline: 1px solid rgb(var(--stone-700));
+  outline-offset: 4px;
+}
+
+[data-place='eternity'] :is(.overflow-y-auto, .bg-stone-950.flex-1) {
+  background-image:
+    radial-gradient(circle at 22px 34px, rgb(var(--stone-400) / 0.5) 0.8px, transparent 1.3px),
+    radial-gradient(circle at 131px 92px, rgb(var(--amber-400) / 0.45) 1px, transparent 1.5px),
+    radial-gradient(circle at 78px 147px, rgb(var(--stone-400) / 0.3) 0.7px, transparent 1.2px);
+  background-size: 173px 173px, 229px 229px, 139px 139px;
+}
+
+/* ---------- Barras de progresso ---------- */
+
+[data-place] :is(.h-1\.5, .h-2, .h-2\.5, .h-3, .h-4).overflow-hidden > div {
+  border-radius: 0;
+}
+
+/* Vila: régua entalhada na madeira */
+[data-place='town'] :is(.h-1\.5, .h-2, .h-2\.5, .h-3, .h-4).overflow-hidden {
+  box-shadow: inset 0 0 0 1px rgb(var(--stone-950));
+  background-image: repeating-linear-gradient(90deg, transparent 0 calc(10% - 1px), rgb(var(--stone-600)) calc(10% - 1px) 10%);
+}
+
+/* M.E.G.: blocos de caractere */
+[data-place='meg'] :is(.h-1\.5, .h-2, .h-2\.5, .h-3, .h-4).overflow-hidden > div {
+  background-image: repeating-linear-gradient(90deg, transparent 0 5px, rgb(var(--stone-950)) 5px 7px);
+}
+
+/* Indústria: chapa hachurada */
+[data-place='industry'] :is(.h-1\.5, .h-2, .h-2\.5, .h-3, .h-4).overflow-hidden > div {
+  background-image: repeating-linear-gradient(135deg, transparent 0 5px, rgb(var(--stone-950) / 0.35) 5px 9px);
+}
+
+/* Eternidade: linha fina entre dois trilhos */
+[data-place='eternity'] :is(.h-1\.5, .h-2, .h-2\.5, .h-3, .h-4).overflow-hidden > div {
+  background-clip: content-box;
+  padding-block: 1px;
+}

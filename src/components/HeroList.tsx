@@ -1,3 +1,4 @@
+import { UiIcon } from './common/UiIcon';
 import { getBaseClass } from '../engine/classes';
 import React, { useState } from 'react';
 import { Sword, Pickaxe, Shield, Zap, Skull, Flame, Droplets } from 'lucide-react';
@@ -87,7 +88,7 @@ export const HeroList: React.FC<HeroListProps> = ({ heroes, actions, activeSyner
                         )}
                         <div className="flex justify-between items-start">
                             <div className="flex items-center gap-1">
-                                <span className="text-xl" role="img" aria-label={hero.name}>{hero.emoji}</span>
+                                <span className="text-xl" role="img" aria-label={hero.name}><UiIcon glyph={hero.emoji} size={20} /></span>
                                 <div className="flex flex-col">
                                     <div className="flex items-center gap-1">
                                         <span className="text-xs font-bold text-stone-100">{hero.name}</span>

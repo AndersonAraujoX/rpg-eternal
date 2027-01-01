@@ -1,4 +1,5 @@
 
+import { UiIcon } from '../common/UiIcon';
 import { useState } from 'react';
 import { X, Trophy, User, Ghost, Book, Search } from 'lucide-react';
 import type { Hero, Pet, MonsterCard, Item, AncientRelic } from '../../engine/types';
@@ -195,7 +196,7 @@ export function MuseumModal({ onClose, heroes, pets, cards, items, relics = [], 
                                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                         {champions.map((h, i) => (
                                             <div key={h.id} className="relative bg-stone-900 border border-stone-700 rounded p-4 flex gap-4 items-center overflow-hidden">
-                                                <div className="text-4xl z-10">{h.emoji}</div>
+                                                <div className="text-4xl z-10"><UiIcon glyph={h.emoji} size={36} /></div>
                                                 <div className="flex-1 z-10">
                                                     <div className="font-bold text-yellow-400 text-lg">{h.name}</div>
                                                     <div className="text-xs text-yellow-400 font-semibold mb-1">{h.awakeningTitle ?? 'Desperto'} • {h.class}</div>

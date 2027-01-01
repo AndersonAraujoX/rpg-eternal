@@ -346,7 +346,7 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
         { showAll: showAllInventory, category: itemFilter }
     );
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 tabular-nums">
+        <div data-place="industry" className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 tabular-nums">
             <div className="bg-stone-900 border-2 border-stone-700 w-full max-w-6xl h-[88vh] p-4 rounded flex flex-col">
                 {/* Header */}
                 <div className="flex flex-wrap items-center gap-3 mb-4 border-b border-stone-700 pb-3">

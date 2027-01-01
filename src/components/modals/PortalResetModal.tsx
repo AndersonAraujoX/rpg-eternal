@@ -1,3 +1,4 @@
+import { UiIcon } from '../common/UiIcon';
 import React, { useState, useEffect, useRef } from 'react';
 import { Square, Volume2 } from 'lucide-react';
 import type { Building, Hero } from '../../engine/types';
@@ -173,7 +174,7 @@ export const PortalResetModal: React.FC<PortalResetModalProps> = ({
     if (!isOpen) return null;
 
     return (
-        <div className={embedded ? 'w-full flex items-center justify-center tabular-nums' : 'fixed inset-0 z-[100] flex items-center justify-center bg-black/80 tabular-nums'}>
+        <div data-place="eternity" className={embedded ? 'w-full flex items-center justify-center tabular-nums' : 'fixed inset-0 z-[100] flex items-center justify-center bg-black/80 tabular-nums'}>
             {phase === 'confirm' && (
                 <div className={embedded ? 'bg-stone-900 border border-stone-700 w-full max-w-lg mx-auto p-6 rounded text-center' : 'bg-stone-900 border-2 border-stone-700 w-full max-w-md max-h-[90vh] overflow-y-auto p-8 rounded text-center'}>
                     <h2 className="text-stone-200 text-2xl font-bold mb-2">{title}</h2>
@@ -322,7 +323,7 @@ export const PortalResetModal: React.FC<PortalResetModalProps> = ({
                                                 className={`py-1 px-2 rounded text-[11px] text-left transition-colors flex items-center gap-1.5 justify-between ${isSelected ? 'bg-stone-900 border border-stone-700 text-stone-100 font-semibold' : 'bg-stone-950 border border-stone-700 text-stone-400 hover:border-stone-600'}`}
                                             >
                                                 <div className="flex items-center gap-1 min-w-0">
-                                                    <span>{h.emoji}</span>
+                                                    <UiIcon glyph={h.emoji} size={14} />
                                                     <span className="truncate">{h.name} (Lv{h.level})</span>
                                                 </div>
                                                 

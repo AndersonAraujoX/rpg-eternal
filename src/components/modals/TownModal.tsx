@@ -1,3 +1,4 @@
+import { UiIcon } from '../common/UiIcon';
 import { DEITY_OFFERING, canPayItems } from '../../engine/factoryBonuses';
 import React, { useState } from 'react';
 import { Home, Hammer, Info, Lock, ArrowLeft, Trash2, Landmark, Sun, Leaf, Orbit, CloudRain, Eclipse, Waves, Snowflake, ThermometerSun } from 'lucide-react';
@@ -184,7 +185,7 @@ export const TownModal: React.FC<TownModalProps> = ({
     const defaultTempleView: 'pantheon' | 'deities' | 'sanctuary' = hasAltar ? 'deities' : hasPantheon ? 'pantheon' : 'sanctuary';
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 transition-colors duration-500 tabular-nums">
+        <div data-place="town" className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 transition-colors duration-500 tabular-nums">
             <div className="bg-stone-900 border-2 border-stone-700 w-full max-w-6xl p-6 md:p-8 rounded relative max-h-[92vh] flex flex-col overflow-hidden">
                 {/* Decorative Corner */}
 
@@ -794,7 +795,7 @@ export const TownModal: React.FC<TownModalProps> = ({
                             <ul className="space-y-2">
                                 {heroes.filter(h => h.unlocked && ((h.insanity || 0) > 0 || h.curses?.length)).map(h => (
                                     <li key={h.id} className="flex items-center justify-between gap-3 p-2 rounded border border-stone-700 bg-stone-950 text-xs">
-                                        <span className="font-bold text-stone-100"><span aria-hidden>{h.emoji}</span> {h.name}</span>
+                                        <span className="font-bold text-stone-100"><span aria-hidden className="inline-block align-middle"><UiIcon glyph={h.emoji} size={14} /></span> {h.name}</span>
                                         <span className="text-stone-300 tabular-nums">
                                             {[
                                                 (h.insanity || 0) > 0 && `Insanidade ${Math.ceil(h.insanity)}%`,
@@ -872,7 +873,7 @@ export const TownModal: React.FC<TownModalProps> = ({
                                                     {/* Glowing Avatar */}
                                                     <div className="relative inline-block">
                                                         <div className="text-6xl p-5 rounded bg-stone-900 border border-stone-700 select-none">
-                                                            {hero.emoji}
+                                                            <UiIcon glyph={hero.emoji} size={60} />
                                                         </div>
                                                         
                                                     </div>

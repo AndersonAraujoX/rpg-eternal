@@ -116,7 +116,7 @@ export const PrestigeTreeModal: React.FC<PrestigeTreeModalProps> = ({ isOpen, on
     if (embedded) return cardContent;
 
     return (
-        <div className="fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4 tabular-nums">
+        <div data-place="eternity" className="fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4 tabular-nums">
             {cardContent}
         </div>
     );

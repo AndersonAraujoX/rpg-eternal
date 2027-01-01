@@ -151,7 +151,7 @@ export const RuneModal: React.FC<RuneModalProps> = ({ isOpen, onClose, items, re
                                             onClick={() => setSelectedItem(i)}
                                             className={`p-2 mb-2 rounded border cursor-pointer text-xs ${selectedItem?.id === i.id ? 'bg-stone-900 border-amber-600' : 'bg-stone-800 border-stone-600 hover:bg-stone-700'} relative`}
                                         >
-                                            <div className={`font-bold ${i.rarity === 'legendary' ? 'text-orange-400' : 'text-purple-400'}`}>{i.name}</div>
+                                            <div className={`font-bold ${getRarityColor(i.rarity).split(' ')[0]}`}>{i.name}</div>
                                             <div className="text-[10px] text-stone-400">Sockets: {i.runes?.length || 0} / {i.sockets || 0}</div>
                                             <div className="flex gap-1 mt-1">
                                                 {Array.from({ length: i.sockets || 0 }).map((_, idx) => (

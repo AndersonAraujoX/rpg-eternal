@@ -99,7 +99,7 @@ export const GalaxyModal: React.FC<GalaxyModalProps> = ({
     };
 
     return (
-        <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 tabular-nums">
+        <div data-place="eternity" className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 tabular-nums">
             <div className="bg-stone-900 border border-stone-700 rounded w-full max-w-4xl h-[80vh] flex flex-col relative overflow-hidden">
                 {/* Header */}
                 <div className="flex justify-between items-center p-4 border-b border-stone-700 bg-stone-900 z-10">
