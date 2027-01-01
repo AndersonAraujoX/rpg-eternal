@@ -28,7 +28,7 @@ import {
     claimDailyQuestReward
 } from '../engine/dailies';
 import { formatNumber } from '../utils';
-import { soundManager } from '../engine/sound';
+import { loadSoundPreference, saveSoundPreference, soundManager } from '../engine/sound';
 import { usePersistence } from './usePersistence';
 import { useWorldBoss } from './useWorldBoss';
 import { usePets } from './usePets';
@@ -199,7 +199,11 @@ export const useGame = (
     const [logs, setLogs] = useState<LogEntry[]>([]);
     const [runes, setRunes] = useState<import('../engine/types').Rune[]>([]); // ADDED RUNES STATE
     const [gameSpeed, setGameSpeed] = useState<number>(1);
-    const [isSoundOn, setIsSoundOn] = useState<boolean>(false);
+    const [isSoundOn, setIsSoundOn] = useState<boolean>(loadSoundPreference);
+    useEffect(() => {
+        soundManager.toggle(isSoundOn);
+        saveSoundPreference(isSoundOn);
+    }, [isSoundOn]);
     const [items, setItems] = useState<Item[]>([]);
     const MAX_INVENTORY_SIZE = 50; // Jogo mais compacto na memoria
     const [souls, setSouls] = useState<number>(0);

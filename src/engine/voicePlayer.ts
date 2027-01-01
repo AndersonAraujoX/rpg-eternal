@@ -203,6 +203,9 @@ export class VoicePlayer {
             const pitchMult = EMOTION_PITCH_MULTIPLIER[emotion] ?? 1.0;
             const freq = baseFreq * (0.97 + (code % 7) * 0.01) * pitchMult;
 
+            // Antes do primeiro clique o navegador segura o áudio e os blips tocariam todos juntos depois
+            if (ctx.state === 'suspended' && navigator.userActivation?.hasBeenActive === false) return freq;
+
             const osc = ctx.createOscillator();
             const filter = ctx.createBiquadFilter();
             const gain = ctx.createGain();
