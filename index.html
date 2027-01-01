@@ -8,12 +8,29 @@
   <title>Terras Eternas do Abismo</title>
   <!-- Tailwind CSS (via CDN as requested by user's prototype) -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
-  <script type="module" crossorigin src="./assets/index-Dpf1igii.js"></script>
+  <script>
+    // stone e amber leem variáveis para cada lugar ter seu material (src/styles/places.css); sem variável, vale a cor padrão
+    (function () {
+      var palette = {
+        stone: { 100: '245 245 244', 200: '231 229 228', 300: '214 211 209', 400: '168 162 158', 500: '120 113 108', 600: '87 83 78', 700: '68 64 60', 800: '41 37 36', 900: '28 25 23', 950: '12 10 9' },
+        amber: { 400: '251 191 36', 500: '245 158 11', 600: '217 119 6' }
+      };
+      var colors = {};
+      Object.keys(palette).forEach(function (name) {
+        colors[name] = {};
+        Object.keys(palette[name]).forEach(function (shade) {
+          colors[name][shade] = 'rgb(var(--' + name + '-' + shade + ', ' + palette[name][shade] + ') / <alpha-value>)';
+        });
+      });
+      tailwind.config = { theme: { extend: { colors: colors } } };
+    })();
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Almendra:wght@700&family=VT323&family=Share+Tech+Mono&family=Saira+Stencil+One&family=Forum&display=swap" rel="stylesheet">
+  <script type="module" crossorigin src="./assets/index-CXkbzMM3.js"></script>
   <link rel="modulepreload" crossorigin href="./assets/vendor-react-Dbtp9m1z.js">
   <link rel="modulepreload" crossorigin href="./assets/game-engine-D7D5OePS.js">
-  <link rel="modulepreload" crossorigin href="./assets/vendor-icons-DN6sNHB0.js">
-  <link rel="stylesheet" crossorigin href="./assets/index-BH5RepMp.css">
+  <link rel="modulepreload" crossorigin href="./assets/vendor-icons-BQB17WdX.js">
+  <link rel="stylesheet" crossorigin href="./assets/index-Bcf62dT1.css">
 </head>
 
 <body class="bg-gray-900 text-white select-none overflow-hidden h-screen flex justify-center items-center" spellcheck="false" data-gramm="false" data-gramm_editor="false" data-enable-grammarly="false">
