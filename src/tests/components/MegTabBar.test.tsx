@@ -44,6 +44,16 @@ describe('5 abas do M.E.G.', () => {
         expect(screen.getByTestId('meg-section-sitio19')).toHaveTextContent('instale uma máquina na Indústria');
     });
 
+    it('atalho para o Sítio-19 abre nele, mas só depois de liberado', () => {
+        const { unmount } = open({ scpSite: site(), scpOpen: true, initialSection: 'sitio19' });
+        expect(screen.getByText(/SÍTIO-19 • INSTALAÇÃO SUBTERRÂNEA SCP/)).toBeInTheDocument();
+        unmount();
+        const closed = site();
+        open({ scpSite: closed, initialSection: 'sitio19' });
+        expect(screen.queryByText(/SÍTIO-19 • INSTALAÇÃO SUBTERRÂNEA SCP/)).toBeNull();
+        expect(closed.unlockScpSite).not.toHaveBeenCalled();
+    });
+
     it('com anomalia solta, abre direto na brecha', () => {
         open({ scpSite: site(true), scpOpen: true });
         expect(screen.getByText('Fuga!')).toBeInTheDocument();

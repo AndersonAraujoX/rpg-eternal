@@ -28,6 +28,7 @@ import { UnlockMilestoneToast } from './components/UnlockMilestoneToast';
 import { OngoingPanel } from './components/OngoingPanel';
 import { getOngoingBoard, getSidePanelWidth, type OngoingTarget } from './engine/ongoing';
 import { getArsenalEffects, isFighting } from './engine/arsenal';
+import type { MegSection } from './engine/megTabs';
 import { getUnlocksState } from './engine/features';
 import { detectNewlyUnlockedFeatures, type UnlockMilestoneNotice } from './engine/unlockNotifications';
 import {
@@ -126,6 +127,7 @@ function App() {
   const [showGuildWar, setShowGuildWar] = useState(false); // Phase 47
   const [showMuseum, setShowMuseum] = useState(false); // Phase 49
   const [showBackrooms, setShowBackrooms] = useState(false);
+  const [megSection, setMegSection] = useState<MegSection | undefined>(undefined);
   const [showJourney, setShowJourney] = useState(false);
   const [showElementalResonance, setShowElementalResonance] = useState(false);
   const [showRelicChamber, setShowRelicChamber] = useState(false);
@@ -237,8 +239,8 @@ function App() {
     else if (destination === 'world_boss') setShowWorldBoss(true);
     else if (destination === 'guild') setShowGuild(true);
     else if (destination === 'guild_war') setShowGuildWar(true);
-    // Com uma brecha ativa, o M.E.G. já abre no Sítio-19
-    else if (destination === 'backrooms' || destination === 'industry_scp') setShowBackrooms(true);
+    else if (destination === 'backrooms') setShowBackrooms(true);
+    else if (destination === 'industry_scp') { setMegSection('sitio19'); setShowBackrooms(true); }
     else if (destination === 'industry') setShowIndustry(true);
     else if (destination === 'galaxy') setShowGalaxy(true);
     else if (destination === 'star_forge') setShowStarForge(true);
@@ -473,7 +475,7 @@ function App() {
         setShowGuild(false); setShowVoid(false); setShowArena(false); setShowQuests(false);
         setShowRunes(false); setShowAchievements(false); setShowStarlight(false); setShowHelp(false);
         setShowLog(false); setShowFishing(false); setShowAlchemy(false); setShowExpeditions(false);
-        setShowBackrooms(false); setShowJourney(false); setShowGuildWar(false);
+        setShowBackrooms(false); setMegSection(undefined); setShowJourney(false); setShowGuildWar(false);
         setShowPetSpace(false); setShowBreedingModal(false); setShowGarden(false); setShowOffices(false); setShowMuseum(false);
         setShowElementalResonance(false); setShowRelicChamber(false); setShowVoidInfusion(false);
         setShowClassMastery(false);
@@ -764,6 +766,7 @@ function App() {
                   else if (targetModal === 'guild') setShowGuild(true);
                   else if (targetModal === 'guild_war') setShowGuildWar(true);
                   else if (targetModal === 'backrooms') setShowBackrooms(true);
+                  else if (targetModal === 'industry_scp') { setMegSection('sitio19'); setShowBackrooms(true); }
                   else if (targetModal === 'industry') setShowIndustry(true);
                   else if (targetModal === 'galaxy') setShowGalaxy(true);
                   else if (targetModal === 'star_forge') setShowStarForge(true);
@@ -911,7 +914,7 @@ function App() {
           showPetSpace, setShowPetSpace,
           showGuildWar, setShowGuildWar,
           showMuseum, setShowMuseum,
-          showBackrooms, setShowBackrooms,
+          showBackrooms, setShowBackrooms, megSection, setMegSection,
           showJourney, setShowJourney,
           showElementalResonance, setShowElementalResonance,
           showRelicChamber, setShowRelicChamber,

@@ -158,6 +158,9 @@ export interface ModalVisibilityState {
   setShowMuseum: (v: boolean) => void;
   showBackrooms: boolean;
   setShowBackrooms: (v: boolean) => void;
+  /** Área do M.E.G. pedida por um atalho; some ao fechar */
+  megSection?: MegSection;
+  setMegSection: (v: MegSection | undefined) => void;
   showJourney: boolean;
   setShowJourney: (v: boolean) => void;
   showElementalResonance: boolean;
@@ -238,7 +241,7 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
     showLeaderboard, setShowLeaderboard, showFishing, setShowFishing, showAlchemy, setShowAlchemy,
     showExpeditions, setShowExpeditions, showGarden, setShowGarden, showOffices, setShowOffices, showBreedingModal, setShowBreedingModal,
     showPetSpace, setShowPetSpace, showGuildWar, setShowGuildWar, showMuseum, setShowMuseum,
-    showBackrooms, setShowBackrooms, showJourney, setShowJourney,
+    showBackrooms, setShowBackrooms, megSection, setMegSection, showJourney, setShowJourney,
     showElementalResonance, setShowElementalResonance, showRelicChamber, setShowRelicChamber,
     showClassMastery, setShowClassMastery,
     showVoidInfusion, setShowVoidInfusion, showWorldBoss, setShowWorldBoss
@@ -247,7 +250,6 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
   const [townView, setTownView] = useState<'overview' | 'pantheon' | 'deities' | 'sanctuary'>('overview');
   const [showPortalOverview, setShowPortalOverview] = useState(false);
   const [showAscension, setShowAscension] = useState(false);
-  const [megSection, setMegSection] = useState<MegSection | undefined>(undefined);
   const [incursionTabOverride, setIncursionTabOverride] = useState<IncursionTabId | null>(null);
   const [openTacticalInHub, setOpenTacticalInHub] = useState(false);
   // A Vila só abre direto numa aba quando vem da tela de Ofícios

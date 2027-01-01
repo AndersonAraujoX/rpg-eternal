@@ -100,9 +100,11 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
     initialSection, scpSite, scpOpen = false
 }) => {
     const [selectedLevelForExp, setSelectedLevelForExp] = useState<Record<string, string>>({});
-    const [activeTab, setActiveTab] = useState<MegSection>(
-        initialSection ?? (scpOpen && scpSite?.scpFoundation?.activeBreach ? 'sitio19' : 'exploradores')
-    );
+    const [activeTab, setActiveTab] = useState<MegSection>(() => {
+        // Um atalho não abre o Sítio-19 antes da hora: mostra a aba onde ele vai aparecer
+        if (initialSection === 'sitio19' && !(scpOpen && scpSite)) return 'entidades';
+        return initialSection ?? (scpOpen && scpSite?.scpFoundation?.activeBreach ? 'sitio19' : 'exploradores');
+    });
     const resolvedLaplaceState = laplaceState ?? createInitialLaplaceState();
     const laplaceOpen = isLaplaceUnlocked(floor);
     const laplaceStage = getLaplaceStage(floor);

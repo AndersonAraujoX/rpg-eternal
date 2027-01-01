@@ -6,7 +6,7 @@ import type { MiningMission } from './spaceFleet';
 
 /** Tela que cada linha do painel "Em andamento" abre */
 export type OngoingTarget =
-    | 'daily_rewards' | 'garden' | 'expeditions' | 'offices' | 'galaxy' | 'backrooms'
+    | 'daily_rewards' | 'garden' | 'expeditions' | 'offices' | 'galaxy' | 'backrooms' | 'industry_scp'
     | 'aria' | 'world_boss' | 'guild_war' | 'industry';
 
 export interface OngoingItem {
@@ -67,7 +67,7 @@ export const getOngoingBoard = (input: OngoingInput): OngoingBoard => {
         alerts.push({ id: 'assault', label: `Clã ${assault.clan} ataca`, detail: place, remainingMs: assault.remainingMs, target: 'guild_war' });
     }
     if (input.scpBreach?.active) {
-        alerts.push({ id: 'scp_breach', label: 'Anomalia solta', detail: 'Sítio-19, na M.E.G.', remainingMs: input.scpBreach.timer * 1000, target: 'backrooms' });
+        alerts.push({ id: 'scp_breach', label: 'Anomalia solta', detail: 'Sítio-19, na M.E.G.', remainingMs: input.scpBreach.timer * 1000, target: 'industry_scp' });
     }
 
     const quests = (input.dailyQuests ?? []).filter(q => !q.claimed && q.current >= q.target).length;

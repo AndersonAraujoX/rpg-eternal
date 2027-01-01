@@ -144,6 +144,7 @@ describe('Smart Tutorial & QoL Engine (AAA Pattern)', () => {
             const breachAlert = alerts.find(a => a.id === 'bottleneck_scp_breach');
             expect(breachAlert).toBeDefined();
             expect(breachAlert?.severity).toBe('critical');
+            expect(breachAlert?.targetModal).toBe('industry_scp');
         });
 
         it('deve alertar quando batedores nas Backrooms estiverem com sanidade crítica (<30%)', () => {

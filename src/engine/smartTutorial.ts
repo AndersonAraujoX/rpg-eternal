@@ -78,9 +78,9 @@ export const JOURNEY_STEPS: JourneyStep[] = [
         id: 'step_containment_site19',
         stepNumber: 5,
         title: 'Contenção Subterrânea: Sítio-19 (SCP)',
-        description: 'Acesse as instalações subterrâneas SCP, ative a câmara do SCP-999 e realize uma transmutação no SCP-914.',
-        advice: 'No Nível -4 do complexo fabril residem anomalias catalogadas. Contê-las concede bônus globais imensos para o grupo de heróis!',
-        targetModal: 'industry',
+        description: 'Abra Contenção & Anomalias no M.E.G., ative a câmara do SCP-999 e realize uma transmutação no SCP-914.',
+        advice: 'O Sítio-19 fica no Terminal M.E.G., ao lado do Bestiário. Conter anomalias dá bônus para todo o grupo, com a energia da Indústria.',
+        targetModal: 'industry_scp',
         actionLabel: 'Acessar Sítio-19',
         requirementsLabel: 'Sítio-19 desbloqueado com 1 câmara ativa ou 1 transmutação no 914',
         rewards: { steel_plate: 20, almondWater: 2 }
@@ -368,8 +368,8 @@ export function detectActiveBottlenecks(gameState: any): BottleneckAlert[] {
                 severity: 'critical',
                 title: 'Alarme Código Vermelho: Brecha SCP',
                 message: `Uma anomalia violou a contenção! Intervenha antes do tempo se esgotar.`,
-                targetModal: 'industry',
-                actionLabel: 'Selar Ala Subterrânea',
+                targetModal: 'industry_scp',
+                actionLabel: 'Ir ao Sítio-19',
                 icon: '🚨'
             });
         } else if (Array.isArray(scpState.anomalies)) {
@@ -380,7 +380,7 @@ export function detectActiveBottlenecks(gameState: any): BottleneckAlert[] {
                     severity: 'warning',
                     title: `Instabilidade no ${unstable.itemNumber}`,
                     message: `A câmara de contenção está com apenas ${Math.round(unstable.stability)}% de integridade. Alavanque energia ou envie um Oficial MTF.`,
-                    targetModal: 'industry',
+                    targetModal: 'industry_scp',
                     actionLabel: 'Estabilizar Câmara',
                     icon: '⚠️'
                 });

@@ -147,7 +147,7 @@ function mapBottleneckToTacticalAction(alert: BottleneckAlert, isStalled: boolea
         case 'bottleneck_scp_unstable':
             return {
                 id: alert.id === 'bottleneck_scp_breach' ? 'action_scp_breach' : 'action_scp_unstable',
-                category: 'industry',
+                category: 'backrooms',
                 axis: 'cosmic',
                 title: alert.id === 'bottleneck_scp_breach' ? 'Conter Brecha no Sítio-19' : 'Reforçar Câmara SCP',
                 description: alert.message,
