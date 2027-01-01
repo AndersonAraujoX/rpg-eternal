@@ -27,55 +27,15 @@ describe('Industry Global Synergies', () => {
     // ─── Industry Items & Recipes Exist ──────────────────────────────────
 
     describe('Industry Items & Recipes Registration', () => {
-        it('should have portal_stabilizer item registered', () => {
-            const item = INDUSTRY_ITEMS.find(i => i.id === 'portal_stabilizer');
-            expect(item).toBeDefined();
-            expect(item!.name).toBe('Estabilizador de Portal');
-            expect(item!.emoji).toBe('🌀');
-        });
-
-        it('should have automated_temple item registered', () => {
-            const item = INDUSTRY_ITEMS.find(i => i.id === 'automated_temple');
-            expect(item).toBeDefined();
-            expect(item!.name).toBe('Templo Automatizado');
-        });
-
-        it('should have plasma_catalyst item registered', () => {
-            const item = INDUSTRY_ITEMS.find(i => i.id === 'plasma_catalyst');
-            expect(item).toBeDefined();
-            expect(item!.name).toBe('Catalisador de Plasma');
-        });
-
         it('should have adrenaline_shot item registered', () => {
             const item = INDUSTRY_ITEMS.find(i => i.id === 'adrenaline_shot');
             expect(item).toBeDefined();
             expect(item!.name).toBe('Injeção de Adrenalina');
         });
 
-        it('should have craft_portal_stabilizer recipe with correct inputs and backrooms level', () => {
-            const recipe = RECIPES.find(r => r.id === 'craft_portal_stabilizer');
-            expect(recipe).toBeDefined();
-            expect(recipe!.inputs).toEqual({ 'reinforced_alloy': 10, 'dark_matter': 3, 'anomalous_microchip': 5 });
-            expect(recipe!.outputs).toEqual({ 'portal_stabilizer': 1 });
-            expect(recipe!.requiredBackroomsLevel).toBe(4);
-        });
-
-        it('should have craft_automated_temple recipe at Backrooms level 1', () => {
-            const recipe = RECIPES.find(r => r.id === 'craft_automated_temple');
-            expect(recipe).toBeDefined();
-            expect(recipe!.requiredBackroomsLevel).toBe(1);
-        });
-
-        it('should have craft_plasma_catalyst recipe at Backrooms level 8', () => {
-            const recipe = RECIPES.find(r => r.id === 'craft_plasma_catalyst');
-            expect(recipe).toBeDefined();
-            expect(recipe!.requiredBackroomsLevel).toBe(8);
-        });
-
-        it('should have craft_adrenaline_shot recipe with no backrooms requirement', () => {
+        it('should have craft_adrenaline_shot recipe with its Arsenal pace', () => {
             const recipe = RECIPES.find(r => r.id === 'craft_adrenaline_shot');
             expect(recipe).toBeDefined();
-            expect(recipe!.requiredBackroomsLevel).toBeUndefined();
             expect(recipe!.time).toBe(60);
         });
     });
@@ -93,22 +53,12 @@ describe('Industry Global Synergies', () => {
 
         it('should grant 2 building + 1 hero slots with portal_stabilizer', () => {
             const state = makeBaseState({
-                industryInventory: { 'portal_stabilizer': 1 }
+                factoryPerks: ['portal_stabilizer']
             });
             const mods = calculateGlobalModifiers(state);
             expect(mods.industry.portalPreserveBuildingSlots).toBe(2);
             expect(mods.industry.portalPreserveHeroSlots).toBe(1);
             expect(mods.activeSynergyIds).toContain('estabilizador_rebirth');
-        });
-
-        it('should still grant slots with multiple stabilizers (capped at 2/1)', () => {
-            const state = makeBaseState({
-                industryInventory: { 'portal_stabilizer': 5 }
-            });
-            const mods = calculateGlobalModifiers(state);
-            // Slots are fixed at 2 buildings + 1 hero per stabilizer present
-            expect(mods.industry.portalPreserveBuildingSlots).toBe(2);
-            expect(mods.industry.portalPreserveHeroSlots).toBe(1);
         });
     });
 
@@ -124,7 +74,7 @@ describe('Industry Global Synergies', () => {
 
         it('should return 0 favor/tick when temple exists but no patron deity', () => {
             const state = makeBaseState({
-                industryInventory: { 'automated_temple': 2 },
+                factoryPerks: ['automated_temple'],
                 patronDeity: null
             });
             const mods = calculateGlobalModifiers(state);
@@ -135,23 +85,13 @@ describe('Industry Global Synergies', () => {
 
         it('should generate 5 favor/tick per temple when deity is pledged', () => {
             const state = makeBaseState({
-                industryInventory: { 'automated_temple': 1 },
+                factoryPerks: ['automated_temple'],
                 patronDeity: 'aurelius'
             });
             const mods = calculateGlobalModifiers(state);
             expect(mods.industry.divineFavorPerTick).toBe(5);
             expect(mods.industry.divineSmiteHealExtension).toBe(3);
             expect(mods.activeSynergyIds).toContain('automacao_sacra');
-        });
-
-        it('should scale favor/tick linearly with temple count', () => {
-            const state = makeBaseState({
-                industryInventory: { 'automated_temple': 3 },
-                patronDeity: 'gaya'
-            });
-            const mods = calculateGlobalModifiers(state);
-            expect(mods.industry.divineFavorPerTick).toBe(15);
-            expect(mods.industry.divineSmiteHealExtension).toBe(3);
         });
     });
 
@@ -167,7 +107,7 @@ describe('Industry Global Synergies', () => {
 
         it('should grant +3 extra attempts and +10% perfect mod chance with plasma_catalyst', () => {
             const state = makeBaseState({
-                industryInventory: { 'plasma_catalyst': 1 }
+                factoryPerks: ['star_forge_catalyst']
             });
             const mods = calculateGlobalModifiers(state);
             expect(mods.industry.starForgeExtraAttempts).toBe(3);
@@ -201,10 +141,7 @@ describe('Industry Global Synergies', () => {
     describe('Cumulatividade com Reality Anchor', () => {
         it('should have both estabilizador and ancorador synergies when both items are present', () => {
             const state = makeBaseState({
-                industryInventory: {
-                    'portal_stabilizer': 1,
-                    'reality_anchor': 1
-                },
+                factoryPerks: ['portal_stabilizer', 'reality_anchor'],
                 isBackroomsUnlocked: true,
                 backroomsFloor: 10
             });
@@ -251,12 +188,8 @@ describe('Industry Global Synergies', () => {
     describe('All 4 Synergies Active Simultaneously', () => {
         it('should calculate all synergies when all items are present', () => {
             const state = makeBaseState({
-                industryInventory: {
-                    'portal_stabilizer': 1,
-                    'automated_temple': 2,
-                    'plasma_catalyst': 1,
-                    'adrenaline_shot': 5
-                },
+                industryInventory: { 'adrenaline_shot': 5 },
+                factoryPerks: ['portal_stabilizer', 'automated_temple', 'star_forge_catalyst'],
                 patronDeity: 'tenebris'
             });
             const mods = calculateGlobalModifiers(state);
@@ -266,7 +199,7 @@ describe('Industry Global Synergies', () => {
             expect(mods.industry.portalPreserveHeroSlots).toBe(1);
 
             // Sinergia 2
-            expect(mods.industry.divineFavorPerTick).toBe(10); // 5 * 2 temples
+            expect(mods.industry.divineFavorPerTick).toBe(5);
             expect(mods.industry.divineSmiteHealExtension).toBe(3);
 
             // Sinergia 3

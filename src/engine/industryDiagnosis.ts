@@ -6,7 +6,6 @@ import { RECIPE_MEG_TECHS, describeLock, getMachineLock, getMegTechLock } from '
 
 export interface RecipeAccess {
     megTechs: readonly string[];
-    backroomsFloor: number;
 }
 
 export interface DiagnosisContext extends RecipeAccess {
@@ -32,13 +31,8 @@ export const GENERATOR_RECIPES: Record<string, string> = {
 
 /** O que falta para usar a receita; `null` quando já está liberada. */
 export function getRecipeLockText(recipeId: string, access: RecipeAccess): string | null {
-    const megTech = RECIPE_MEG_TECHS[recipeId];
-    if (megTech) {
-        const lock = getMegTechLock(megTech, access.megTechs);
-        return lock ? describeLock(lock) : null;
-    }
-    const floor = RECIPES.find(r => r.id === recipeId)?.requiredBackroomsLevel;
-    return floor === undefined || access.backroomsFloor - 1 >= floor ? null : `andar ${floor + 1} do Limiar`;
+    const lock = getMegTechLock(RECIPE_MEG_TECHS[recipeId], access.megTechs);
+    return lock ? describeLock(lock) : null;
 }
 
 export const formatLineRate = (value: number): string =>

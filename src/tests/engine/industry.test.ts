@@ -142,20 +142,19 @@ describe('Industry Production Logic', () => {
     test('Museum relic cost reduction properly discounts recipe input requirements', () => {
         const nodes: MachineNode[] = [
             { id: '1', machineId: 'steam_engine', recipeId: 'gen_steam', count: 1 },
-            { id: '2', machineId: 'assembler_1', recipeId: 'craft_catapult', count: 1 } // Base: 50 iron_gear, 100 coal in 60s -> siege_catapult
+            { id: '2', machineId: 'assembler_1', recipeId: 'craft_overcharged_ammo', count: 1 } // 5 iron_ingot, 10 copper_wire in 30s
         ];
         const inventory: Record<string, number> = {
             'coal': 200,
-            'iron_gear': 200
+            'iron_ingot': 200,
+            'copper_wire': 200
         };
 
-        // 30% cost reduction from museum relic. In 60 seconds (1 full cycle):
-        // iron_gear becomes floor(50 * 0.70) = 35. coal becomes floor(100 * 0.70) = 70.
-        // Also gen_steam consumes 60 * 0.1 = 6 coal.
+        // 30% a menos em 60 s (2 ciclos): ferro floor(3,5) = 3 e fio 7 por ciclo
         const result = simulateIndustryTick(nodes, inventory, 60, 0.30);
 
-        expect(result.newInventory['siege_catapult']).toBe(1);
-        expect(result.newInventory['iron_gear']).toBe(165); // 200 - 35
-        expect(result.newInventory['coal']).toBeCloseTo(124, 0); // 200 - 70 - 6 = 124
+        expect(result.newInventory['overcharged_ammo']).toBe(2);
+        expect(result.newInventory['iron_ingot']).toBe(194);
+        expect(result.newInventory['copper_wire']).toBe(186);
     });
 });

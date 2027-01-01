@@ -15,6 +15,7 @@ import {
 } from '../../hooks/useLogistics';
 import { DRONE_SPECS, type DroneTier } from '../../engine/logisticsNetwork';
 import { GENERATOR_RECIPES, getLineFix, getRecipeLockText, type LineFix, type RecipeAccess } from '../../engine/industryDiagnosis';
+import { getTechPerkText } from '../../engine/factoryBonuses';
 import { MAX_ROCKET_BONUSES, ROCKET_SPEED_BONUS, SPACE_PRODUCTIVITY_BONUS, SPACE_TECH_ID, getRocketSpeed, getTechPoints } from '../../engine/industryProgress';
 import { MAX_FLEET_LAUNCHES, ROCKET_FLEET_BONUS, ROCKET_REWARDS, getRocketFleetMult } from '../../engine/rocketRewards';
 import { ORDER_CLIENTS, getOrder, type IndustryOrder, type OrderClient, type OrderReward } from '../../engine/industryOrders';
@@ -50,8 +51,6 @@ interface IndustryModalProps {
         startResearch: (techId: string) => void;
         buildRocketPart: () => void;
         launchRocket: () => boolean;
-        setBeltTier: (tier: 'yellow' | 'red' | 'blue') => void;
-        setInserterTier: (tier: 'basic' | 'fast' | 'stack') => void;
         deliverOrder?: (order: IndustryOrder, access: RecipeAccess) => boolean;
         skipOrder?: (client: OrderClient, access: RecipeAccess) => void;
         toggleArsenal?: (id: ArsenalLineId) => void;
@@ -293,7 +292,7 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
     };
 
     // Uma trava só por receita: o marco da M.E.G. ou o andar do Limiar
-    const recipeAccess = { megTechs: backroomsUnlockedTechs, backroomsFloor };
+    const recipeAccess = { megTechs: backroomsUnlockedTechs };
     const isRecipeUnlocked = (recipeId: string) => getRecipeLockText(recipeId, recipeAccess) === null;
 
     const readyOrders = ORDER_CLIENTS.filter(client => {
@@ -1060,6 +1059,10 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                                                             <div className="text-[10px] text-stone-200 tabular-nums font-bold mb-2">
                                                                 {tech.bonusDescription ?? `+${Math.round(RESEARCH_SPEED_BONUS * 100)}% em: ${tech.boostedRecipes.map(getRecipeProduct).join(', ')}`}
                                                             </div>
+
+                                                            {getTechPerkText(tech.id) && (
+                                                                <div className="text-[10px] text-stone-200 font-bold mb-2">{getTechPerkText(tech.id)}</div>
+                                                            )}
 
                                                             <div className="bg-stone-950 p-2 rounded border border-stone-700 text-[10px] tabular-nums text-stone-400 space-y-1 mb-3">
                                                                 {tech.id === SPACE_TECH_ID && spaceLevel > 0 && (

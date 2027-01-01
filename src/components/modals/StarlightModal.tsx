@@ -150,14 +150,6 @@ export const StarlightModal: React.FC<StarlightModalProps> = ({ isOpen, onClose,
 
                     <div className="relative grid grid-cols-1 md:grid-cols-2 gap-6 z-10">
                         {STARLIGHT_UPGRADES.map(upgrade => {
-                            if (upgrade.id === 'bot_offline_capacity') {
-                                const currentLvl = upgrades[upgrade.id] || 0;
-                                const microchips = industryInventory?.['starlight_microchip'] || 0;
-                                if (microchips <= 0 && currentLvl <= 0) {
-                                    return null;
-                                }
-                            }
-
                             const currentLevel = upgrades[upgrade.id] || 0;
                             const isInfinite = Boolean(upgrade.infinite);
                             const isMaxed = !isInfinite && currentLevel >= upgrade.maxLevel;

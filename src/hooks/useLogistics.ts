@@ -34,7 +34,7 @@ export interface LogisticsCost {
 export const DRONE_CATALOG: Record<DroneTier, { name: string; emoji: string; cost: LogisticsCost }> = {
     mk1: { name: 'Drone Mk1', emoji: '🚁', cost: { gold: 20_000, items: { iron_gear: 10, basic_circuit: 5 } } },
     mk2: { name: 'Drone Mk2', emoji: '🛩️', cost: { gold: 100_000, items: { electric_engine: 5, advanced_circuit: 10 } } },
-    mk3_starlight: { name: 'Drone Mk3 Starlight', emoji: '🛸', cost: { gold: 500_000, items: { starlight_microchip: 5, processing_unit: 10 } } }
+    mk3_starlight: { name: 'Drone Mk3 Starlight', emoji: '🛸', cost: { gold: 500_000, items: { advanced_circuit: 30, processing_unit: 10 } } }
 };
 const DRONE_TIERS = Object.keys(DRONE_CATALOG) as DroneTier[];
 
@@ -79,12 +79,12 @@ interface RouteDef {
 }
 
 export const LOGISTICS_ROUTES: Record<LogisticsRouteId, RouteDef> = {
-    garden_harvest: { name: 'Jardim → Vila (colheita)', from: 'garden', to: 'herbs', give: 1, get: 1, priority: 5, cost: { gold: 15_000, items: { transport_belt: 10 } } },
-    mine_copper: { name: 'Mina → Indústria (cobre)', from: 'copper', to: 'copper_ore', give: 1, get: 1, priority: 4, cost: { gold: 10_000, items: { transport_belt: 20 } } },
-    mine_iron: { name: 'Mina → Indústria (ferro)', from: 'iron', to: 'iron_ore', give: 1, get: 1, priority: 4, cost: { gold: 10_000, items: { transport_belt: 20 } } },
-    forge_mithril: { name: 'Indústria → Forja (aço em mithril)', from: 'steel_plate', to: 'mithril', give: 20, get: 1, priority: 3, cost: { gold: 100_000, items: { transport_belt: 50, steel_plate: 50 } } },
-    forge_copper: { name: 'Indústria → Forja (cobre)', from: 'copper_ingot', to: 'copper', give: 1, get: 1, priority: 2, cost: { gold: 25_000, items: { transport_belt: 30 } } },
-    forge_iron: { name: 'Indústria → Forja (ferro)', from: 'iron_ingot', to: 'iron', give: 1, get: 1, priority: 2, cost: { gold: 25_000, items: { transport_belt: 30 } } }
+    garden_harvest: { name: 'Jardim → Vila (colheita)', from: 'garden', to: 'herbs', give: 1, get: 1, priority: 5, cost: { gold: 15_000, items: { iron_gear: 10 } } },
+    mine_copper: { name: 'Mina → Indústria (cobre)', from: 'copper', to: 'copper_ore', give: 1, get: 1, priority: 4, cost: { gold: 10_000, items: { iron_gear: 20 } } },
+    mine_iron: { name: 'Mina → Indústria (ferro)', from: 'iron', to: 'iron_ore', give: 1, get: 1, priority: 4, cost: { gold: 10_000, items: { iron_gear: 20 } } },
+    forge_mithril: { name: 'Indústria → Forja (aço em mithril)', from: 'steel_plate', to: 'mithril', give: 20, get: 1, priority: 3, cost: { gold: 100_000, items: { iron_gear: 50, steel_plate: 50 } } },
+    forge_copper: { name: 'Indústria → Forja (cobre)', from: 'copper_ingot', to: 'copper', give: 1, get: 1, priority: 2, cost: { gold: 25_000, items: { iron_gear: 30 } } },
+    forge_iron: { name: 'Indústria → Forja (ferro)', from: 'iron_ingot', to: 'iron', give: 1, get: 1, priority: 2, cost: { gold: 25_000, items: { iron_gear: 30 } } }
 };
 export const LOGISTICS_ROUTE_IDS = (Object.keys(LOGISTICS_ROUTES) as LogisticsRouteId[])
     .sort((a, b) => LOGISTICS_ROUTES[b].priority - LOGISTICS_ROUTES[a].priority);

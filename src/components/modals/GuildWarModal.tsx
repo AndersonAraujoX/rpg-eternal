@@ -1,3 +1,4 @@
+import { type SiegeStrikeId } from '../../engine/factoryBonuses';
 import { useState } from 'react';
 import { X, Sword, Map as MapIcon, Coins, Lock, Flag, Flame, Sparkles, Swords } from 'lucide-react';
 import type { Guild, Hero, Territory } from '../../engine/types';
@@ -30,7 +31,7 @@ interface GuildWarModalProps {
     guild: Guild | null;
     gold: number;
     industryInventory?: Record<string, number>;
-    onBombard?: (territoryId: string, weaponId: 'siege_catapult' | 'plasma_cannon') => void;
+    onBombard?: (territoryId: string, strikeId: SiegeStrikeId) => void;
     // MOBA + CTF Integration
     mobaWarState?: GuildWarMobaState | null;
     onStartMobaWar: (territoryId: string) => void;

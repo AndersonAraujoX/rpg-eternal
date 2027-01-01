@@ -11,7 +11,7 @@ import { useIndustry } from '../../hooks/useIndustry';
 import { nextUltimateCharge } from '../../hooks/useCombatLoop';
 
 // Nenhuma pesquisa feita
-const access = { unlockedTechs: [] as string[], megTechs: [] as string[], backroomsFloor: 1 };
+const access = { unlockedTechs: [] as string[], megTechs: [] as string[] };
 const on = (...enabled: ArsenalState['enabled']): ArsenalState => ({ enabled, running: [] });
 
 describe('Arsenal Contínuo: regras', () => {

@@ -7,6 +7,7 @@
  * principal de ticks, na Forja, no modal offline e na automação Starlight.
  */
 
+import { AUTO_FISH_PER_HOUR, VOID_STABILIZER_COST, canPayItems, type FactoryPerkId } from './factoryBonuses';
 import { SIEGE_SHIELD_DAMAGE_BONUS, SIEGE_SHIELD_ITEM } from './worldBoss';
 import type { Hero, Building, Item, Pet, MarketTrendType, IndustryLayer6Modifiers } from './types';
 import type { Synergy } from './synergies';
@@ -50,6 +51,8 @@ export interface ModifiersState {
     rareFishCount?: number;
     /** Inventário do sistema industrial */
     industryInventory?: Record<string, number>;
+    /** Bônus das pesquisas da Indústria */
+    factoryPerks?: readonly FactoryPerkId[];
     /** Upgrades comprados no painel Starlight */
     starlightUpgrades?: Record<string, number>;
     /** Flag para o buff de DungeonFirstTick */
@@ -472,6 +475,7 @@ export function calculateGlobalModifiers(state: ModifiersState): GlobalModifiers
         cosmicDust: rawCosmicDust = 0,
         rareFishCount: providedRareFishCount,
         industryInventory: rawIndustryInventory = {},
+        factoryPerks = [],
         starlightUpgrades: rawStarlightUpgrades = {},
         dungeonFirstTickBuff = false,
         backroomsFloor: rawBackroomsFloor = 1,
@@ -567,8 +571,8 @@ export function calculateGlobalModifiers(state: ModifiersState): GlobalModifiers
         forgeSuccessRateBonus = DICE_LUCK_FORGE_SUCCESS_BONUS;
         activeIds.push('sorte_do_conquistador');
     }
-    // Compactador de Sucata de Aço dá +10% chance de sucesso na Forja
-    if (industryInventory['scrap_press'] >= 1) {
+    // Pesquisa Processamento de Aço
+    if (factoryPerks.includes('forge_press')) {
         forgeSuccessRateBonus += 0.10;
         activeIds.push('compactador_sucata_forja');
     }
@@ -595,20 +599,17 @@ export function calculateGlobalModifiers(state: ModifiersState): GlobalModifiers
     }
 
     // ── Sinergia Industrial 1: Maquinário de Coleta Hidropônica ────────────
-    const automatedDredges = industryInventory['automated_dredge'] || 0;
-    const passiveFishPerHour = automatedDredges * 5;
+    const passiveFishPerHour = factoryPerks.includes('auto_fishing') ? AUTO_FISH_PER_HOUR : 0;
     if (passiveFishPerHour > 0) {
         activeIds.push('maquinario_coleta_hidroponica_dredge');
     }
 
-    const hydroponicIrrigation = industryInventory['hydroponic_irrigation'] || 0;
-    // Condensador Alquímico (almond_condenser) dá +20% velocidade no Jardim (multiplicador acumulativo)
     let gardenSpeedBonus = 1.0;
-    if (hydroponicIrrigation > 0) {
+    if (factoryPerks.includes('garden_irrigation')) {
         gardenSpeedBonus += 0.25;
         activeIds.push('maquinario_coleta_hidroponica_irrigation');
     }
-    if (industryInventory['almond_condenser'] >= 1) {
+    if (factoryPerks.includes('garden_condenser')) {
         gardenSpeedBonus *= 1.20;
         activeIds.push('condensador_alquimico_jardim');
     }
@@ -631,8 +632,7 @@ export function calculateGlobalModifiers(state: ModifiersState): GlobalModifiers
         offlineCapacityBonus += 0.25;
         activeIds.push('pecas_hardware_avancado');
     }
-    // Painel Receptor Estelar (stellar_receptor) dá +25% de capacidade offline dos bots
-    if (industryInventory['stellar_receptor'] >= 1) {
+    if (factoryPerks.includes('offline_receptor')) {
         offlineCapacityBonus += 0.25;
         activeIds.push('receptor_estelar_offline_capacity');
     }
@@ -664,30 +664,27 @@ export function calculateGlobalModifiers(state: ModifiersState): GlobalModifiers
     // ── Sinergias Globais de Indústria (Cross-System) ────────────────────
 
     // Sinergia Ind. 1: Estabilizadores de Rebirth (Indústria ⇄ PortalReset)
-    const portalStabilizerCount = industryInventory['portal_stabilizer'] || 0;
     let portalPreserveBuildingSlots = 0;
     let portalPreserveHeroSlots = 0;
-    if (portalStabilizerCount >= 1) {
+    if (factoryPerks.includes('portal_stabilizer')) {
         portalPreserveBuildingSlots = 2;
         portalPreserveHeroSlots = 1;
         activeIds.push('estabilizador_rebirth');
     }
 
     // Sinergia Ind. 2: Automação Sacra (Indústria ⇄ Pantheon/Combate)
-    const automatedTempleCount = industryInventory['automated_temple'] || 0;
     let divineFavorPerTick = 0;
     let divineSmiteHealExtension = 0;
-    if (automatedTempleCount >= 1 && patronDeity != null) {
-        divineFavorPerTick = 5 * automatedTempleCount;
+    if (factoryPerks.includes('automated_temple') && patronDeity != null) {
+        divineFavorPerTick = 5;
         divineSmiteHealExtension = 3;
         activeIds.push('automacao_sacra');
     }
 
     // Sinergia Ind. 3: Catalisadores de Plasma (Indústria ⇄ StarForge)
-    const plasmaCatalystCount = industryInventory['plasma_catalyst'] || 0;
     let starForgeExtraAttempts = 0;
     let starForgePerfectModChance = 0;
-    if (plasmaCatalystCount >= 1) {
+    if (factoryPerks.includes('star_forge_catalyst')) {
         starForgeExtraAttempts = 3;
         starForgePerfectModChance = 0.10;
         activeIds.push('catalisador_plasma');
@@ -756,10 +753,9 @@ export function calculateGlobalModifiers(state: ModifiersState): GlobalModifiers
     }
 
     // ── Sinergia L6-1: Drones de Mapeamento Geográfico (Indústria ⇄ ExpeditionsModal) ─
-    const mappingDronesCount = industryInventory['Mapping_Drones'] || 0;
-    const expeditionTimeReduction = mappingDronesCount >= 1 ? 0.20 : 0.0;
-    const doubleIronDrop = mappingDronesCount >= 1;
-    if (mappingDronesCount >= 1) {
+    const doubleIronDrop = factoryPerks.includes('expedition_drones');
+    const expeditionTimeReduction = doubleIronDrop ? 0.20 : 0.0;
+    if (doubleIronDrop) {
         activeIds.push('drones_mapeamento_geografico');
     }
 
@@ -777,7 +773,7 @@ export function calculateGlobalModifiers(state: ModifiersState): GlobalModifiers
     }
 
     // ── Sinergia L6-4: Injetores Estabilizadores de Matéria (Indústria ⇄ VoidInfusionModal) ───
-    const hasHydraulicInjectors = (industryInventory['Hydraulic_Matter_Injectors'] || 0) >= 1;
+    const hasHydraulicInjectors = canPayItems(industryInventory, VOID_STABILIZER_COST);
 
     // ════════════════════════════════════════════════════════════════════
     // CICLOS FECHADOS

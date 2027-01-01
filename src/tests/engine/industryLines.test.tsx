@@ -18,7 +18,7 @@ const context = (nodes: MachineNode[], inventory: Record<string, number>, over: 
     const result = run(nodes, inventory, 30);
     return {
         nodes, inventory: result.newInventory, lineStatus: result.lineStatus, gold: 1e9,
-        megTechs: ALL_MEG, backroomsFloor: 100, ...over
+        megTechs: ALL_MEG, ...over
     };
 };
 

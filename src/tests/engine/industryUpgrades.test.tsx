@@ -82,7 +82,7 @@ describe('Preço por quantidade', () => {
         expect(calculateBlueprintCost(basics, MACHINES, nodes)).toBe(500 + 525 + 551);
         const grown = [{ ...nodes[0], count: 5 }, nodes[1]];
         const r = simulateIndustryTick(grown, { iron_ore: 1 }, 1);
-        expect(getLineFix('f', { nodes: grown, lineStatus: r.lineStatus, inventory: {}, gold: 1e9, megTechs: ['iron_metallurgy'], backroomsFloor: 30 }))
+        expect(getLineFix('f', { nodes: grown, lineStatus: r.lineStatus, inventory: {}, gold: 1e9, megTechs: ['iron_metallurgy'] }))
             .toMatchObject({ kind: 'expand', nodeId: 'm', cost: 525 });
     });
 });

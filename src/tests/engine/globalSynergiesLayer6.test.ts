@@ -31,7 +31,7 @@ describe('6ª Camada de Sinergias Globais (Indústria)', () => {
         it('L6-1: Drones de Mapeamento Geográfico ativam redução de tempo e drop duplo de ferro', () => {
             const state = {
                 ...baseState(),
-                industryInventory: { 'Mapping_Drones': 1 }
+                factoryPerks: ['expedition_drones']
             };
             const mods = calculateGlobalModifiers(state as any);
             expect(mods.layer6.expeditionTimeReduction).toBe(0.20);
@@ -74,7 +74,7 @@ describe('6ª Camada de Sinergias Globais (Indústria)', () => {
         it('L6-4: Injetores Estabilizadores detectados corretamente', () => {
             const state = {
                 ...baseState(),
-                industryInventory: { 'Hydraulic_Matter_Injectors': 1 }
+                industryInventory: { 'advanced_circuit': 4 }
             };
             const mods = calculateGlobalModifiers(state as any);
             expect(mods.layer6.hasHydraulicInjectors).toBe(true);
@@ -133,9 +133,9 @@ describe('6ª Camada de Sinergias Globais (Indústria)', () => {
     });
 
     describe('Game Loop & Actions Integration (useGame)', () => {
-        it('L6-2: Fusing mechanized cards consumes Holographic Alloys and adds +10% HP permanently', async () => {
+        it('L6-2: Fusing mechanized cards consumes Processing Units and adds +10% HP permanently', async () => {
             // Mock industry state
-            const mockInventory = { 'Holographic_Alloys': 1 };
+            const mockInventory = { 'processing_unit': 3 };
             const setIndustryState = vi.fn();
 
             const { result } = renderHook(() => useGame(mockInventory, setIndustryState));
@@ -185,7 +185,7 @@ describe('6ª Camada de Sinergias Globais (Indústria)', () => {
         });
 
         it('L6-4: Infusing item with stabilizer injector guarantees positive affixes and consumes injector', async () => {
-            const mockInventory = { 'Hydraulic_Matter_Injectors': 2 };
+            const mockInventory = { 'advanced_circuit': 8 };
             const setIndustryState = vi.fn();
 
             const { result } = renderHook(() => useGame(mockInventory, setIndustryState));

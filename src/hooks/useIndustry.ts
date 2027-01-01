@@ -7,6 +7,7 @@ import {
     resolveContainmentBreach
 } from '../engine/scpFoundation';
 import { upgradeSavedFactory } from '../engine/industrySave';
+import { isFactoryPerk, type FactoryPerkId } from '../engine/factoryBonuses';
 import { SPACE_TECH_ID, advanceIndustry, type IndustryOfflineReport, type IndustryProgress } from '../engine/industryProgress';
 import { advanceOrder, sanitizeOrders, type IndustryOrder, type OrderClient, type OrdersState } from '../engine/industryOrders';
 import { INITIAL_ARSENAL, getArsenalRate, ARSENAL_LINES, sanitizeArsenal, supplyArsenal, toggleArsenalLine, type ArsenalLineId, type ArsenalState } from '../engine/arsenal';
@@ -19,12 +20,12 @@ const INDUSTRY_SAVE_KEY = 'rpg_eternal_industry';
 
 export interface IndustryState extends IndustryProgress {
     rocketPartsBuilt?: number;
-    selectedBeltTier?: 'yellow' | 'red' | 'blue';
-    selectedInserterTier?: 'basic' | 'fast' | 'stack';
     scpFoundation?: ScpFoundationState;
     orders?: OrdersState;
     /** Ouro das máquinas que saíram do jogo, à espera de ser devolvido */
     refund?: number;
+    /** Bônus que um save antigo já tinha por possuir o item, antes de virarem pesquisa */
+    keptPerks?: FactoryPerkId[];
     /** Bônus do último segundo com o jogo aberto; valem também para o tempo fora */
     tickSpeed?: number;
     tickCostReduction?: number;
@@ -41,9 +42,7 @@ export function useIndustry() {
             activeResearch: null,
             researchProgress: {},
             rocketPartsBuilt: 0,
-            rocketsLaunched: 0,
-            selectedBeltTier: 'yellow',
-            selectedInserterTier: 'basic'
+            rocketsLaunched: 0
         };
 
         const saved = localStorage.getItem(INDUSTRY_SAVE_KEY);
@@ -87,6 +86,8 @@ export function useIndustry() {
                         const upgraded = upgradeSavedFactory(nodes, safeState.inventory);
                         safeState.nodes = upgraded.nodes;
                         safeState.inventory = upgraded.inventory;
+                        const kept: unknown[] = Array.isArray(parsed.keptPerks) ? parsed.keptPerks : [];
+                        safeState.keptPerks = [...new Set([...kept.filter(isFactoryPerk), ...upgraded.keptPerks])];
                         safeState.refund = upgraded.refund + Math.max(0, Number(parsed.refund) || 0);
                     }
 
@@ -111,8 +112,6 @@ export function useIndustry() {
                     safeState.researchProgress = parsed.researchProgress && typeof parsed.researchProgress === 'object' ? parsed.researchProgress : {};
                     safeState.rocketPartsBuilt = typeof parsed.rocketPartsBuilt === 'number' ? parsed.rocketPartsBuilt : 0;
                     safeState.rocketsLaunched = typeof parsed.rocketsLaunched === 'number' ? parsed.rocketsLaunched : 0;
-                    safeState.selectedBeltTier = ['yellow', 'red', 'blue'].includes(parsed.selectedBeltTier) ? parsed.selectedBeltTier : 'yellow';
-                    safeState.selectedInserterTier = ['basic', 'fast', 'stack'].includes(parsed.selectedInserterTier) ? parsed.selectedInserterTier : 'basic';
                     safeState.scpFoundation = parsed.scpFoundation && typeof parsed.scpFoundation === 'object'
                         ? parsed.scpFoundation
                         : INITIAL_SCP_STATE;
@@ -269,14 +268,6 @@ export function useIndustry() {
             };
         });
         return success;
-    }, []);
-
-    const setBeltTier = useCallback((tier: 'yellow' | 'red' | 'blue') => {
-        setState(prev => ({ ...prev, selectedBeltTier: tier }));
-    }, []);
-
-    const setInserterTier = useCallback((tier: 'basic' | 'fast' | 'stack') => {
-        setState(prev => ({ ...prev, selectedInserterTier: tier }));
     }, []);
 
     const toggleScpChamber = useCallback((anomalyId: string) => {
@@ -468,8 +459,6 @@ export function useIndustry() {
         startResearch,
         buildRocketPart,
         launchRocket,
-        setBeltTier,
-        setInserterTier,
         toggleScpChamber,
         assignHeroToScp,
         executeScp914,

@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom';
 import { BookOpen, Dna, Lock, PawPrint, Users } from 'lucide-react';
 import { useGame } from './hooks/useGame';
 import { useIndustry } from './hooks/useIndustry';
+import { getFactoryPerks } from './engine/factoryBonuses';
 import { getMegFactorySpeed } from './engine/industryMachines';
 import { Header } from './components/Header';
 import { EraMilestoneHudBar } from './components/EraMilestoneHudBar';
@@ -46,11 +47,13 @@ function App() {
   const [showWorldBoss, setShowWorldBoss] = useState(false); // Phase 6 — must be before useGame
   const [unlockNotices, setUnlockNotices] = useState<UnlockMilestoneNotice[]>([]);
   const prevUnlocksRef = useRef<Record<string, boolean> | null>(null);
+  const factoryPerks = useMemo(() => getFactoryPerks(industry.unlockedTechs, industry.keptPerks), [industry.unlockedTechs, industry.keptPerks]);
   const game = useGame(
     industry.inventory, industry.setIndustryState, showWorldBoss,
     industry.metrics.powerGenerated - industry.metrics.powerConsumed,
     arsenalEffects,
-    industry.rocketsLaunched
+    industry.rocketsLaunched,
+    factoryPerks
   );
   const {
     heroes, boss, recordBossLevel, logs, gameSpeed, isSoundOn, souls, gold, divinity, pets,

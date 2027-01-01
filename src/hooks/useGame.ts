@@ -143,6 +143,7 @@ import { getOutpostDefense } from '../engine/clanAssault';
 import { TUTORIAL_STEPS } from '../data/npcTutorial';
 import { useStoryTutorial } from './useStoryTutorial';
 import { useOffices } from './useOffices';
+import { CARD_FUSION_COST, DEITY_OFFERING, VOID_STABILIZER_COST, canPayItems, type FactoryPerkId } from '../engine/factoryBonuses';
 import { runIndustryOffline } from '../engine/industryProgress';
 import { FED_TRAVEL_BONUS, OFFERING_COST, OFFERING_FAVOR, PURIFY_COST, applyFavor, getPetTripReduction } from '../engine/offices';
 import { tickCookingBuffs } from '../engine/tavernCooking';
@@ -168,6 +169,8 @@ const getNextBoss = (level: number, mode: BossScalingMode = 'normal'): Boss => {
     };
 };
 
+const NO_PERKS: readonly FactoryPerkId[] = [];
+
 export const useGame = (
     industryInventory?: Record<string, number>,
     setIndustryState?: React.Dispatch<React.SetStateAction<IndustryState>>,
@@ -175,7 +178,8 @@ export const useGame = (
     industryPowerSurplusMW: number = 0,
     /** Bônus das linhas do Arsenal que a fábrica está abastecendo */
     arsenal: ArsenalEffects = NEUTRAL_ARSENAL,
-    rocketsLaunched: number = 0
+    rocketsLaunched: number = 0,
+    factoryPerks: readonly FactoryPerkId[] = NO_PERKS
 ) => {
     const arsenalRef = useRef(arsenal);
     useEffect(() => { arsenalRef.current = arsenal; }, [arsenal]);
@@ -500,8 +504,8 @@ export const useGame = (
     // Mesma conta que o ModalHost passa ao GardenModal
     const gardenSpeedMult = (patronDeity === 'gaya' ? 1.15 + (deityLevel - 1) * 0.05 : 1)
             * (backrooms.backroomsUnlockedTechs.includes('cult_rotation') ? 1.10 : 1)
-            * ((finalIndustryInventory['hydroponic_irrigation'] || 0) > 0 ? 1.25 : 1)
-            * ((finalIndustryInventory['almond_condenser'] || 0) >= 1 ? 1.20 : 1)
+            * (factoryPerks.includes('garden_irrigation') ? 1.25 : 1)
+            * (factoryPerks.includes('garden_condenser') ? 1.20 : 1)
             * (activeEvent?.type === 'festival' ? 1.43 : 1)
             * (voidOvergrowthActive ? 0.5 : 1);
 
@@ -1404,6 +1408,7 @@ export const useGame = (
                 diceLuckUntil: stateRef.current.diceLuckUntil,
                 cosmicDust: stateRef.current.cosmicDust,
                 industryInventory: finalIndustryInventory,
+                factoryPerks,
                 starlightUpgrades: stateRef.current.starlightUpgrades,
                 dungeonFirstTickBuff: stateRef.current.dungeonFirstTickBuff,
                 backroomsFloor: stateRef.current.backroomsFloor,
@@ -2508,6 +2513,7 @@ export const useGame = (
                     diceLuckUntil: stateRef.current.diceLuckUntil,
                     cosmicDust: stateRef.current.cosmicDust,
                     industryInventory: finalIndustryInventory,
+                    factoryPerks,
                     starlightUpgrades: stateRef.current.starlightUpgrades,
                     dungeonFirstTickBuff: stateRef.current.dungeonFirstTickBuff,
                     backroomsFloor: stateRef.current.backroomsFloor,
@@ -3011,16 +3017,14 @@ export const useGame = (
                     costMet = true;
                     addLog(`⛪ Você ofereceu 100 de Divindade ao seu Deus Padroeiro!`, 'success');
                 } else if (offeringType === 'high_tier_industry') {
-                    const highTierItems = ['plasma_cannon', 'portal_stabilizer', 'automated_temple', 'plasma_catalyst', 'reality_anchor', 'stellar_receptor'];
-                    const foundItem = highTierItems.find(item => (stateRef.current.industryInventory?.[item] || 0) >= 1);
-                    if (foundItem) {
-                        consumeIndustryItem(foundItem, 1);
+                    if (canPayItems(stateRef.current.industryInventory, DEITY_OFFERING)) {
+                        consumeIndustryItem(DEITY_OFFERING.itemId, DEITY_OFFERING.amount);
                         costMet = true;
                         setHasDonatedHighTierIndustry(true);
                         gainedFavor = 2000;
-                        addLog(`⛪ Você ofereceu ${foundItem} de alto Tier ao seu Deus Padroeiro! +25% de aceleração de favor permanente desbloqueada!`, 'success');
+                        addLog(`⛪ Você ofereceu ${DEITY_OFFERING.amount} Unidades de Processamento ao seu Deus Padroeiro! +25% de aceleração de favor permanente desbloqueada!`, 'success');
                     } else {
-                        addLog(`Nenhum item industrial de Tier alto disponível no estoque!`, 'error');
+                        addLog(`Faltam Unidades de Processamento para a oferenda (${DEITY_OFFERING.amount}).`, 'error');
                     }
                 } else {
                     addLog(`Recursos insuficientes para a oferenda.`, 'error');
@@ -3241,9 +3245,8 @@ export const useGame = (
                     addLog("Matéria do Vazio insuficiente!", "danger");
                     return;
                 }
-                const injectorCount = stateRef.current.industryInventory?.['Hydraulic_Matter_Injectors'] || 0;
-                if (useInjector && injectorCount < 1) {
-                    addLog("Injetores Estabilizadores de Matéria insuficientes!", "danger");
+                if (useInjector && !canPayItems(stateRef.current.industryInventory, VOID_STABILIZER_COST)) {
+                    addLog("Circuitos Avançados insuficientes para estabilizar a infusão!", "danger");
                     return;
                 }
                 const affixes = [
@@ -3267,7 +3270,7 @@ export const useGame = (
                     setVoidMatter(v => v - 50);
 
                     if (useInjector) {
-                        consumeIndustryItem('Hydraulic_Matter_Injectors', 1);
+                        consumeIndustryItem(VOID_STABILIZER_COST.itemId, VOID_STABILIZER_COST.amount);
                     }
 
                     return prevItems.map(item => {
@@ -3288,12 +3291,11 @@ export const useGame = (
                     addLog("Cartas mecanizadas já foram fundidas!", "info");
                     return;
                 }
-                const alloyCount = stateRef.current.industryInventory?.['Holographic_Alloys'] || 0;
-                if (alloyCount < 1) {
-                    addLog("Ligas Holográficas insuficientes para fusão!", "danger");
+                if (!canPayItems(stateRef.current.industryInventory, CARD_FUSION_COST)) {
+                    addLog("Unidades de Processamento insuficientes para fusão!", "danger");
                     return;
                 }
-                consumeIndustryItem('Holographic_Alloys', 1);
+                consumeIndustryItem(CARD_FUSION_COST.itemId, CARD_FUSION_COST.amount);
                 setMechanizedCardsFused(true);
                 addLog("🏆 Fusão de cartas mecanizadas concluída! Modificador permanente de +10% de HP ativado.", "achievement");
             }
@@ -3334,6 +3336,7 @@ export const useGame = (
                 diceLuckUntil,
                 cosmicDust,
                 industryInventory: finalIndustryInventory,
+                factoryPerks,
                 starlightUpgrades,
                 dungeonFirstTickBuff,
                 backroomsFloor: stateRef.current.backroomsFloor,
@@ -4006,7 +4009,7 @@ export const useGame = (
                     setGameStats(s => ({ ...s, fishCaught: (s.fishCaught || 0) + fishToGain }));
                     const species = rollFishSpecies();
                     if (species) addFishSpecies(species);
-                    addLog(`🎣 Coletado ${fishToGain} peixe(s) passivamente via Dragas Automatizadas!`, 'loot');
+                    addLog(`🎣 Coletado ${fishToGain} peixe(s) passivamente pela pesca da fábrica!`, 'loot');
                 }
             }
 
@@ -4602,6 +4605,7 @@ export const useGame = (
         diceLuckUntil,
         cosmicDust,
         industryInventory: finalIndustryInventory,
+        factoryPerks,
         starlightUpgrades,
         dungeonFirstTickBuff,
         backroomsFloor: backrooms.backroomsFloor,

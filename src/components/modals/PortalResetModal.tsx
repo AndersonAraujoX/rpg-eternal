@@ -186,10 +186,10 @@ export const PortalResetModal: React.FC<PortalResetModalProps> = ({
                                 
                                 
                                 {hasRealityAnchor && hasPortalStabilizer
-                                    ? ' Ancorador + Estabilizador Ativos'
+                                    ? ' Ancorador + Estabilizador ativos (pesquisas da Indústria)'
                                     : hasRealityAnchor
-                                        ? ' Ancorador de Realidade Ativo'
-                                        : ' Estabilizador de Portal Ativo'
+                                        ? ' Ancorador de Realidade ativo (pesquisa da Indústria)'
+                                        : ' Estabilizador de Portal ativo (pesquisa da Indústria)'
                                 }
                             </h3>
                             <p className="text-stone-300 text-xs mb-3">

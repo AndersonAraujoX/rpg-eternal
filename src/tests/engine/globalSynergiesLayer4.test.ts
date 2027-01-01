@@ -122,7 +122,7 @@ describe('Quarta Camada de Sinergias Globais (Cross-System Synergies)', () => {
     describe('1. Devoção Tecnológica (Indústria ⇄ Pantheon)', () => {
         it('should allow donating a high-tier industry item, activating favor acceleration and divine retribution modifier', async () => {
             let testInventory: Record<string, number> = {
-                'plasma_cannon': 2
+                'processing_unit': 7
             };
 
             const mockSetIndustryState = (updater: any) => {
@@ -150,7 +150,7 @@ describe('Quarta Camada de Sinergias Globais (Cross-System Synergies)', () => {
             });
 
             // Verify item was consumed and flag is active
-            expect(testInventory['plasma_cannon']).toBe(1);
+            expect(testInventory['processing_unit']).toBe(2);
             expect(result.current.hasDonatedHighTierIndustry).toBe(true);
 
             // Verify modifier is updated

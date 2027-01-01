@@ -25,7 +25,7 @@ describe('RiftModal absorbed card synergy (AAA)', () => {
                 exitRift={vi.fn()}
                 gameStats={{ highestRiftFloor: 3 }}
                 cards={sampleCards}
-                industryInventory={{ Holographic_Alloys: 2 }}
+                industryInventory={{ processing_unit: 3 }}
                 mechanizedCardsFused={false}
                 fuseMechanizedCards={fuseMechanizedCards}
                 collectionBonus={{ cardHpBonus: 0.15, cardLootBonus: 0.08 }}
@@ -44,7 +44,7 @@ describe('RiftModal absorbed card synergy (AAA)', () => {
         expect(fuseMechanizedCards).toHaveBeenCalledTimes(1);
     });
 
-    it('disables fusion button without Holographic_Alloys and shows active badge after fusion', () => {
+    it('disables fusion button without Processing Units and shows active badge after fusion', () => {
         // Arrange
         const { rerender } = render(
             <RiftModal
@@ -62,8 +62,8 @@ describe('RiftModal absorbed card synergy (AAA)', () => {
             />
         );
 
-        // Assert - disabled without alloy
-        expect(screen.getByRole('button', { name: /Fundir Cartas \(Liga: 0\/1\)/i })).toBeDisabled();
+        // Assert - disabled without units
+        expect(screen.getByRole('button', { name: /Fundir Cartas \(Unidades de Processamento: 0\/3\)/i })).toBeDisabled();
 
         // Act - rerender after fusion
         rerender(

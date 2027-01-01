@@ -32,16 +32,16 @@ export type OrdersState = Partial<Record<OrderClient, OrderProgress>>;
 
 const POOLS: Record<OrderClient, readonly string[]> = {
     town: [
-        'stone', 'copper_ingot', 'iron_ingot', 'iron_gear', 'transport_belt', 'steel_plate', 'basic_circuit',
-        'dense_concrete', 'hydroponic_irrigation', 'plastic_bar', 'engine_unit', 'battery'
+        'stone', 'copper_ingot', 'iron_ingot', 'iron_gear', 'steel_plate', 'basic_circuit',
+        'plastic_bar', 'engine_unit', 'battery'
     ],
     guild: [
         'coal', 'iron_gear', 'steel_plate', 'overcharged_ammo', 'adrenaline_shot', 'science_gray',
-        'reinforced_alloy', 'siege_catapult', 'Field_Shield_Generators'
+        'Field_Shield_Generators', 'uranium_fuel_cell'
     ],
     meg: [
         'iron_ore', 'copper_wire', 'basic_circuit', 'science_red', 'science_green', 'magnetic_coil',
-        'Mapping_Drones', 'anomalous_microchip', 'advanced_circuit', 'science_blue', 'processing_unit'
+        'advanced_circuit', 'science_blue', 'processing_unit'
     ]
 };
 /** Só entram os itens mais trabalhosos que a fábrica já sabe fazer */

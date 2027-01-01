@@ -1,3 +1,4 @@
+import { SIEGE_STRIKES, canPayItems, getFactoryPerks, type SiegeStrikeId } from '../engine/factoryBonuses';
 import { toMegGuildStatus } from '../engine/megAdvisor';
 import { Suspense, useEffect, useState } from 'react';
 import { isFighting } from '../engine/arsenal';
@@ -995,19 +996,17 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
         />
       )}
       {showGuildWar && (() => {
-        const handleBombard = (id: string, weaponId: 'siege_catapult' | 'plasma_cannon') => {
-          const currentCount = industry.inventory[weaponId] || 0;
-          if (currentCount >= 1) {
+        const handleBombard = (id: string, strikeId: SiegeStrikeId) => {
+          const strike = SIEGE_STRIKES[strikeId];
+          if (canPayItems(industry.inventory, strike)) {
             industry.setIndustryState(prev => ({
               ...prev,
               inventory: {
                 ...prev.inventory,
-                [weaponId]: prev.inventory[weaponId] - 1
+                [strike.itemId]: (prev.inventory[strike.itemId] || 0) - strike.amount
               }
             }));
-            const multiplier = weaponId === 'siege_catapult' ? 0.5 : 0.1;
-            const weaponName = weaponId === 'siege_catapult' ? 'Catapulta de Cerco' : 'Canhão de Plasma';
-            actions.bombardTerritory(id, multiplier, weaponName);
+            actions.bombardTerritory(id, strike.multiplier, strike.name);
           }
         };
         const closeProvisionsHub = () => {
@@ -1445,8 +1444,8 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
                     rewardText={portalConfig.rewardText}
                     onConfirm={portalConfig.onConfirm || (() => {})}
                     onCancel={() => setPortalConfig(null)}
-                    hasRealityAnchor={(industry.inventory['reality_anchor'] || 0) >= 1}
-                    hasPortalStabilizer={(industry.inventory['portal_stabilizer'] || 0) >= 1}
+                    hasRealityAnchor={getFactoryPerks(industry.unlockedTechs, industry.keptPerks).includes('reality_anchor')}
+                    hasPortalStabilizer={getFactoryPerks(industry.unlockedTechs, industry.keptPerks).includes('portal_stabilizer')}
                     buildings={buildings}
                     heroes={heroes}
                     fusionLoops={portalConfig.offerDoctrine ? fusion : undefined}

@@ -1,3 +1,4 @@
+import type { FactoryPerkId } from './factoryBonuses';
 import { MACHINES, RECIPES, getMaxTier, mergeLines, type MachineNode } from './industry';
 
 interface LegacyMachine {
@@ -33,11 +34,51 @@ const LEGACY_MODULES: Record<string, number> = {
 /** Estas já aceleravam a máquina, então a troca é feita no próprio encaixe */
 const LEGACY_SPEED_MODULES = ['quantum_inserter', 'space_matter_belt', 'liminal_beacon'];
 
+interface LegacyItem {
+    /** Ouro por unidade */
+    gold?: number;
+    /** Itens que sobrevivem, por unidade */
+    becomes?: [itemId: string, amount: number];
+    /** Bônus que o item dava só por estar no estoque: fica com o jogador, e uma unidade paga por ele */
+    perk?: FactoryPerkId;
+}
+
+/** Itens que saíram do jogo e o que o jogador recebe no lugar. */
+const LEGACY_ITEMS: Record<string, LegacyItem> = {
+    transport_belt: { becomes: ['iron_gear', 1] },
+    inserter: { becomes: ['basic_circuit', 2] },
+    fast_inserter: { becomes: ['basic_circuit', 4] },
+    science_dimensional: { becomes: ['processing_unit', 1] },
+    siege_catapult: { becomes: ['overcharged_ammo', 8] },
+    plasma_cannon: { becomes: ['uranium_fuel_cell', 14] },
+    Holographic_Alloys: { becomes: ['processing_unit', 3] },
+    Hydraulic_Matter_Injectors: { becomes: ['advanced_circuit', 4] },
+    starlight_microchip: { becomes: ['advanced_circuit', 6] },
+    automated_dredge: { gold: 1900, perk: 'auto_fishing' },
+    hydroponic_irrigation: { gold: 1200, perk: 'garden_irrigation' },
+    almond_condenser: { gold: 6100, perk: 'garden_condenser' },
+    scrap_press: { gold: 13000, perk: 'forge_press' },
+    stellar_receptor: { gold: 46000, perk: 'offline_receptor' },
+    Mapping_Drones: { gold: 2000, perk: 'expedition_drones' },
+    plasma_catalyst: { gold: 39000, perk: 'star_forge_catalyst' },
+    automated_temple: { gold: 21000, perk: 'automated_temple' },
+    portal_stabilizer: { gold: 33000, perk: 'portal_stabilizer' },
+    reality_anchor: { gold: 85000, perk: 'reality_anchor' },
+    liminal_scrap: { gold: 170 },
+    dense_concrete: { gold: 140 },
+    dark_matter: { gold: 2500 },
+    anomalous_microchip: { gold: 2700 },
+    reinforced_alloy: { gold: 230 },
+    almond_water: {},
+    anomaly_part: {}
+};
+
 export interface UpgradedFactory {
     nodes: MachineNode[];
     inventory: Record<string, number>;
     /** Ouro a devolver ao jogador */
     refund: number;
+    keptPerks: FactoryPerkId[];
 }
 
 /** Converte a fábrica de um save antigo para as máquinas com níveis. Um save atual passa sem mudar nada. */
@@ -50,6 +91,17 @@ export function upgradeSavedFactory(saved: readonly MachineNode[], savedInventor
     });
 
     let refund = 0;
+    const keptPerks: FactoryPerkId[] = [];
+    Object.entries(LEGACY_ITEMS).forEach(([id, { gold = 0, becomes, perk }]) => {
+        if (!(id in inventory)) return;
+        const owned = Math.max(0, Math.floor(inventory[id]) || 0);
+        delete inventory[id];
+        if (owned === 0) return;
+        if (perk) keptPerks.push(perk);
+        refund += gold * (perk ? owned - 1 : owned);
+        if (becomes) inventory[becomes[0]] = (inventory[becomes[0]] || 0) + owned * becomes[1];
+    });
+
     let wheels = 0;
     const nodes: MachineNode[] = [];
     saved.forEach(node => {
@@ -77,5 +129,5 @@ export function upgradeSavedFactory(saved: readonly MachineNode[], savedInventor
     });
     if (wheels > 0) nodes.push({ id: 'solar_from_wheels', machineId: 'solar_panel', recipeId: 'gen_solar', count: Math.ceil(wheels / WHEELS_PER_PANEL) });
 
-    return { nodes: mergeLines(nodes), inventory, refund };
+    return { nodes: mergeLines(nodes), inventory, refund, keptPerks };
 }

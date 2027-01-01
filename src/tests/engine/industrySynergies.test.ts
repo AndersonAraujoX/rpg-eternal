@@ -2,21 +2,16 @@ import { describe, it, expect } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { useGame } from '../../hooks/useGame';
 import { calculateGlobalModifiers } from '../../engine/modifiersManager';
+import { getFactoryPerks } from '../../engine/factoryBonuses';
 
 describe('Industry Global Synergies', () => {
 
-    it('should calculate global modifiers for automated dredges and hydroponic irrigation', () => {
-        const industryInventory = {
-            'automated_dredge': 3,
-            'hydroponic_irrigation': 1,
-            'starlight_microchip': 0,
-            'magnetic_coil': 0
-        };
-
-        const { result } = renderHook(() => useGame(industryInventory));
+    it('should calculate global modifiers for the fishing and irrigation researches', () => {
+        const perks = getFactoryPerks(['tech_logistics_1', 'tech_automation_2']);
+        const { result } = renderHook(() => useGame({}, undefined, undefined, 0, undefined, 0, perks));
 
         // Synergy 1: Dredges & Hydroponics
-        expect(result.current.globalModifiers.collection.passiveFishPerHour).toBe(15); // 3 * 5
+        expect(result.current.globalModifiers.collection.passiveFishPerHour).toBe(10);
         expect(result.current.globalModifiers.collection.gardenSpeedMult).toBe(1.25);
     });
 

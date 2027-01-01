@@ -244,7 +244,7 @@ export const DEFAULT_PROGRESSION_CHECKPOINTS: ProgressionCheckpoint[] = [
             dishBuffs: midDishes,
             highestRiftFloor: 20,
             cosmicDust: 80,
-            industryInventory: { automated_dredge: 2, hydroponic_irrigation: 1 },
+            factoryPerks: ['auto_fishing', 'garden_irrigation'],
         },
     },
     {

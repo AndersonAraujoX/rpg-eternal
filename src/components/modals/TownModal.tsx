@@ -1,3 +1,4 @@
+import { DEITY_OFFERING, canPayItems } from '../../engine/factoryBonuses';
 import React, { useState } from 'react';
 import { Home, Hammer, Info, Lock, ArrowLeft, Trash2, Landmark, Sun, Leaf, Orbit, CloudRain, Eclipse, Waves, Snowflake, ThermometerSun } from 'lucide-react';
 import type { Building } from '../../engine/types';
@@ -1347,24 +1348,22 @@ export const TownModal: React.FC<TownModalProps> = ({
                                                         ) : (
                                                             <>
                                                                 <div className="text-[10px] text-stone-400 text-left leading-tight">
-                                                                    Doe um item industrial de alto nível (ex: Canhão de Plasma, Estabilizador, Templo ou Satélite) para ganhar +2000 de favor e aceleração permanente de +25%!
+                                                                    Doe {DEITY_OFFERING.amount} Unidades de Processamento da Indústria para ganhar +2000 de favor e aceleração permanente de +25%!
                                                                 </div>
                                                                 {(() => {
-                                                                    const highTierItems = ['plasma_cannon', 'portal_stabilizer', 'automated_temple', 'plasma_catalyst', 'reality_anchor', 'stellar_receptor', 'satellite'];
-                                                                    const available = highTierItems.filter(item => (industryInventory?.[item] || 0) >= 1);
-                                                                    if (available.length > 0) {
+                                                                    if (canPayItems(industryInventory, DEITY_OFFERING)) {
                                                                         return (
                                                                             <button
                                                                                 onClick={() => offerToDeity('high_tier_industry')}
                                                                                 className="w-full py-1.5 bg-amber-600 hover:bg-amber-500 text-stone-950 rounded text-xs tabular-nums font-bold transition-colors"
                                                                             >
-                                                                                Oferecer Item Industrial Disponível
+                                                                                Oferecer {DEITY_OFFERING.amount} Unidades de Processamento
                                                                             </button>
                                                                         );
                                                                     } else {
                                                                         return (
                                                                             <div className="text-[10px] text-stone-400 tabular-nums p-1.5 text-center">
-                                                                                Sem itens de alto Tier no estoque
+                                                                                Estoque: {Math.floor(industryInventory?.[DEITY_OFFERING.itemId] || 0)}/{DEITY_OFFERING.amount}
                                                                             </div>
                                                                         );
                                                                     }

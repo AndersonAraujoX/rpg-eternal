@@ -36,6 +36,7 @@ export const TIER_TECHS: Record<string, readonly string[]> = {
 export const FACTORY_SPEED_TECHS: Record<string, number> = {
     liminal_beacons: 0.10,
     quantum_automation: 0.10,
+    dimensional_science_pack: 0.10,
     antimatter_reactor: 0.15
 };
 
@@ -49,14 +50,13 @@ export const DRONE_TECHS: Record<DroneTier, string> = {
 };
 
 const ERA_RECIPES: Record<string, string[]> = {
-    steam_engine: ['clean_air', 'smelt_steel', 'craft_engine', 'craft_fast_inserter', 'craft_science_gray', 'craft_catapult'],
+    steam_engine: ['clean_air', 'smelt_steel', 'craft_engine', 'craft_science_gray'],
     superconductors_liminal: [
         'gen_solar', 'pump_oil', 'refine_basic_oil', 'craft_plastic', 'craft_sulfur', 'craft_sulfuric_acid', 'craft_battery',
         'craft_advanced_circuit', 'craft_processing_unit', 'craft_electric_engine', 'craft_science_blue', 'craft_science_purple',
         'craft_speed_mod', 'craft_prod_mod'
     ],
     fission_nuclear: ['mine_uranium', 'process_uranium', 'craft_fuel_cell', 'gen_nuclear', 'craft_low_density', 'craft_science_yellow'],
-    dimensional_science_pack: ['craft_science_dimensional'],
     hyperdense_alloy_hull: ['craft_rocket_fuel', 'craft_rocket_control', 'craft_satellite']
 };
 

@@ -1148,10 +1148,10 @@ export const BACKROOMS_RESEARCHES: BackroomsResearch[] = [
     {
         id: 'dimensional_science_pack',
         creatureId: 'static_ghost',
-        name: 'Pacote de Ciência Dimensional',
-        description: 'Sintetiza pacotes de pesquisa contendo dados de microfendas liminares purificadas.',
+        name: 'Calibração Dimensional',
+        description: 'Ajusta as máquinas com dados de microfendas liminares purificadas.',
         cost: { scrap: 180, almondWater: 5, anomalyParts: 4 },
-        effectText: '🏭 Desbloqueia Pacote de Ciência Dimensional na Indústria',
+        effectText: '🏭 +10% de velocidade na fábrica inteira',
         minFloor: 50,
         era: 'Era Quântica & Fusão'
     },

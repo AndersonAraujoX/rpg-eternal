@@ -16,36 +16,27 @@ describe('Museum GvG Relics Integration', () => {
     afterEach(() => { vi.useRealTimers(); });
 
     describe('Industry Cost Reduction (relic_gear)', () => {
-        it('should apply cost reduction to catapult and plasma cannon recipes with minimum cost of 1', () => {
+        it('should apply cost reduction to ammo and fuel cell recipes with minimum cost of 1', () => {
             const nodes: MachineNode[] = [
-                { id: '1', machineId: 'assembler_1', recipeId: 'craft_catapult', count: 1 },
-                { id: '2', machineId: 'assembler_1', recipeId: 'craft_plasma_cannon', count: 1 },
+                { id: '1', machineId: 'assembler_1', recipeId: 'craft_overcharged_ammo', count: 1 },
                 { id: '3', machineId: 'steam_engine', recipeId: 'gen_steam', count: 2 }
             ];
 
             const inventory = {
-                'iron_gear': 100,
-                'coal': 200,
-                'basic_circuit': 50,
+                'iron_ingot': 100,
                 'copper_wire': 200,
-                'siege_catapult': 0,
-                'plasma_cannon': 0
+                'coal': 200
             };
 
-            // 10% cost reduction (1 copy of relic_gear)
+            // 60 s = 2 ciclos de 5 ferro + 10 fios; com 10% a menos: floor(4,5) = 4 e 9
             const result10 = simulateIndustryTick(nodes, inventory, 60, 0.10);
-            
-            // At 10% reduction, craft_catapult costs should be:
-            // iron_gear: Math.max(1, Math.floor(50 * 0.9)) = 45
-            // coal: Math.max(1, Math.floor(100 * 0.9)) = 90
-            // Also generator consumes 12 coal ((1/10) * 2 * 60)
-            expect(result10.newInventory['iron_gear']).toBe(100 - 45);
-            expect(result10.newInventory['coal']).toBe(200 - 90 - 12);
+            expect(result10.newInventory['iron_ingot']).toBe(100 - 2 * 4);
+            expect(result10.newInventory['copper_wire']).toBe(200 - 2 * 9);
 
             // 99% cost reduction (should floor at 1)
             const result99 = simulateIndustryTick(nodes, inventory, 60, 0.99);
-            expect(result99.newInventory['iron_gear']).toBe(100 - 1);
-            expect(result99.newInventory['coal']).toBe(200 - 1 - 12);
+            expect(result99.newInventory['iron_ingot']).toBe(100 - 2);
+            expect(result99.newInventory['copper_wire']).toBe(200 - 2);
         });
     });
 

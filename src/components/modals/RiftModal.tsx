@@ -1,3 +1,4 @@
+import { CARD_FUSION_COST } from '../../engine/factoryBonuses';
 import React, { useState, useEffect } from 'react';
 import { Zap, TrendingUp, Gem, Clock, X, Layers } from 'lucide-react';
 import type { MonsterCard, RiftState, RiftBlessing, RiftEventOption } from '../../engine/types';
@@ -236,7 +237,8 @@ export const RiftModal: React.FC<RiftModalProps> = ({
     const record = Math.max(gameStats?.highestRiftFloor || 0, 0);
     const lastRunWiped = !riftState?.active && party.length > 0 && party.every(h => h.isDead);
     const deckSummary = getCardDeckRiftSummary(cards, mechanizedCardsFused);
-    const holographicAlloys = Math.floor(industryInventory?.['Holographic_Alloys'] || 0);
+    const fusionStock = Math.floor(industryInventory?.[CARD_FUSION_COST.itemId] || 0);
+    const canFuseCards = fusionStock >= CARD_FUSION_COST.amount;
     const showDeckPanel = Boolean(cards || collectionBonus || fuseMechanizedCards || mechanizedCardsFused);
     const floorEvent = riftState?.active ? getRiftEventForFloor(riftState.floor) : null;
     const showEvent = Boolean(floorEvent && resolveRiftEvent && resolvedEventFloor !== riftState?.floor);
@@ -365,7 +367,7 @@ export const RiftModal: React.FC<RiftModalProps> = ({
                                     {(fuseMechanizedCards || mechanizedCardsFused) && (
                                         <div className="pt-2 border-t border-stone-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                                             <div>
-                                                <div className="text-xs font-bold text-stone-200">Impressão de Ligas Holográficas</div>
+                                                <div className="text-xs font-bold text-stone-200">Fusão de Cartas Mecanizadas</div>
                                                 <div className="text-[11px] text-stone-400">
                                                     Funda cartas mecanizadas para +10% de HP permanente na equipe.
                                                 </div>
@@ -380,14 +382,14 @@ export const RiftModal: React.FC<RiftModalProps> = ({
                                             ) : (
                                                 <button
                                                     onClick={fuseMechanizedCards}
-                                                    disabled={holographicAlloys < 1}
+                                                    disabled={!canFuseCards}
                                                     className={`px-3 py-1.5 rounded font-bold text-xs transition-colors border shrink-0 ${
-                                                        holographicAlloys >= 1
+                                                        canFuseCards
                                                             ? 'bg-amber-600 hover:bg-amber-500 text-stone-950 border-amber-500'
                                                             : 'bg-stone-800 text-stone-500 border-stone-700 cursor-not-allowed'
                                                     }`}
                                                 >
-                                                    Fundir Cartas (Liga: {holographicAlloys}/1)
+                                                    Fundir Cartas (Unidades de Processamento: {fusionStock}/{CARD_FUSION_COST.amount})
                                                 </button>
                                             )}
                                         </div>

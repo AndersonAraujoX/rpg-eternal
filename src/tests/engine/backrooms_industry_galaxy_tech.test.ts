@@ -1,3 +1,4 @@
+import { getMegFactorySpeed } from '../../engine/industryMachines';
 import { describe, it, expect } from 'vitest';
 import { calculateBackroomsTechnology } from '../../engine/backroomsTechnology';
 import { BACKROOMS_RESEARCHES } from '../../engine/backrooms';
@@ -54,9 +55,9 @@ describe('🔬 Backrooms Tech Integration with Industry and Galaxy', () => {
     });
 
     describe('2. Factorio Industry Recipes & Simulation', () => {
-        it('should have the dimensional science item and recipe registered', () => {
-            expect(INDUSTRY_ITEMS.find(i => i.id === 'science_dimensional')).toBeDefined();
-            expect(RECIPES.find(r => r.id === 'craft_science_dimensional')).toBeDefined();
+        it('a pesquisa dimensional acelera a fábrica, sem item próprio', () => {
+            expect(getMegFactorySpeed(['dimensional_science_pack'])).toBeCloseTo(1.1);
+            expect(INDUSTRY_ITEMS.some(i => i.id === 'science_dimensional')).toBe(false);
         });
     });
 

@@ -48,7 +48,6 @@ export interface Recipe {
     machineType: MachineType;
     powerDraw: number; // MW used (or generated, if generator)
     requiredTech?: string; // Unlock requirement
-    requiredBackroomsLevel?: number; // Lock based on Limiar exploration
 }
 
 /** Situação de uma linha no último tick: o ritmo real e o que a segura. */
@@ -111,11 +110,6 @@ export const INDUSTRY_ITEMS: IndustryItem[] = [
     { id: 'engine_unit', name: 'Motor a Combustão', description: 'Bloco de motor mecânico a combustão interna.', emoji: '🚗', category: 'intermediate' },
     { id: 'electric_engine', name: 'Motor Elétrico', description: 'Motor eletromagnético avançado para robótica.', emoji: '⚡', category: 'intermediate' },
 
-    // ── Logística ───────────────────────────────────────────────────────────
-    { id: 'transport_belt', name: 'Esteira de Transporte', description: 'Esteira de transporte básico (15 itens/s).', emoji: '🟡', category: 'intermediate' },
-    { id: 'inserter', name: 'Inseridor Básico', description: 'Braço mecânico articulado para alimentação de máquinas.', emoji: '🦾', category: 'intermediate' },
-    { id: 'fast_inserter', name: 'Inseridor Rápido', description: 'Braço motorizado de alta velocidade.', emoji: '🦾', category: 'intermediate' },
-
     // ── Petroquímica e Químicos ─────────────────────────────────────────────
     { id: 'petroleum_gas', name: 'Gás de Petróleo', description: 'Fração leve e volátil do refino de petróleo.', emoji: '⛽', category: 'intermediate' },
     { id: 'plastic_bar', name: 'Barra de Plástico', description: 'Polímero sintético para eletrônica avançada.', emoji: '🧪', category: 'intermediate' },
@@ -140,45 +134,22 @@ export const INDUSTRY_ITEMS: IndustryItem[] = [
 
     // ── 7 Pacotes de Ciência (Science Packs) ─────────────────────────────────
     { id: 'science_red', name: 'Ciência de Automação (Vermelha)', description: '🔴 Pacote de ciência da era do vapor e engrenagens.', emoji: '🧪', category: 'science' },
-    { id: 'science_green', name: 'Ciência de Logística (Verde)', description: '🟢 Pacote de ciência da era das esteiras e eletricidade.', emoji: '🧪', category: 'science' },
-    { id: 'science_gray', name: 'Ciência Militar (Cinza)', description: '🔘 Pacote de ciência para armamento e catapultas.', emoji: '🧪', category: 'science' },
+    { id: 'science_green', name: 'Ciência de Logística (Verde)', description: '🟢 Pacote de ciência da era da eletricidade.', emoji: '🧪', category: 'science' },
+    { id: 'science_gray', name: 'Ciência Militar (Cinza)', description: '🔘 Pacote de ciência para armamento. Pedido pela Guilda.', emoji: '🧪', category: 'science' },
     { id: 'science_blue', name: 'Ciência Química (Azul)', description: '🔵 Pacote de ciência da era do petróleo e plástico.', emoji: '🧪', category: 'science' },
-    { id: 'science_purple', name: 'Ciência de Produção (Roxa)', description: '🟣 Pacote de ciência pesada para fornos elétricos e trilhos.', emoji: '🧪', category: 'science' },
+    { id: 'science_purple', name: 'Ciência de Produção (Roxa)', description: '🟣 Pacote de ciência pesada para a indústria de grande porte.', emoji: '🧪', category: 'science' },
     { id: 'science_yellow', name: 'Ciência Utilitária (Amarela)', description: '🟡 Pacote de ciência de alta tecnologia para robôs e voo.', emoji: '🧪', category: 'science' },
     { id: 'science_white', name: 'Ciência Cósmica (Branca)', description: '⚪ Pacote gerado orbitalmente ao lançar foguetes com satélite!', emoji: '🧪', category: 'science' },
-    { id: 'science_dimensional', name: 'Ciência Dimensional (Liminar)', description: '💠 Pacote de dados sintéticos extraídos de fendas liminares do Limiar.', emoji: '🧪', category: 'science' },
 
     // ── Equipamentos & Armas de Cerco ────────────────────────────────────────
-    { id: 'siege_catapult', name: 'Catapulta de Cerco', description: 'Arma brutal de guerra. Diminui a dificuldade de territórios.', emoji: '🪨', category: 'advanced' },
-    { id: 'plasma_cannon', name: 'Canhão de Plasma', description: 'Tecnologia cósmica que aniquila defesas de guerra.', emoji: '☄️', category: 'advanced' },
-    { id: 'automated_dredge', name: 'Draga Automatizada', description: 'Draga industrial para pescar passivamente.', emoji: '🎣', category: 'advanced' },
-    { id: 'hydroponic_irrigation', name: 'Irrigação Hidropônica', description: 'Acelera o crescimento do jardim em 20%.', emoji: '🌱', category: 'advanced' },
-    { id: 'overcharged_ammo', name: 'Munição Sobrecarregada', description: 'Carga explosiva inicial para Dungeons.', emoji: '⚡', category: 'advanced' },
-    { id: 'starlight_microchip', name: 'Microchip Starlight', description: 'Componente de hardware para robôs do Starlight.', emoji: '💾', category: 'advanced' },
+    { id: 'overcharged_ammo', name: 'Munição Sobrecarregada', description: 'Abastece o Arsenal e os bombardeios da guerra.', emoji: '⚡', category: 'advanced' },
     { id: 'magnetic_coil', name: 'Bobina Magnética', description: 'Bobina magnética industrial para bolsa de valores.', emoji: '🧲', category: 'advanced' },
     
     // ── Itens Tecnológicos do Limiar ─────────────────────────────────────
-    { id: 'liminal_scrap', name: 'Sucata Liminar', description: 'Sucata metálica liminar recuperada do Limiar.', emoji: '⚙️', category: 'advanced' },
-    { id: 'almond_water', name: 'Água de Amêndoas', description: 'Líquido purificado do Limiar para reações químicas e biológicas.', emoji: '🧴', category: 'raw' },
-    { id: 'anomaly_part', name: 'Parte Anômala', description: 'Tecido orgânico anômalo para estudos dimensionais.', emoji: '🦠', category: 'raw' },
-    { id: 'dense_concrete', name: 'Concreto Denso', description: 'Bloco de concreto denso e pesado.', emoji: '🧱', category: 'advanced' },
-    { id: 'dark_matter', name: 'Matéria Escura', description: 'Resíduo condensado de pura matéria escura.', emoji: '🌌', category: 'advanced' },
-    { id: 'anomalous_microchip', name: 'Microchip Anômalo', description: 'Microchip que emite sinais de rádio em frequência anômala.', emoji: '💾', category: 'advanced' },
-    { id: 'reinforced_alloy', name: 'Liga Metálica Reforçada', description: 'Liga metálica leve e extremamente resistente.', emoji: '🔩', category: 'advanced' },
-    { id: 'almond_condenser', name: 'Condensador Alquímico', description: 'Refina compostos usando Água de Amêndoa para o Jardim.', emoji: '⚗️', category: 'advanced' },
-    { id: 'scrap_press', name: 'Compactador de Sucata', description: 'Permite reciclagem sob alta pressão.', emoji: '🗜️', category: 'advanced' },
-    { id: 'stellar_receptor', name: 'Painel Receptor Estelar', description: 'Sintoniza ondas cósmicas para coleta offline.', emoji: '📡', category: 'advanced' },
-    { id: 'reality_anchor', name: 'Ancorador de Realidade', description: 'Protege heróis e prédios de resets de Rebirth.', emoji: '⚓', category: 'advanced' },
 
     // ── Sinergias Globais ───────────────────────────────────────────────────
-    { id: 'portal_stabilizer', name: 'Estabilizador de Portal', description: 'Componente dimensional que mitiga o reset de prestígio.', emoji: '🌀', category: 'advanced' },
-    { id: 'automated_temple', name: 'Templo Automatizado', description: 'Gerador autônomo de Favor Divino para o Panteão.', emoji: '🛕', category: 'advanced' },
-    { id: 'plasma_catalyst', name: 'Catalisador de Plasma', description: 'Amplificador de energia da Forja Estelar.', emoji: '⚡', category: 'advanced' },
     { id: 'adrenaline_shot', name: 'Injeção de Adrenalina', description: 'Consumível de Arena: concede imunidade ao primeiro debuff.', emoji: '💉', category: 'advanced' },
-    { id: 'Mapping_Drones', name: 'Drones de Mapeamento', description: 'Aceleram expedições em 20% e duplicam drop de minérios.', emoji: '🛸', category: 'advanced' },
-    { id: 'Holographic_Alloys', name: 'Ligas Holográficas', description: 'Fundem cartas mecanizadas (+10% HP permanente).', emoji: '💿', category: 'advanced' },
     { id: 'Field_Shield_Generators', name: 'Escudos de Cerco', description: 'Atacar o World Boss gasta 1 e dá +15% de dano contra ele por 60s.', emoji: '🛡️', category: 'advanced' },
-    { id: 'Hydraulic_Matter_Injectors', name: 'Injetores de Matéria', description: 'Evitam afixos negativos na Forja do Vazio.', emoji: '💉', category: 'advanced' }
 ];
 
 /** Os ids são os da época em que cada nível era uma máquina separada; os saves dependem deles. */
@@ -239,9 +210,6 @@ export const RECIPES: Recipe[] = [
     // ── Montagem: Componentes Intermediários ─────────────────────────────────
     { id: 'craft_wire', name: 'Montar: Fio de Cobre', inputs: { 'copper_ingot': 1 }, outputs: { 'copper_wire': 2 }, time: 2, machineType: 'assembler', powerDraw: 30 },
     { id: 'craft_gear', name: 'Montar: Engrenagem', inputs: { 'iron_ingot': 2 }, outputs: { 'iron_gear': 1 }, time: 2, machineType: 'assembler', powerDraw: 30 },
-    { id: 'craft_belt', name: 'Montar: Esteira de Transporte', inputs: { 'iron_ingot': 1, 'iron_gear': 1 }, outputs: { 'transport_belt': 2 }, time: 1, machineType: 'assembler', powerDraw: 30 },
-    { id: 'craft_inserter', name: 'Montar: Inseridor Básico', inputs: { 'iron_gear': 1, 'iron_ingot': 1, 'basic_circuit': 1 }, outputs: { 'inserter': 1 }, time: 1, machineType: 'assembler', powerDraw: 30 },
-    { id: 'craft_fast_inserter', name: 'Montar: Inseridor Rápido', inputs: { 'inserter': 1, 'basic_circuit': 2, 'iron_ingot': 2 }, outputs: { 'fast_inserter': 1 }, time: 2, machineType: 'assembler', powerDraw: 40 },
     { id: 'craft_engine', name: 'Montar: Motor a Combustão', inputs: { 'steel_plate': 1, 'iron_gear': 1, 'iron_ingot': 2 }, outputs: { 'engine_unit': 1 }, time: 5, machineType: 'assembler', powerDraw: 40 },
     { id: 'craft_electric_engine', name: 'Montar: Motor Elétrico', inputs: { 'engine_unit': 1, 'basic_circuit': 2, 'sulfuric_acid': 1 }, outputs: { 'electric_engine': 1 }, time: 5, machineType: 'assembler', powerDraw: 50 },
 
@@ -263,7 +231,7 @@ export const RECIPES: Recipe[] = [
 
     // ── 7 Pacotes de Ciência ────────────────────────────────────────────────
     { id: 'craft_science_red', name: 'Ciência: Automação (Vermelha)', inputs: { 'copper_ingot': 1, 'iron_gear': 1 }, outputs: { 'science_red': 1 }, time: 5, machineType: 'assembler', powerDraw: 50 },
-    { id: 'craft_science_green', name: 'Ciência: Logística (Verde)', inputs: { 'transport_belt': 1, 'inserter': 1 }, outputs: { 'science_green': 1 }, time: 6, machineType: 'assembler', powerDraw: 60 },
+    { id: 'craft_science_green', name: 'Ciência: Logística (Verde)', inputs: { 'iron_gear': 2, 'basic_circuit': 1 }, outputs: { 'science_green': 1 }, time: 6, machineType: 'assembler', powerDraw: 60 },
     { id: 'craft_science_gray', name: 'Ciência: Militar (Cinza)', inputs: { 'iron_gear': 1, 'steel_plate': 1, 'stone': 2 }, outputs: { 'science_gray': 1 }, time: 8, machineType: 'assembler', powerDraw: 70 },
     { id: 'craft_science_blue', name: 'Ciência: Química (Azul)', inputs: { 'advanced_circuit': 2, 'engine_unit': 1, 'sulfur': 1 }, outputs: { 'science_blue': 2 }, time: 12, machineType: 'assembler', powerDraw: 90 },
     { id: 'craft_science_purple', name: 'Ciência: Produção (Roxa)', inputs: { 'steel_plate': 5, 'productivity_module_1': 1, 'stone': 10 }, outputs: { 'science_purple': 2 }, time: 18, machineType: 'assembler', powerDraw: 120 },
@@ -287,37 +255,16 @@ export const RECIPES: Recipe[] = [
     { id: 'clean_air', name: 'Filtrar o Ar', inputs: {}, outputs: {}, time: 1, machineType: 'purifier', powerDraw: 30 },
 
     // ── Armas & Sinergias Clássicas ─────────────────────────────────────────
-    { id: 'craft_catapult', name: 'Montar: Catapulta de Cerco', inputs: { 'iron_gear': 50, 'coal': 100 }, outputs: { 'siege_catapult': 1 }, time: 60, machineType: 'assembler', powerDraw: 100 },
-    { id: 'craft_plasma_cannon', name: 'Montar: Canhão de Plasma', inputs: { 'basic_circuit': 20, 'copper_wire': 100 }, outputs: { 'plasma_cannon': 1 }, time: 300, machineType: 'assembler', powerDraw: 500 },
-    { id: 'craft_automated_dredge', name: 'Montar: Automated Dredges', inputs: { 'basic_circuit': 10, 'copper_wire': 20 }, outputs: { 'automated_dredge': 1 }, time: 60, machineType: 'assembler', powerDraw: 100 },
-    { id: 'craft_hydroponic_irrigation', name: 'Montar: Hydroponic Irrigation', inputs: { 'basic_circuit': 5, 'copper_wire': 15 }, outputs: { 'hydroponic_irrigation': 1 }, time: 45, machineType: 'assembler', powerDraw: 80 },
-    { id: 'craft_overcharged_ammo', name: 'Montar: Overcharged Ammunition', inputs: { 'iron_ingot': 5, 'copper_wire': 10 }, outputs: { 'overcharged_ammo': 1 }, time: 30, machineType: 'assembler', powerDraw: 50 },
-    { id: 'craft_starlight_microchip', name: 'Montar: Starlight Microchips', inputs: { 'basic_circuit': 10, 'copper_wire': 50 }, outputs: { 'starlight_microchip': 1 }, time: 45, machineType: 'assembler', powerDraw: 80 },
-    { id: 'craft_magnetic_coil', name: 'Montar: Magnetic Coils', inputs: { 'copper_wire': 30, 'iron_ingot': 5 }, outputs: { 'magnetic_coil': 1 }, time: 20, machineType: 'assembler', powerDraw: 60 },
+    { id: 'craft_overcharged_ammo', name: 'Montar: Munição Sobrecarregada', inputs: { 'iron_ingot': 5, 'copper_wire': 10 }, outputs: { 'overcharged_ammo': 1 }, time: 30, machineType: 'assembler', powerDraw: 50 },
+    { id: 'craft_magnetic_coil', name: 'Montar: Bobina Magnética', inputs: { 'copper_wire': 30, 'iron_ingot': 5 }, outputs: { 'magnetic_coil': 1 }, time: 20, machineType: 'assembler', powerDraw: 60 },
 
     // ── Limiar Tech Recipes ──────────────────────────────────────────────
-    { id: 'craft_liminal_scrap', name: 'Montar: Sucata Liminar', inputs: { 'iron_gear': 2 }, outputs: { 'liminal_scrap': 1 }, time: 5, machineType: 'assembler', powerDraw: 30, requiredBackroomsLevel: 0 },
-    { id: 'craft_dense_concrete', name: 'Montar: Concreto Denso', inputs: { 'iron_ore': 5, 'coal': 2 }, outputs: { 'dense_concrete': 1 }, time: 10, machineType: 'assembler', powerDraw: 20, requiredBackroomsLevel: 1 },
-    { id: 'craft_anomalous_microchip', name: 'Montar: Microchip Anômalo', inputs: { 'starlight_microchip': 1, 'basic_circuit': 2 }, outputs: { 'anomalous_microchip': 1 }, time: 15, machineType: 'assembler', powerDraw: 50, requiredBackroomsLevel: 4 },
-    { id: 'craft_dark_matter', name: 'Montar: Matéria Escura', inputs: { 'basic_circuit': 5, 'magnetic_coil': 2 }, outputs: { 'dark_matter': 1 }, time: 30, machineType: 'assembler', powerDraw: 100, requiredBackroomsLevel: 8 },
-    { id: 'craft_reinforced_alloy', name: 'Montar: Liga Reforçada', inputs: { 'iron_ore': 4, 'copper_wire': 6 }, outputs: { 'reinforced_alloy': 1 }, time: 10, machineType: 'assembler', powerDraw: 40, requiredBackroomsLevel: 1 },
-    { id: 'craft_almond_condenser', name: 'Criar: Condensador Alquímico', inputs: { 'iron_ingot': 50, 'liminal_scrap': 15 }, outputs: { 'almond_condenser': 1 }, time: 300, machineType: 'assembler', powerDraw: 150, requiredBackroomsLevel: 0 },
-    { id: 'craft_scrap_press', name: 'Criar: Compactador de Sucata', inputs: { 'steel_plate': 30, 'dense_concrete': 20 }, outputs: { 'scrap_press': 1 }, time: 600, machineType: 'assembler', powerDraw: 200, requiredBackroomsLevel: 1 },
-    { id: 'craft_stellar_receptor', name: 'Criar: Receptor Estelar', inputs: { 'anomalous_microchip': 10, 'basic_circuit': 30, 'copper_wire': 100 }, outputs: { 'stellar_receptor': 1 }, time: 1800, machineType: 'assembler', powerDraw: 350, requiredBackroomsLevel: 4 },
-    { id: 'craft_reality_anchor', name: 'Criar: Ancorador de Realidade', inputs: { 'dark_matter': 5, 'magnetic_coil': 50 }, outputs: { 'reality_anchor': 1 }, time: 3600, machineType: 'assembler', powerDraw: 500, requiredBackroomsLevel: 8 },
     
     // ── Liminal & Quantum Cross Unlocks (Limiar Integration) ──────────────
-    { id: 'craft_science_dimensional', name: 'Ciência: Dimensional (Liminar)', inputs: { 'almond_water': 1, 'processing_unit': 2, 'dark_matter': 1 }, outputs: { 'science_dimensional': 2 }, time: 25, machineType: 'assembler', powerDraw: 150, requiredBackroomsLevel: 50 },
 
     // ── Global Industry Synergy Recipes ─────────────────────────────────────
-    { id: 'craft_portal_stabilizer', name: 'Criar: Estabilizador de Portal', inputs: { 'reinforced_alloy': 10, 'dark_matter': 3, 'anomalous_microchip': 5 }, outputs: { 'portal_stabilizer': 1 }, time: 1200, machineType: 'assembler', powerDraw: 400, requiredBackroomsLevel: 4 },
-    { id: 'craft_automated_temple', name: 'Criar: Templo Automatizado', inputs: { 'basic_circuit': 20, 'magnetic_coil': 10, 'steel_plate': 15 }, outputs: { 'automated_temple': 1 }, time: 900, machineType: 'assembler', powerDraw: 300, requiredBackroomsLevel: 1 },
-    { id: 'craft_plasma_catalyst', name: 'Criar: Catalisador de Plasma', inputs: { 'anomalous_microchip': 8, 'dark_matter': 2, 'copper_wire': 50 }, outputs: { 'plasma_catalyst': 1 }, time: 1500, machineType: 'assembler', powerDraw: 450, requiredBackroomsLevel: 8 },
     { id: 'craft_adrenaline_shot', name: 'Criar: Injeção de Adrenalina', inputs: { 'iron_ingot': 3, 'copper_wire': 5, 'coal': 2 }, outputs: { 'adrenaline_shot': 1 }, time: 60, machineType: 'assembler', powerDraw: 50 },
-    { id: 'craft_mapping_drones', name: 'Criar: Drones de Mapeamento', inputs: { 'basic_circuit': 10, 'iron_ingot': 20 }, outputs: { 'Mapping_Drones': 1 }, time: 60, machineType: 'assembler', powerDraw: 100 },
-    { id: 'craft_holographic_alloys', name: 'Criar: Ligas Holográficas', inputs: { 'reinforced_alloy': 5, 'dark_matter': 1 }, outputs: { 'Holographic_Alloys': 1 }, time: 120, machineType: 'assembler', powerDraw: 150 },
     { id: 'craft_field_shield_generators', name: 'Criar: Escudos de Cerco', inputs: { 'steel_plate': 10, 'magnetic_coil': 5 }, outputs: { 'Field_Shield_Generators': 1 }, time: 90, machineType: 'assembler', powerDraw: 120 },
-    { id: 'craft_hydraulic_matter_injectors', name: 'Criar: Injetores Estabilizadores', inputs: { 'basic_circuit': 5, 'copper_wire': 15 }, outputs: { 'Hydraulic_Matter_Injectors': 1 }, time: 60, machineType: 'assembler', powerDraw: 80 }
 ];
 
 export const FACTORIO_TECHS: TechNode[] = [
@@ -335,13 +282,13 @@ export const FACTORIO_TECHS: TechNode[] = [
     {
         id: 'tech_logistics_1',
         name: 'Logística I',
-        description: 'Esteiras e inseridores montados em linha contínua.',
+        description: 'Bancada dedicada à ciência verde.',
         emoji: '🟡',
         tier: 1,
         cost: { 'science_red': 20 },
         pointsRequired: 20,
         prerequisites: ['tech_automation_1'],
-        boostedRecipes: ['craft_belt', 'craft_inserter', 'craft_science_green']
+        boostedRecipes: ['craft_science_green']
     },
     {
         id: 'tech_steel_processing',
@@ -357,24 +304,24 @@ export const FACTORIO_TECHS: TechNode[] = [
     {
         id: 'tech_automation_2',
         name: 'Automação II',
-        description: 'Gabaritos de precisão para motores e inseridores rápidos.',
+        description: 'Gabaritos de precisão para motores e bobinas.',
         emoji: '🏭',
         tier: 2,
         cost: { 'science_red': 50, 'science_green': 50 },
         pointsRequired: 50,
         prerequisites: ['tech_logistics_1', 'tech_steel_processing'],
-        boostedRecipes: ['craft_engine', 'craft_fast_inserter']
+        boostedRecipes: ['craft_engine', 'craft_magnetic_coil']
     },
     {
         id: 'tech_military_science',
         name: 'Ciência Militar',
-        description: 'Oficina de guerra: ciência militar e catapultas em série.',
+        description: 'Oficina de guerra: ciência militar, munição e adrenalina em série.',
         emoji: '🔘',
         tier: 2,
         cost: { 'science_red': 50, 'science_green': 50 },
         pointsRequired: 50,
         prerequisites: ['tech_steel_processing'],
-        boostedRecipes: ['craft_science_gray', 'craft_catapult']
+        boostedRecipes: ['craft_science_gray', 'craft_overcharged_ammo', 'craft_adrenaline_shot']
     },
     {
         id: 'tech_oil_processing',
@@ -652,11 +599,8 @@ function createLineJob(
     const speed = effects.speed + (baseDraw < 0 ? 0 : researchBoost);
 
     const inputs = Object.entries(recipe.inputs).map(([itemId, amount]): [string, number] => {
-        if (costReduction > 0 && (recipe.id === 'craft_catapult' || recipe.id === 'craft_plasma_cannon')) {
+        if (costReduction > 0 && (recipe.id === 'craft_overcharged_ammo' || recipe.id === 'craft_fuel_cell')) {
             return [itemId, Math.max(1, Math.floor(amount * (1 - costReduction)))];
-        }
-        if (recipe.id === 'craft_reinforced_alloy' && itemId === 'iron_ore' && (inventory['scrap_press'] || 0) >= 1) {
-            return [itemId, Math.max(1, Math.floor(amount * 0.5))];
         }
         return [itemId, amount];
     });

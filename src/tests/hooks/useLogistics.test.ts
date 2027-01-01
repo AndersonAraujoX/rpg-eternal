@@ -293,7 +293,7 @@ describe('useLogistics - construção', () => {
     it('abre a rota debitando o custo e não cobra de novo pela mesma rota', () => {
         // Arrange
         const { cost } = LOGISTICS_ROUTES.mine_iron;
-        const result = setup({ gold: cost.gold * 3, inventory: { transport_belt: cost.items.transport_belt * 3 } });
+        const result = setup({ gold: cost.gold * 3, inventory: { iron_gear: cost.items.iron_gear * 3 } });
 
         // Act
         act(() => {
@@ -303,7 +303,7 @@ describe('useLogistics - construção', () => {
 
         // Assert
         expect(result.current.gold).toBe(cost.gold * 2);
-        expect(result.current.inventory.transport_belt).toBe(cost.items.transport_belt * 2);
+        expect(result.current.inventory.iron_gear).toBe(cost.items.iron_gear * 2);
         expect(statusOf(result, 'mine_iron')).toBe('no_drones');
     });
 

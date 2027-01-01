@@ -12,8 +12,8 @@ import { OfflineModal } from '../../components/modals/OfflineModal';
 import { useIndustry } from '../../hooks/useIndustry';
 
 const line = (id: string, machineId: string, recipeId: string, count = 1): MachineNode => ({ id, machineId, recipeId, count });
-const START = { megTechs: [], backroomsFloor: 1 };
-const FULL = { megTechs: BACKROOMS_RESEARCHES.map(t => t.id), backroomsFloor: 100 };
+const START = { megTechs: [] };
+const FULL = { megTechs: BACKROOMS_RESEARCHES.map(t => t.id) };
 const state = (over: Partial<IndustryProgress> = {}): IndustryProgress =>
     ({ inventory: {}, nodes: [line('m', 'burner_miner', 'mine_iron', 2)], unlockedTechs: [], ...over });
 
@@ -137,7 +137,7 @@ describe('Ligação com o save e a tela', () => {
         return renderHook(() => useIndustry()).result;
     };
 
-    const STOCK = { iron_gear: 1e4, transport_belt: 1e4, basic_circuit: 1e4, hydroponic_irrigation: 1e4, copper_ingot: 1e4, iron_ingot: 1e4 };
+    const STOCK = { iron_gear: 1e4, basic_circuit: 1e4, copper_ingot: 1e4, iron_ingot: 1e4 };
 
     it('entregar cobra os itens uma vez só, mesmo com clique duplo', () => {
         const hook = setup({ inventory: { stone: 1500, ...STOCK }, orders: { town: { done: 0, skips: 0, itemId: 'stone' } } });

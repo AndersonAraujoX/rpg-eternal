@@ -1,3 +1,4 @@
+import { VOID_STABILIZER_COST } from '../../engine/factoryBonuses';
 import React, { useState } from 'react';
 import { X, Activity } from 'lucide-react';
 import type { Item } from '../../engine/types';
@@ -45,12 +46,13 @@ export const VoidInfusionModal: React.FC<VoidInfusionModalProps> = ({
     if (!isOpen) return null;
 
     const selectedItem = items.find(i => i.id === selectedItemId);
+    const stabilizerStock = Math.floor(industryInventory?.[VOID_STABILIZER_COST.itemId] || 0);
     const hasEnoughVoidMatter = voidMatter >= 50;
 
     const handleInfuse = () => {
         if (selectedItemId) {
             actions.infuseItemWithVoid(selectedItemId, useInjector);
-            if (useInjector && (industryInventory?.['Hydraulic_Matter_Injectors'] || 0) <= 1) {
+            if (useInjector && stabilizerStock < 2 * VOID_STABILIZER_COST.amount) {
                 setUseInjector(false);
             }
         }
@@ -173,16 +175,16 @@ export const VoidInfusionModal: React.FC<VoidInfusionModalProps> = ({
                                         </span>
                                     </div>
 
-                                    {/* L6-4: Injetores Estabilizadores de Matéria */}
+                                    {/* L6-4: Estabilizador de Matéria */}
                                     <div className="flex items-center justify-between p-2.5 bg-stone-900 border border-stone-700 rounded mb-3">
                                         <div className="flex flex-col text-left">
                                             <span className="text-[11px] font-bold text-stone-200">Estabilizador de Matéria</span>
-                                            <span className="text-[10px] text-stone-400">Garante afixos 100% positivos. (Injetores: {industryInventory?.['Hydraulic_Matter_Injectors'] || 0})</span>
+                                            <span className="text-[10px] text-stone-400">Garante afixos 100% positivos. (Circuitos Avançados: {stabilizerStock}/{VOID_STABILIZER_COST.amount})</span>
                                         </div>
                                         <input
                                             type="checkbox"
                                             checked={useInjector}
-                                            disabled={(industryInventory?.['Hydraulic_Matter_Injectors'] || 0) < 1}
+                                            disabled={stabilizerStock < VOID_STABILIZER_COST.amount}
                                             onChange={(e) => setUseInjector(e.target.checked)}
                                             className="w-4 h-4 rounded text-stone-300 bg-stone-900 border-stone-700 focus:ring-stone-700 cursor-pointer disabled:cursor-not-allowed"
                                         />

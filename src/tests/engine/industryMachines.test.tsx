@@ -36,8 +36,8 @@ describe('Máquinas liberadas pela M.E.G.', () => {
     });
 
     it('pesquisa de laboratório nunca bloqueia receita: só o marco da M.E.G. conta', () => {
-        const lock = (id: string, megTechs: string[]) => getRecipeLockText(id, { megTechs, backroomsFloor: 100 });
-        ['craft_gear', 'craft_wire', 'craft_circuit', 'craft_belt', 'craft_science_red', 'craft_science_green']
+        const lock = (id: string, megTechs: string[]) => getRecipeLockText(id, { megTechs });
+        ['craft_gear', 'craft_wire', 'craft_circuit', 'craft_science_red', 'craft_science_green']
             .forEach(id => expect(lock(id, []), id).toBeNull());
         expect(lock('smelt_steel', [])).toContain('Motor a Vapor');
         expect(lock('craft_plastic', ['steam_engine'])).toContain('Supercondutores');
@@ -48,7 +48,7 @@ describe('Máquinas liberadas pela M.E.G.', () => {
     it('a época aberta fabrica tudo dela sem depender da seguinte', () => {
         const order = ['', 'steam_engine', 'superconductors_liminal', 'fission_nuclear', 'hyperdense_alloy_hull'];
         order.forEach((_, i) => {
-            const access = { megTechs: order.slice(1, i + 1), backroomsFloor: 1 };
+            const access = { megTechs: order.slice(1, i + 1) };
             Object.entries(RECIPE_MEG_TECHS).filter(([, tech]) => tech === order[i]).forEach(([id]) => {
                 Object.keys(RECIPES.find(r => r.id === id)!.outputs).forEach(item => expect(canProduce(item, access), item).toBe(true));
             });
@@ -89,12 +89,12 @@ describe('Máquinas liberadas pela M.E.G.', () => {
         expect(addNode).toHaveBeenCalledWith('burner_miner');
     });
 
-    it('o andar sozinho não abre a receita anômala; a pesquisa abre', () => {
+    it('o andar sozinho não abre a receita da época; a pesquisa abre', () => {
         const nodes = [{ id: 'n', machineId: 'assembler_1', recipeId: '', count: 1 }];
         renderModal({}, { nodes });
-        expect(screen.queryByText(/Ciência: Dimensional/)).toBeNull();
-        renderModal({ backroomsUnlockedTechs: ['dimensional_science_pack'] }, { nodes });
-        expect(screen.getByText(/Ciência: Dimensional/)).toBeInTheDocument();
+        expect(screen.queryByText(/Ciência: Militar/)).toBeNull();
+        renderModal({ backroomsUnlockedTechs: ['steam_engine'] }, { nodes });
+        expect(screen.getByText(/Ciência: Militar/)).toBeInTheDocument();
     });
 
     it('linha Mk2 de save antigo continua na fábrica, mas não expande sem o marco', () => {

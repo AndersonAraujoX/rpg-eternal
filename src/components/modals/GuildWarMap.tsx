@@ -1,3 +1,4 @@
+import { SIEGE_STRIKES, canPayItems, type SiegeStrikeId } from '../../engine/factoryBonuses';
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { DoorOpen, Sword, Shield, Flag, Coins, Activity, TrendingUp, Star, Radio, Droplets, ShieldAlert, Orbit, Target, Zap } from 'lucide-react';
 import type { Territory } from '../../engine/types';
@@ -18,7 +19,7 @@ interface GuildWarMapProps {
     battleActive?: boolean;
     onUpgrade: (territoryId: string) => void;
     onAdvanceMap: () => void;
-    onBombard?: (territoryId: string, weaponId: 'siege_catapult' | 'plasma_cannon') => void;
+    onBombard?: (territoryId: string, strikeId: SiegeStrikeId) => void;
     backroomsResources?: { scrap?: number; almondWater?: number; liminalFluid?: number; voidAlloy?: number };
     onUpgradeTerritoryModule?: (territoryId: string, moduleType: 'radioTower' | 'waterCondenser' | 'guardSoldiers') => void;
     /** Próxima entrada do Limiar no caminho da M.E.G. */
@@ -519,28 +520,28 @@ export function GuildWarMap({
                                 {onBombard && (
                                     <div className="grid grid-cols-2 gap-2 mb-2">
                                         <button
-                                            onClick={() => onBombard(selected.id, 'siege_catapult')}
-                                            disabled={!(industryInventory['siege_catapult'] > 0)}
+                                            onClick={() => onBombard(selected.id, 'ammo')}
+                                            disabled={!canPayItems(industryInventory, SIEGE_STRIKES.ammo)}
                                             className={`flex flex-col items-center justify-center p-2 rounded border text-xs font-bold transition-colors
-                                                ${industryInventory['siege_catapult'] > 0
+                                                ${canPayItems(industryInventory, SIEGE_STRIKES.ammo)
                                                     ? 'bg-stone-900 border-amber-600 hover:bg-stone-800 text-stone-200'
                                                     : 'bg-stone-800 border-stone-700 text-stone-500 cursor-not-allowed opacity-50'}`}
                                         >
                                             <Target size={20} className="mb-1" aria-hidden />
-                                            <span>Catapulta</span>
-                                            <span className="text-[10px] opacity-75">{industryInventory['siege_catapult'] || 0} Disponíveis</span>
+                                            <span>{SIEGE_STRIKES.ammo.name}</span>
+                                            <span className="text-[10px] opacity-75">{Math.floor(industryInventory[SIEGE_STRIKES.ammo.itemId] || 0)}/{SIEGE_STRIKES.ammo.amount} {SIEGE_STRIKES.ammo.unit}</span>
                                         </button>
                                         <button
-                                            onClick={() => onBombard(selected.id, 'plasma_cannon')}
-                                            disabled={!(industryInventory['plasma_cannon'] > 0)}
+                                            onClick={() => onBombard(selected.id, 'nuclear')}
+                                            disabled={!canPayItems(industryInventory, SIEGE_STRIKES.nuclear)}
                                             className={`flex flex-col items-center justify-center p-2 rounded border text-xs font-bold transition-colors
-                                                ${industryInventory['plasma_cannon'] > 0
+                                                ${canPayItems(industryInventory, SIEGE_STRIKES.nuclear)
                                                     ? 'bg-stone-900 border-stone-700 hover:bg-stone-800 text-stone-200'
                                                     : 'bg-stone-800 border-stone-700 text-stone-500 cursor-not-allowed opacity-50'}`}
                                         >
                                             <Zap size={20} className="mb-1" aria-hidden />
-                                            <span>Canhão Plasma</span>
-                                            <span className="text-[10px] opacity-75">{industryInventory['plasma_cannon'] || 0} Disponíveis</span>
+                                            <span>{SIEGE_STRIKES.nuclear.name}</span>
+                                            <span className="text-[10px] opacity-75">{Math.floor(industryInventory[SIEGE_STRIKES.nuclear.itemId] || 0)}/{SIEGE_STRIKES.nuclear.amount} {SIEGE_STRIKES.nuclear.unit}</span>
                                         </button>
                                     </div>
                                 )}
