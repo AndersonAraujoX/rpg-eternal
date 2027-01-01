@@ -14,6 +14,8 @@ interface GalaxyMapProps {
     /** Nível do Scanner Galáctico comprado com Luz Estelar */
     starlightScanner?: number;
     megTechs?: string[];
+    /** Naves da Frota em cada setor */
+    miners?: Readonly<Record<string, number>>;
     onConquer: (sector: GalaxySector) => void;
     /** Ações extras no painel do setor, como despachar naves */
     renderSectorActions?: (sector: GalaxySector) => ReactNode;
@@ -38,7 +40,7 @@ function SectorGlyph({ type, size = 18 }: { type: GalaxySector['type']; size?: n
     );
 }
 
-export function GalaxyMap({ sectors, spaceship, partyPower, starlightScanner = 0, megTechs, onConquer, renderSectorActions }: GalaxyMapProps) {
+export function GalaxyMap({ sectors, spaceship, partyPower, starlightScanner = 0, megTechs, miners, onConquer, renderSectorActions }: GalaxyMapProps) {
     const [selectedId, setSelectedId] = useState<string | null>(null);
     const range = getJumpRange(spaceship);
     const jumpCost = getJumpFuelCost(megTechs?.includes(WARP_TECH_ID) ?? false);
@@ -89,13 +91,14 @@ export function GalaxyMap({ sectors, spaceship, partyPower, starlightScanner = 0
                                     key={sector.id}
                                     type="button"
                                     aria-pressed={isSelected}
-                                    aria-label={`${sector.name}, ${TYPE_LABEL[sector.type] ?? 'Setor'}: ${STATE_LABEL[state]}`}
+                                    aria-label={`${sector.name}, ${TYPE_LABEL[sector.type] ?? 'Setor'}: ${STATE_LABEL[state]}${miners?.[sector.id] ? `, ${miners[sector.id]} minerando` : ''}`}
                                     title={sector.name}
                                     onClick={() => setSelectedId(sector.id)}
                                     className={`absolute -translate-x-1/2 -translate-y-1/2 w-7 h-7 flex items-center justify-center border hover:border-zinc-400 ${STATE_CLASS[state]} ${isSelected ? 'z-10 border-amber-400 bg-zinc-950' : 'border-transparent'}`}
                                     style={{ left: percent(sector.x), top: percent(sector.y) }}
                                 >
                                     <SectorGlyph type={sector.type} />
+                                    {miners?.[sector.id] ? <span className="absolute -top-1 -right-1 px-0.5 bg-zinc-950 text-[10px] font-bold text-zinc-100" aria-hidden>{miners[sector.id]}</span> : null}
                                 </button>
                             );
                         })}

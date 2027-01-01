@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-    SECTORS, SHIP_BLUEPRINTS, assembleShip, dispatchFleetMission, getArmadaEscort, getHazardPayout, getMissionRisk,
+    SHIP_BLUEPRINTS, assembleShip, dispatchFleetMission, findMissionSite, getMiningSite, getArmadaEscort, getHazardPayout, getMissionRisk,
     previewMission, refitShip, type SpaceMiningShip
 } from '../../engine/spaceFleet';
 import { calculateHazardYield, INITIAL_GALAXY } from '../../engine/galaxy';
@@ -10,7 +10,7 @@ const build = (id: string): SpaceMiningShip => {
     return assembleShip(id, bp.name, bp.hull, bp.engine, bp.tool);
 };
 const [scout, corvette, dreadnought] = ['scout', 'corvette', 'dreadnought'].map(build);
-const sector = (level: string) => SECTORS.find(s => s.hazardLevel === level)!;
+const sector = (level: string) => INITIAL_GALAXY.map(getMiningSite).find(s => s.hazardLevel === level)!;
 
 describe('identidade dos cascos', () => {
     it('Batedor é o mais rápido, Couraçado o que mais carrega, Corveta fica no meio', () => {
@@ -58,13 +58,23 @@ describe('identidade dos cascos', () => {
         expect(getHazardPayout(undefined, undefined)).toEqual({ oreMult: 1, starlight: 0 });
     });
 
-    it('Escudos altos compensam ir ao setor extremo, mesmo de Couraçado', () => {
+    it('o setor extremo paga mais por segundo que o alto, mesmo de Couraçado com os Escudos mínimos', () => {
         const expected = (level: string, shields: number) => {
             const p = previewMission(dreadnought, sector(level), { shields });
             return (p.ore * (1 - p.risk) + p.oreIfHit * p.risk) / p.seconds;
         };
-        expect(expected('extreme', 1)).toBeLessThan(expected('high', 1));
-        expect(expected('extreme', 6)).toBeGreaterThan(expected('high', 6));
+        expect(expected('extreme', 5)).toBeGreaterThan(expected('high', 4));
+    });
+
+    it('os seis primeiros setores rendem os dois minérios que o Farol pede', () => {
+        const first = [...INITIAL_GALAXY].sort((a, b) => a.difficulty - b.difficulty).slice(0, 6).map(s => getMiningSite(s).oreType);
+        expect(new Set(first)).toEqual(new Set(['starlight_ore', 'void_alloy']));
+    });
+
+    it('missões de saves antigos nos quatro cinturões continuam valendo', () => {
+        expect(['sector_alpha_belt', 'sector_nebula_chasm', 'sector_singularity_rim', 'sector_collapse_core']
+            .map(id => findMissionSite(id, INITIAL_GALAXY)?.hazardLevel)).toEqual(['low', 'medium', 'high', 'extreme']);
+        expect(findMissionSite('inexistente', INITIAL_GALAXY)).toBeUndefined();
     });
 
     it('nave de save antigo recebe os números novos e continua em missão; dado quebrado fica como está', () => {

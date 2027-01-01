@@ -13,6 +13,7 @@ import {
 import { CURSED_RELIC_PURIFY_VOID_MATTER, CURSED_RELIC_UNLOCK_SOULS } from '../../engine/cursedRelics';
 import { SEDATIVE_ITEM_ID, SEDATIVES_BY_SEVERITY } from '../../engine/containmentBreach';
 import { SHIP_BLUEPRINTS, MAX_FLEET_SIZE } from '../../engine/spaceFleet';
+import { INITIAL_GALAXY } from '../../engine/galaxy';
 import type { Hero, Pet, Spaceship } from '../../engine/types';
 import type { BackroomsResources } from '../../engine/backrooms';
 
@@ -81,6 +82,7 @@ const makeContext = (overrides: Partial<FusionLoopsContext> = {}) => {
         marketTrendType: 'stable',
         surplusSellMultiplier: 1.0,
         spaceship: makeSpaceship(500),
+        galaxy: INITIAL_GALAXY.map(g => ({ ...g, isOwned: g.id === 'g1' })),
         backroomsResources: makeBackroomsResources(200),
         industryInventory: {
             steel_plate: 50,
@@ -406,7 +408,7 @@ describe('useFusionLoops', () => {
             const shipId = result.current.state.ships[0].id;
 
             act(() => {
-                result.current.dispatchShip(shipId, 'sector_alpha_belt');
+                result.current.dispatchShip(shipId, 'g1');
             });
             expect(result.current.state.missions).toHaveLength(1);
             expect(result.current.state.ships[0].isBusy).toBe(true);
@@ -431,6 +433,57 @@ describe('useFusionLoops', () => {
             });
             expect(result.current.state.spaceOres[oreKeys[0]]).toBe(0);
             expect(spies.setGold).toHaveBeenCalledTimes(2);
+        });
+
+        describe('reenvio automático', () => {
+            const withShip = (fuel: number, autoRenew: boolean) => {
+                const { ctx, spies } = makeContext({ spaceship: makeSpaceship(fuel), industryInventory: { steel_plate: 1000 } });
+                const hook = renderHook(() => useFusionLoops(ctx));
+                act(() => hook.result.current.buildShip('scout'));
+                act(() => hook.result.current.dispatchShip(hook.result.current.state.ships[0].id, 'g1'));
+                act(() => hook.result.current.setFleetAutoRenew(autoRenew));
+                const first = hook.result.current.state.missions[0];
+                act(() => { vi.advanceTimersByTime(60_000); });
+                return { ...hook, spies, first };
+            };
+
+            it('descarrega e manda a nave de volta ao mesmo setor', () => {
+                const { result, first } = withShip(500, true);
+                expect(result.current.state.spaceOres.starlight_ore).toBeGreaterThan(0);
+                expect(result.current.state.missions).toHaveLength(1);
+                expect(result.current.state.missions[0]).toMatchObject({ sectorId: 'g1' });
+                expect(result.current.state.missions[0].id).not.toBe(first.id);
+            });
+
+            it('desligado, a carga espera a coleta', () => {
+                const { result, first } = withShip(500, false);
+                expect(result.current.state.missions[0]).toMatchObject({ id: first.id, completed: true });
+                expect(result.current.state.spaceOres).toEqual({});
+            });
+
+            it('sem combustível acima da reserva, descarrega e espera', () => {
+                const { result } = withShip(15, true); // dá para a missão (10), mas não para ela e a reserva (10)
+                expect(result.current.state.spaceOres.starlight_ore).toBeGreaterThan(0);
+                expect(result.current.state.missions).toHaveLength(0);
+                expect(result.current.state.ships[0].isBusy).toBe(false);
+            });
+
+            it('sem rota, a nave para depois de descarregar', () => {
+                const { result } = withShip(500, true);
+                act(() => result.current.setShipRoute(result.current.state.ships[0].id, null));
+                act(() => { vi.advanceTimersByTime(60_000); });
+                expect(result.current.state.missions).toHaveLength(0);
+            });
+        });
+
+        it('não minera setor que ainda não foi conquistado', () => {
+            const { ctx, spies } = makeContext({ industryInventory: { steel_plate: 1000 } });
+            const { result } = renderHook(() => useFusionLoops(ctx));
+            act(() => result.current.buildShip('scout'));
+            act(() => result.current.dispatchShip(result.current.state.ships[0].id, 'g2'));
+            expect(result.current.state.missions).toHaveLength(0);
+            expect(spies.setSpaceship).not.toHaveBeenCalled();
+            expect(spies.addLog).toHaveBeenCalledWith(expect.stringContaining('Conquiste'), 'error');
         });
 
         it('bloqueia construção de nave além do limite máximo da frota', () => {

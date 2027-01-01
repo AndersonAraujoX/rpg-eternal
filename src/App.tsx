@@ -335,7 +335,7 @@ function App() {
     : showMarket ? 'market'
     : showIndustry ? 'industry'
     : showBackrooms ? 'backrooms'
-    : showGalaxy ? 'galaxy'
+    : showGalaxy || showStarForge ? 'galaxy'
     : showFishing ? 'fishing'
     : showGarden ? 'garden'
     : showAlchemy ? 'alchemy'

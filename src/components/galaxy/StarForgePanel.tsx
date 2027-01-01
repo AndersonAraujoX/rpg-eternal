@@ -1,16 +1,16 @@
 import { heroClassLabel, statLabel } from '../../utils/labels';
 import React, { useState, useEffect, useRef } from 'react';
-import { X, Hammer, Star, Flame, Swords, Shield } from 'lucide-react';
+import { Hammer, Star, Swords, Shield } from 'lucide-react';
 import type { Item, HeroClass } from '../../engine/types';
-import { generateAffixes } from '../../engine/starForge';
+import { STAR_FORGE_COST, generateAffixes, getForgedBaseValue } from '../../engine/starForge';
 import { SPACE_ORE_REFINE_RECIPES, type CosmicCycleSummary } from '../../engine/cosmicCycle';
 import { soundManager } from '../../engine/sound';
 
-interface StarForgeModalProps {
-    isOpen: boolean;
-    onClose: () => void;
+export interface StarForgePanelProps {
     starFragments: number;
     gold: number;
+    /** Nível do chefe atual: dá o valor base do item */
+    playerLevel?: number;
     onCraft: (item: Item, goldCost: number, fragmentCost: number) => void;
     dailyUsesRemaining?: number;
     maxDailyUses?: number;
@@ -22,11 +22,10 @@ interface StarForgeModalProps {
     onRefineSpaceOre?: (oreId: string) => void;
 }
 
-const FORGE_COST = 5000; // Gold
-const STAR_COST = 5;    // Fragments
+const { gold: FORGE_COST, fragments: STAR_COST } = STAR_FORGE_COST;
 
-export const StarForgeModal: React.FC<StarForgeModalProps> = ({
-    isOpen, onClose, starFragments, gold, onCraft, dailyUsesRemaining, maxDailyUses,
+export const StarForgePanel: React.FC<StarForgePanelProps> = ({
+    starFragments, gold, playerLevel = 0, onCraft, dailyUsesRemaining, maxDailyUses,
     perfectModChanceBonus = 0, onUseDailyAttempt, classMastery, cosmicCycle, spaceOres, onRefineSpaceOre
 }) => {
     const [view, setView] = useState<'select' | 'forging' | 'result'>('select');
@@ -41,17 +40,6 @@ export const StarForgeModal: React.FC<StarForgeModalProps> = ({
     const [resultItem, setResultItem] = useState<Item | null>(null);
 
     const animationRef = useRef<number>(0);
-
-    // Reset on open
-    useEffect(() => {
-        if (isOpen) {
-            setView('select');
-            setHeat(0);
-            setStrikes(0);
-            setQualityAcc(0);
-            setResultItem(null);
-        }
-    }, [isOpen]);
 
     // Minigame Loop
     useEffect(() => {
@@ -113,7 +101,7 @@ export const StarForgeModal: React.FC<StarForgeModalProps> = ({
             type: selectedType,
             rarity: 'legendary',
             stat: selectedType === 'weapon' ? 'attack' : 'defense',
-            value: 50 * (1 + (finalQuality / 100)), // Base stats scaled by quality
+            value: getForgedBaseValue(playerLevel) * (1 + (finalQuality / 100)), // Base stats scaled by quality
             sockets: baseSockets,
             runes: [],
             quality: finalQuality,
@@ -135,24 +123,18 @@ export const StarForgeModal: React.FC<StarForgeModalProps> = ({
         setView('result');
     };
 
-    if (!isOpen) return null;
+    /** Cada forja começa do zero: calor, golpes e qualidade. */
+    const startForging = () => {
+        setHeat(0);
+        setDirection(1);
+        setStrikes(0);
+        setQualityAcc(0);
+        setResultItem(null);
+        setView('forging');
+    };
 
     return (
-        <div data-place="eternity" className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 tabular-nums">
-            <div className="bg-stone-900 border-2 border-stone-700 rounded w-full max-w-2xl overflow-hidden">
-
-                {/* Header */}
-                <div className="p-6 border-b border-stone-700 flex justify-between items-center bg-stone-900">
-                    <h2 className="text-3xl font-bold text-stone-100 flex items-center gap-3">
-                        <Flame className="text-stone-300" /> Forja Estelar
-                    </h2>
-                    <button aria-label="Fechar" onClick={onClose} className="text-stone-400 hover:text-stone-100 transition-colors">
-                        <X size={24} />
-                    </button>
-                </div>
-
-                <div className="p-8 min-h-[400px] flex flex-col items-center justify-center text-center">
-
+        <div data-testid="star-forge-panel" className="max-w-2xl mx-auto flex flex-col items-center text-center">
                     {view === 'select' && (
                         <div className="w-full duration-300">
                             <h3 className="text-xl text-stone-300 mb-8">Selecione o Tipo de Equipamento para Forjar</h3>
@@ -189,10 +171,10 @@ export const StarForgeModal: React.FC<StarForgeModalProps> = ({
 
                             <div className="flex justify-center gap-8 mb-8 text-sm tabular-nums">
                                 <div className={`flex items-center gap-2 ${starFragments >= STAR_COST ? 'text-emerald-400' : 'text-red-400'}`}>
-                                    <Star size={16} /> {starFragments} / {STAR_COST} Fragmentos
+                                    <Star size={16} /> {starFragments.toLocaleString('pt-BR')} / {STAR_COST} Fragmentos
                                 </div>
                                 <div className={`flex items-center gap-2 ${gold >= FORGE_COST ? 'text-emerald-400' : 'text-red-400'}`}>
-                                    {gold.toLocaleString()} / {FORGE_COST.toLocaleString()} Ouro
+                                    {Math.floor(gold).toLocaleString('pt-BR')} / {FORGE_COST.toLocaleString('pt-BR')} Ouro
                                 </div>
                             </div>
 
@@ -210,10 +192,13 @@ export const StarForgeModal: React.FC<StarForgeModalProps> = ({
                             {cosmicCycle && (
                                 <div
                                     data-testid="star-forge-cosmic-synergy"
-                                    className="mb-5 px-3 py-2 rounded border border-stone-700 bg-stone-950 flex flex-wrap items-center justify-center gap-4 text-[11px] tabular-nums text-stone-300"
+                                    className="mb-5 px-3 py-2 rounded border border-stone-700 bg-stone-950 flex flex-wrap items-center justify-center gap-4 text-xs tabular-nums text-stone-300"
                                 >
-                                    <span>Galáxia: <strong className="text-amber-400">+{cosmicCycle.starForgeSynergy.galaxyQualityBonus} Qualidade</strong></span>
+                                    <span>Setores: <strong className="text-amber-400">+{cosmicCycle.starForgeSynergy.galaxyQualityBonus} Qualidade</strong></span>
                                     <span>Frota: <strong className="text-emerald-400">+{Math.round(cosmicCycle.starForgeSynergy.fleetPerfectBonus * 100)}% Perfeito</strong></span>
+                                    {cosmicCycle.starForgeSynergy.projectPerfectBonus > 0 && (
+                                        <span>Farol: <strong className="text-emerald-400">+{Math.round(cosmicCycle.starForgeSynergy.projectPerfectBonus * 100)}% Perfeito</strong></span>
+                                    )}
                                 </div>
                             )}
 
@@ -222,23 +207,26 @@ export const StarForgeModal: React.FC<StarForgeModalProps> = ({
                                     data-testid="star-forge-ore-refining"
                                     className="mb-6 p-3 rounded border border-stone-700 bg-stone-950 space-y-2"
                                 >
-                                    <div className="text-[11px] font-bold text-stone-300 text-center">
+                                    <div className="text-xs font-bold text-stone-300 text-center">
                                         Refinar Minérios da Frota em Fragmentos Estelares
                                     </div>
                                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                                         {SPACE_ORE_REFINE_RECIPES.map(recipe => {
                                             const stock = Math.floor(spaceOres?.[recipe.oreId] ?? 0);
-                                            const canRefine = stock >= recipe.oreCost;
+                                            const batches = Math.floor(stock / recipe.oreCost);
+                                            const canRefine = batches > 0;
                                             return (
                                                 <button
                                                     key={recipe.oreId}
                                                     data-testid={`refine-ore-${recipe.oreId}`}
                                                     onClick={() => onRefineSpaceOre(recipe.oreId)}
                                                     disabled={!canRefine}
-                                                    className="px-2.5 py-2 rounded border border-stone-700 bg-stone-900 hover:bg-stone-800 hover:border-amber-600 text-[11px] tabular-nums transition-colors disabled:opacity-40 disabled:cursor-not-allowed flex flex-col items-center gap-0.5"
+                                                    className="px-2.5 py-2 rounded border border-stone-700 bg-stone-900 hover:bg-stone-800 hover:border-amber-600 text-xs tabular-nums transition-colors disabled:opacity-40 disabled:cursor-not-allowed flex flex-col items-center gap-0.5"
                                                 >
                                                     <span className="font-bold text-stone-200">{recipe.oreName}</span>
-                                                    <span className="text-stone-400">{stock}/{recipe.oreCost} → +{recipe.starFragmentsGain} Frag.</span>
+                                                    <span className="text-stone-400">{canRefine
+                                                        ? `Refinar ${(batches * recipe.oreCost).toLocaleString('pt-BR')}: +${(batches * recipe.starFragmentsGain).toLocaleString('pt-BR')} Fragmentos`
+                                                        : `${stock} de ${recipe.oreCost} para refinar`}</span>
                                                 </button>
                                             );
                                         })}
@@ -247,10 +235,10 @@ export const StarForgeModal: React.FC<StarForgeModalProps> = ({
                             )}
 
                             <button
-                                onClick={() => setView('forging')}
+                                onClick={startForging}
                                 disabled={starFragments < STAR_COST || gold < FORGE_COST || (dailyUsesRemaining !== undefined && dailyUsesRemaining <= 0)}
                                 className={`px-12 py-4 rounded font-bold text-xl transition-colors ${starFragments >= STAR_COST && gold >= FORGE_COST && (dailyUsesRemaining === undefined || dailyUsesRemaining > 0)
-                                    ? 'bg-stone-900 text-stone-100'
+                                    ? 'bg-amber-600 hover:bg-amber-500 text-stone-950'
                                     : 'bg-stone-800 text-stone-500 cursor-not-allowed'
                                     }`}
                             >
@@ -261,8 +249,8 @@ export const StarForgeModal: React.FC<StarForgeModalProps> = ({
 
                     {view === 'forging' && (
                         <div className="w-full flex flex-col items-center duration-500">
-                            <h3 className="text-2xl font-bold text-stone-100 mb-2">Strike when HOT!</h3>
-                            <p className="text-stone-400 mb-12">Strikes Remaining: {3 - strikes}</p>
+                            <h3 className="text-2xl font-bold text-stone-100 mb-2">Bata na faixa verde!</h3>
+                            <p className="text-stone-400 mb-12">Golpes restantes: {3 - strikes}</p>
 
                             {/* Heat Bar Container */}
                             <div className="relative w-full h-16 bg-stone-900 rounded border-2 border-stone-700 overflow-hidden mb-12 max-w-md">
@@ -334,18 +322,9 @@ export const StarForgeModal: React.FC<StarForgeModalProps> = ({
                                 >
                                     Forjar Novamente
                                 </button>
-                                <button
-                                    onClick={onClose}
-                                    className="px-8 py-3 bg-amber-600 hover:bg-amber-500 text-stone-950 rounded font-bold"
-                                >
-                                    Resgatar e Fechar
-                                </button>
                             </div>
                         </div>
                     )}
-
-                </div>
-            </div>
         </div>
     );
 };

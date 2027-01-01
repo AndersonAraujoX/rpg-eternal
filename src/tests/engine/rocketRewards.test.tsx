@@ -1,3 +1,4 @@
+import { INITIAL_GALAXY } from '../../engine/galaxy';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, renderHook, screen, within } from '@testing-library/react';
 import React, { type ComponentProps } from 'react';
@@ -38,14 +39,14 @@ describe('Recompensas do foguete', () => {
     it('a missão da Frota fica mais curta e traz mais minério', () => {
         const fly = (rocketsLaunched: number) => {
             const ctx = {
-                gold: 1e6, souls: 0, voidMatter: 0, pets: [], partyPower: 0, townProsperity: 0, spaceship: { ...INITIAL_SPACESHIP },
+                gold: 1e6, souls: 0, voidMatter: 0, pets: [], partyPower: 0, townProsperity: 0, spaceship: { ...INITIAL_SPACESHIP }, galaxy: INITIAL_GALAXY.map(g => ({ ...g, isOwned: true })),
                 industryInventory: { steel_plate: 1000 }, backroomsResources: {}, megTechs: [], rocketsLaunched, rng: () => 0.99,
                 setGold: vi.fn(), setSouls: vi.fn(), setVoidMatter: vi.fn(), setHeroes: vi.fn(), setSpaceship: vi.fn(),
                 setBackroomsResources: vi.fn(), setIndustryState: vi.fn(), addLog: vi.fn()
             } as unknown as FusionLoopsContext;
             const { result } = renderHook(() => useFusionLoops(ctx));
             act(() => result.current.buildShip('scout'));
-            act(() => result.current.dispatchShip(result.current.state.ships[0].id, 'sector_alpha_belt'));
+            act(() => result.current.dispatchShip(result.current.state.ships[0].id, 'g1'));
             const mission = result.current.state.missions[0];
             act(() => result.current.hydrate({ ...result.current.state, missions: [{ ...mission, completed: true, collectedOre: 100 }] }));
             act(() => result.current.claimMission(mission.id));

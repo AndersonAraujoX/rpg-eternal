@@ -4,10 +4,15 @@ import {
     dispatchFleetMission,
     simulateFleetMissionTick,
     claimMissionCargo,
-    SECTORS,
+    getMiningSite,
+    getSectorOre,
+    findMissionSite,
     type SpaceMiningShip,
     type MiningMission
 } from '../../engine/spaceFleet';
+import { INITIAL_GALAXY } from '../../engine/galaxy';
+
+const SITE = { id: 'g1', name: 'Terra Nova', distanceUnits: 50, oreType: 'starlight_ore', richnessMultiplier: 1 };
 
 describe('Modular Space Fleet Engine (Space Asteroid Mining)', () => {
     describe('assembleShip', () => {
@@ -43,7 +48,7 @@ describe('Modular Space Fleet Engine (Space Asteroid Mining)', () => {
         it('should create an active mission, mark ship as busy, and consume fuel (Happy Path)', () => {
             // Arrange
             const ship = assembleShip('s1', 'Explorer', 'scout_chassis', 'chemical_thruster', 'plasma_cutter');
-            const sector = SECTORS[0]; // distância 50, velocidade 3 -> 16s, 10 de combustível
+            const sector = SITE; // distância 50, velocidade 3 -> 16s, 10 de combustível
 
             // Act
             const { mission, updatedShip, fuelConsumed } = dispatchFleetMission(ship, sector, 1000, 50);
@@ -59,10 +64,10 @@ describe('Modular Space Fleet Engine (Space Asteroid Mining)', () => {
         it('should throw an error if fuel is insufficient (Exception Handling)', () => {
             // Arrange
             const ship = assembleShip('s1', 'Explorer', 'dreadnought_chassis', 'tachyon_warp_drive', 'tachyon_harvester');
-            const sector = SECTORS[0];
+            const sector = SITE;
 
             // Act & Assert (Dreadnought requires ~90 fuel, player has only 20)
-            expect(() => dispatchFleetMission(ship, sector, 1000, 20)).toThrow('Insufficient fuel');
+            expect(() => dispatchFleetMission(ship, sector, 1000, 20)).toThrow('Combustível insuficiente');
         });
 
         it('should throw an error if ship is already on a mission (Exception Handling)', () => {
@@ -73,7 +78,7 @@ describe('Modular Space Fleet Engine (Space Asteroid Mining)', () => {
             };
 
             // Act & Assert
-            expect(() => dispatchFleetMission(busyShip, SECTORS[0], 1000, 100)).toThrow('already on an active mission');
+            expect(() => dispatchFleetMission(busyShip, SITE, 1000, 100)).toThrow('already on an active mission');
         });
     });
 
@@ -81,7 +86,7 @@ describe('Modular Space Fleet Engine (Space Asteroid Mining)', () => {
         it('should advance elapsed seconds, gather ores, and complete when duration is reached (Happy Path)', () => {
             // Arrange
             const ship = assembleShip('s1', 'Miner', 'corvette_chassis', 'ion_engine', 'subatomic_drill');
-            const sector = SECTORS[0]; // richness 1.0
+            const sector = SITE; // richness 1.0
             let mission: MiningMission = {
                 id: 'm1',
                 shipId: 's1',
@@ -135,5 +140,17 @@ describe('Modular Space Fleet Engine (Space Asteroid Mining)', () => {
             // Act & Assert
             expect(() => claimMissionCargo(incompleteMission, ship)).toThrow('Cannot claim loot from an incomplete mission');
         });
+    });
+
+    it('todo setor do Mapa Estelar tem minério, e os três minérios aparecem', () => {
+        const sites = INITIAL_GALAXY.map(getMiningSite);
+        expect(new Set(sites.map(s => s.oreType))).toEqual(new Set(['starlight_ore', 'void_alloy', 'astral_platinum']));
+        expect(sites[0]).toMatchObject({ id: 'g1', distanceUnits: 50, oreType: 'starlight_ore' });
+        expect([10, 50, 150].map(getSectorOre)).toEqual(['starlight_ore', 'void_alloy', 'astral_platinum']);
+    });
+
+    it('missão de um cinturão antigo ainda sabe onde está', () => {
+        expect(findMissionSite('sector_nebula_chasm', INITIAL_GALAXY)?.oreType).toBe('void_alloy');
+        expect(findMissionSite('inexistente', INITIAL_GALAXY)).toBeUndefined();
     });
 });

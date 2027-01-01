@@ -7,7 +7,7 @@ import { PortalResetModal } from '../../components/modals/PortalResetModal';
 import { BreachAlertBanner } from '../../components/BreachAlertBanner';
 import { INITIAL_FUSION_STATE, type FusionLoops, type FusionState } from '../../hooks/useFusionLoops';
 import { INITIAL_COMPANIES } from '../../engine/marketStockExchange';
-import { MAX_FLEET_SIZE, SECTORS, assembleShip } from '../../engine/spaceFleet';
+import { MAX_FLEET_SIZE, assembleShip } from '../../engine/spaceFleet';
 import { DOCTRINES } from '../../data/prestige.constants';
 import { createBreachEvent } from '../../engine/containmentBreach';
 import type { GalaxySector, MarketTrend, Resources, Spaceship } from '../../engine/types';
@@ -37,6 +37,8 @@ const makeFusionLoops = (stateOverrides: Partial<FusionState> = {}): FusionLoops
     claimMission: vi.fn(),
     sellSpaceOre: vi.fn(),
     sellSurplus: vi.fn(),
+    setShipRoute: vi.fn(),
+    setFleetAutoRenew: vi.fn(),
     chooseDoctrine: vi.fn()
 });
 
@@ -66,7 +68,8 @@ const baseGalaxy: GalaxySector[] = [
         isOwned: true,
         hazardLevel: 'safe',
         reward: { type: 'global_gold', value: 0.1 }
-    } as GalaxySector
+    } as GalaxySector,
+    { id: 'sec_2', name: 'Lua Carmesim', description: '', x: -20, y: 15, type: 'planet', level: 30, difficulty: 1000, isOwned: true, reward: { type: 'global_damage', value: 0.1 } }
 ];
 
 describe('FusionEmpireModals (AAA Pattern)', () => {
@@ -228,7 +231,7 @@ describe('FusionEmpireModals (AAA Pattern)', () => {
     // GalaxyModal — Frota de Mineração
     // ═══════════════════════════════════════════════════════════════
     describe('GalaxyModal', () => {
-        it('mantém retrocompatibilidade sem fusionLoops e oculta aba Frota de Mineração', () => {
+        it('mantém retrocompatibilidade sem fusionLoops e oculta a Frota de Mineração', () => {
             // Arrange & Act
             render(
                 <GalaxyModal
@@ -240,13 +243,12 @@ describe('FusionEmpireModals (AAA Pattern)', () => {
                     starlightUpgrades={{}}
                     spaceship={baseSpaceship}
                     onUpgradeShip={vi.fn()}
-                    onPreparePlanetaryRun={vi.fn()}
                 />
             );
 
             // Assert
-            expect(screen.getByRole('button', { name: /Mapa Estelar/i })).toBeInTheDocument();
-            expect(screen.queryByRole('button', { name: /Frota de Mineração/i })).not.toBeInTheDocument();
+            expect(screen.getByTestId('galaxy-map')).toBeInTheDocument();
+            expect(screen.queryByTestId('galaxy-fleet')).not.toBeInTheDocument();
         });
 
         it('permite construir nave, despachar para setor e coletar carga de missão concluída', () => {
@@ -259,8 +261,8 @@ describe('FusionEmpireModals (AAA Pattern)', () => {
             const completedMission = {
                 id: 'mission_1',
                 shipId: busyShip.id,
-                sectorId: SECTORS[0].id,
-                oreType: SECTORS[0].oreType,
+                sectorId: 'sec_1',
+                oreType: 'starlight_ore',
                 durationSeconds: 50,
                 startedAt: Date.now() - 60000,
                 elapsedSeconds: 50,
@@ -285,21 +287,19 @@ describe('FusionEmpireModals (AAA Pattern)', () => {
                     starlightUpgrades={{}}
                     spaceship={baseSpaceship}
                     onUpgradeShip={vi.fn()}
-                    onPreparePlanetaryRun={vi.fn()}
                     fusionLoops={fusionLoops}
                     industryInventory={{ steel_plate: 200 }}
                 />
             );
-            fireEvent.click(screen.getByRole('button', { name: /Frota de Mineração/i }));
 
             fireEvent.click(screen.getByRole('button', { name: 'Construir Batedor' }));
-            fireEvent.change(screen.getByLabelText('Setor para Batedor 1'), { target: { value: SECTORS[1].id } });
+            fireEvent.change(screen.getByLabelText('Setor para Batedor 1'), { target: { value: 'sec_2' } });
             fireEvent.click(screen.getByRole('button', { name: 'Despachar' }));
             fireEvent.click(screen.getByRole('button', { name: /Coletar Carga/i }));
 
             // Assert
             expect(fusionLoops.buildShip).toHaveBeenCalledWith('scout');
-            expect(fusionLoops.dispatchShip).toHaveBeenCalledWith('ship_1', SECTORS[1].id);
+            expect(fusionLoops.dispatchShip).toHaveBeenCalledWith('ship_1', 'sec_2');
             expect(fusionLoops.claimMission).toHaveBeenCalledWith('mission_1');
         });
 
@@ -311,8 +311,8 @@ describe('FusionEmpireModals (AAA Pattern)', () => {
             const activeMission = {
                 id: 'mission_inc',
                 shipId: fullFleet[0].id,
-                sectorId: SECTORS[0].id,
-                oreType: SECTORS[0].oreType,
+                sectorId: 'sec_1',
+                oreType: 'starlight_ore',
                 durationSeconds: 100,
                 startedAt: Date.now(),
                 elapsedSeconds: 20,
@@ -337,12 +337,10 @@ describe('FusionEmpireModals (AAA Pattern)', () => {
                     starlightUpgrades={{}}
                     spaceship={{ ...baseSpaceship, fuel: 0 }}
                     onUpgradeShip={vi.fn()}
-                    onPreparePlanetaryRun={vi.fn()}
                     fusionLoops={fusionLoops}
                     industryInventory={{ steel_plate: 0 }}
                 />
             );
-            fireEvent.click(screen.getByRole('button', { name: /Frota de Mineração/i }));
 
             // Assert
             const fullButtons = screen.getAllByRole('button', { name: 'Frota Cheia' });
@@ -368,15 +366,13 @@ describe('FusionEmpireModals (AAA Pattern)', () => {
                     starlightUpgrades={{}}
                     spaceship={baseSpaceship}
                     onUpgradeShip={vi.fn()}
-                    onPreparePlanetaryRun={vi.fn()}
                     fusionLoops={fusionLoops}
                 />
             );
-            fireEvent.click(screen.getByRole('button', { name: /Frota de Mineração/i }));
 
             // Assert
             expect(screen.getByText(/Nenhuma nave construída ainda/i)).toBeInTheDocument();
-            expect(screen.getByText(/Nenhuma missão em andamento/i)).toBeInTheDocument();
+            expect(screen.queryByRole('button', { name: /Coletar Carga/i })).not.toBeInTheDocument();
         });
     });
 

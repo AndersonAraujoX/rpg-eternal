@@ -3,11 +3,13 @@
  * Bridges Industry, Space Galaxy Exploration, and Cosmic Ore Refining.
  */
 
+import type { GalaxySector } from './types';
+
 export type ShipHullType = 'scout_chassis' | 'corvette_chassis' | 'dreadnought_chassis';
 export type ShipEngineType = 'chemical_thruster' | 'ion_engine' | 'tachyon_warp_drive';
 export type ShipToolType = 'plasma_cutter' | 'subatomic_drill' | 'tachyon_harvester';
 
-export type SectorHazard = 'low' | 'medium' | 'high' | 'extreme';
+export type SectorHazard = 'safe' | 'low' | 'medium' | 'high' | 'extreme';
 
 /** O papel de cada casco. Carga, velocidade e perigo puxam para lados diferentes: nenhum é o melhor em tudo. */
 export interface HullProfile {
@@ -59,6 +61,8 @@ export interface SpaceMiningShip {
     fuelCostPerMission: number;
     speedMultiplier: number;
     isBusy: boolean;
+    /** Setor para onde o reenvio automático manda a nave */
+    route?: string;
 }
 
 export interface AsteroidSector {
@@ -87,47 +91,51 @@ export interface MiningMission {
     claimed: boolean;
 }
 
-export const SECTORS: AsteroidSector[] = [
-    {
-        id: 'sector_alpha_belt',
-        name: 'Cinturão de Asteroides Alfa',
-        distanceUnits: 50,
-        oreType: 'starlight_ore',
-        richnessMultiplier: 1.0,
-        hazardRisk: 0.10,
-        hazardLevel: 'low'
-    },
-    {
-        id: 'sector_nebula_chasm',
-        name: 'Abismo de Nebulosa',
-        distanceUnits: 120,
-        oreType: 'void_alloy',
-        richnessMultiplier: 1.8,
-        hazardRisk: 0.25,
-        hazardLevel: 'medium'
-    },
-    {
-        id: 'sector_singularity_rim',
-        name: 'Borda da Singularidade',
-        distanceUnits: 300,
-        oreType: 'astral_platinum',
-        richnessMultiplier: 3.0,
-        hazardRisk: 0.40,
-        hazardLevel: 'high'
-    },
-    {
-        id: 'sector_collapse_core',
-        name: 'Núcleo do Colapso',
-        distanceUnits: 400,
-        oreType: 'astral_platinum',
-        richnessMultiplier: 5.0,
-        hazardRisk: 0.60,
-        hazardLevel: 'extreme'
-    }
+export type SpaceOreId = 'starlight_ore' | 'void_alloy' | 'astral_platinum';
+
+/** O minério vem do nível do setor. Os seis primeiros já rendem os dois que o Farol da Singularidade pede. */
+export const getSectorOre = (level: number): SpaceOreId =>
+    level >= 150 ? 'astral_platinum' : level >= 30 ? 'void_alloy' : 'starlight_ore';
+
+const HAZARD_RISK: Record<SectorHazard, number> = { safe: 0, low: 0.10, medium: 0.25, high: 0.40, extreme: 0.60 };
+
+/** O setor do Mapa Estelar visto pela Frota: distância é tempo de viagem, nível é riqueza e perigo é risco. */
+export const getMiningSite = (sector: Pick<GalaxySector, 'id' | 'name' | 'x' | 'y' | 'level' | 'hazardLevel'>): AsteroidSector => {
+    const hazardLevel = sector.hazardLevel ?? 'safe';
+    return {
+        id: sector.id,
+        name: sector.name,
+        distanceUnits: 50 + Math.round(Math.hypot(sector.x, sector.y) * 2.5),
+        oreType: getSectorOre(sector.level),
+        richnessMultiplier: Math.round((1 + sector.level / 125) * 10) / 10,
+        hazardRisk: HAZARD_RISK[hazardLevel] ?? 0,
+        hazardLevel
+    };
+};
+
+const legacySite = (id: string, name: string, distanceUnits: number, oreType: SpaceOreId, richnessMultiplier: number, hazardLevel: SectorHazard): AsteroidSector =>
+    ({ id, name, distanceUnits, oreType, richnessMultiplier, hazardRisk: HAZARD_RISK[hazardLevel], hazardLevel });
+
+/** Cinturões de antes de a Frota usar o Mapa Estelar: só para as naves que já estavam a caminho. */
+const LEGACY_SITES: AsteroidSector[] = [
+    legacySite('sector_alpha_belt', 'Cinturão de Asteroides Alfa', 50, 'starlight_ore', 1, 'low'),
+    legacySite('sector_nebula_chasm', 'Abismo de Nebulosa', 120, 'void_alloy', 1.8, 'medium'),
+    legacySite('sector_singularity_rim', 'Borda da Singularidade', 300, 'astral_platinum', 3, 'high'),
+    legacySite('sector_collapse_core', 'Núcleo do Colapso', 400, 'astral_platinum', 5, 'extreme')
 ];
+
+/** Onde uma missão em andamento está minerando, mesmo que o setor tenha deixado de ser seu. */
+export const findMissionSite = (sectorId: string, galaxy: readonly GalaxySector[]): AsteroidSector | undefined => {
+    const sector = galaxy.find(s => s?.id === sectorId);
+    return sector ? getMiningSite(sector) : LEGACY_SITES.find(s => s.id === sectorId);
+};
+
+/** O reenvio automático nunca gasta este combustível: fica para conquistar setores. */
+export const AUTO_FUEL_RESERVE = 10;
 
 /** O que um setor perigoso paga a quem volta ileso: mais minério na mesma carga e Luz Estelar. */
 export const HAZARD_REWARDS: Record<SectorHazard, { oreMult: number; starlight: number }> = {
+    safe: { oreMult: 1, starlight: 0 },
     low: { oreMult: 1, starlight: 0 },
     medium: { oreMult: 1, starlight: 0 },
     high: { oreMult: 1.5, starlight: 3 },
@@ -195,7 +203,7 @@ export const assembleShip = (
 /** Naves de saves antigos guardam os números da época em que foram feitas: recalcula pelos componentes. */
 export const refitShip = (ship: SpaceMiningShip): SpaceMiningShip =>
     ship?.id && ship.name && ship.hull in HULL_PROFILES && ship.engine in ENGINE_LABELS && ship.tool in TOOL_LABELS
-        ? { ...assembleShip(ship.id, ship.name, ship.hull, ship.engine, ship.tool), isBusy: ship.isBusy === true }
+        ? { ...assembleShip(ship.id, ship.name, ship.hull, ship.engine, ship.tool), isBusy: ship.isBusy === true, ...(typeof ship.route === 'string' ? { route: ship.route } : {}) }
         : ship;
 
 /** Couraçados parados na base; em missão, não protegem a Armada. */
@@ -232,7 +240,7 @@ export const dispatchFleetMission = (
         throw new Error('Ship is already on an active mission.');
     }
     if (fuelAvailable < ship.fuelCostPerMission) {
-        throw new Error(`Insufficient fuel: requires ${ship.fuelCostPerMission}, available ${fuelAvailable}.`);
+        throw new Error(`Combustível insuficiente: a missão pede ${ship.fuelCostPerMission} e a nave tem ${Math.floor(fuelAvailable)}.`);
     }
 
     const missionDuration = getMissionSeconds(sector, ship.speedMultiplier);

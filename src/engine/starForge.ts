@@ -1,5 +1,11 @@
 import type { ItemAffix } from './types';
 
+/** Preço de uma forja. Os Fragmentos pesam mais: vêm dos minérios da Frota e de setores conquistados. */
+export const STAR_FORGE_COST = { gold: 2_500_000, fragments: 250 } as const;
+
+/** O item acompanha o progresso de quem forja, como o saque comum. */
+export const getForgedBaseValue = (playerLevel: number): number => Math.max(50, Math.floor(playerLevel) || 0);
+
 const PREFIXES: ItemAffix[] = [
     { id: 'p1', tier: 1, type: 'stats', name: 'Ardente', value: 0.1, stat: 'attack' },
     { id: 'p2', tier: 1, type: 'stats', name: 'Gélida', value: 0.1, stat: 'defense' },

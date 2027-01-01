@@ -899,10 +899,10 @@ export const STORY_CHAPTERS: StoryChapter[] = [
         dialogueLines: [
             'As Placas de Aço da nossa Indústria agora servem para um propósito maior: construir naves de mineração.',
             'Cada setor conquistado na Galáxia fortalece todo o reino com bônus globais e eleva a qualidade da Forja Estelar.',
-            'Construa 1 nave na Frota de Mineração ou conquiste 1 setor no Mapa Estelar!'
+            'Construa 1 nave na Frota de Mineração ou conquiste 1 setor no mapa!'
         ],
         dialogue: 'Use Placas de Aço para erguer sua Frota de Mineração ou conquiste seu primeiro setor galáctico.',
-        hint: 'Abra a Galáxia, construa uma nave na aba Frota de Mineração ou conquiste um setor no Mapa Estelar.',
+        hint: 'Abra a Galáxia, e na aba Mapa & Frota construa uma nave ou conquiste um setor.',
         objectiveDescription: 'Construa 1 nave na Frota de Mineração ou conquiste 1 setor na Galáxia.',
         targetModal: 'galaxy',
         actionLabel: 'Abrir Galáxia',
@@ -939,7 +939,7 @@ export const STORY_CHAPTERS: StoryChapter[] = [
             'Reúna 5 Fragmentos Estelares ou forje 1 equipamento na Forja Estelar!'
         ],
         dialogue: 'Refine minérios espaciais em Fragmentos Estelares e forje uma arma ou armadura lendária.',
-        hint: 'Abra a Forja Estelar (ou pelo atalho na Galáxia) para refinar minérios da frota e forjar seu item.',
+        hint: 'Abra a aba Forja Estelar, na Galáxia, para refinar minérios da frota e forjar seu item.',
         objectiveDescription: 'Reúna 5 Fragmentos Estelares ou forje 1 item na Forja Estelar.',
         targetModal: 'star_forge',
         actionLabel: 'Abrir Forja Estelar',

@@ -52,7 +52,6 @@ const StarlightModal = lazyNamed(() => import('./modals/StarlightModal'), 'Starl
 const LogModal = lazyNamed(() => import('./modals/LogModal'), 'LogModal');
 const GalaxyModal = lazyNamed(() => import('./modals/GalaxyModal'), 'GalaxyModal');
 const LeaderboardModal = lazyNamed(() => import('./modals/LeaderboardModal'), 'LeaderboardModal');
-const StarForgeModal = lazyNamed(() => import('./modals/StarForgeModal'), 'StarForgeModal');
 const FishingModal = lazyNamed(() => import('./modals/FishingModal'), 'FishingModal');
 const AlchemyModal = lazyNamed(() => import('./modals/AlchemyModal'), 'AlchemyModal');
 const ProvisionsHubModal = lazyNamed(() => import('./modals/ProvisionsHubModal'), 'ProvisionsHubModal');
@@ -678,10 +677,12 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
           }}
         />
       )}
-      {showGalaxy && (
+      {(showGalaxy || showStarForge) && (
         <GalaxyModal
-          isOpen={showGalaxy}
-          onClose={() => setShowGalaxy(false)}
+          key={showStarForge ? 'forge' : 'map'}
+          isOpen
+          onClose={() => { setShowGalaxy(false); setShowStarForge(false); }}
+          initialTab={showStarForge ? 'forge' : 'map'}
           galaxy={galaxy}
           onConquer={actions.attackSector}
           partyPower={partyPower}
@@ -694,15 +695,24 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
           megTechs={backroomsUnlockedTechs}
           megFrontier={megFrontier}
           cosmicCycle={cosmicCycle}
-          onOpenStarForge={() => {
-            setShowGalaxy(false);
-            setShowStarForge(true);
-          }}
           onOpenIndustry={() => {
             setShowGalaxy(false);
+            setShowStarForge(false);
             setShowIndustry(true);
           }}
           onProjectStage={(stage) => onAriaScene?.(galaxyProjectToScene(stage))}
+          starForge={{
+            starFragments: resources.starFragments || 0,
+            gold,
+            playerLevel: boss.level,
+            onCraft: actions.craftStarForgedItem,
+            dailyUsesRemaining: Math.max(0, 5 + (globalModifiers?.industry?.starForgeExtraAttempts || 0) - starForgeDailyUses),
+            maxDailyUses: 5 + (globalModifiers?.industry?.starForgeExtraAttempts || 0),
+            perfectModChanceBonus: (globalModifiers?.industry?.starForgePerfectModChance || 0) + (cosmicCycle?.starForgeSynergy.fleetPerfectBonus || 0) + (cosmicCycle?.starForgeSynergy.projectPerfectBonus || 0),
+            classMastery,
+            spaceOres: fusion.state.spaceOres,
+            onRefineSpaceOre: refineSpaceOre
+          }}
         />
       )}
 
@@ -1230,22 +1240,6 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
         />
       )}
 
-      {showStarForge && (
-        <StarForgeModal
-          isOpen={showStarForge}
-          onClose={() => setShowStarForge(false)}
-          starFragments={resources.starFragments || 0}
-          gold={gold}
-          onCraft={actions.craftStarForgedItem}
-          dailyUsesRemaining={Math.max(0, 5 + (globalModifiers?.industry?.starForgeExtraAttempts || 0) - starForgeDailyUses)}
-          maxDailyUses={5 + (globalModifiers?.industry?.starForgeExtraAttempts || 0)}
-          perfectModChanceBonus={(globalModifiers?.industry?.starForgePerfectModChance || 0) + (cosmicCycle?.starForgeSynergy.fleetPerfectBonus || 0) + (cosmicCycle?.starForgeSynergy.projectPerfectBonus || 0)}
-          classMastery={classMastery}
-          cosmicCycle={cosmicCycle}
-          spaceOres={fusion.state.spaceOres}
-          onRefineSpaceOre={refineSpaceOre}
-        />
-      )}
       {showWorldBoss && (
         <WorldBossModal
           isOpen={showWorldBoss}

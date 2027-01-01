@@ -10,7 +10,7 @@ import { useGame } from '../../hooks/useGame';
 beforeEach(() => localStorage.clear());
 afterEach(() => vi.useRealTimers());
 
-const galaxy = INITIAL_GALAXY.map((s, i) => ({ ...s, isOwned: i < 6 }));
+const galaxy = INITIAL_GALAXY.map((s, i) => ({ ...s, isOwned: i < 6 || s.id === 'g10' }));
 const makeCtx = (over: Partial<FusionLoopsContext> = {}) => ({
     gold: 1e6, souls: 0, voidMatter: 0, pets: [], partyPower: 0, townProsperity: 0, spaceship: { ...INITIAL_SPACESHIP },
     industryInventory: { steel_plate: 1000 }, backroomsResources: {}, megTechs: [], rocketsLaunched: 0, galaxy,
@@ -30,7 +30,6 @@ describe('Projeto Final na tela da Galáxia', () => {
     it('entrega, conclui a etapa uma vez só e chama a cena', () => {
         const onProjectStage = vi.fn();
         render(<Modal ctx={makeCtx()} onProjectStage={onProjectStage} />);
-        fireEvent.click(screen.getByRole('button', { name: 'Projeto Final' }));
         expect(screen.getByRole('button', { name: 'Concluir etapa' })).toBeDisabled();
         fireEvent.click(screen.getByRole('button', { name: 'Entregar minérios' }));
         fireEvent.click(screen.getByRole('button', { name: 'Concluir etapa' }));
@@ -43,14 +42,13 @@ describe('Projeto Final na tela da Galáxia', () => {
 
     it('a Frota mostra o papel de cada casco, o consumo e o que o foguete faz', () => {
         render(<Modal ctx={makeCtx()} />);
-        fireEvent.click(screen.getByRole('button', { name: 'Frota de Mineração' }));
         const fuel = screen.getByTestId('fuel-panel');
         expect(fuel).toHaveTextContent('Cada salto de conquista gasta 2, com a Dobra Espacial');
         expect(fuel).toHaveTextContent('soma +20 à capacidade');
         expect(fuel).toHaveTextContent('Lançados: 2');
         expect(screen.queryByText(/_chassis/)).not.toBeInTheDocument();
         fireEvent.click(screen.getByRole('button', { name: 'Construir Batedor' }));
-        fireEvent.change(screen.getByLabelText('Setor para Batedor 1'), { target: { value: 'sector_collapse_core' } });
+        fireEvent.change(screen.getByLabelText('Setor para Batedor 1'), { target: { value: 'g10' } });
         expect(screen.getByText(/24% de chance de voltar só com/)).toBeInTheDocument();
     });
 });
@@ -60,7 +58,7 @@ describe('missões e renda', () => {
         const ctx = makeCtx({ rng: () => roll });
         const { result } = renderHook(() => useFusionLoops(ctx));
         act(() => result.current.buildShip('scout'));
-        act(() => result.current.dispatchShip(result.current.state.ships[0].id, 'sector_collapse_core'));
+        act(() => result.current.dispatchShip(result.current.state.ships[0].id, 'g10'));
         act(() => result.current.hydrate({ ...result.current.state, missions: [{ ...result.current.state.missions[0], completed: true, collectedOre: 100 }] }));
         const id = result.current.state.missions[0].id;
         act(() => { result.current.claimMission(id); result.current.claimMission(id); });
