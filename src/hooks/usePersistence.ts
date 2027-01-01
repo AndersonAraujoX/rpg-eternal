@@ -12,7 +12,8 @@ import { calcOfflineRiftFragments } from '../engine/modifiersManager';
 import { hydrateUnlockedEraAutomations, type EraAutomationId } from '../engine/eraAutomation';
 import type { DungeonState } from '../engine/dungeon';
 import type { WeatherType } from '../engine/weather';
-import { INITIAL_HEROES, INITIAL_PET_DATA, INITIAL_CONSTELLATIONS, INITIAL_BOSS, INITIAL_TALENTS } from '../engine/initialData';
+import { INITIAL_HEROES, INITIAL_PET_DATA, INITIAL_CONSTELLATIONS, INITIAL_BOSS } from '../engine/initialData';
+import { hydrateTalents } from '../engine/soulTalents';
 import { getTransitionBoss } from '../engine/backrooms';
 import { migrateGuild } from '../engine/guild';
 import { restoreClanAssault, type ClanAssaultState } from '../engine/clanAssault';
@@ -493,10 +494,7 @@ export const usePersistence = (props: PersistenceProps) => {
                 } else {
                     setPets([]);
                 }
-                if (state.talents) setTalents(state.talents.map((t: Talent) => {
-                    const base = INITIAL_TALENTS.find(i => i.id === t.id);
-                    return base ? { ...base, level: t.level, cost: t.cost } : t;
-                }));
+                setTalents(hydrateTalents(state.talents));
                 if (state.artifacts) setArtifacts(state.artifacts);
                 if (state.cards) setCards(state.cards);
                 if (state.constellations && state.constellations.length > 0) {

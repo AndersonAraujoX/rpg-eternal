@@ -311,6 +311,28 @@ describe('useRebirth — pure helpers', () => {
             expect(result.preserved.voidAscensions).toBe(7);
         });
 
+        it('mantém Indústria e M.E.G. sem gastar vaga, mas reinicia o resto da Vila', () => {
+            const ids = ['industry', 'backrooms_manager', 'town_hall', 'barracks', 'market_hall', 'guild_hall'];
+            const result = buildPostRebirthState({
+                boss: makeBoss(50),
+                buildings: ids.map(id => makeBuilding({ id, level: 4, cost: 9000 })),
+                buildingTemplates: ids.map(id => makeBuilding({ id, level: 0, cost: 100 }))
+            });
+
+            const after = Object.fromEntries(result.buildings.map(b => [b.id, [b.level, b.cost]]));
+            expect(after).toEqual({
+                industry: [4, 9000], backrooms_manager: [4, 9000],
+                town_hall: [0, 100], barracks: [0, 100], market_hall: [0, 100], guild_hall: [0, 100]
+            });
+        });
+
+        it('não constrói Indústria nem M.E.G. de graça', () => {
+            const result = buildPostRebirthState({
+                boss: makeBoss(50), buildings: ['industry', 'backrooms_manager'].map(id => makeBuilding({ id, level: 0 }))
+            });
+            expect(result.buildings.map(b => b.level)).toEqual([0, 0]);
+        });
+
         it('lida com estado inicial/andar 1 e coleções nulas ou vazias', () => {
             // Arrange & Act
             const result = buildPostRebirthState({
@@ -550,6 +572,6 @@ describe('useRebirth hook', () => {
         expect(rebirthResult.success).toBe(false);
         expect(mocks.setSouls).toHaveBeenLastCalledWith(10);
         expect(mocks.setLayerAutomation).toHaveBeenLastCalledWith(makeAutomation());
-        expect(mocks.addLog).toHaveBeenCalledWith(expect.stringContaining('Falha na Ascensão'), 'error');
+        expect(mocks.addLog).toHaveBeenCalledWith(expect.stringContaining('Falha no Renascimento'), 'error');
     });
 });

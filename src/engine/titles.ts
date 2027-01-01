@@ -82,8 +82,8 @@ export const TITLES_CATALOG: Achievement[] = [
     { id: 'fi2', name: 'Capitão das Profundezas', description: 'Pesque 500 Peixes', isUnlocked: false, condition: { type: 'fishCaught', value: 500 }, rewardType: 'fishing', rewardValue: 0.20, rewardText: '+20% de Sorte na Pesca', rarity: 'rare', category: 'craft' },
 
     // ── Ascensão ──
-    { id: 'a1', name: 'Portador do Renascimento', description: 'Realize 1 Ascensão', isUnlocked: false, condition: { type: 'ascensions', value: 1 }, rewardType: 'damage', rewardValue: 0.20, rewardText: '+20% de Ataque', rarity: 'legendary', category: 'ascension' },
-    { id: 'a2', name: 'Viajante do Vazio', description: 'Realize 5 Ascensões', isUnlocked: false, condition: { type: 'ascensions', value: 5 }, rewardType: 'crit', rewardValue: 0.08, rewardText: '+8% Chance Crítica', rarity: 'mythic', category: 'ascension' },
+    { id: 'a1', name: 'Portador do Renascimento', description: 'Renasça ou ascenda 1 vez', isUnlocked: false, condition: { type: 'ascensions', value: 1 }, rewardType: 'damage', rewardValue: 0.20, rewardText: '+20% de Ataque', rarity: 'legendary', category: 'ascension' },
+    { id: 'a2', name: 'Viajante do Vazio', description: 'Renasça ou ascenda 5 vezes', isUnlocked: false, condition: { type: 'ascensions', value: 5 }, rewardType: 'crit', rewardValue: 0.08, rewardText: '+8% Chance Crítica', rarity: 'mythic', category: 'ascension' },
 
     // ── Catálogo Expandido (+130 títulos = 150 no total) ──
     ...EXTENDED_TITLES_CATALOG

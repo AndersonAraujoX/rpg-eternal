@@ -1,11 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import type { Building, Hero } from '../../engine/types';
 import type { FusionLoops } from '../../hooks/useFusionLoops';
-import { DOCTRINES, type DoctrineId } from '../../data/prestige.constants';
+import { INITIAL_BUILDINGS } from '../../data/buildings';
+import { DOCTRINES, REBIRTH_KEPT_BUILDINGS, RESET_RULES, type DoctrineId, type PortalKind } from '../../data/prestige.constants';
 import { getAscensionMilestoneBonuses, getNextAscensionMilestone } from '../../engine/ascensionMilestones';
 
 interface PortalResetModalProps {
     isOpen: boolean;
+    /** Define o checklist e o que pode ser protegido */
+    kind?: PortalKind;
     title?: string;
     message?: string;
     warning?: string;
@@ -20,7 +23,7 @@ interface PortalResetModalProps {
     hasPortalStabilizer?: boolean;
     buildings?: Building[];
     heroes?: Hero[];
-    /** Presente só nas ascensões que oferecem Doutrina (Divina e do Vazio) */
+    /** Presente só na Ascensão, que exige escolher uma Doutrina */
     fusionLoops?: FusionLoops;
     /** Renderiza o conteúdo embutido dentro do EternityHubModal */
     embedded?: boolean;
@@ -28,6 +31,7 @@ interface PortalResetModalProps {
 
 export const PortalResetModal: React.FC<PortalResetModalProps> = ({
     isOpen,
+    kind = 'rebirth',
     title = "ASCENDER",
     message = "Um portal para outro plano se abre diante de você.",
     warning,
@@ -45,6 +49,8 @@ export const PortalResetModal: React.FC<PortalResetModalProps> = ({
     fusionLoops,
     embedded = false
 }) => {
+    // Prédios que já ficam de pé sozinhos não gastam vaga de preservação
+    const choosableBuildings = buildings.filter(b => b.level > 0 && !REBIRTH_KEPT_BUILDINGS.includes(b.id));
     const [phase, setPhase] = useState<'confirm' | 'animating' | 'done'>('confirm');
     const [portalSize, setPortalSize] = useState(0);
 
@@ -52,12 +58,19 @@ export const PortalResetModal: React.FC<PortalResetModalProps> = ({
     const [selectedBuildings, setSelectedBuildings] = useState<string[]>([]);
     const [selectedHero, setSelectedHero] = useState<string>('');
     const [chosenDoctrine, setChosenDoctrine] = useState<DoctrineId | null>(null);
+    const protectedIds = preserveType === 'buildings' || preserveType === 'both' ? selectedBuildings : [];
+    const describe = (list: Building[]) => list.map(b => `${b.name} Nv. ${b.level}`).join(', ');
+    const keptBuildings = buildings.filter(b => b.level > 0 && (REBIRTH_KEPT_BUILDINGS.includes(b.id) || protectedIds.includes(b.id)));
+    // Quem já está no nível inicial não perde nada
+    const startLevel = (id: string) => INITIAL_BUILDINGS.find(b => b.id === id)?.level ?? 0;
+    const lostBuildings = choosableBuildings.filter(b => !protectedIds.includes(b.id) && b.level > startLevel(b.id));
     const doctrineId = chosenDoctrine ?? (fusionLoops?.state.doctrine || undefined);
 
     // Calculate cumulative preservation slots
     const ascBonuses = getAscensionMilestoneBonuses(voidAscensions ?? 0);
     const nextMilestone = getNextAscensionMilestone(voidAscensions ?? 0);
-    const hasAnyPreservation = hasRealityAnchor || hasPortalStabilizer || extraBuildingSlots > 0;
+    // A Ascensão reinicia a camada 1 inteira: proteção só vale no Renascer
+    const hasAnyPreservation = kind === 'rebirth' && (hasRealityAnchor || hasPortalStabilizer || extraBuildingSlots > 0);
     const allowDualPreservation = ascBonuses.dualPreservation || (hasRealityAnchor && hasPortalStabilizer);
     const maxBuildingSlots = (hasRealityAnchor ? 2 : 0) + (hasPortalStabilizer ? 2 : 0) + Math.max(0, extraBuildingSlots);
     const maxHeroSlots = (hasRealityAnchor ? 1 : 0) + (hasPortalStabilizer ? 1 : 0);
@@ -131,31 +144,27 @@ export const PortalResetModal: React.FC<PortalResetModalProps> = ({
                         </div>
                     )}
 
-                    <div
-                        data-testid="portal-reset-checklist"
-                        className="bg-stone-950 border border-stone-700 rounded p-3 mb-4 text-left grid grid-cols-2 gap-2 text-[11px]"
-                    >
-                        <div>
-                            <div className="font-bold text-emerald-400 mb-1">Você mantém</div>
-                            <ul className="text-stone-300 space-y-0.5">
-                                <li>• Almas &amp; Árvore Eterna</li>
-                                <li>• Luz Estelar &amp; Upgrades</li>
-                                <li>• Pets, Relíquias &amp; Conquistas</li>
-                                <li>• M.E.G., Laplace &amp; Automações</li>
-                            </ul>
+                    {kind !== 'tower' && (
+                        <div
+                            data-testid="portal-reset-checklist"
+                            className="bg-stone-950 border border-stone-700 rounded p-3 mb-4 text-left grid grid-cols-2 gap-2 text-[11px]"
+                        >
+                            <div>
+                                <div className="font-bold text-emerald-400 mb-1">Você mantém</div>
+                                <ul className="text-stone-300 space-y-0.5">
+                                    {RESET_RULES[kind].keeps.map(item => <li key={item}>• {item}</li>)}
+                                </ul>
+                            </div>
+                            <div>
+                                <div className="font-bold text-red-400 mb-1">Reinicia</div>
+                                <ul className="text-stone-300 space-y-0.5">
+                                    {RESET_RULES[kind].resets.map(item => <li key={item}>• {item}</li>)}
+                                </ul>
+                            </div>
                         </div>
-                        <div>
-                            <div className="font-bold text-red-400 mb-1">Reinicia</div>
-                            <ul className="text-stone-300 space-y-0.5">
-                                <li>• Ouro &amp; Itens equipados</li>
-                                <li>• Heróis não preservados</li>
-                                <li>• Prédios não preservados</li>
-                                <li>• Chefe &amp; progresso atual</li>
-                            </ul>
-                        </div>
-                    </div>
+                    )}
 
-                    {voidAscensions !== undefined && (
+                    {kind !== 'tower' && voidAscensions !== undefined && (
                         <div className="bg-stone-950 border border-stone-700 rounded p-2.5 mb-4 text-left text-[11px]">
                             <div className="flex items-center justify-between text-stone-200 font-bold mb-1">
                                 <span>Marcos de Ascensão</span>
@@ -221,7 +230,7 @@ export const PortalResetModal: React.FC<PortalResetModalProps> = ({
 
                             {(preserveType === 'buildings' || preserveType === 'both') && (
                                 <div className="grid grid-cols-2 gap-1.5 max-h-32 overflow-y-auto pr-1">
-                                    {buildings.filter(b => b.level > 0).map(b => {
+                                    {choosableBuildings.map(b => {
                                         const isSelected = selectedBuildings.includes(b.id);
                                         return (
                                             <button
@@ -234,9 +243,9 @@ export const PortalResetModal: React.FC<PortalResetModalProps> = ({
                                             </button>
                                         );
                                     })}
-                                    {buildings.filter(b => b.level > 0).length === 0 && (
+                                    {choosableBuildings.length === 0 && (
                                         <div className="col-span-2 text-center text-xs text-stone-400 py-2">
-                                            Nenhum edifício construído.
+                                            Nenhum prédio para proteger.
                                         </div>
                                     )}
                                 </div>
@@ -317,6 +326,19 @@ export const PortalResetModal: React.FC<PortalResetModalProps> = ({
                     )}
 
                     {warning && <p className="text-red-400 text-xs mb-4">{warning}</p>}
+
+                    {/* Os dois ciclos reiniciam a Vila; reiniciar a Torre, não */}
+                    {(kind === 'ascension' || (kind === 'rebirth' && soulsGained !== undefined)) && (keptBuildings.length > 0 || lostBuildings.length > 0) && (
+                        <div data-testid="portal-town-notice" className="bg-stone-950 border border-amber-600 rounded p-3 mb-4 text-left text-xs space-y-2">
+                            <p className="font-bold text-stone-100">{kind === 'ascension' ? 'Ao ascender' : 'Ao renascer'}, sua Vila recomeça</p>
+                            {lostBuildings.length > 0 && (
+                                <p className="text-stone-300"><span className="font-bold text-red-400">Voltam ao início:</span> {describe(lostBuildings)}.</p>
+                            )}
+                            {keptBuildings.length > 0 && (
+                                <p className="text-stone-300"><span className="font-bold text-emerald-400">Continuam de pé:</span> {describe(keptBuildings)}.</p>
+                            )}
+                        </div>
+                    )}
 
                     <div className="flex gap-3">
                         <button onClick={onCancel} className="flex-1 py-2.5 bg-stone-800 hover:bg-stone-800 text-stone-100 rounded font-bold text-sm transition-colors border border-stone-700">Cancelar</button>

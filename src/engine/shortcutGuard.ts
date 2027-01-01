@@ -213,9 +213,10 @@ export const isDestinationUnlocked = (
                 ? { unlocked: true }
                 : { unlocked: false, reason: 'Requer Andar 50 na Torre.' };
         case 'prestige':
-            return (state.voidAscensions ?? 0) > 0
+            // Mesma porta do Renascer: as Almas precisam ter onde ser gastas antes da 1ª Ascensão
+            return (state.voidAscensions ?? 0) > 0 || (state.bossLevel ?? 0) >= 10
                 ? { unlocked: true }
-                : { unlocked: false, reason: 'Requer 1 Ascensão (Divina ou do Vazio).' };
+                : { unlocked: false, reason: 'Requer Chefe Nível 10.' };
         default:
             return { unlocked: false, reason: 'Destino desconhecido.' };
     }

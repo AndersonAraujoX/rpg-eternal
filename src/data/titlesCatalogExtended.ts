@@ -168,16 +168,16 @@ const SEEDS: TitleSeed[] = [
     ['tav10', 'Alma Dedicada', 'Jogue por 3.000 minutos', 'playTimeMinutes', 3000, 'crit', 0.03, '+3% Chance Crítica', 'mythic', 'tavern'],
 
     // ── Renascimento & Ascensão (10) ──
-    ['a3', 'Segunda Vida', 'Realize 2 Ascensões', 'ascensions', 2, 'damage', 0.04, '+4% de Ataque', 'rare', 'ascension'],
-    ['a4', 'Ciclo Perpétuo', 'Realize 3 Ascensões', 'ascensions', 3, 'gold', 0.05, '+5% de Ouro', 'rare', 'ascension'],
-    ['a5', 'Andarilho do Portal', 'Realize 7 Ascensões', 'ascensions', 7, 'damage', 0.06, '+6% de Ataque', 'epic', 'ascension'],
-    ['a6', 'Mestre das Doutrinas', 'Realize 10 Ascensões', 'ascensions', 10, 'bossDamage', 0.08, '+8% Dano contra Chefes', 'epic', 'ascension'],
-    ['a7', 'Eco Imortal', 'Realize 15 Ascensões', 'ascensions', 15, 'speed', 0.04, '+4% Velocidade de Ataque', 'legendary', 'ascension'],
-    ['a8', 'Soberano do Vazio', 'Realize 20 Ascensões', 'ascensions', 20, 'damage', 0.10, '+10% de Ataque', 'legendary', 'ascension'],
-    ['a9', 'Tecelão de Destinos', 'Realize 30 Ascensões', 'ascensions', 30, 'crit', 0.03, '+3% Chance Crítica', 'legendary', 'ascension'],
-    ['a10', 'Arquiteto dos Ciclos', 'Realize 50 Ascensões', 'ascensions', 50, 'damage', 0.12, '+12% de Ataque', 'mythic', 'ascension'],
-    ['a11', 'Entidade Atemporal', 'Realize 75 Ascensões', 'ascensions', 75, 'bossDamage', 0.15, '+15% Dano contra Chefes', 'mythic', 'ascension'],
-    ['a12', 'O Eterno Retorno', 'Realize 100 Ascensões', 'ascensions', 100, 'damage', 0.20, '+20% de Ataque', 'mythic', 'ascension'],
+    ['a3', 'Segunda Vida', 'Renasça ou ascenda 2 vezes', 'ascensions', 2, 'damage', 0.04, '+4% de Ataque', 'rare', 'ascension'],
+    ['a4', 'Ciclo Perpétuo', 'Renasça ou ascenda 3 vezes', 'ascensions', 3, 'gold', 0.05, '+5% de Ouro', 'rare', 'ascension'],
+    ['a5', 'Andarilho do Portal', 'Renasça ou ascenda 7 vezes', 'ascensions', 7, 'damage', 0.06, '+6% de Ataque', 'epic', 'ascension'],
+    ['a6', 'Mestre das Doutrinas', 'Renasça ou ascenda 10 vezes', 'ascensions', 10, 'bossDamage', 0.08, '+8% Dano contra Chefes', 'epic', 'ascension'],
+    ['a7', 'Eco Imortal', 'Renasça ou ascenda 15 vezes', 'ascensions', 15, 'speed', 0.04, '+4% Velocidade de Ataque', 'legendary', 'ascension'],
+    ['a8', 'Soberano do Vazio', 'Renasça ou ascenda 20 vezes', 'ascensions', 20, 'damage', 0.10, '+10% de Ataque', 'legendary', 'ascension'],
+    ['a9', 'Tecelão de Destinos', 'Renasça ou ascenda 30 vezes', 'ascensions', 30, 'crit', 0.03, '+3% Chance Crítica', 'legendary', 'ascension'],
+    ['a10', 'Arquiteto dos Ciclos', 'Renasça ou ascenda 50 vezes', 'ascensions', 50, 'damage', 0.12, '+12% de Ataque', 'mythic', 'ascension'],
+    ['a11', 'Entidade Atemporal', 'Renasça ou ascenda 75 vezes', 'ascensions', 75, 'bossDamage', 0.15, '+15% Dano contra Chefes', 'mythic', 'ascension'],
+    ['a12', 'O Eterno Retorno', 'Renasça ou ascenda 100 vezes', 'ascensions', 100, 'damage', 0.20, '+20% de Ataque', 'mythic', 'ascension'],
 ];
 
 export const EXTENDED_TITLES_CATALOG: Achievement[] = SEEDS.map(toTitle);

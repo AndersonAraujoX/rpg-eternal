@@ -1,6 +1,8 @@
 import React from 'react';
 import { Ghost, X } from 'lucide-react';
 import type { GameActions, Talent, Boss } from '../../engine/types';
+import { planTalentPurchase } from '../../engine/soulTalents';
+import { formatNumber } from '../../utils';
 
 interface ShopModalProps {
     isOpen: boolean;
@@ -38,14 +40,11 @@ export const ShopModal: React.FC<ShopModalProps> = ({ isOpen, onClose, actions, 
                     </div>
                 </div>
 
-                {souls > 1000 && (
-                    <div className="mb-4 bg-stone-900 p-2 rounded border border-yellow-500 text-center">
-                        <button onClick={actions.triggerAscension} className="text-yellow-400 font-bold w-full">Ascender (Ganhar Divindade)</button>
-                    </div>
-                )}
-
                 <div className="grid grid-cols-1 gap-2 max-h-[40vh] overflow-y-auto mb-4">
-                    {talents.map(t => (
+                    {talents.map(t => {
+                        const maxed = t.level >= t.maxLevel;
+                        const plan = planTalentPurchase(t, buyAmount, souls);
+                        return (
                         <div key={t.id} className="bg-stone-800 p-3 rounded flex justify-between items-center border border-stone-700">
                             <div>
                                 <div className="text-yellow-400 font-bold text-sm">{t.name} <span className="text-xs text-stone-400">(Nvl {t.level}/{t.maxLevel})</span></div>
@@ -53,13 +52,14 @@ export const ShopModal: React.FC<ShopModalProps> = ({ isOpen, onClose, actions, 
                             </div>
                             <button
                                 onClick={() => actions.buyTalent(t.id, buyAmount)}
-                                disabled={souls < t.cost || t.level >= t.maxLevel}
-                                className={`text-[10px] px-3 py-1 rounded border ${souls >= t.cost && t.level < t.maxLevel ? 'bg-amber-600 border-amber-500 hover:bg-amber-500 text-stone-950' : 'bg-stone-700 border-stone-600 opacity-50'}`}
+                                disabled={plan.levels === 0}
+                                className={`text-[10px] px-3 py-1 rounded border ${plan.levels > 0 ? 'bg-amber-600 border-amber-500 hover:bg-amber-500 text-stone-950' : 'bg-stone-700 border-stone-600 opacity-50'}`}
                             >
-                                {t.level >= t.maxLevel ? 'MÁX' : `Melhorar x${buyAmount} (~${t.cost * buyAmount})`}
+                                {maxed ? 'MÁX' : `Melhorar +${plan.levels || 1} (${formatNumber(plan.total || t.cost)} Almas)`}
                             </button>
                         </div>
-                    ))}
+                        );
+                    })}
                 </div>
 
                 {/* Rebirth Button inside Shop for visibility */}

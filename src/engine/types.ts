@@ -870,7 +870,6 @@ export interface GameActions {
     /** Pagamento de uma encomenda entregue pela Indústria */
     payIndustryOrder: (reward: OrderReward) => void;
     triggerAscension: () => void;
-    ascendToVoid: () => void;
     enterVoid: () => void;
     recordOreMined: (amount: number) => void;
     buyDarkGift: (cost: number, giftId: string) => void;

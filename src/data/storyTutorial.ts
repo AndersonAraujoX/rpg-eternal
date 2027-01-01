@@ -368,11 +368,11 @@ export const STORY_CHAPTERS: StoryChapter[] = [
         autoShowCutscene: true,
         dialogueLines: [
             'Antes de descermos além das fundações da Vila, preciso te contar algo que quase nunca digo em voz alta.',
-            'Eu... já vi este mundo recomeçar antes. Cada Renascimento transforma o esforço da guilda em Almas (+5% de dano cada) e libera a Árvore de Prestígio.',
+            'Eu... já vi este mundo recomeçar antes. Cada Renascimento transforma o esforço da guilda em Almas (+5% de dano cada) e libera a Árvore Eterna.',
             'Realize 1 Renascimento, junte 25 Almas ou avance até o Andar 10 da Torre para provar que nossa guilda está pronta.'
         ],
         dialogue: 'Conheça o ciclo das Almas e do Prestígio antes de explorar o que há sob a Prefeitura.',
-        hint: 'Use a Árvore de Prestígio para planejar seu Renascimento, acumule 25 Almas ou chegue ao Andar 10 da Torre.',
+        hint: 'Use a Árvore Eterna para planejar seu Renascimento, acumule 25 Almas ou chegue ao Andar 10 da Torre.',
         objectiveDescription: 'Realize 1 Renascimento, acumule 25 Almas ou alcance o Andar 10 da Torre.',
         targetModal: 'prestige',
         actionLabel: 'Abrir Prestígio',
@@ -973,11 +973,11 @@ export const STORY_CHAPTERS: StoryChapter[] = [
         dialogueLines: [
             'Conquistamos a terra, os abismos e o céu. Agora resta a escolha mais antiga deste mundo: renascer mais forte.',
             'Cada Ascensão apaga o que é passageiro, mas grava o nosso poder para sempre nas estrelas.',
-            'Realize 1 Ascensão Divina ou alcance o Andar 220 da Torre — e eu estarei aqui para guiar o próximo ciclo!'
+            'Realize 1 Ascensão ou alcance o Andar 220 da Torre — e eu estarei aqui para guiar o próximo ciclo!'
         ],
-        dialogue: 'Realize 1 Ascensão Divina ou alcance o Andar 220 da Torre para concluir a grande jornada e iniciar ciclos mais poderosos.',
-        hint: 'Use Ascender no menu superior ou suba até o Andar 220 da Torre da Eternidade.',
-        objectiveDescription: 'Realize 1 Ascensão Divina ou alcance o Andar 220 da Torre.',
+        dialogue: 'Realize 1 Ascensão ou alcance o Andar 220 da Torre para concluir a grande jornada e iniciar ciclos mais poderosos.',
+        hint: 'Abra Eternidade, na aba Ascensão, ou suba até o Andar 220 da Torre da Eternidade.',
+        objectiveDescription: 'Realize 1 Ascensão ou alcance o Andar 220 da Torre.',
         targetModal: 'tower',
         actionLabel: 'Subir a Torre',
         reward: { gold: 5000000, souls: 500, anomalyParts: 50 },

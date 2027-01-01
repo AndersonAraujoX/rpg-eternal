@@ -33,8 +33,9 @@ export const HelpModal: React.FC<HelpModalProps> = ({ isOpen, onClose }) => {
                     )}
                     {tab === 'advanced' && (
                         <>
-                            <h3 className="text-stone-100 font-bold text-lg border-b border-stone-600 pb-1">Ascensão e Divindade</h3>
-                            <p>Reinicie seu progresso para ganhar <strong className="text-stone-200">Divindade</strong>. A Divindade aumenta todo o dano exponencialmente.</p>
+                            <h3 className="text-stone-100 font-bold text-lg border-b border-stone-600 pb-1">Renascer e Ascender</h3>
+                            <p><strong className="text-stone-200">Renascer</strong> reinicia Ouro, itens, Vila, Torre e níveis em troca de Almas, gastas na Árvore Eterna. Vale a pena quando a subida trava.</p>
+                            <p><strong className="text-stone-200">Ascender</strong>, a partir do Andar 100, reinicia também as Almas e a Árvore em troca de Divindade, Matéria do Vazio e uma Doutrina.</p>
                             <p>Use Divindade para desbloquear Constelações no Mapa Estelar.</p>
                             <h3 className="text-stone-100 font-bold text-lg border-b border-stone-600 pb-1 mt-4">A Forja</h3>
                             <p>Atribua heróis à Mineração para coletar minério. Use minério para melhorar permanentemente os slots de equipamento.</p>

@@ -54,7 +54,7 @@ import { PRESTIGE_CLASSES, getBaseClass, getDamageStat, isMagicClass } from '../
 import { autoAllocateHeroStats } from '../engine/statAllocation';
 import { getPantheonTotals } from '../engine/pantheon';
 import { CLASS_TALENTS } from '../data/masteryData';
-import { PRESTIGE_NODES, getPrestigeNodeCost, getDoctrineEffects, type DoctrineId } from '../data/prestige.constants';
+import { PRESTIGE_NODES, getPrestigeNodeCost, getDoctrineEffects, type DoctrineId, type PortalKind } from '../data/prestige.constants';
 import { MONSTERS } from '../engine/bestiary';
 import { useRoguelike } from './useRoguelike';
 import { getPlanetaryRunRewards } from '../engine/roguelike';
@@ -78,7 +78,7 @@ import { calculateCombatPower } from '../engine/powerCalculator';
 import { getLeaguePassiveMultipliers } from '../engine/worldRank';
 import { computeCosmicCycleSummary, refineSpaceOreToStarFragments } from '../engine/cosmicCycle';
 
-import { INITIAL_HEROES, INITIAL_BOSS, INITIAL_ACHIEVEMENTS, INITIAL_GAME_STATS, INITIAL_SPACESHIP, INITIAL_CONSTELLATIONS, INITIAL_CLASS_MASTERY, RARE_ARTIFACTS, INITIAL_PETS } from '../engine/initialData';
+import { INITIAL_HEROES, INITIAL_BOSS, INITIAL_ACHIEVEMENTS, INITIAL_GAME_STATS, INITIAL_SPACESHIP, INITIAL_CONSTELLATIONS, INITIAL_CLASS_MASTERY, RARE_ARTIFACTS, INITIAL_PETS, INITIAL_TALENTS } from '../engine/initialData';
 import { INITIAL_BUILDINGS } from '../data/buildings';
 import { INITIAL_GALAXY } from '../engine/galaxy';
 import { calculateWinChance } from '../engine/arena';
@@ -144,7 +144,8 @@ import { runIndustryOffline } from '../engine/industryProgress';
 import { FED_TRAVEL_BONUS, OFFERING_COST, OFFERING_FAVOR, PURIFY_COST, applyFavor, getPetTripReduction } from '../engine/offices';
 import { tickCookingBuffs } from '../engine/tavernCooking';
 import { computeBossStats, type BossScalingMode } from '../engine/bossScaling';
-import { applyPetXp, awardCombatPetsXp } from '../engine/petProgression';
+import { planTalentPurchase } from '../engine/soulTalents';
+import { applyPetXp, awardCombatPetsXp, resetPetLevel } from '../engine/petProgression';
 
 import { INITIAL_GARDEN } from '../engine/garden';
 import { generateInitialBots, tickFakePlayers, selectArenaOpponents } from '../engine/playerSimulation';
@@ -203,7 +204,7 @@ export const useGame = (
     const exploreTicksRef = useRef(0);
     const [currentTutorialIndex, setCurrentTutorialIndex] = useState<number>(0);
     const [offlineGains, setOfflineGains] = useState<string | null>(null);
-    const [talents, setTalents] = useState<import('../engine/types').Talent[]>([]);
+    const [talents, setTalents] = useState<import('../engine/types').Talent[]>(INITIAL_TALENTS);
     const [artifacts, setArtifacts] = useState<import('../engine/types').Artifact[]>(RARE_ARTIFACTS);
     const [cards, setCards] = useState<import('../engine/types').MonsterCard[]>([]);
     const [monsterKills, setMonsterKills] = useState<Record<string, number>>({});
@@ -264,6 +265,7 @@ export const useGame = (
     const [town, setTown] = useState<TownState>(INITIAL_TOWN);
     const [marketTrend, setMarketTrend] = useState<MarketTrend>(INITIAL_MARKET_TREND);
     const [portalConfig, setPortalConfig] = useState<{
+        kind?: PortalKind;
         title: string;
         message: string;
         warning?: string;
@@ -429,17 +431,7 @@ export const useGame = (
         guildState.advanceWeeklyTask('worldBoss');
 
         if (rewards.petXp > 0) {
-            petsState.setPets(prev => prev.map(p => {
-                let newXp = p.xp + rewards.petXp;
-                let newLevel = p.level;
-                let newMaxXp = p.maxXp;
-                while (newXp >= newMaxXp) {
-                    newLevel++;
-                    newXp -= newMaxXp;
-                    newMaxXp = Math.floor(newMaxXp * 1.5);
-                }
-                return { ...p, level: newLevel, xp: newXp, maxXp: newMaxXp };
-            }));
+            petsState.setPets(prev => prev.map(p => applyPetXp(p, rewards.petXp).pet));
         }
 
         if (rewards.wonPet) {
@@ -731,6 +723,20 @@ export const useGame = (
         voidAscensions,
         soulMult: resolvePermanentBonuses({ constellations }).souls,
         minHeroLevel: artifacts.some(a => a.id === 'a1' && a.unlocked) ? 5 : 1,
+        towerFloor: world.tower.floor,
+        resetWorld: (startingFloor) => {
+            // O recorde fica: o que ele abriu continua aberto
+            world.setTower(t => ({ ...t, floor: startingFloor, maxFloor: Math.max(t.maxFloor, startingFloor), active: false }));
+            petsState.setPets(prev => prev.map(resetPetLevel));
+        },
+        applyAscension: ({ divinity: gained, voidMatter: matter }) => {
+            setPrestigeNodes({});
+            setTalents(INITIAL_TALENTS);
+            // O dano usa as Almas acumuladas, não o saldo: sem zerar isto, a Ascensão não reiniciaria nada
+            setGameStats(s => ({ ...s, totalSoulsEarned: 0 }));
+            setDivinity(d => d + gained);
+            setVoidMatter(v => v + matter);
+        },
         onAscended: () => setGameStats(s => ({ ...s, ascensions: (s.ascensions || 0) + 1 })),
         setSouls,
         setGold,
@@ -829,8 +835,6 @@ export const useGame = (
     }, []);
 
     gainStarlightRef.current = gainStarlight;
-
-    const countAscension = useCallback(() => setGameStats(s => ({ ...s, ascensions: (s.ascensions || 0) + 1 })), []);
 
     /** Mochila cheia vende o item mais fraco, venha ele do saque ou da forja. */
     const addToInventory = useCallback((item: Item) => {
@@ -1779,13 +1783,13 @@ export const useGame = (
             reviveHero: (id: string) => { setHeroes(p => p.map(h => h.id === id ? { ...h, isDead: false, stats: { ...h.stats, hp: h.stats.maxHp } } : h)); addLog("Hero revived!", "success"); },
             renameHero: (id: string, name: string) => setHeroes(p => p.map(h => h.id === id ? { ...h, name } : h)),
             changeHeroEmoji: (id: string, e: string) => setHeroes(p => p.map(h => h.id === id ? { ...h, emoji: e } : h)),
-            buyTalent: (id: string, _a?: number) => {
+            buyTalent: (id: string, amount = 1) => {
                 const talent = stateRef.current.talents.find(t => t.id === id);
-                if (talent && talent.level < talent.maxLevel && stateRef.current.souls >= talent.cost) {
-                    const cost = talent.cost;
-                    setSouls(s => Math.max(0, s - cost));
-                    setTalents(p => p.map(t => t.id === id ? { ...t, level: t.level + 1, cost: Math.floor(t.cost * t.costScaling) } : t));
-                }
+                if (!talent) return;
+                const { levels, total, nextCost } = planTalentPurchase(talent, amount, stateRef.current.souls);
+                if (levels === 0) return;
+                setSouls(s => Math.max(0, s - total));
+                setTalents(p => p.map(t => t.id === id ? { ...t, level: talent.level + levels, cost: nextCost } : t));
             },
             buyConstellation: (id: string) => {
                 const node = stateRef.current.constellations.find(c => c.id === id);
@@ -1888,7 +1892,8 @@ export const useGame = (
                 if (stateRef.current.tower.floor >= 20) {
                     const gain = Math.floor(stateRef.current.tower.floor / 10);
                     setPortalConfig({
-                        title: "ASCENSÃO DA TORRE",
+                        kind: 'tower',
+                        title: "REINICIAR A TORRE",
                         message: "A energia da torre converge para um novo começo.",
                         rewardText: `${gain} Luz Estelar`,
                         onConfirm: () => {
@@ -2607,28 +2612,7 @@ export const useGame = (
                 setVoidOvergrowthActive(true);
                 addLog('☢️ VOID OVERGROWTH ATIVADO! O solo do Jardim e da Pesca foi corrompido pelo Vazio. A maturação dobrou, mas a colheita garantirá fragmentos de Runa e minérios raros!', 'danger');
             },
-            triggerAscension: () => {
-                if (stateRef.current.souls >= 1000) {
-                    setPortalConfig({
-                        title: "ASCENSÃO DIVINA",
-                        message: "Seu poder acumulado transcende a mortalidade.",
-                        rewardText: "+1 Divindade e +1 Ascensão",
-                        offerDoctrine: true,
-                        onConfirm: (_buildings, _hero, doctrineId) => {
-                            if (doctrineId) chooseDoctrine(doctrineId);
-                            setSouls(s => s - 1000);
-                            setDivinity(d => d + 1);
-                            setVoidAscensions(a => a + 1);
-                            countAscension();
-                            addLog("Ascensão bem-sucedida! +1 Divindade e +1 Ascensão.", "achievement");
-                            soundManager.playLevelUp();
-                            setPortalConfig(null);
-                        }
-                    });
-                } else {
-                    addLog("Almas insuficientes para ascender.", "error");
-                }
-            },
+            triggerAscension: () => { rebirthRef.current.triggerAscension(); },
             recordOreMined: (amount: number) => setGameStats(s => ({ ...s, oreMined: (s.oreMined || 0) + amount })),
             buyDarkGift: (cost: number, _e: string) => {
                 if (stateRef.current.voidMatter < cost) return;
@@ -2639,35 +2623,6 @@ export const useGame = (
                 setVoidMatter(v => v - cost);
                 setUltimateCharge(100);
                 addLog('Carga do Vazio: Ultimate pronto.', 'success');
-            },
-            ascendToVoid: () => {
-                const currentFloor = stateRef.current.tower.floor || 1;
-                if (currentFloor < 100) {
-                    addLog(`Ascensão bloqueada! Você precisa alcançar o Andar 100 da Torre. (Atual: ${currentFloor})`, 'error');
-                    return;
-                }
-                setPortalConfig({
-                    title: 'ASCENSÃO DO VAZIO',
-                    message: 'O plano físico se desfaz. O que você leva adiante é uma doutrina.',
-                    warning: 'Ouro, Almas, itens, Torre, Chefe, níveis, atributos e classe dos heróis serão reiniciados.',
-                    rewardText: '+1 Divindade e +1 Ascensão do Vazio',
-                    offerDoctrine: true,
-                    onConfirm: (_buildings, _hero, doctrineId) => {
-                        if (doctrineId) chooseDoctrine(doctrineId);
-                        setVoidAscensions(a => a + 1);
-                        setDivinity(d => d + 1);
-                        setSouls(0);
-                        setGold(0);
-                        setItems([]);
-                        world.setTower(p => ({ ...p, floor: 1, active: false }));
-                        setBoss(INITIAL_BOSS);
-                        setHeroes(prev => prev.map(h => resetHero(h, INITIAL_HEROES.find(t => t.id === h.id))));
-                        countAscension();
-                        addLog('🌌 ASCENSÃO DO VAZIO! Seu progresso foi reiniciado, mas você ganhou poder permanente! +1 Divindade, +1 Ascensão do Vazio.', 'achievement');
-                        soundManager.playLevelUp();
-                        setPortalConfig(null);
-                    }
-                });
             },
             transmuteResources: (from: keyof Resources, to: keyof Resources, amount: number) => {
                 const res = transmuteResources(from, to, amount, stateRef.current.resources);
@@ -4719,7 +4674,6 @@ export const useGame = (
             ...ACTIONS,
             ...setUIState,
             setPortalConfig,
-            ascendToVoid: ACTIONS.ascendToVoid,
             removeCurse: ACTIONS.removeCurse,
             enshrineHero: ACTIONS.enshrineHero,
             pledgeDeity: ACTIONS.pledgeDeity,

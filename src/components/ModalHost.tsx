@@ -57,6 +57,7 @@ const EconomyHubModal = lazyNamed(() => import('./modals/EconomyHubModal'), 'Eco
 const PetsHubModal = lazyNamed(() => import('./modals/PetsHubModal'), 'PetsHubModal');
 const EternityHubModal = lazyNamed(() => import('./modals/EternityHubModal'), 'EternityHubModal');
 const EternityPortalOverview = lazyNamed(() => import('./modals/EternityHubModal'), 'EternityPortalOverview');
+const EternityAscensionOverview = lazyNamed(() => import('./modals/EternityHubModal'), 'EternityAscensionOverview');
 const GardenModal = lazyNamed(() => import('./modals/GardenModal'), 'GardenModal');
 const DungeonMasteryModal = lazyNamed(() => import('./modals/DungeonMasteryModal'), 'DungeonMasteryModal');
 const MarketModal = lazyNamed(() => import('./modals/MarketModal'), 'MarketModal');
@@ -242,6 +243,7 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
 
   const [townView, setTownView] = useState<'overview' | 'pantheon' | 'deities' | 'sanctuary'>('overview');
   const [showPortalOverview, setShowPortalOverview] = useState(false);
+  const [showAscension, setShowAscension] = useState(false);
   const [incursionTabOverride, setIncursionTabOverride] = useState<IncursionTabId | null>(null);
   const [openTacticalInHub, setOpenTacticalInHub] = useState(false);
   // A Vila só abre direto numa aba quando vem da tela de Ofícios
@@ -285,6 +287,7 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
   const closeEternityHub = () => {
     setPortalConfig(null);
     setShowPortalOverview(false);
+    setShowAscension(false);
     setShowPrestigeTree(false);
     setShowVoid(false);
     setShowStars(false);
@@ -292,7 +295,8 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
   };
 
   const activeEternityTab: EternityTabId | null =
-    portalConfig || showPortalOverview ? 'portal'
+    portalConfig?.kind === 'ascension' || (!portalConfig && showAscension) ? 'ascend'
+      : portalConfig || showPortalOverview ? 'portal'
       : showPrestigeTree ? 'prestige'
         : showVoid ? 'void'
           : showStars ? 'stars'
@@ -365,12 +369,10 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
 
   const selectEternityTab = (tab: EternityTabId) => {
     if (eternityLockedTabs[tab]) return;
-    if (tab !== 'portal') {
-      setPortalConfig(null);
-      setShowPortalOverview(false);
-    } else if (!portalConfig) {
-      setShowPortalOverview(true);
-    }
+    if (tab === activeEternityTab) return;
+    setPortalConfig(null);
+    setShowPortalOverview(tab === 'portal');
+    setShowAscension(tab === 'ascend');
     setShowPrestigeTree(tab === 'prestige');
     setShowVoid(tab === 'void');
     setShowStars(tab === 'stars');
@@ -711,9 +713,6 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
           starlightUpgrades={starlightUpgrades}
           spaceship={spaceship}
           onUpgradeShip={upgradeSpaceship}
-          towerFloor={tower.floor}
-          voidAscensions={voidAscensions}
-          onAscend={actions.ascendToVoid}
           onPreparePlanetaryRun={(sector) => {
             preparePlanetaryRun(sector.id, sector.name, sector.type as any, sector.level);
             setShowGalaxy(false);
@@ -1011,6 +1010,7 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
   const closeEternityHub = () => {
     setPortalConfig(null);
     setShowPortalOverview(false);
+    setShowAscension(false);
     setShowPrestigeTree(false);
     setShowVoid(false);
     setShowStars(false);
@@ -1018,7 +1018,8 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
   };
 
   const activeEternityTab: EternityTabId | null =
-    portalConfig || showPortalOverview ? 'portal'
+    portalConfig?.kind === 'ascension' || (!portalConfig && showAscension) ? 'ascend'
+      : portalConfig || showPortalOverview ? 'portal'
       : showPrestigeTree ? 'prestige'
         : showVoid ? 'void'
           : showStars ? 'stars'
@@ -1091,12 +1092,10 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
 
   const selectEternityTab = (tab: EternityTabId) => {
     if (eternityLockedTabs[tab]) return;
-    if (tab !== 'portal') {
-      setPortalConfig(null);
-      setShowPortalOverview(false);
-    } else if (!portalConfig) {
-      setShowPortalOverview(true);
-    }
+    if (tab === activeEternityTab) return;
+    setPortalConfig(null);
+    setShowPortalOverview(tab === 'portal');
+    setShowAscension(tab === 'ascend');
     setShowPrestigeTree(tab === 'prestige');
     setShowVoid(tab === 'void');
     setShowStars(tab === 'stars');
@@ -1417,12 +1416,13 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
           showLockedSystems={showLockedSystems}
           onTriggerRebirth={() => actions.triggerRebirth?.()}
           renderTab={(tab) => {
-            if (tab === 'portal') {
+            if (tab === 'portal' || tab === 'ascend') {
               if (portalConfig) {
                 return (
                   <PortalResetModal
                     embedded
                     isOpen
+                    kind={portalConfig.kind}
                     title={portalConfig.title}
                     message={portalConfig.message}
                     warning={portalConfig.warning}
@@ -1438,6 +1438,15 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
                     buildings={buildings}
                     heroes={heroes}
                     fusionLoops={portalConfig.offerDoctrine ? fusion : undefined}
+                  />
+                );
+              }
+              if (tab === 'ascend') {
+                return (
+                  <EternityAscensionOverview
+                    towerFloor={tower.floor}
+                    voidAscensions={voidAscensions}
+                    onTriggerAscension={() => actions.triggerAscension()}
                   />
                 );
               }

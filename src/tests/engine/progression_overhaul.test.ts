@@ -42,13 +42,13 @@ describe('Progression Overhaul', () => {
         expect(result.current.tower.floor).toBe(1);
     });
 
-    it('should rename Rebirth to Ascension in portal config', () => {
+    it('chama o ciclo curto de Renascimento, não de Ascensão', () => {
         const { result } = renderHook(() => useGame());
 
         act(() => {
             result.current.actions.triggerRebirth();
         });
 
-        expect(result.current.portalConfig?.title).toContain('ASCENSÃO');
+        expect(result.current.portalConfig?.title).toContain('RENASCIMENTO');
     });
 });

@@ -37,6 +37,58 @@ export const getPrestigeNodeCost = (node: PrestigeNode, currentLevel: number): n
     return Math.ceil(node.baseCost * Math.pow(1.6, currentLevel));
 };
 
+/**
+ * Prédios que o Renascer nunca derruba: são a porta de sistemas permanentes (a Galáxia não depende de prédio).
+ * O resto da Vila reinicia de propósito, para cada ciclo ter o que reconstruir.
+ */
+export const REBIRTH_KEPT_BUILDINGS: readonly string[] = ['industry', 'backrooms_manager'];
+
+// ── Os dois resets do jogo ──────────────────────────────────────────────
+export type ResetKind = 'rebirth' | 'ascension';
+/** O portal também serve ao reinício da Torre, que não é um ciclo. */
+export type PortalKind = ResetKind | 'tower';
+
+/** Andar atual da Torre exigido para Ascender. */
+export const ASCENSION_MIN_FLOOR = 100;
+export const ASCENSION_DIVINITY = 1;
+
+/** Matéria do Vazio paga pela Ascensão: 1 a cada 10 andares do andar atual. */
+export const getAscensionVoidMatter = (towerFloor: number): number =>
+    Number.isFinite(towerFloor) && towerFloor > 0 ? Math.floor(towerFloor / 10) : 0;
+
+/** O que cada reset mantém e reinicia. Fonte única dos textos das telas. */
+export const RESET_RULES: Record<ResetKind, { keeps: readonly string[]; resets: readonly string[] }> = {
+    rebirth: {
+        keeps: [
+            'Almas & Árvore Eterna',
+            'Coleção e genética dos Pets',
+            'Relíquias, Títulos & Luz Estelar',
+            'Indústria, M.E.G. & Galáxia',
+            'Laplace & Automações'
+        ],
+        resets: [
+            'Ouro & Itens',
+            'Nível dos Heróis e dos Pets',
+            'Chefe & andar da Torre',
+            'Resto da Vila, salvo prédios protegidos'
+        ]
+    },
+    ascension: {
+        keeps: [
+            'Divindade, Mapa Estelar & Ascensões',
+            'Matéria do Vazio & Luz Estelar',
+            'Relíquias, Títulos & coleção de Pets',
+            'Indústria, M.E.G. & Galáxia'
+        ],
+        resets: [
+            'Tudo o que o Renascer reinicia',
+            'Almas e o dano que elas dão',
+            'Árvore Eterna',
+            'Talentos comprados com Almas'
+        ]
+    }
+};
+
 // ── Doutrinas de Ascensão ───────────────────────────────────────────────
 export type DoctrineId = 'industrial' | 'anomalous' | 'arcane';
 

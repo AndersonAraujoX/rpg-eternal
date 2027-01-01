@@ -8,9 +8,13 @@ import {
 } from '../../engine/laplaceIndustryAdvisor';
 import {
     LAPLACE_THEMES,
+    LAPLACE_THEME_CHANGE_EVENT,
     LAPLACE_THEME_IDS,
     getLaplaceTheme,
+    isValidLaplaceThemeSelection,
+    loadLaplaceThemeSelection,
     resolveLaplaceThemeIdForFloor,
+    saveLaplaceThemeSelection,
     type LaplaceThemeSelection,
 } from '../../engine/laplaceTheme';
 import { createLaplaceVoiceCuePlayer, type LaplaceVoiceCuePlayer } from '../../engine/laplaceVoiceCue';
@@ -29,11 +33,13 @@ export const LaplaceIndustryAdvisor: React.FC<LaplaceIndustryAdvisorProps> = ({
     onNavigate,
     isSoundOn = true,
     voicePlayer,
-    theme = 'auto',
+    theme,
 }) => {
     const [lineIndex, setLineIndex] = useState(0);
     const [collapsed, setCollapsed] = useState(false);
-    const [themeSelection, setThemeSelection] = useState<LaplaceThemeSelection>(theme);
+    const [themeSelection, setThemeSelection] = useState<LaplaceThemeSelection>(() =>
+        theme ?? loadLaplaceThemeSelection()
+    );
 
     const playerRef = useRef<Pick<LaplaceVoiceCuePlayer, 'playCue' | 'stop'> | null>(voicePlayer ?? null);
     if (!playerRef.current) {
@@ -41,8 +47,22 @@ export const LaplaceIndustryAdvisor: React.FC<LaplaceIndustryAdvisorProps> = ({
     }
 
     useEffect(() => {
-        setThemeSelection(theme);
+        if (theme !== undefined) {
+            setThemeSelection(theme);
+        }
     }, [theme]);
+
+    useEffect(() => {
+        if (typeof window === 'undefined') return;
+        const onThemeChange = (event: Event) => {
+            const detail = (event as CustomEvent<unknown>).detail;
+            if (isValidLaplaceThemeSelection(detail)) {
+                setThemeSelection(detail);
+            }
+        };
+        window.addEventListener(LAPLACE_THEME_CHANGE_EVENT, onThemeChange);
+        return () => window.removeEventListener(LAPLACE_THEME_CHANGE_EVENT, onThemeChange);
+    }, []);
 
     useEffect(() => {
         if (voicePlayer) {
@@ -145,7 +165,11 @@ export const LaplaceIndustryAdvisor: React.FC<LaplaceIndustryAdvisorProps> = ({
                                 data-testid="laplace-industry-theme-select"
                                 aria-label="Estilo visual de Laplace na Indústria"
                                 value={themeSelection}
-                                onChange={(e) => setThemeSelection(e.target.value as LaplaceThemeSelection)}
+                                onChange={(e) => {
+                                    const next = e.target.value as LaplaceThemeSelection;
+                                    setThemeSelection(next);
+                                    saveLaplaceThemeSelection(next);
+                                }}
                                 className={`px-1.5 py-1 text-[11px] font-bold text-stone-200 ${activeTheme.insetClass} focus:outline-none`}
                             >
                                 <option value="auto">Auto ({LAPLACE_THEMES[autoThemeId].label})</option>

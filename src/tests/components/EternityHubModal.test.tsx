@@ -1,7 +1,7 @@
 import React from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
-import { EternityHubModal, EternityPortalOverview, type EternitySummary } from '../../components/modals/EternityHubModal';
+import { EternityAscensionOverview, EternityHubModal, EternityPortalOverview, type EternitySummary } from '../../components/modals/EternityHubModal';
 
 const baseSummary: EternitySummary = {
     souls: 150,
@@ -12,7 +12,7 @@ const baseSummary: EternitySummary = {
 };
 
 describe('EternityHubModal (AAA)', () => {
-    it('renders all 3 progressive layers, all 5 tabs, and switches tabs cleanly', () => {
+    it('renders all 3 progressive layers, all 6 tabs, and switches tabs cleanly', () => {
         // Arrange
         const onSelectTab = vi.fn();
         const onClose = vi.fn();
@@ -212,5 +212,19 @@ describe('EternityHubModal (AAA)', () => {
 
         // Assert
         expect(onTriggerRebirth).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe('EternityAscensionOverview', () => {
+    it('só libera a Ascensão no Andar 100 e mostra a recompensa do andar atual', () => {
+        const onTriggerAscension = vi.fn();
+        const { rerender } = render(<EternityAscensionOverview towerFloor={40} voidAscensions={0} onTriggerAscension={onTriggerAscension} />);
+        expect(screen.getByTestId('eternity-open-ascension-btn')).toBeDisabled();
+
+        rerender(<EternityAscensionOverview towerFloor={130} voidAscensions={0} onTriggerAscension={onTriggerAscension} />);
+        expect(screen.getByText(/\+13 Matéria do Vazio/)).toBeInTheDocument();
+        expect(screen.getByTestId('eternity-ascension-checklist')).toHaveTextContent('Árvore Eterna');
+        fireEvent.click(screen.getByTestId('eternity-open-ascension-btn'));
+        expect(onTriggerAscension).toHaveBeenCalledTimes(1);
     });
 });

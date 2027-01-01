@@ -275,12 +275,12 @@ export const FEATURES_LIST: FeatureDefinition[] = [
         description: 'Desbloqueie poderes transcendentais permanentes.',
         icon: '⚡',
         era: 'backrooms',
-        unlockRequirementText: 'Realizar 1 Ascensão (Divina ou do Vazio)',
+        unlockRequirementText: 'Alcançar Chefe Nível 10',
         tab: 'main',
-        checkUnlocked: (state) => safeNonNegative(state.voidAscensions) >= 1,
+        checkUnlocked: (state) => safeNonNegative(state.voidAscensions) >= 1 || safeNonNegative(state.bossLevel) >= 10,
         getProgress: (state) => {
-            const current = Math.min(1, safeNonNegative(state.voidAscensions));
-            return { current, max: 1, percentage: current * 100 };
+            const current = safeNonNegative(state.voidAscensions) >= 1 ? 10 : Math.min(10, safeNonNegative(state.bossLevel));
+            return { current, max: 10, percentage: current * 10 };
         },
     },
 

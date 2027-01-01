@@ -131,8 +131,8 @@ export const StatisticsModal: React.FC<StatisticsModalProps> = ({
                             ['Peixes pescados', count(stats.fishCaught)]
                         ]} />
                         <StatGroup title="Progresso" rows={[
-                            ['Renascimentos', count(stats.ascensions)],
-                            ['Ascensões do Vazio', count(voidAscensions)],
+                            ['Ciclos concluídos', count(stats.ascensions)],
+                            ['Ascensões', count(voidAscensions)],
                             ['Recorde na Fenda', stats.highestRiftFloor ? `Andar ${count(stats.highestRiftFloor)}` : '—'],
                             ['Conquistas', achievements ? `${achievements.unlocked}/${achievements.total}` : '—']
                         ]} />

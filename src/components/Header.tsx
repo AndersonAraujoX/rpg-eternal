@@ -515,8 +515,8 @@ export const Header: React.FC<HeaderProps> = ({
         }
         cosmicItems.push({
             id: 'rebirth',
-            label: 'Ascender',
-            title: 'Ascender (Reinicia ganhando Almas Celestiais)',
+            label: 'Renascer',
+            title: 'Renascer (reinicia o ciclo em troca de Almas)',
             icon: Ghost,
             onClick: () => actions?.triggerRebirth?.(),
         });

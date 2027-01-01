@@ -1,19 +1,56 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { ArrowRight, Compass, Flag } from 'lucide-react';
+import { resolveLaplaceDisplayPortrait } from '../data/laplacePortraits';
 import type { HudMilestoneSnapshot } from '../engine/hudMilestone';
+import {
+    LAPLACE_THEME_CHANGE_EVENT,
+    getLaplaceTheme,
+    isValidLaplaceThemeSelection,
+    loadLaplaceThemeSelection,
+    type LaplaceThemeSelection,
+} from '../engine/laplaceTheme';
+import { getLaplaceStage } from '../engine/megLaplace';
 
 export interface EraMilestoneHudBarProps {
     snapshot: HudMilestoneSnapshot;
     onNavigate: (targetModal: string) => void;
+    backroomsFloor?: number;
 }
 
 export const EraMilestoneHudBar: React.FC<EraMilestoneHudBarProps> = ({
     snapshot,
     onNavigate,
+    backroomsFloor = 23,
 }) => {
     const { eraObjective, tacticalObjective } = snapshot;
     const isLaplace = tacticalObjective.advisor === 'laplace';
     const pct = Math.max(0, Math.min(100, Math.floor(Number.isFinite(eraObjective.progressPct) ? eraObjective.progressPct : 0)));
+
+    const [themeSelection, setThemeSelection] = useState<LaplaceThemeSelection>(() =>
+        loadLaplaceThemeSelection()
+    );
+
+    useEffect(() => {
+        if (typeof window === 'undefined') return;
+        const onThemeChange = (event: Event) => {
+            const detail = (event as CustomEvent<unknown>).detail;
+            if (isValidLaplaceThemeSelection(detail)) {
+                setThemeSelection(detail);
+            }
+        };
+        window.addEventListener(LAPLACE_THEME_CHANGE_EVENT, onThemeChange);
+        return () => window.removeEventListener(LAPLACE_THEME_CHANGE_EVENT, onThemeChange);
+    }, []);
+
+    const activeLaplaceTheme = getLaplaceTheme(themeSelection, backroomsFloor);
+    const laplacePortraitSrc = isLaplace
+        ? resolveLaplaceDisplayPortrait({
+            stage: getLaplaceStage(backroomsFloor),
+            mood: 'neutral',
+            themeSelection,
+            activeThemeId: activeLaplaceTheme.id,
+        })
+        : null;
 
     return (
         <section
@@ -64,29 +101,44 @@ export const EraMilestoneHudBar: React.FC<EraMilestoneHudBarProps> = ({
                 data-testid="hud-tactical-objective"
                 className="flex-1 min-w-0 bg-stone-950 border border-stone-700 rounded px-2.5 py-1.5 flex items-center justify-between gap-2.5"
             >
-                <div className="min-w-0 flex-1 space-y-0.5">
-                    <div className="flex items-center gap-1.5 text-[11px] min-w-0">
-                        <Compass
-                            size={12}
-                            className={isLaplace ? 'text-sky-400 shrink-0' : 'text-amber-400 shrink-0'}
-                            aria-hidden
-                        />
-                        <span
-                            className={`text-[10px] font-bold uppercase tracking-wide px-1.5 py-0.2 rounded border shrink-0 ${
-                                isLaplace
-                                    ? 'bg-stone-900 border-sky-700 text-sky-300'
-                                    : 'bg-stone-900 border-amber-700 text-amber-300'
-                            }`}
+                <div className="flex items-center gap-2 min-w-0 flex-1">
+                    {isLaplace && laplacePortraitSrc && (
+                        <div
+                            data-testid="hud-laplace-portrait"
+                            data-laplace-theme={activeLaplaceTheme.id}
+                            className={`w-8 h-8 overflow-hidden shrink-0 ${activeLaplaceTheme.portraitFrameClass}`}
                         >
-                            {isLaplace ? 'Laplace' : 'Ella'}
-                        </span>
-                        <span className="font-bold text-stone-100 truncate">
-                            {tacticalObjective.title}
-                        </span>
+                            <img
+                                src={laplacePortraitSrc}
+                                alt={`Laplace (${activeLaplaceTheme.label})`}
+                                className="w-full h-full object-cover object-top select-none"
+                            />
+                        </div>
+                    )}
+                    <div className="min-w-0 flex-1 space-y-0.5">
+                        <div className="flex items-center gap-1.5 text-[11px] min-w-0">
+                            <Compass
+                                size={12}
+                                className={isLaplace ? `${activeLaplaceTheme.accentTextClass} shrink-0` : 'text-amber-400 shrink-0'}
+                                aria-hidden
+                            />
+                            <span
+                                className={`text-[10px] font-bold uppercase tracking-wide px-1.5 py-0.2 shrink-0 ${
+                                    isLaplace
+                                        ? activeLaplaceTheme.badgeClass
+                                        : 'rounded border bg-stone-900 border-amber-700 text-amber-300'
+                                }`}
+                            >
+                                {isLaplace ? 'Laplace' : 'Ella'}
+                            </span>
+                            <span className="font-bold text-stone-100 truncate">
+                                {tacticalObjective.title}
+                            </span>
+                        </div>
+                        <p className="text-[10px] text-stone-400 truncate">
+                            {tacticalObjective.detail}
+                        </p>
                     </div>
-                    <p className="text-[10px] text-stone-400 truncate">
-                        {tacticalObjective.detail}
-                    </p>
                 </div>
 
                 <button

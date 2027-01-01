@@ -4,9 +4,13 @@ import { resolveLaplaceDisplayPortrait } from '../../data/laplacePortraits';
 import { createLaplaceVoiceCuePlayer, type LaplaceVoiceCuePlayer } from '../../engine/laplaceVoiceCue';
 import {
     LAPLACE_THEMES,
+    LAPLACE_THEME_CHANGE_EVENT,
     LAPLACE_THEME_IDS,
     getLaplaceTheme,
+    isValidLaplaceThemeSelection,
+    loadLaplaceThemeSelection,
     resolveLaplaceThemeIdForFloor,
+    saveLaplaceThemeSelection,
     type LaplaceThemeSelection,
 } from '../../engine/laplaceTheme';
 import { LaplaceDiscoveryCutscene } from './LaplaceDiscoveryCutscene';
@@ -63,13 +67,15 @@ export const LaplaceCampPanel: React.FC<LaplaceCampPanelProps> = ({
     isSoundOn = true,
     voicePlayer,
     onReplayDiscovery,
-    theme = 'auto',
+    theme,
 }) => {
     const [lineIndex, setLineIndex] = useState(0);
     const [selectedStoryId, setSelectedStoryId] = useState<string | null>(null);
     const [recentAidId, setRecentAidId] = useState<LaplaceAidId | null>(null);
     const [showLocalDiscovery, setShowLocalDiscovery] = useState(false);
-    const [themeSelection, setThemeSelection] = useState<LaplaceThemeSelection>(theme);
+    const [themeSelection, setThemeSelection] = useState<LaplaceThemeSelection>(() =>
+        theme ?? loadLaplaceThemeSelection()
+    );
     const voicePlayerRef = useRef<Pick<LaplaceVoiceCuePlayer, 'playCue' | 'stop'> | null>(voicePlayer ?? null);
     if (!voicePlayerRef.current) {
         voicePlayerRef.current = createLaplaceVoiceCuePlayer();
@@ -77,8 +83,22 @@ export const LaplaceCampPanel: React.FC<LaplaceCampPanelProps> = ({
     const currentTime = now ?? Date.now();
 
     useEffect(() => {
-        setThemeSelection(theme);
+        if (theme !== undefined) {
+            setThemeSelection(theme);
+        }
     }, [theme]);
+
+    useEffect(() => {
+        if (typeof window === 'undefined') return;
+        const onThemeChange = (event: Event) => {
+            const detail = (event as CustomEvent<unknown>).detail;
+            if (isValidLaplaceThemeSelection(detail)) {
+                setThemeSelection(detail);
+            }
+        };
+        window.addEventListener(LAPLACE_THEME_CHANGE_EVENT, onThemeChange);
+        return () => window.removeEventListener(LAPLACE_THEME_CHANGE_EVENT, onThemeChange);
+    }, []);
 
     useEffect(() => {
         if (voicePlayer) {
@@ -213,7 +233,11 @@ export const LaplaceCampPanel: React.FC<LaplaceCampPanelProps> = ({
                             data-testid="laplace-theme-select"
                             aria-label="Estilo visual de Laplace"
                             value={themeSelection}
-                            onChange={(e) => setThemeSelection(e.target.value as LaplaceThemeSelection)}
+                            onChange={(e) => {
+                                const next = e.target.value as LaplaceThemeSelection;
+                                setThemeSelection(next);
+                                saveLaplaceThemeSelection(next);
+                            }}
                             className={`text-[10px] font-bold px-2 py-0.5 text-stone-200 ${activeTheme.insetClass} focus:outline-none`}
                         >
                             <option value="auto">Auto ({LAPLACE_THEMES[autoThemeId].label})</option>

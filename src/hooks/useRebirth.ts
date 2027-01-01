@@ -3,8 +3,11 @@ import { useCallback, useEffect, useRef, type Dispatch, type SetStateAction } fr
 import type { Achievement, Boss, Building, Hero, Item, LogEntry } from '../engine/types';
 import { INITIAL_BOSS, INITIAL_HEROES } from '../engine/initialData';
 import { INITIAL_BUILDINGS } from '../data/buildings';
-import { DOCTRINES, type DoctrineId } from '../data/prestige.constants';
-import { getAscensionMilestoneBonuses } from '../engine/ascensionMilestones';
+import {
+    ASCENSION_DIVINITY, ASCENSION_MIN_FLOOR, DOCTRINES, REBIRTH_KEPT_BUILDINGS, getAscensionVoidMatter,
+    type DoctrineId, type PortalKind
+} from '../data/prestige.constants';
+import { ASCENSION_MILESTONES, getAscensionMilestoneBonuses } from '../engine/ascensionMilestones';
 import { getStarlightSynergyBonuses } from '../engine/starlight';
 import { hydrateLayerAutomationConfig, type LayerAutomationConfig } from '../engine/layerAutomation';
 import { soundManager } from '../engine/sound';
@@ -18,6 +21,7 @@ export const LEGEND_PRESTIGE_NODE_ID = 'legend_1';
 export const LEGEND_NODE_LEVELS_PER_RANK = 2;
 
 export interface RebirthPortalConfig {
+    kind?: PortalKind;
     title: string;
     message: string;
     warning?: string;
@@ -102,6 +106,12 @@ export interface RebirthContext {
     voidAscensions?: number | null;
     soulMult?: number;
     minHeroLevel?: number;
+    /** Andar atual da Torre: libera e paga a Ascensão */
+    towerFloor?: number;
+    /** Reinicia o que o hook não guarda (Torre e nível dos Pets); vale para os dois resets */
+    resetWorld?: (startingFloor: number) => void;
+    /** Zera a camada 1 (Árvore Eterna, talentos e Almas acumuladas) e paga a Ascensão */
+    applyAscension?: (reward: { divinity: number; voidMatter: number }) => void;
     onAscended?: () => void;
     setSouls: Dispatch<SetStateAction<number>>;
     setGold: Dispatch<SetStateAction<number>>;
@@ -236,11 +246,12 @@ export const buildPostRebirthState = (input: BuildPostRebirthInput): PostRebirth
     const baseHeroLevel = Math.max(input.minHeroLevel ?? 1, resolveBaseHeroLevel(input.prestigeNodes));
     const startingGold = resolveStartingGold(input.prestigeNodes ?? undefined);
 
-    const preservedBuildingsSet = new Set(
-        Array.isArray(input.preservedBuildingIds)
+    const preservedBuildingsSet = new Set([
+        ...REBIRTH_KEPT_BUILDINGS,
+        ...(Array.isArray(input.preservedBuildingIds)
             ? input.preservedBuildingIds.filter((id): id is string => typeof id === 'string')
-            : []
-    );
+            : [])
+    ]);
     const preservedHeroId = typeof input.preservedHeroId === 'string' && input.preservedHeroId.length > 0
         ? input.preservedHeroId
         : null;
@@ -383,7 +394,7 @@ export function useRebirth(ctx: RebirthContext, options: RebirthOptions = {}) {
             });
         } catch (err) {
             const message = err instanceof Error ? err.message : String(err);
-            c.addLog(`Falha ao preparar Ascensão: ${message}`, 'error');
+            c.addLog(`Falha ao preparar o Renascimento: ${message}`, 'error');
             return {
                 success: false,
                 soulsGained: 0,
@@ -412,6 +423,7 @@ export function useRebirth(ctx: RebirthContext, options: RebirthOptions = {}) {
             c.setAchievements?.(nextState.achievements);
             c.setVoidAscensions?.(nextState.voidAscensions);
 
+            c.resetWorld?.(resolveStartingTowerFloor(c.prestigeNodes));
             c.onAscended?.();
             c.setPortalConfig(null);
 
@@ -431,7 +443,8 @@ export function useRebirth(ctx: RebirthContext, options: RebirthOptions = {}) {
                 voidAscensions: nextState.voidAscensions
             };
 
-            c.addLog(`Ascensão Concluída! Você obteve ${nextState.soulsGained} Almas Celestiais.`, 'achievement');
+            c.addLog(`Renascimento concluído! Você obteve ${nextState.soulsGained} Almas Celestiais.`, 'achievement');
+            c.addLog('A Vila recomeçou. Indústria, M.E.G. e Galáxia continuam de onde pararam.', 'info');
             if (opts.onLevelUpSound) {
                 opts.onLevelUpSound();
             } else {
@@ -469,7 +482,7 @@ export function useRebirth(ctx: RebirthContext, options: RebirthOptions = {}) {
                 ...prevSnapshot
             };
 
-            c.addLog(`Falha na Ascensão: ${message}. Progresso restaurado.`, 'error');
+            c.addLog(`Falha no Renascimento: ${message}. Progresso restaurado.`, 'error');
             return {
                 success: false,
                 soulsGained: 0,
@@ -486,11 +499,12 @@ export function useRebirth(ctx: RebirthContext, options: RebirthOptions = {}) {
         const soulsGained = getPotentialSouls();
 
         const warning = soulsGained > 0
-            ? 'O Ouro e o progresso do Boss serão reiniciados, mas você ganhará Almas Celestiais. Automações e melhorias permanentes serão preservadas.'
+            ? 'Ouro, itens, heróis, Pets, Chefe, Torre e Vila recomeçam, e você ganha Almas Celestiais. Indústria, M.E.G., Galáxia e melhorias permanentes continuam.'
             : 'Andar inicial sem Almas Celestiais suficientes para recompensa. Se confirmar agora, você receberá 0 Almas.';
 
         const config: RebirthPortalConfig = {
-            title: 'PORTAL DE ASCENSÃO',
+            kind: 'rebirth',
+            title: 'PORTAL DE RENASCIMENTO',
             message: 'Um portal de pura energia celestial se abre diante de você.',
             warning,
             soulsGained,
@@ -504,9 +518,90 @@ export function useRebirth(ctx: RebirthContext, options: RebirthOptions = {}) {
         return config;
     }, [confirmRebirth, getPotentialSouls]);
 
+    /** Única Ascensão do jogo: reinicia a camada 1 inteira em troca de poder permanente. */
+    const confirmAscension = useCallback((doctrineId?: DoctrineId): boolean => {
+        const c = ctxRef.current;
+        const opts = optionsRef.current;
+        const floor = toNonNegativeInt(c.towerFloor);
+        if (floor < ASCENSION_MIN_FLOOR) {
+            c.addLog(`Ascensão bloqueada: alcance o Andar ${ASCENSION_MIN_FLOOR} da Torre (atual: ${floor}).`, 'error');
+            return false;
+        }
+        if (!isValidDoctrineId(doctrineId)) {
+            c.addLog('Escolha uma Doutrina para ascender.', 'error');
+            return false;
+        }
+
+        const ascensions = toNonNegativeInt(c.voidAscensions) + 1;
+        const next = buildPostRebirthState({
+            boss: c.boss,
+            gold: c.gold,
+            souls: 0,
+            items: c.items,
+            heroes: c.heroes,
+            buildings: c.buildings,
+            // A Árvore Eterna zera antes: nada dela atravessa a Ascensão
+            prestigeNodes: {},
+            backroomsUnlockedTechs: c.backroomsUnlockedTechs,
+            voidAscensions: ascensions,
+            minHeroLevel: c.minHeroLevel,
+            heroTemplates: opts.heroTemplates,
+            buildingTemplates: opts.buildingTemplates,
+            initialBoss: opts.initialBoss
+        });
+        const reward = { divinity: ASCENSION_DIVINITY, voidMatter: getAscensionVoidMatter(floor) };
+
+        c.chooseDoctrine?.(doctrineId);
+        c.setSouls(0);
+        c.setGold(next.gold);
+        c.setBoss(next.boss);
+        c.setItems(next.items);
+        c.setHeroes(next.heroes);
+        c.setBuildings(next.buildings);
+        c.setVoidAscensions?.(ascensions);
+        c.resetWorld?.(1);
+        c.applyAscension?.(reward);
+        c.onAscended?.();
+        c.setPortalConfig(null);
+        // Um segundo clique antes do próximo render não ascende de novo
+        ctxRef.current = {
+            ...c, souls: 0, gold: next.gold, boss: next.boss, items: next.items, heroes: next.heroes,
+            buildings: next.buildings, prestigeNodes: {}, voidAscensions: ascensions, towerFloor: 1, doctrine: doctrineId
+        };
+
+        c.addLog(`Ascensão ${ascensions} concluída: +${reward.divinity} Divindade e +${reward.voidMatter} Matéria do Vazio.`, 'achievement');
+        const milestone = ASCENSION_MILESTONES.find(m => m.ascension === ascensions);
+        if (milestone) c.addLog(`Marco de Ascensão: ${milestone.title}. ${milestone.description}`, 'achievement');
+        if (opts.onLevelUpSound) opts.onLevelUpSound();
+        else soundManager.playLevelUp();
+        return true;
+    }, []);
+
+    const triggerAscension = useCallback((): RebirthPortalConfig | null => {
+        const c = ctxRef.current;
+        const floor = toNonNegativeInt(c.towerFloor);
+        if (floor < ASCENSION_MIN_FLOOR) {
+            c.addLog(`Ascensão bloqueada: alcance o Andar ${ASCENSION_MIN_FLOOR} da Torre (atual: ${floor}).`, 'error');
+            return null;
+        }
+        const config: RebirthPortalConfig = {
+            kind: 'ascension',
+            title: 'ASCENSÃO',
+            message: 'O ciclo inteiro se desfaz. O que você leva adiante é uma doutrina.',
+            warning: 'Almas, Árvore Eterna e talentos voltam a zero, junto com tudo o que o Renascer reinicia.',
+            rewardText: `+${ASCENSION_DIVINITY} Divindade, +${getAscensionVoidMatter(floor)} Matéria do Vazio e +1 Ascensão`,
+            offerDoctrine: true,
+            onConfirm: (_buildings, _hero, doctrineId) => { confirmAscension(doctrineId); }
+        };
+        c.setPortalConfig(config);
+        return config;
+    }, [confirmAscension]);
+
     return {
         getPotentialSouls,
         triggerRebirth,
-        confirmRebirth
+        confirmRebirth,
+        triggerAscension,
+        confirmAscension
     };
 }

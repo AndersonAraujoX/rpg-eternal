@@ -85,3 +85,19 @@ export function awardCombatPetsXp(pets: Pet[], xpGain: number): CombatPetXpAward
         leveledUp,
     };
 }
+
+/** Volta o pet ao nível 1 sem mexer na espécie, raridade ou genética: desfaz só o que `applyPetXp` somou. */
+export function resetPetLevel(pet: Pet): Pet {
+    const levels = Number.isFinite(pet.level) ? Math.max(0, Math.floor(pet.level) - 1) : 0;
+    const next: Pet = { ...pet, level: 1, xp: 0, maxXp: 100 * Math.max(1, pet.fusionCount || 1) };
+    if (levels === 0 || !pet.stats) return next;
+    const maxHp = Math.max(1, (pet.stats.maxHp || 0) - 5 * levels);
+    next.stats = {
+        ...pet.stats,
+        attack: Math.max(1, (pet.stats.attack || 0) - levels),
+        defense: Math.max(0, (pet.stats.defense || 0) - levels),
+        maxHp,
+        hp: maxHp
+    };
+    return next;
+}

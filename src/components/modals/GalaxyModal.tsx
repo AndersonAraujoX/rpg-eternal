@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { X, Globe, Star, Rocket, Zap, Package } from 'lucide-react';
+import { X, Globe, Star, Rocket, Package } from 'lucide-react';
 import type { GalaxySector, Spaceship } from '../../engine/types';
 import type { FusionLoops } from '../../hooks/useFusionLoops';
 import { DREADNOUGHT_TECH_ID, MAX_FLEET_SIZE, SECTORS, SHIP_BLUEPRINTS, SPACE_ORES } from '../../engine/spaceFleet';
@@ -17,9 +17,6 @@ interface GalaxyModalProps {
     starlightUpgrades: Record<string, number>;
     spaceship: Spaceship;
     onUpgradeShip: (part: 'shields' | 'engine' | 'scanners') => void;
-    towerFloor: number;
-    voidAscensions: number;
-    onAscend: () => void;
     onPreparePlanetaryRun: (sector: GalaxySector) => void;
     fusionLoops?: FusionLoops;
     industryInventory?: Record<string, number>;
@@ -32,11 +29,11 @@ interface GalaxyModalProps {
 
 export const GalaxyModal: React.FC<GalaxyModalProps> = ({
     isOpen, onClose, galaxy, onConquer, partyPower, starlightUpgrades, spaceship, onUpgradeShip,
-    towerFloor, voidAscensions, onAscend, onPreparePlanetaryRun, fusionLoops, industryInventory, megTechs, megFrontier,
+    onPreparePlanetaryRun, fusionLoops, industryInventory, megTechs, megFrontier,
     cosmicCycle, onOpenStarForge
 }) => {
     const [selectedSector, setSelectedSector] = useState<GalaxySector | null>(null);
-    const [view, setView] = useState<'map' | 'hangar' | 'fleet' | 'armada' | 'void'>('map');
+    const [view, setView] = useState<'map' | 'hangar' | 'fleet' | 'armada'>('map');
     const [shipTargetSectors, setShipTargetSectors] = useState<Record<string, string>>({});
 
     const steelPlates = Math.floor(industryInventory?.steel_plate || 0);
@@ -132,12 +129,6 @@ export const GalaxyModal: React.FC<GalaxyModalProps> = ({
                                 Armada
                             </button>
                         )}
-                        <button
-                            onClick={() => setView('void')}
-                            className={`flex items-center gap-2 px-4 py-2 rounded ${view === 'void' ? 'bg-amber-600 text-stone-950' : 'bg-stone-800 text-stone-400 hover:text-stone-100'}`}
-                        >
-                            <Zap size={18} /> Ascensão do Vazio
-                        </button>
                     </div>
 
                     <div className="text-sm tabular-nums text-stone-400 flex gap-4">
@@ -489,44 +480,6 @@ export const GalaxyModal: React.FC<GalaxyModalProps> = ({
                         </div>
                     ) : view === 'armada' && megFrontier ? (
                         <div className="p-6 h-full bg-stone-900 overflow-y-auto"><ArmadaPanel frontier={megFrontier} /></div>
-                    ) : view === 'void' ? (
-                        <div className="p-12 flex flex-col items-center justify-center h-full bg-stone-950 text-center">
-                            <h3 className="text-4xl font-bold text-stone-100 mb-4">Ascensão do Vazio</h3>
-                            <p className="text-stone-400 max-w-lg mb-8">
-                                Reinicie seu progresso atual para transcender o plano físico.
-                                Ganhe <span className="text-stone-200 font-bold">Poder do Vazio</span> permanente e desbloqueie segredos cósmicos.
-                            </p>
-
-                            <div className="bg-stone-900 border border-stone-700 p-6 rounded mb-8 w-full max-w-md">
-                                <div className="flex justify-between mb-2">
-                                    <span className="text-stone-400">Nível do Vazio Atual:</span>
-                                    <span className="text-stone-200 tabular-nums font-bold">{voidAscensions}</span>
-                                </div>
-                                <div className="flex justify-between mb-2">
-                                    <span className="text-stone-400">Andar da Torre Atual:</span>
-                                    <span className={`${towerFloor >= 100 ? 'text-emerald-400' : 'text-red-400'} tabular-nums`}>{towerFloor}</span>
-                                </div>
-                                <div className="flex justify-between mb-4">
-                                    <span className="text-stone-400">Andar Necessário:</span>
-                                    <span className={`${towerFloor >= 100 ? 'text-emerald-400' : 'text-red-400'} tabular-nums`}>100</span>
-                                </div>
-                                <div className="text-sm text-stone-400 border-t border-stone-700 pt-3">
-                                    A ascensão irá reiniciar: Ouro, Almas, Itens, Andar da Torre e Níveis dos Heróis.
-                                    <br/><span className="text-stone-200 font-bold mt-1 block">Ganho: +1 Divindade, +1 Ascensão do Vazio</span>
-                                </div>
-                            </div>
-
-                            <button
-                                onClick={onAscend}
-                                disabled={towerFloor < 100}
-                                className={`px-12 py-4 rounded font-bold text-xl transition-colors 
-                                    ${towerFloor >= 100
-                                        ? 'bg-stone-900 text-stone-100'
-                                        : 'bg-stone-800 text-stone-500 cursor-not-allowed border border-stone-700'}`}
-                            >
-                                {towerFloor >= 100 ? 'ASCENDER AO VAZIO' : `BLOQUEADO (Alcance Andar 100 — Atual: ${towerFloor})`}
-                            </button>
-                        </div>
                     ) : (
                         // FALLBACK FOR OTHER VIEWS
                         <div className="p-8">...</div>

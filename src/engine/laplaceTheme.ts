@@ -206,3 +206,59 @@ export const getLaplaceTheme = (
     }
     return LAPLACE_THEMES[resolveLaplaceThemeIdForFloor(floor)];
 };
+
+export const LAPLACE_THEME_STORAGE_KEY = 'eternal_rpg_laplace_theme';
+export const LAPLACE_THEME_CHANGE_EVENT = 'laplace-theme-change';
+
+export const isValidLaplaceThemeSelection = (
+    value: unknown
+): value is LaplaceThemeSelection =>
+    value === 'auto' || (typeof value === 'string' && value in LAPLACE_THEMES);
+
+export const loadLaplaceThemeSelection = (
+    storage?: Pick<Storage, 'getItem'> | null
+): LaplaceThemeSelection => {
+    const target =
+        storage !== undefined
+            ? storage
+            : typeof window !== 'undefined'
+                ? window.localStorage
+                : null;
+    if (!target) return 'auto';
+    try {
+        const raw = target.getItem(LAPLACE_THEME_STORAGE_KEY);
+        return isValidLaplaceThemeSelection(raw) ? raw : 'auto';
+    } catch {
+        return 'auto';
+    }
+};
+
+export const saveLaplaceThemeSelection = (
+    selection: LaplaceThemeSelection,
+    storage?: Pick<Storage, 'setItem'> | null
+): LaplaceThemeSelection => {
+    const safe: LaplaceThemeSelection = isValidLaplaceThemeSelection(selection)
+        ? selection
+        : 'auto';
+    const target =
+        storage !== undefined
+            ? storage
+            : typeof window !== 'undefined'
+                ? window.localStorage
+                : null;
+    if (target) {
+        try {
+            target.setItem(LAPLACE_THEME_STORAGE_KEY, safe);
+        } catch {
+            // ignore storage quota/privacy errors
+        }
+    }
+    if (typeof window !== 'undefined') {
+        window.dispatchEvent(
+            new CustomEvent<LaplaceThemeSelection>(LAPLACE_THEME_CHANGE_EVENT, {
+                detail: safe,
+            })
+        );
+    }
+    return safe;
+};

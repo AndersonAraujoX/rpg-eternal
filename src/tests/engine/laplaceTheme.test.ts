@@ -1,9 +1,14 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import {
     LAPLACE_THEMES,
+    LAPLACE_THEME_CHANGE_EVENT,
     LAPLACE_THEME_IDS,
+    LAPLACE_THEME_STORAGE_KEY,
     getLaplaceTheme,
+    isValidLaplaceThemeSelection,
+    loadLaplaceThemeSelection,
     resolveLaplaceThemeIdForFloor,
+    saveLaplaceThemeSelection,
     type LaplaceThemeId,
     type LaplaceThemeSelection,
 } from '../../engine/laplaceTheme';
@@ -189,5 +194,43 @@ describe('laplaceTheme (AAA)', () => {
         expect(getLaplaceThemePortrait('invalid' as LaplaceThemeId, 'happy')).toBe(
             LAPLACE_THEME_MOOD_PORTRAITS.steampunk.happy
         );
+    });
+
+    it('persists and loads theme selection safely with injected storage and emits change event', () => {
+        // Arrange
+        const store = new Map<string, string>();
+        const mockStorage = {
+            getItem: vi.fn((k: string) => store.get(k) ?? null),
+            setItem: vi.fn((k: string, v: string) => { store.set(k, v); }),
+        };
+        const brokenStorage = {
+            getItem: vi.fn(() => { throw new Error('denied'); }),
+            setItem: vi.fn(() => { throw new Error('quota'); }),
+        };
+        const events: string[] = [];
+        const listener = (e: Event) => {
+            events.push(String((e as CustomEvent).detail));
+        };
+        window.addEventListener(LAPLACE_THEME_CHANGE_EVENT, listener);
+
+        // Act
+        const saved = saveLaplaceThemeSelection('cyberpunk', mockStorage);
+        const loaded = loadLaplaceThemeSelection(mockStorage);
+        const invalidSaved = saveLaplaceThemeSelection('bad_theme' as LaplaceThemeSelection, mockStorage);
+        const fromBroken = loadLaplaceThemeSelection(brokenStorage);
+        const safeAfterBrokenSave = saveLaplaceThemeSelection('modern', brokenStorage);
+
+        window.removeEventListener(LAPLACE_THEME_CHANGE_EVENT, listener);
+
+        // Assert
+        expect(isValidLaplaceThemeSelection('retro_future')).toBe(true);
+        expect(isValidLaplaceThemeSelection('nope')).toBe(false);
+        expect(saved).toBe('cyberpunk');
+        expect(loaded).toBe('cyberpunk');
+        expect(invalidSaved).toBe('auto');
+        expect(mockStorage.setItem).toHaveBeenCalledWith(LAPLACE_THEME_STORAGE_KEY, 'cyberpunk');
+        expect(fromBroken).toBe('auto');
+        expect(safeAfterBrokenSave).toBe('modern');
+        expect(events).toEqual(['cyberpunk', 'auto', 'modern']);
     });
 });
