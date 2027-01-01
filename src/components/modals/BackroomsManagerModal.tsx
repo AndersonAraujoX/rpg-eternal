@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, Wrench, UserPlus, Compass, Zap, Award, Activity, Radio, AlertTriangle, Skull, CheckCircle2, Sparkles, Tv, Layers, Globe, Lock, Droplets, Bug, FlaskConical, Gem } from 'lucide-react';
+import { X, Wrench, UserPlus, Compass, Zap, Activity, Radio, AlertTriangle, Skull, CheckCircle2, Sparkles, Tv, Layers, Globe, Lock, Droplets, Bug, FlaskConical, Gem } from 'lucide-react';
 import type { 
     BackroomsClass, BackroomsExplorer, BackroomsOutpost, BackroomsResources, ContainedEntity, SectorModules, NoclipEvent 
 } from '../../engine/backrooms';
@@ -9,6 +9,9 @@ import {
 } from '../../engine/backrooms';
 import { MEG_ROLE_LABELS, getFeatureFloor, getMegEra, getProfession, isComputerEra, isMegFeatureUnlocked } from '../../engine/megEras';
 import { NO_GUILD, getMegGate, suggestMegNextStep, type MegGuildStatus } from '../../engine/megAdvisor';
+import { MegSectionBar, MegTabBar } from '../backrooms/MegTabBar';
+import { ScpSitePanel, type ScpSite } from '../backrooms/ScpSitePanel';
+import type { MegSection, MegSectionStatus } from '../../engine/megTabs';
 import { MegEraPanel } from '../backrooms/MegEraPanel';
 import { describeContainment, planContainment } from '../../engine/megContainment';
 import { MegHeroSlots } from '../backrooms/MegHeroSlots';
@@ -82,16 +85,24 @@ interface BackroomsManagerModalProps {
     liminalMarket?: LiminalMarketHook;
     megFrontier?: MegFrontier;
     isSoundOn?: boolean;
+    /** Área mostrada ao abrir; sem ela, uma brecha no Sítio-19 vem primeiro */
+    initialSection?: MegSection;
+    /** Sítio-19 e SCP-914; sem ele a área não aparece */
+    scpSite?: ScpSite;
+    scpOpen?: boolean;
 }
 
 export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
     isOpen, onClose, explorers: roster, heroes = [], outpost, resources, logs, unlockedTechs = [],
     floor, floorProgress, bossHp, containedEntities = [], sectorModules = {},
     activeNoclipEvent = null, dimensionalInstability = 0, laplaceState, heroPower = 50, guildStatus = NO_GUILD, onNavigate,
-    actions, currentTutorialIndex, liminalMarket, megFrontier, isSoundOn = true
+    actions, currentTutorialIndex, liminalMarket, megFrontier, isSoundOn = true,
+    initialSection, scpSite, scpOpen = false
 }) => {
     const [selectedLevelForExp, setSelectedLevelForExp] = useState<Record<string, string>>({});
-    const [activeTab, setActiveTab] = useState<'exploradores' | 'entidades' | 'conquista' | 'noclip' | 'instabilidade' | 'techTree' | 'marcos' | 'contrabando' | 'deepDive' | 'laplace'>('exploradores');
+    const [activeTab, setActiveTab] = useState<MegSection>(
+        initialSection ?? (scpOpen && scpSite?.scpFoundation?.activeBreach ? 'sitio19' : 'exploradores')
+    );
     const resolvedLaplaceState = laplaceState ?? createInitialLaplaceState();
     const laplaceOpen = isLaplaceUnlocked(floor);
     const laplaceStage = getLaplaceStage(floor);
@@ -137,6 +148,23 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
     // O que já foi construído ou descoberto continua acessível em saves antigos
     const fortificationsOpen = isMegFeatureUnlocked('fortifications', floor) || Object.keys(sectorModules).length > 0;
     const noclipOpen = isMegFeatureUnlocked('noclip', floor) || activeNoclipEvent !== null;
+    const onFloor = (n: number) => `andar ${n}`;
+    const sectionStatus: Record<MegSection, MegSectionStatus> = {
+        exploradores: { label: `Agentes (${explorers.length})` },
+        deepDive: { label: 'Deep-Dive', hidden: !megFrontier },
+        laplace: { label: laplaceStage === 'director' ? 'Diretor Laplace' : 'Laplace', locked: laplaceOpen ? undefined : onFloor(LAPLACE_UNLOCK_FLOOR) },
+        entidades: { label: `Bestiário (${containedEntities.length}/${BACKROOMS_ENTITIES.length})` },
+        sitio19: {
+            label: 'Sítio-19 e SCP-914', hidden: !scpSite, locked: scpOpen ? undefined : 'instale uma máquina na Indústria',
+            alert: Boolean(scpOpen && scpSite?.scpFoundation?.activeBreach)
+        },
+        techTree: { label: 'Tech Tree' },
+        marcos: { label: 'Marcos' },
+        instabilidade: { label: `Fendas (${dimensionalInstability.toFixed(0)}%)`, alert: dimensionalInstability >= 80 },
+        noclip: { label: 'Salas Secretas', locked: noclipOpen ? undefined : onFloor(getFeatureFloor('noclip')), alert: activeNoclipEvent !== null },
+        conquista: { label: 'Fortificações', locked: fortificationsOpen ? undefined : onFloor(getFeatureFloor('fortifications')) },
+        contrabando: { label: 'Contrabando', hidden: !liminalMarket }
+    };
     const sortedEntities = [...BACKROOMS_ENTITIES].sort((a, b) => a.minFloor - b.minFloor);
 
     return (
@@ -249,119 +277,7 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
 
                 {/* Fixed Terminal Navigation Tabs */}
                 <div className="bg-stone-950 px-3 md:px-4 py-1.5 border-b border-stone-700 flex flex-wrap justify-between items-center gap-2 text-[10px] md:text-xs font-bold shrink-0 z-20 overflow-x-auto">
-                    <div className="flex flex-wrap gap-1 md:gap-1.5">
-                        <button
-                            onClick={() => setActiveTab('exploradores')}
-                            className={`px-2.5 py-1 rounded-t border-t-2 border-x-2 transition-colors flex items-center gap-1 ${
-                                activeTab === 'exploradores'
-                                    ? 'bg-amber-600 text-stone-950 border-amber-500 font-bold'
-                                    : 'bg-transparent text-stone-300 border-stone-700 hover:border-stone-500'
-                            }`}
-                        >
-                            <Radio size={12} /> [01] ESQUADRÃO ({explorers.length})
-                        </button>
-                        <button
-                            onClick={() => setActiveTab('entidades')}
-                            className={`px-2.5 py-1 rounded-t border-t-2 border-x-2 transition-colors flex items-center gap-1 ${
-                                activeTab === 'entidades'
-                                    ? 'bg-amber-600 text-stone-950 border-amber-500 font-bold'
-                                    : 'bg-transparent text-stone-300 border-stone-700 hover:border-stone-500'
-                            }`}
-                        >
-                            <Skull size={12} /> [02] BESTIÁRIO ({containedEntities.length}/{BACKROOMS_ENTITIES.length})
-                        </button>
-                        <button
-                            onClick={() => setActiveTab('conquista')}
-                            disabled={!fortificationsOpen}
-                            title={fortificationsOpen ? undefined : `Disponível no andar ${getFeatureFloor('fortifications')}`}
-                            className={`px-2.5 py-1 rounded-t border-t-2 border-x-2 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center gap-1 ${
-                                activeTab === 'conquista'
-                                    ? 'bg-amber-600 text-stone-950 border-amber-500 font-bold'
-                                    : 'bg-transparent text-stone-300 border-stone-700 hover:border-stone-500'
-                            }`}
-                        >
-                            {fortificationsOpen ? <Layers size={12} /> : <Lock size={12} />} [03] FORTIFICAÇÕES{fortificationsOpen ? '' : ` (ANDAR ${getFeatureFloor('fortifications')})`}
-                        </button>
-                        <button
-                            onClick={() => setActiveTab('noclip')}
-                            disabled={!noclipOpen}
-                            title={noclipOpen ? undefined : `Disponível no andar ${getFeatureFloor('noclip')}`}
-                            className={`px-2.5 py-1 rounded-t border-t-2 border-x-2 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center gap-1 ${
-                                activeTab === 'noclip'
-                                    ? 'bg-amber-600 text-stone-950 border-amber-500 font-bold'
-                                    : 'bg-transparent text-stone-300 border-stone-700 hover:border-stone-500'
-                            }`}
-                        >
-                            {noclipOpen ? <Globe size={12} /> : <Lock size={12} />} [04] SALAS SECRETAS{noclipOpen ? (activeNoclipEvent ? ' (1)' : '') : ` (ANDAR ${getFeatureFloor('noclip')})`}
-                        </button>
-                        <button
-                            onClick={() => setActiveTab('instabilidade')}
-                            className={`px-2.5 py-1 rounded-t border-t-2 border-x-2 transition-colors flex items-center gap-1 ${
-                                activeTab === 'instabilidade'
-                                    ? 'bg-red-600 text-stone-100 border-red-300 font-bold'
-                                    : 'bg-transparent text-red-400 border-red-800 hover:border-red-800'
-                            }`}
-                        >
-                            <AlertTriangle size={12} /> [05] FENDAS & VILA
-                        </button>
-                        <button
-                            onClick={() => setActiveTab('techTree')}
-                            className={`px-2.5 py-1 rounded-t border-t-2 border-x-2 transition-colors flex items-center gap-1 ${
-                                activeTab === 'techTree'
-                                    ? 'bg-amber-600 text-stone-950 border-amber-500 font-bold'
-                                    : 'bg-transparent text-stone-300 border-stone-700 hover:border-stone-500'
-                            }`}
-                        >
-                            <Zap size={12} /> [06] TECH TREE
-                        </button>
-                        <button
-                            onClick={() => setActiveTab('marcos')}
-                            className={`px-2.5 py-1 rounded-t border-t-2 border-x-2 transition-colors flex items-center gap-1 ${
-                                activeTab === 'marcos'
-                                    ? 'bg-amber-600 text-stone-950 border-amber-500 font-bold'
-                                    : 'bg-transparent text-stone-300 border-stone-700 hover:border-stone-500'
-                            }`}
-                        >
-                            <Award size={12} /> [07] MARCOS
-                        </button>
-                        {liminalMarket && (
-                            <button
-                                onClick={() => setActiveTab('contrabando')}
-                                className={`px-2.5 py-1 rounded-t border-t-2 border-x-2 transition-colors flex items-center gap-1 ${
-                                    activeTab === 'contrabando'
-                                        ? 'bg-amber-600 text-stone-950 border-amber-500 font-bold'
-                                        : 'bg-transparent text-stone-200 border-stone-700 hover:border-stone-500'
-                                }`}
-                            >
-                                Contrabando
-                            </button>
-                        )}
-                        {megFrontier && (
-                            <button
-                                onClick={() => setActiveTab('deepDive')}
-                                className={`px-2.5 py-1 rounded-t border-t-2 border-x-2 transition-colors flex items-center gap-1 ${
-                                    activeTab === 'deepDive'
-                                        ? 'bg-amber-600 text-stone-950 border-amber-500 font-bold'
-                                        : 'bg-transparent text-stone-200 border-stone-700 hover:border-stone-500'
-                                }`}
-                            >
-                                Deep-Dive
-                            </button>
-                        )}
-                        <button
-                            data-testid="backrooms-tab-laplace"
-                            onClick={() => setActiveTab('laplace')}
-                            className={`px-2.5 py-1 rounded-t border-t-2 border-x-2 transition-colors flex items-center gap-1 ${
-                                activeTab === 'laplace'
-                                    ? 'bg-amber-600 text-stone-950 border-amber-500 font-bold'
-                                    : laplaceOpen
-                                        ? 'bg-transparent text-amber-300 border-amber-700/70 hover:border-amber-500'
-                                        : 'bg-transparent text-stone-400 border-stone-700 hover:border-stone-500'
-                            }`}
-                        >
-                            {laplaceOpen ? <Compass size={12} /> : <Lock size={12} />} [08] {laplaceStage === 'director' ? 'DIRETOR LAPLACE' : 'LAPLACE'}{laplaceOpen ? '' : ` (ANDAR ${LAPLACE_UNLOCK_FLOOR})`}
-                        </button>
-                    </div>
+                    <MegTabBar section={activeTab} status={sectionStatus} onSelect={setActiveTab} />
 
                     {/* Status: Depth & Progress */}
                     <div className="flex items-center gap-2 text-[10px] md:text-xs">
@@ -380,6 +296,8 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
                         </div>
                     </div>
                 </div>
+
+                <MegSectionBar section={activeTab} status={sectionStatus} onSelect={setActiveTab} />
 
                 {/* Body Container */}
                 <div className="flex-1 min-h-0 overflow-y-auto custom-scroll bg-stone-950 flex flex-col z-10">
@@ -530,7 +448,7 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
                         <NpcInstructorWidget currentTutorialIndex={currentTutorialIndex} />
                     )}
 
-                    {/* TAB 1: Exploradores & Esquadrão */}
+                    {/* Exploradores & Esquadrão */}
                     {activeTab === 'exploradores' && (
                         <div className="p-3 md:p-4 flex flex-col lg:flex-row gap-4">
                             {/* Column 1: Recruitment & Explorers list */}
@@ -923,7 +841,7 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
                         </div>
                     )}
 
-                    {/* TAB 2: Bestiário & Câmaras de Contenção */}
+                    {/* Bestiário & Câmaras de Contenção */}
                     {activeTab === 'entidades' && (
                         <div className="p-3 md:p-4 flex flex-col gap-4">
                             <div className="border-b border-stone-700 pb-2 flex justify-between items-center flex-wrap gap-2">
@@ -1044,7 +962,11 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
                         </div>
                     )}
 
-                    {/* TAB 3: Conquista de Andares & Fortificações */}
+                    {activeTab === 'sitio19' && scpSite && (
+                        <div className="p-3 md:p-4"><ScpSitePanel site={scpSite} heroes={heroes} partyPower={heroPower} /></div>
+                    )}
+
+                    {/* Conquista de Andares & Fortificações */}
                     {activeTab === 'conquista' && (
                         <div className="p-3 md:p-4 flex flex-col gap-4">
                             <div className="border-b border-stone-700 pb-2">
@@ -1143,7 +1065,7 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
                         </div>
                     )}
 
-                    {/* TAB 4: Salas Secretas & Noclip */}
+                    {/* Salas Secretas & Noclip */}
                     {activeTab === 'noclip' && (
                         <div className="p-3 md:p-4 flex flex-col gap-4">
                             <div className="border-b border-stone-700 pb-2">
@@ -1193,7 +1115,7 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
                         </div>
                     )}
 
-                    {/* TAB 5: Instabilidade Dimensional & Invasões de Fenda */}
+                    {/* Instabilidade Dimensional & Invasões de Fenda */}
                     {activeTab === 'instabilidade' && (
                         <div className="p-3 md:p-4 flex flex-col gap-4">
                             <div className="border-b border-red-800 pb-2">
@@ -1280,7 +1202,7 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
                         </div>
                     )}
 
-                    {/* TAB 6: Limiar Tech Tree */}
+                    {/* Limiar Tech Tree */}
                     {activeTab === 'techTree' && (
                         <div className="p-3 md:p-4">
                             <BackroomsTechTree
@@ -1294,7 +1216,7 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
                         </div>
                     )}
 
-                    {/* TAB 7: Marcos & Sinergias Globais */}
+                    {/* Marcos & Sinergias Globais */}
                     {activeTab === 'marcos' && (
                         <div className="p-3 md:p-4">
                             <BackroomsMilestones
@@ -1323,7 +1245,7 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
                         </div>
                     )}
 
-                    {/* TAB 8: Mercado Negro & Contrabando */}
+                    {/* Mercado Negro & Contrabando */}
                     {activeTab === 'contrabando' && liminalMarket && (
                         <div className="p-3 md:p-4 flex flex-col gap-4">
                             <div className="border-b border-stone-700 pb-2 flex flex-wrap justify-between items-center gap-2">
@@ -1347,7 +1269,7 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
 
                             {!liminalMarket.isBlackMarketUnlocked && (
                                 <div className="bg-stone-900 border border-amber-600 text-stone-200 p-3 rounded text-xs">
-                                    Pesquise <strong>"Rotas do Mercado Negro"</strong> (<code>tech_black_market</code>) na aba TECH TREE para liberar lances e despacho de comboios.
+                                    Pesquise <strong>"Rotas do Mercado Negro"</strong> (<code>tech_black_market</code>) em Tech Tree & Marcos para liberar lances e despacho de comboios.
                                 </div>
                             )}
 

@@ -85,9 +85,9 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
         npcName: 'Cientista Dra. Evelyn & Ella',
         npcAvatar: '🔬',
         npcRole: 'Pesquisadora Chefe M.E.G.',
-        dialogue: 'Excelente trabalho! A base do Posto M.E.G. foi assentada. Agora precisamos fabricar suprimentos vitais de sobrevivência. Vá ao Terminal M.E.G. (aba de Pesquisa de Tecnologias) e pesquise a "Destilação Alquímica" para refinarmos Água de Amêndoa a partir de amostras liminares!',
+        dialogue: 'Excelente trabalho! A base do Posto M.E.G. foi assentada. Agora precisamos fabricar suprimentos vitais de sobrevivência. Vá ao Terminal M.E.G. (aba Tech Tree & Marcos) e pesquise a "Destilação Alquímica" para refinarmos Água de Amêndoa a partir de amostras liminares!',
         hint: 'Na M.E.G., contenha o Rato-Rei das Catacumbas no Bestiário e depois pesquise Destilação Alquímica em Tech Tree.',
-        objectiveDescription: 'Pesquise a tecnologia "Destilação Alquímica" na aba de Pesquisas de Tecnologia.',
+        objectiveDescription: 'Pesquise a tecnologia "Destilação Alquímica" na aba Tech Tree & Marcos do M.E.G.',
         targetModal: 'backrooms',
         actionLabel: 'Abrir Terminal M.E.G.',
         checkCondition: (state: any) => {

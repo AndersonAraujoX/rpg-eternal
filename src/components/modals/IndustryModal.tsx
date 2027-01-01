@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Settings, Zap, Package, Beaker, Plus, Trash2, Cpu, Rocket, CheckCircle2, Lock, Play, ClipboardList, ShieldAlert, AlertTriangle, Activity, Radio, Wrench, X, Layers, ChevronDown, ChevronUp } from 'lucide-react';
+import { Settings, Swords, Zap, Package, Beaker, Plus, Trash2, Cpu, Rocket, CheckCircle2, Lock, Play, ClipboardList, ShieldAlert, Wrench, X, Layers, ChevronDown, ChevronUp } from 'lucide-react';
 import { MACHINES, RECIPES, INDUSTRY_ITEMS, FACTORIO_TECHS, countMachines, getBoostedLines, getLineEffects, getMachinePrice, getPowerDraw, type LineStatus, type MachineInfo, type MachineNode, type TechNode } from '../../engine/industry';
 import {
     INDUSTRY_BLUEPRINTS,
@@ -14,16 +14,17 @@ import {
     formatLogisticsCost, getDroneCost, getStorageCost, type Logistics
 } from '../../hooks/useLogistics';
 import { DRONE_SPECS, type DroneTier } from '../../engine/logisticsNetwork';
-import type { Scp914Mode, ScpAnomaly } from '../../engine/types';
 import { getLineFix, getRecipeLockText, type LineFix, type RecipeAccess } from '../../engine/industryDiagnosis';
 import { ROCKET_SPEED_BONUS, SPACE_PRODUCTIVITY_BONUS, SPACE_TECH_ID, getTechPoints } from '../../engine/industryProgress';
 import { ORDER_CLIENTS, getOrder, type IndustryOrder, type OrderClient, type OrderReward } from '../../engine/industryOrders';
+import { ArsenalPanel } from '../industry/ArsenalPanel';
+import type { ArsenalLineId } from '../../engine/arsenal';
 import { OrdersPanel } from '../industry/OrdersPanel';
 import { LinePriorityPicker, LineStatusRow } from '../industry/LineStatusRow';
 import { BeaconTargets } from '../industry/BeaconTargets';
 import { ModuleSlots } from '../industry/ModuleSlots';
 import { describeLock, getDroneLock, getMachineLock } from '../../engine/industryMachines';
-import { INITIAL_SCP_STATE, checkScpUnlockCondition, calculateScpPassiveBuffs } from '../../engine/scpFoundation';
+import { INITIAL_SCP_STATE, checkScpUnlockCondition } from '../../engine/scpFoundation';
 import { LaplaceIndustryAdvisor } from '../industry/LaplaceIndustryAdvisor';
 import type { LaplaceIndustryActionTarget } from '../../engine/laplaceIndustryAdvisor';
 import type { LaplaceVoiceCuePlayer } from '../../engine/laplaceVoiceCue';
@@ -42,13 +43,9 @@ interface IndustryModalProps {
         launchRocket: () => boolean;
         setBeltTier: (tier: 'yellow' | 'red' | 'blue') => void;
         setInserterTier: (tier: 'basic' | 'fast' | 'stack') => void;
-        toggleScpChamber?: (anomalyId: string) => void;
-        assignHeroToScp?: (anomalyId: string, heroId: string | null) => void;
-        executeScp914?: (inputItemId: string, mode: Scp914Mode) => any;
-        respondToBreach?: (anomalyId: string, method: 'blast_doors' | 'mtf_strike' | 'sedative', partyPower?: number) => { success: boolean; message: string };
-        unlockScpSite?: () => void;
         deliverOrder?: (order: IndustryOrder, access: RecipeAccess) => boolean;
         skipOrder?: (client: OrderClient, access: RecipeAccess) => void;
+        toggleArsenal?: (id: ArsenalLineId) => void;
     };
     gold: number;
     buyMachine: (cost: number, execute: () => void) => void;
@@ -59,8 +56,10 @@ interface IndustryModalProps {
     onOrderReward?: (reward: OrderReward) => void;
     backroomsFloor?: number;
     backroomsUnlockedTechs?: string[];
-    heroes?: any[];
-    partyPower?: number;
+    /** As câmaras ficam no Terminal M.E.G.; aqui só há o atalho */
+    onOpenScpSite?: () => void;
+    /** Há heróis lutando: o Arsenal só gasta itens nesse caso */
+    fighting?: boolean;
     /** Rede de drones; sem ela a aba Logística não aparece */
     logistics?: Logistics;
     isSoundOn?: boolean;
@@ -211,13 +210,13 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
     onOrderReward,
     backroomsFloor = 1,
     backroomsUnlockedTechs = [],
-    heroes = [],
-    partyPower = 1000,
+    onOpenScpSite,
+    fighting = false,
     logistics,
     isSoundOn = true,
     laplaceVoicePlayer,
 }) => {
-    const [activeTab, setActiveTab] = useState<'factory' | 'orders' | 'research' | 'scp_site' | 'logistics'>('factory');
+    const [activeTab, setActiveTab] = useState<'factory' | 'orders' | 'arsenal' | 'research' | 'logistics'>('factory');
     const [researchSubTab, setResearchSubTab] = useState<'tree' | 'rocket'>('tree');
     const [showPowerDrawer, setShowPowerDrawer] = useState(false);
     const [showAllInventory, setShowAllInventory] = useState(false);
@@ -225,10 +224,6 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
     const [showFutureTechs, setShowFutureTechs] = useState(false);
     const [itemFilter, setItemFilter] = useState<'all' | 'raw' | 'intermediate' | 'science' | 'advanced'>('all');
     const [launchMessage, setLaunchMessage] = useState<string | null>(null);
-    const [scp914Item, setScp914Item] = useState<string>('iron_ingot');
-    const [scp914Mode, setScp914Mode] = useState<Scp914Mode>('Fine');
-    const [scp914Message, setScp914Message] = useState<string | null>(null);
-    const [breachResponseMsg, setBreachResponseMsg] = useState<string | null>(null);
 
     if (!isOpen) return null;
 
@@ -247,12 +242,7 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
         changeModules,
         startResearch, 
         buildRocketPart, 
-        launchRocket,
-        toggleScpChamber,
-        assignHeroToScp,
-        executeScp914,
-        respondToBreach,
-        unlockScpSite
+        launchRocket
     } = industryState;
 
     const scpFoundation = industryState.scpFoundation || INITIAL_SCP_STATE;
@@ -260,7 +250,6 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
         scpFoundation.unlocked ||
         checkScpUnlockCondition({ nodes, unlockedTechs }, [], backroomsFloor)
     );
-    const scpPassiveBuffs = calculateScpPassiveBuffs(scpFoundation.anomalies);
 
     const activeTech = activeResearch ? FACTORIO_TECHS.find(t => t.id === activeResearch) : null;
     const activeProgress = activeTech ? (researchProgress[activeTech.id] || 0) : 0;
@@ -289,6 +278,7 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
         const order = orderClients[client] ? getOrder(client, industryState.orders, recipeAccess) : null;
         return order !== null && (inventory[order.itemId] || 0) >= order.amount;
     }).length;
+    const stalledArsenal = (industryState.arsenal?.enabled ?? []).filter(id => !industryState.arsenal?.running.includes(id)).length;
     const boostedLines = getBoostedLines(nodes);
     const priceOf = (machine: MachineInfo) => getMachinePrice(machine, countMachines(nodes, machine.id));
     const lineStatus: Record<string, LineStatus> = metrics.lineStatus ?? {};
@@ -405,6 +395,16 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                             <span className="bg-amber-600 text-stone-950 text-[10px] px-1.5 rounded">{readyOrders === 1 ? '1 pronta' : `${readyOrders} prontas`}</span>
                         )}
                     </button>
+                    <button
+                        data-testid="industry-arsenal-tab-btn"
+                        onClick={() => setActiveTab('arsenal')}
+                        className={`px-4 py-2 rounded font-bold text-xs flex items-center gap-2 transition-colors ${activeTab === 'arsenal' ? 'bg-amber-600 text-stone-950' : 'bg-stone-800 text-stone-400 hover:bg-stone-700'}`}
+                    >
+                        <Swords size={16} aria-hidden /> Arsenal
+                        {fighting && stalledArsenal > 0 && activeTab !== 'arsenal' && (
+                            <span className="bg-red-700 text-stone-100 text-[10px] px-1.5 rounded">{stalledArsenal === 1 ? '1 parada' : `${stalledArsenal} paradas`}</span>
+                        )}
+                    </button>
                     <button 
                         onClick={() => setActiveTab('research')} 
                         className={`px-4 py-2 rounded font-bold text-xs flex items-center gap-2 transition-colors relative ${activeTab === 'research' ? 'bg-amber-600 text-stone-950' : 'bg-stone-800 text-stone-400 hover:bg-stone-700'}`}
@@ -428,26 +428,17 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                     )}
                     <button 
                         data-testid="industry-scp-tab-btn"
-                        onClick={() => {
-                            if (isScpUnlocked) {
-                                setActiveTab('scp_site');
-                                if (!scpFoundation.unlocked) {
-                                    unlockScpSite?.();
-                                }
-                            }
-                        }} 
-                        disabled={!isScpUnlocked}
-                        title={isScpUnlocked ? "Acessar Instalação Subterrânea de Contenção SCP" : "Requer Automação I ou ao menos 1 Máquina Operacional"}
+                        onClick={onOpenScpSite}
+                        disabled={!isScpUnlocked || !onOpenScpSite}
+                        title={isScpUnlocked ? "Abre o Sítio-19 no Terminal M.E.G., em Contenção & Anomalias" : "Requer Automação I ou ao menos 1 Máquina Operacional"}
                         className={`px-4 py-2 rounded font-bold text-xs flex items-center gap-2 transition-colors relative ${
                             !isScpUnlocked
                                 ? 'bg-stone-900 text-stone-500 border border-stone-700 cursor-not-allowed opacity-60'
-                                : activeTab === 'scp_site'
-                                    ? 'bg-red-700 text-stone-100 border border-red-500'
-                                    : 'bg-stone-800 text-red-400 border border-red-800 hover:bg-red-950 hover:text-red-200'
+                                : 'bg-stone-800 text-red-400 border border-red-800 hover:bg-red-950 hover:text-red-200'
                         }`}
                     >
                         <ShieldAlert size={16} className={isScpUnlocked ? 'text-red-400' : 'text-stone-400'} />
-                        <span>Subsolo: Sítio-19</span>
+                        <span>Sítio-19 (M.E.G.)</span>
                         {!isScpUnlocked && <Lock size={12} className="text-stone-400" />}
                         {isScpUnlocked && scpFoundation.activeBreach && (
                             <span className="w-2 h-2 rounded-full bg-red-500" />
@@ -478,12 +469,7 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                                 setActiveTab('factory');
                                 setShowPowerDrawer(true);
                             } else if (target === 'scp_site') {
-                                if (isScpUnlocked) {
-                                    setActiveTab('scp_site');
-                                    if (!scpFoundation.unlocked) {
-                                        unlockScpSite?.();
-                                    }
-                                }
+                                if (isScpUnlocked) onOpenScpSite?.();
                             } else {
                                 setActiveTab(target);
                             }
@@ -882,6 +868,17 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                         />
                     )}
 
+                    {activeTab === 'arsenal' && (
+                        <ArsenalPanel
+                            arsenal={industryState.arsenal}
+                            inventory={inventory}
+                            netPerSecond={itemId => (metrics.flowPerSecond?.[itemId] || 0) * (industryState.tickSpeed ?? 1)}
+                            access={recipeAccess}
+                            fighting={fighting}
+                            onToggle={id => industryState.toggleArsenal?.(id)}
+                        />
+                    )}
+
                     {activeTab === 'logistics' && logistics && <LogisticsPanel logistics={logistics} megTechs={backroomsUnlockedTechs} />}
 
                     {/* ── TAB 2: PESQUISA & FOGUETE ────────────────────────────────── */}
@@ -1111,399 +1108,6 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                             )}
                         </div>
                     )}
-
-                    {/* ── TAB 6: SUBSOLO SÍTIO-19 (CONTENÇÃO SCP) ────────────────── */}
-                    {activeTab === 'scp_site' && (
-                        <div className="space-y-6">
-                            {/* Header do Sítio-19 */}
-                            <div className="bg-stone-900 p-4 rounded border border-red-800 flex flex-col md:flex-row md:items-center justify-between gap-4">
-                                <div className="flex items-center gap-3">
-                                    <div className="w-12 h-12 rounded bg-red-950 border border-red-800 flex items-center justify-center text-2xl">
-                                        <ShieldAlert size={20} aria-hidden />
-                                    </div>
-                                    <div>
-                                        <div className="flex items-center gap-2">
-                                            <h3 className="text-lg font-bold text-red-400 tabular-nums">
-                                                SÍTIO-19 • INSTALAÇÃO SUBTERRÂNEA SCP
-                                            </h3>
-                                            <span className="text-[10px] bg-red-950 text-red-200 border border-red-800 px-2 py-0.5 rounded tabular-nums font-bold">
-                                                NÍVEL -4 FACTORIO
-                                            </span>
-                                        </div>
-                                        <p className="text-xs text-stone-400 tabular-nums">
-                                            Contenção de Anomalias • Estação de Transmutação SCP-914 • Comandantes MTF
-                                        </p>
-                                    </div>
-                                </div>
-
-                                {/* Status em tempo real do Sítio */}
-                                <div className="flex items-center gap-2 flex-wrap">
-                                    <div className="px-3 py-1.5 border-red-800 text-center">
-                                        <div className="text-[10px] text-stone-400 tabular-nums">Câmaras Ativas</div>
-                                        <div className="text-sm font-bold tabular-nums text-red-400">
-                                            {scpFoundation.anomalies.filter(a => a.active).length} / {scpFoundation.anomalies.length}
-                                        </div>
-                                    </div>
-                                    <div className="px-3 py-1.5 border-red-800 text-center">
-                                        <div className="text-[10px] text-stone-400 tabular-nums">Dreno da Rede</div>
-                                        <div className="text-sm font-bold tabular-nums text-stone-200">
-                                            {scpFoundation.anomalies.filter(a => a.active).reduce((sum, a) => sum + a.powerRequired, 0)} MW
-                                        </div>
-                                    </div>
-                                    <div className="px-3 py-1.5 border-red-800 text-center">
-                                        <div className="text-[10px] text-stone-400 tabular-nums">Status de Alerta</div>
-                                        <div className={`text-sm font-bold tabular-nums ${scpFoundation.activeBreach ? 'text-red-400 animate-pulse' : 'text-emerald-400'}`}>
-                                            {scpFoundation.activeBreach ? 'BRECHA ATIVA' : 'CONTIDO'}
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            {/* Bônus Passivos Globais Ativos */}
-                            <div className="bg-stone-900 border border-stone-700 p-3 rounded flex items-center justify-between gap-2 text-xs tabular-nums text-stone-300 flex-wrap">
-                                <span className="font-bold text-stone-400 flex items-center gap-1.5">
-                                    <Activity size={14} className="text-red-400" /> Bônus Globais do Sítio:
-                                </span>
-                                <div className="flex gap-4 flex-wrap">
-                                    <span className={scpPassiveBuffs.attackSpeedBonus > 0 ? 'text-emerald-400' : 'text-stone-400'}>
-                                        +{(scpPassiveBuffs.attackSpeedBonus * 100).toFixed(0)}% Velocidade (SCP-999)
-                                    </span>
-                                    <span className={scpPassiveBuffs.defenseBonus > 0 ? 'text-stone-200' : 'text-stone-400'}>
-                                        +{(scpPassiveBuffs.defenseBonus * 100).toFixed(0)}% Defesa (SCP-173)
-                                    </span>
-                                    <span className={scpPassiveBuffs.lifestealBonus > 0 ? 'text-stone-200' : 'text-stone-400'}>
-                                        +{(scpPassiveBuffs.lifestealBonus * 100).toFixed(0)}% Roubo de Vida (SCP-049)
-                                    </span>
-                                    <span className={scpPassiveBuffs.siegeDamageBonus > 0 ? 'text-red-400' : 'text-stone-400'}>
-                                        +{(scpPassiveBuffs.siegeDamageBonus * 100).toFixed(0)}% Cerco (SCP-682)
-                                    </span>
-                                </div>
-                            </div>
-
-                            {/* Banner de Brecha de Contenção (Se Ativa) */}
-                            {scpFoundation.activeBreach && (
-                                <div className="bg-red-950 border-2 border-red-500 p-4 rounded space-y-3">
-                                    <div className="flex justify-between items-center">
-                                        <div className="flex items-center gap-2">
-                                            <AlertTriangle size={24} className="text-red-400" />
-                                            <div>
-                                                <h4 className="text-sm font-bold text-stone-100 tabular-nums">
-                                                    ALARME CÓDIGO VERMELHO: BRECHA DE CONTENÇÃO ATIVA!
-                                                </h4>
-                                                <p className="text-xs text-red-400 tabular-nums">
-                                                    {scpFoundation.activeBreach.penaltyDescription}
-                                                </p>
-                                            </div>
-                                        </div>
-                                        <div className="bg-stone-950 px-3 py-1.5 rounded border border-red-500 tabular-nums text-center">
-                                            <div className="text-[10px] text-stone-400">Tempo Restante</div>
-                                            <div className="text-lg font-bold text-red-400">
-                                                {Math.ceil(scpFoundation.activeBreach.timer)}s
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    {/* Botões Táticos de Intervenção */}
-                                    <div className="grid grid-cols-1 md:grid-cols-3 gap-2 pt-2">
-                                        <button
-                                            data-testid="breach-blast-doors-btn"
-                                            onClick={() => {
-                                                const res = respondToBreach?.(scpFoundation.activeBreach!.anomalyId, 'blast_doors', partyPower);
-                                                if (res) setBreachResponseMsg(res.message);
-                                            }}
-                                            className="bg-stone-900 hover:bg-stone-800 border border-red-800 p-2.5 rounded flex flex-col items-center text-center transition-colors group"
-                                        >
-                                            <span className="text-sm">Comportas Pneumáticas</span>
-                                            <span className="text-[10px] text-stone-400 tabular-nums mt-0.5">Custo: 15 Placas de Aço</span>
-                                        </button>
-
-                                        <button
-                                            data-testid="breach-mtf-strike-btn"
-                                            onClick={() => {
-                                                const res = respondToBreach?.(scpFoundation.activeBreach!.anomalyId, 'mtf_strike', partyPower);
-                                                if (res) setBreachResponseMsg(res.message);
-                                            }}
-                                            className="bg-stone-900 hover:bg-stone-800 border border-red-800 p-2.5 rounded flex flex-col items-center text-center transition-colors group"
-                                        >
-                                            <span className="text-sm">Força-Tarefa MTF</span>
-                                            <span className="text-[10px] text-stone-400 tabular-nums mt-0.5">Requer: Poder {partyPower}/800</span>
-                                        </button>
-
-                                        <button
-                                            data-testid="breach-sedative-btn"
-                                            onClick={() => {
-                                                const res = respondToBreach?.(scpFoundation.activeBreach!.anomalyId, 'sedative', partyPower);
-                                                if (res) setBreachResponseMsg(res.message);
-                                            }}
-                                            className="bg-stone-900 hover:bg-stone-800 border border-red-800 p-2.5 rounded flex flex-col items-center text-center transition-colors group"
-                                        >
-                                            <span className="text-sm">Sedativo Químico</span>
-                                            <span className="text-[10px] text-stone-400 tabular-nums mt-0.5">Custo: 2 Sedativos (Alquimia) ou 5 Ácido Sulfúrico</span>
-                                        </button>
-                                    </div>
-
-                                    {breachResponseMsg && (
-                                        <div className="text-xs tabular-nums text-center p-2 rounded bg-stone-950 border border-red-800 text-stone-100">
-                                            {breachResponseMsg}
-                                        </div>
-                                    )}
-                                </div>
-                            )}
-
-                            {/* Câmaras de Contenção Especial */}
-                            <div className="space-y-3">
-                                <div className="flex items-center justify-between">
-                                    <h4 className="text-xs font-bold text-stone-400 tabular-nums flex items-center gap-1.5">
-                                        <Radio size={14} className="text-red-400" /> Câmaras de Contenção de Anomalias:
-                                    </h4>
-                                    <span className="text-[10px] tabular-nums text-stone-400">
-                                        Mantenha a rede elétrica estável para evitar perdas de contenção.
-                                    </span>
-                                </div>
-
-                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-                                    {scpFoundation.anomalies.map(anomaly => {
-                                        const classColor = 
-                                            anomaly.classification === 'Safe' 
-                                                ? 'bg-stone-900 text-emerald-400 border-stone-700' 
-                                                : anomaly.classification === 'Euclid' 
-                                                    ? 'bg-stone-900 text-stone-200 border-stone-700' 
-                                                    : 'bg-red-950 text-red-400 border-red-800';
-
-                                        const stabilityColor = 
-                                            anomaly.stability > 60 
-                                                ? '' 
-                                                : anomaly.stability > 30 
-                                                    ? '' 
-                                                    : '';
-
-                                        return (
-                                            <div
-                                                key={anomaly.id}
-                                                className={`bg-stone-900 border rounded p-3.5 flex flex-col justify-between transition-colors ${
-                                                    anomaly.breached 
-                                                        ? 'border-red-500 ring-2 ring-red-800' 
-                                                        : anomaly.active 
-                                                            ? 'border-stone-700' 
-                                                            : 'border-stone-700 opacity-65'
-                                                }`}
-                                            >
-                                                <div className="space-y-2">
-                                                    {/* Top Bar com Classificação */}
-                                                    <div className="flex items-center justify-between">
-                                                        <div className="flex items-center gap-2">
-                                                            <span className="text-xl">{anomaly.icon}</span>
-                                                            <div>
-                                                                <div className="text-xs font-bold tabular-nums text-stone-100 flex items-center gap-1.5">
-                                                                    <span>{anomaly.itemNumber}</span>
-                                                                    <span className="text-[10px] text-stone-400 truncate max-w-[120px] font-normal">{anomaly.name}</span>
-                                                                </div>
-                                                            </div>
-                                                        </div>
-                                                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded border ${classColor}`}>
-                                                            {anomaly.classification}
-                                                        </span>
-                                                    </div>
-
-                                                    {/* Descrição & Efeito */}
-                                                    <p className="text-[10px] text-stone-400 leading-tight">
-                                                        {anomaly.description}
-                                                    </p>
-
-                                                    {/* Barra de Estabilidade */}
-                                                    <div className="space-y-1 pt-1">
-                                                        <div className="flex justify-between text-[10px] tabular-nums">
-                                                            <span className="text-stone-400">Estabilidade da Câmara:</span>
-                                                            <span className={anomaly.stability < 30 ? 'text-red-400 font-bold' : 'text-stone-300'}>
-                                                                {anomaly.stability.toFixed(0)}%
-                                                            </span>
-                                                        </div>
-                                                        <div className="w-full bg-stone-950 rounded h-1.5 overflow-hidden border border-stone-700">
-                                                            <div
-                                                                className={`h-full bg-amber-600 ${stabilityColor} transition-all duration-300`}
-                                                                style={{ width: `${Math.max(0, Math.min(100, anomaly.stability))}%` }}
-                                                            />
-                                                        </div>
-                                                    </div>
-
-                                                    {/* Requisitos & Produção */}
-                                                    <div className="bg-stone-950 p-2 rounded border border-stone-700 space-y-1 text-[10px] tabular-nums">
-                                                        <div className="flex justify-between text-stone-400">
-                                                            <span>Consumo de Energia:</span>
-                                                            <span className="text-stone-200 font-bold">{anomaly.powerRequired} MW</span>
-                                                        </div>
-                                                        <div className="flex justify-between text-stone-400">
-                                                            <span>Subproduto:</span>
-                                                            <span className="text-emerald-400 font-bold">
-                                                                {anomaly.outputItemIcon} {anomaly.outputItemName} (+{anomaly.outputRate})
-                                                            </span>
-                                                        </div>
-                                                        <div className="flex justify-between text-stone-400 pt-0.5 border-t border-stone-700">
-                                                            <span>No Estoque:</span>
-                                                            <span className="text-stone-100 font-bold">{inventory[anomaly.outputItemId] || 0}</span>
-                                                        </div>
-                                                    </div>
-
-                                                    {/* Oficial MTF Designado */}
-                                                    <div className="pt-1">
-                                                        <label className="text-[10px] text-stone-400 tabular-nums block mb-1">
-                                                            Oficial MTF Designado:
-                                                        </label>
-                                                        <select
-                                                            value={anomaly.assignedHeroId || ''}
-                                                            onChange={(e) => assignHeroToScp?.(anomaly.id, e.target.value || null)}
-                                                            className="w-full bg-stone-950 border border-stone-700 text-stone-200 text-xs rounded p-1.5 tabular-nums focus:outline-none focus:border-red-500"
-                                                        >
-                                                            <option value="">Nenhum Oficial Designado</option>
-                                                            {heroes.map(hero => (
-                                                                <option key={hero.id} value={hero.id}>
-                                                                    {hero.name} ({hero.class || 'Herói'})
-                                                                </option>
-                                                            ))}
-                                                        </select>
-                                                    </div>
-                                                </div>
-
-                                                {/* Botão Ligar/Desligar */}
-                                                <button
-                                                    onClick={() => toggleScpChamber?.(anomaly.id)}
-                                                    className={`mt-3 w-full py-1.5 rounded tabular-nums text-xs font-bold transition-colors ${
-                                                        anomaly.active
-                                                            ? 'bg-red-950 hover:bg-red-950 border border-red-800 text-red-200'
-                                                            : 'bg-stone-800 hover:bg-stone-700 border border-stone-600 text-stone-300'
-                                                    }`}
-                                                >
-                                                    {anomaly.active ? 'DESLIGAR CÂMARA' : 'ATIVAR CONTENÇÃO'}
-                                                </button>
-                                            </div>
-                                        );
-                                    })}
-                                </div>
-                            </div>
-
-                            {/* ── SEÇÃO 2: ESTAÇÃO SCP-914 (THE CLOCKWORKS) ── */}
-                            <div className="bg-stone-900 border-2 border-stone-700 p-4 rounded space-y-4">
-                                <div className="flex items-center justify-between border-b border-stone-700 pb-3">
-                                    <div className="flex items-center gap-3">
-                                        <div className="w-10 h-10 rounded bg-stone-900 border border-stone-700 flex items-center justify-center text-xl">
-                                            <Settings size={20} aria-hidden />
-                                        </div>
-                                        <div>
-                                            <h4 className="text-sm font-bold text-stone-200 tabular-nums">
-                                                SCP-914 • "O MECANISMO DE TRANSMUTAÇÃO"
-                                            </h4>
-                                            <p className="text-xs text-stone-400 tabular-nums">
-                                                Insira um item industrial no compartimento de entrada e regule o mostrador mecânico.
-                                            </p>
-                                        </div>
-                                    </div>
-                                    <span className="text-xs tabular-nums text-stone-200 bg-stone-900 px-3 py-1 rounded border border-stone-700">
-                                        CLASSIFICAÇÃO: SAFE
-                                    </span>
-                                </div>
-
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                    {/* Entrada & Mostrador */}
-                                    <div className="space-y-3">
-                                        <div>
-                                            <label className="text-xs tabular-nums text-stone-300 block mb-1 font-bold">
-                                                1. Compartimento de Entrada (Item a Inserir):
-                                            </label>
-                                            <select
-                                                data-testid="scp914-item-select"
-                                                value={scp914Item}
-                                                onChange={(e) => setScp914Item(e.target.value)}
-                                                className="w-full bg-stone-950 border border-stone-700 text-stone-200 text-xs rounded p-2 tabular-nums focus:outline-none focus:border-amber-600"
-                                            >
-                                                {Object.keys(inventory).filter(k => (inventory[k] || 0) > 0 && k !== 'gold').map(k => (
-                                                    <option key={k} value={k}>
-                                                        {k} (Disponível: {inventory[k]})
-                                                    </option>
-                                                ))}
-                                                {Object.keys(inventory).filter(k => (inventory[k] || 0) > 0 && k !== 'gold').length === 0 && (
-                                                    <option value="">Nenhum item industrial no estoque</option>
-                                                )}
-                                            </select>
-                                        </div>
-
-                                        <div>
-                                            <label className="text-xs tabular-nums text-stone-300 block mb-1 font-bold">
-                                                2. Regulagem da Chave (Mostrador dos 5 Modos):
-                                            </label>
-                                            <div className="grid grid-cols-5 gap-1.5">
-                                                {(['Rough', 'Coarse', '1:1', 'Fine', 'Very Fine'] as Scp914Mode[]).map(mode => (
-                                                    <button
-                                                        key={mode}
-                                                        data-testid={`scp914-mode-${mode.toLowerCase().replace(' ', '-')}`}
-                                                        onClick={() => setScp914Mode(mode)}
-                                                        className={`py-2 px-1 rounded text-xs tabular-nums font-bold transition-colors border text-center ${
-                                                            scp914Mode === mode
-                                                                ? 'bg-amber-600 text-stone-950 border-amber-500 scale-105'
-                                                                : 'bg-stone-950 text-stone-400 border-stone-700 hover:text-stone-100 hover:bg-stone-800'
-                                                        }`}
-                                                    >
-                                                        {mode}
-                                                    </button>
-                                                ))}
-                                            </div>
-                                        </div>
-
-                                        {/* Botão Girar a Chave */}
-                                        <button
-                                            data-testid="scp914-transmute-btn"
-                                            onClick={() => {
-                                                if (!scp914Item) return;
-                                                const res = executeScp914?.(scp914Item, scp914Mode);
-                                                if (res) {
-                                                    setScp914Message(res.message);
-                                                }
-                                            }}
-                                            disabled={!scp914Item || (inventory[scp914Item] || 0) < 1}
-                                            className="w-full bg-amber-600 hover:bg-amber-500 text-stone-950 tabular-nums font-bold py-2.5 rounded text-xs transition-colors disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-                                        >
-                                            <Wrench size={16} /> GIRAR A CHAVE DO SCP-914
-                                        </button>
-                                    </div>
-
-                                    {/* Saída & Histórico */}
-                                    <div className="bg-stone-950 p-3 rounded border border-stone-700 flex flex-col justify-between space-y-2 tabular-nums">
-                                        <div className="text-xs font-bold text-stone-400">
-                                            Resultado da Câmara de Saída:
-                                        </div>
-
-                                        <div className="flex-1 flex items-center justify-center p-3 text-center">
-                                            {scp914Message ? (
-                                                <div className="text-xs text-stone-200">
-                                                    {scp914Message}
-                                                </div>
-                                            ) : (
-                                                <div className="text-xs text-stone-400">
-                                                    Aguardando acionamento da engrenagem central...
-                                                </div>
-                                            )}
-                                        </div>
-
-                                        {/* Histórico recente */}
-                                        <div className="pt-2 border-t border-stone-700">
-                                            <div className="text-[10px] text-stone-400 mb-1">Últimos Registros:</div>
-                                            <div className="space-y-1 max-h-20 overflow-y-auto">
-                                                {(scpFoundation.transmuterHistory || []).slice(0, 3).map((hist, idx) => (
-                                                    <div key={idx} className="text-[10px] text-stone-400 flex justify-between">
-                                                        <span>{hist.inputItem} {hist.outputItem}</span>
-                                                        <span className="text-stone-200 font-bold">[{hist.mode}]</span>
-                                                    </div>
-                                                ))}
-                                                {(scpFoundation.transmuterHistory || []).length === 0 && (
-                                                    <div className="text-[10px] text-stone-400">Nenhuma transmutação no registro.</div>
-                                                )}
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    )}
-
                 </div>
             </div>
         </div>

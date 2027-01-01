@@ -1,5 +1,8 @@
 import { toMegGuildStatus } from '../engine/megAdvisor';
 import { Suspense, useEffect, useState } from 'react';
+import { isFighting } from '../engine/arsenal';
+import { checkScpUnlockCondition } from '../engine/scpFoundation';
+import type { MegSection } from '../engine/megTabs';
 import type { useGame } from '../hooks/useGame';
 import type { useIndustry } from '../hooks/useIndustry';
 import { ModalLoadingFallback } from './common/ModalLoadingFallback';
@@ -244,6 +247,7 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
   const [townView, setTownView] = useState<'overview' | 'pantheon' | 'deities' | 'sanctuary'>('overview');
   const [showPortalOverview, setShowPortalOverview] = useState(false);
   const [showAscension, setShowAscension] = useState(false);
+  const [megSection, setMegSection] = useState<MegSection | undefined>(undefined);
   const [incursionTabOverride, setIncursionTabOverride] = useState<IncursionTabId | null>(null);
   const [openTacticalInHub, setOpenTacticalInHub] = useState(false);
   // A Vila só abre direto numa aba quando vem da tela de Ofícios
@@ -1336,8 +1340,8 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
           costReduction={town?.relics?.find(r => r.id === 'relic_gear')?.count ? (town.relics.find(r => r.id === 'relic_gear')!.count * 0.10) : 0}
           backroomsFloor={backroomsFloor}
           backroomsUnlockedTechs={backroomsUnlockedTechs}
-          heroes={heroes}
-          partyPower={partyPower}
+          fighting={isFighting(heroes, tower)}
+          onOpenScpSite={() => { setMegSection('sitio19'); setShowIndustry(false); setShowBackrooms(true); }}
         />
       )}
       {activeEvent && (
@@ -1519,7 +1523,10 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
       {showBackrooms && (
         <BackroomsManagerModal
           isOpen={showBackrooms}
-          onClose={() => setShowBackrooms(false)}
+          onClose={() => { setShowBackrooms(false); setMegSection(undefined); }}
+          initialSection={megSection}
+          scpSite={industry}
+          scpOpen={Boolean(industry.scpFoundation?.unlocked) || checkScpUnlockCondition(industry, [], backroomsFloor)}
           currentTutorialIndex={currentTutorialIndex}
           explorers={backroomsExplorers}
           heroes={heroes}

@@ -58,7 +58,7 @@ describe('getOngoingBoard', () => {
             assault: { territoryId: 't1', clan: 'Kael', power: 1, remainingMs: 90_000, reinforced: false }, territories: [{ id: 't1', name: 'Vale' }],
             scpBreach: { active: true, timer: 30, maxTimer: 60 }
         });
-        expect(res.alerts.map(a => [a.target, a.remainingMs])).toEqual([['guild_war', 90_000], ['industry', 30_000]]);
+        expect(res.alerts.map(a => [a.target, a.remainingMs])).toEqual([['guild_war', 90_000], ['backrooms', 30_000]]);
         expect(res.alerts[0].detail).toBe('Vale');
     });
 });

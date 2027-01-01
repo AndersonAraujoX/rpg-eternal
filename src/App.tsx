@@ -1,5 +1,5 @@
 import { countAffordableTalents } from './engine/classMastery';
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { BookOpen, Dna, Lock, PawPrint, Users } from 'lucide-react';
 import { useGame } from './hooks/useGame';
@@ -27,6 +27,7 @@ import { PowerBreakdownPanel } from './components/PowerBreakdownPanel';
 import { UnlockMilestoneToast } from './components/UnlockMilestoneToast';
 import { OngoingPanel } from './components/OngoingPanel';
 import { getOngoingBoard, getSidePanelWidth, type OngoingTarget } from './engine/ongoing';
+import { getArsenalEffects, isFighting } from './engine/arsenal';
 import { getUnlocksState } from './engine/features';
 import { detectNewlyUnlockedFeatures, type UnlockMilestoneNotice } from './engine/unlockNotifications';
 import {
@@ -37,12 +38,15 @@ import {
 
 function App() {
   const industry = useIndustry();
+  const arsenalRunning = industry.arsenal?.running;
+  const arsenalEffects = useMemo(() => getArsenalEffects(arsenalRunning), [arsenalRunning]);
   const [showWorldBoss, setShowWorldBoss] = useState(false); // Phase 6 — must be before useGame
   const [unlockNotices, setUnlockNotices] = useState<UnlockMilestoneNotice[]>([]);
   const prevUnlocksRef = useRef<Record<string, boolean> | null>(null);
   const game = useGame(
     industry.inventory, industry.setIndustryState, showWorldBoss,
-    industry.metrics.powerGenerated - industry.metrics.powerConsumed
+    industry.metrics.powerGenerated - industry.metrics.powerConsumed,
+    arsenalEffects
   );
   const {
     heroes, boss, recordBossLevel, logs, gameSpeed, isSoundOn, souls, gold, divinity, pets,
@@ -166,7 +170,7 @@ function App() {
       const relicGearCount = town?.relics?.find(r => r.id === 'relic_gear')?.count || 0;
       const costReduction = relicGearCount * 0.10;
       industrySpeedMult *= globalModifiers.doctrine.industrySpeed;
-      industry.processTick(1 * industrySpeedMult, costReduction);
+      industry.processTick(1 * industrySpeedMult, costReduction, isFighting(heroes, tower));
 
       // Auto-collect resources from Industry to main player balances/resources
       if (isAssemblyActive) {
@@ -233,8 +237,9 @@ function App() {
     else if (destination === 'world_boss') setShowWorldBoss(true);
     else if (destination === 'guild') setShowGuild(true);
     else if (destination === 'guild_war') setShowGuildWar(true);
-    else if (destination === 'backrooms') setShowBackrooms(true);
-    else if (destination === 'industry' || destination === 'industry_scp') setShowIndustry(true);
+    // Com uma brecha ativa, o M.E.G. já abre no Sítio-19
+    else if (destination === 'backrooms' || destination === 'industry_scp') setShowBackrooms(true);
+    else if (destination === 'industry') setShowIndustry(true);
     else if (destination === 'galaxy') setShowGalaxy(true);
     else if (destination === 'star_forge') setShowStarForge(true);
     else if (destination === 'journey') setShowJourney(true);

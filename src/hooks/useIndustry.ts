@@ -8,6 +8,7 @@ import {
 } from '../engine/scpFoundation';
 import { SPACE_TECH_ID, advanceIndustry, type IndustryOfflineReport, type IndustryProgress } from '../engine/industryProgress';
 import { advanceOrder, sanitizeOrders, type IndustryOrder, type OrderClient, type OrdersState } from '../engine/industryOrders';
+import { INITIAL_ARSENAL, getArsenalRate, ARSENAL_LINES, sanitizeArsenal, supplyArsenal, toggleArsenalLine, type ArsenalLineId, type ArsenalState } from '../engine/arsenal';
 import type { RecipeAccess } from '../engine/industryDiagnosis';
 import type { ScpFoundationState, Scp914Mode, Scp914Result } from '../engine/types';
 
@@ -19,6 +20,8 @@ export interface IndustryState extends IndustryProgress {
     selectedInserterTier?: 'basic' | 'fast' | 'stack';
     scpFoundation?: ScpFoundationState;
     orders?: OrdersState;
+    /** Linhas que levam itens da fábrica ao combate */
+    arsenal?: ArsenalState;
     /** Bônus do último segundo com o jogo aberto; valem também para o tempo fora */
     tickSpeed?: number;
     tickCostReduction?: number;
@@ -93,6 +96,7 @@ export function useIndustry() {
                     safeState.unlockedTechs = safeState.unlockedTechs.filter(id => id !== SPACE_TECH_ID);
                     safeState.spaceProductivityLevel = Math.max(0, Math.floor(Number(parsed.spaceProductivityLevel) || 0)) || (hadSpaceTech ? 1 : 0);
                     safeState.orders = sanitizeOrders(parsed.orders);
+                    safeState.arsenal = sanitizeArsenal(parsed.arsenal);
                     safeState.tickSpeed = Number(parsed.tickSpeed) > 0 ? Number(parsed.tickSpeed) : 1;
                     safeState.tickCostReduction = Number(parsed.tickCostReduction) > 0 ? Number(parsed.tickCostReduction) : 0;
 
@@ -361,21 +365,28 @@ export function useIndustry() {
         });
     }, []);
 
-    const processTick = useCallback((deltaSeconds: number, costReduction: number = 0) => {
+    const processTick = useCallback((deltaSeconds: number, costReduction: number = 0, fighting: boolean = false) => {
         setState(prev => {
             const { state: advanced, result } = advanceIndustry(prev, deltaSeconds, costReduction);
+
+            // O Arsenal gasta por segundo de luta, sem os bônus de velocidade da fábrica
+            const supply = supplyArsenal(prev.arsenal ?? INITIAL_ARSENAL, advanced.inventory, 1, fighting);
+            const flowPerSecond = { ...result.flowPerSecond };
+            ARSENAL_LINES.filter(line => supply.state.running.includes(line.id)).forEach(line => {
+                flowPerSecond[line.itemId] = (flowPerSecond[line.itemId] || 0) - getArsenalRate(line) / deltaSeconds;
+            });
 
             setMetrics({
                 powerGenerated: result.powerGenerated,
                 powerConsumed: result.powerConsumed,
                 powerEfficiency: result.powerEfficiency,
-                flowPerSecond: result.flowPerSecond,
+                flowPerSecond,
                 labsActiveCount: result.labsActiveCount,
                 lineStatus: result.lineStatus
             });
 
             // Simulação SCP se desbloqueado
-            let currentInv = advanced.inventory;
+            let currentInv = supply.inventory;
             let updatedScpState = prev.scpFoundation;
 
             if (prev.scpFoundation && prev.scpFoundation.unlocked) {
@@ -394,6 +405,7 @@ export function useIndustry() {
             return {
                 ...advanced,
                 inventory: currentInv,
+                arsenal: supply.state,
                 scpFoundation: updatedScpState,
                 tickSpeed: deltaSeconds,
                 tickCostReduction: costReduction
@@ -421,6 +433,10 @@ export function useIndustry() {
         setState(prev => ({ ...prev, orders: advanceOrder(client, prev.orders, access, false) }));
     }, []);
 
+    const toggleArsenal = useCallback((id: ArsenalLineId) => {
+        setState(prev => ({ ...prev, arsenal: toggleArsenalLine(prev.arsenal, id) }));
+    }, []);
+
     return {
         ...state,
         metrics,
@@ -441,6 +457,7 @@ export function useIndustry() {
         processTick,
         deliverOrder,
         skipOrder,
+        toggleArsenal,
         setIndustryState: setState
     };
 }

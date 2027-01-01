@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 import { BackroomsManagerModal } from '../../../components/modals/BackroomsManagerModal';
 import { BACKROOMS_ENTITIES, INITIAL_BACKROOMS_EXPLORERS, INITIAL_BACKROOMS_OUTPOST, INITIAL_BACKROOMS_RESOURCES, NoclipEvent } from '../../../engine/backrooms';
 
@@ -45,15 +45,14 @@ describe('BackroomsManagerModal Component (M.E.G. V2.0)', () => {
 
         // Assert
         expect(screen.getByText('Acampamento da Expedição')).toBeInTheDocument();
-        expect(screen.getByText(/\[01\] ESQUADRÃO/i)).toBeInTheDocument();
-        expect(screen.getByText(/\[02\] BESTIÁRIO/i)).toBeInTheDocument();
-        expect(screen.getByText(/\[03\] FORTIFICAÇÕES/i)).toBeInTheDocument();
-        expect(screen.getByText(/\[04\] SALAS SECRETAS/i)).toBeInTheDocument();
-        expect(screen.getByText(/\[05\] FENDAS & VILA/i)).toBeInTheDocument();
-        expect(screen.getByText(/\[06\] TECH TREE/i)).toBeInTheDocument();
-        expect(screen.getByText(/\[07\] MARCOS/i)).toBeInTheDocument();
+        const tabs = within(screen.getByRole('navigation', { name: 'Áreas do Terminal M.E.G.' }));
+        // Contrabando só entra quando o mercado existe
+        expect(tabs.getAllByRole('button').map(b => b.textContent)).toEqual([
+            '1. Esquadrão & Laplace', '2. Contenção & Anomalias', '3. Tech Tree & Marcos', '4. Fendas & Fortificações'
+        ]);
         expect(screen.getByTestId('meg-era-panel')).toHaveTextContent('Era Medieval');
-        expect(screen.getByRole('button', { name: /SALAS SECRETAS/i })).toBeDisabled();
+        fireEvent.click(screen.getByTestId('meg-tab-rifts'));
+        expect(screen.getByTestId('meg-section-noclip')).toBeDisabled();
     });
 
     it('deve alternar para a aba do Bestiário e disparar ação de conter entidade (Pilar 1)', () => {
@@ -75,8 +74,7 @@ describe('BackroomsManagerModal Component (M.E.G. V2.0)', () => {
         );
 
         // Act
-        const bestiaryTab = screen.getByText(/\[02\] BESTIÁRIO/i);
-        fireEvent.click(bestiaryTab);
+        fireEvent.click(screen.getByTestId('meg-tab-containment'));
 
         // Assert
         expect(screen.getByText(/Câmaras de Contenção & Bestiário M\.E\.G\./i)).toBeInTheDocument();
@@ -112,7 +110,8 @@ describe('BackroomsManagerModal Component (M.E.G. V2.0)', () => {
         );
 
         // Act
-        fireEvent.click(screen.getByText(/\[03\] FORTIFICAÇÕES/i));
+        fireEvent.click(screen.getByTestId('meg-tab-rifts'));
+        fireEvent.click(screen.getByTestId('meg-section-conquista'));
 
         // Assert
         expect(screen.getByText(/Fortificação & Conquista de Setores/i)).toBeInTheDocument();
@@ -230,8 +229,7 @@ describe('BackroomsManagerModal Component (M.E.G. V2.0)', () => {
         );
 
         // Act
-        const techTreeTab = screen.getByText(/\[06\] TECH TREE/i);
-        fireEvent.click(techTreeTab);
+        fireEvent.click(screen.getByTestId('meg-tab-research'));
 
         // Assert
         expect(screen.getByText(/M\.E\.G\. Matriz de Pesquisas Tecnológicas/i)).toBeInTheDocument();
@@ -275,8 +273,8 @@ describe('BackroomsManagerModal Component (M.E.G. V2.0)', () => {
         );
 
         // Act
-        const marcosTab = screen.getByText(/\[07\] MARCOS/i);
-        fireEvent.click(marcosTab);
+        fireEvent.click(screen.getByTestId('meg-tab-research'));
+        fireEvent.click(screen.getByTestId('meg-section-marcos'));
 
         // Assert
         expect(screen.getByText(/Escalares Contínuos Globais/i)).toBeInTheDocument();

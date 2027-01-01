@@ -1028,6 +1028,8 @@ export interface PowerFactorInput {
     legacyMult: number;
     /** Prédios, Renascimento, guilda, territórios e poções; ausente = neutro */
     permanentMult?: number;
+    /** Linhas do Arsenal Contínuo abastecidas; ausente = neutro */
+    arsenalMult?: number;
     artifactMult: number;
     monumentMult: number;
     voidGearMult: number;
@@ -1076,6 +1078,7 @@ export function buildPowerFactors(i: PowerFactorInput): PowerFactor[] {
         { id: 'pet_aura', label: 'Aura de Pets', icon: '🧬', mult: safeMult(1 + clampFinite(i.fusion.petAuraDamage, 0, MODIFIER_CAPS.petAuraDamage, 0)) },
         { id: 'legacy', label: 'Almas, Talentos e Títulos', icon: '👻', mult: safeMult(i.legacyMult) },
         { id: 'permanent', label: 'Vila, Renascimento e Guilda', icon: '🏰', mult: safeMult(i.permanentMult ?? 1) },
+        { id: 'arsenal', label: 'Arsenal da Indústria', icon: '🏭', mult: safeMult(i.arsenalMult ?? 1) },
         { id: 'artifacts', label: 'Artefatos', icon: '🏺', mult: safeMult(i.artifactMult) },
         { id: 'monuments', label: 'Monumentos e Padroeiro', icon: '🗿', mult: safeMult(i.monumentMult) },
         { id: 'divinity', label: 'Divindade', icon: '✨', mult: safeMult(1 + clampFinite(i.divinity, 0, 1000, 0) * 0.1) },

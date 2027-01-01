@@ -15,6 +15,14 @@ export const TAB_DESCRIPTIONS: Record<string, BackroomsTabDescription> = {
         title: 'Bestiário',
         summary: 'A equipe contém as criaturas que aparecem. Cada uma dá um bônus e libera o estudo de tecnologias.',
     },
+    sitio19: {
+        title: 'Sítio-19',
+        summary: 'Mantenha anomalias presas com a energia da Indústria e transforme itens no SCP-914.',
+    },
+    laplace: {
+        title: 'Laplace',
+        summary: 'Peça ajuda ao Laplace para a expedição e acompanhe o papel dele na M.E.G.',
+    },
     conquista: {
         title: 'Fortificações',
         summary: 'Reforce o Posto Avançado para reduzir danos e conter invasões dimensionais.',

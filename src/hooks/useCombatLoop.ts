@@ -260,14 +260,14 @@ export const calculateTurnTickMs = (
 };
 
 /** Atualiza o medidor de Ultimate: reseta após disparar em 100, caso contrário soma +5 até o teto. */
-export const nextUltimateCharge = (currentCharge: number): { isUltimate: boolean; nextCharge: number } => {
+export const nextUltimateCharge = (currentCharge: number, chargeMult: number = 1): { isUltimate: boolean; nextCharge: number } => {
     const safeCharge = Math.max(0, Math.min(ULTIMATE_CHARGE_MAX, finiteOr(currentCharge, 0)));
     if (safeCharge >= ULTIMATE_CHARGE_MAX) {
         return { isUltimate: true, nextCharge: 0 };
     }
     return {
         isUltimate: false,
-        nextCharge: Math.min(ULTIMATE_CHARGE_MAX, safeCharge + ULTIMATE_CHARGE_PER_TURN)
+        nextCharge: Math.min(ULTIMATE_CHARGE_MAX, safeCharge + ULTIMATE_CHARGE_PER_TURN * chargeMult)
     };
 };
 

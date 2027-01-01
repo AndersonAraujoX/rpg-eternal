@@ -67,7 +67,7 @@ export const getOngoingBoard = (input: OngoingInput): OngoingBoard => {
         alerts.push({ id: 'assault', label: `Clã ${assault.clan} ataca`, detail: place, remainingMs: assault.remainingMs, target: 'guild_war' });
     }
     if (input.scpBreach?.active) {
-        alerts.push({ id: 'scp_breach', label: 'Anomalia solta', detail: 'Fundação, na Indústria', remainingMs: input.scpBreach.timer * 1000, target: 'industry' });
+        alerts.push({ id: 'scp_breach', label: 'Anomalia solta', detail: 'Sítio-19, na M.E.G.', remainingMs: input.scpBreach.timer * 1000, target: 'backrooms' });
     }
 
     const quests = (input.dailyQuests ?? []).filter(q => !q.claimed && q.current >= q.target).length;

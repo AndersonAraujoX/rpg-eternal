@@ -2,7 +2,8 @@ import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 import { IndustryModal } from '../../components/modals/IndustryModal';
-import { INITIAL_SCP_STATE, INITIAL_SCP_ANOMALIES } from '../../engine/scpFoundation';
+import { ScpSitePanel } from '../../components/backrooms/ScpSitePanel';
+import { INITIAL_SCP_STATE } from '../../engine/scpFoundation';
 
 describe('IndustryModal - SCP Site-19 Expansion (AAA Pattern)', () => {
     const mockHeroes = [
@@ -83,8 +84,8 @@ describe('IndustryModal - SCP Site-19 Expansion (AAA Pattern)', () => {
         expect(scpTabBtn).toBeDisabled();
     });
 
-    it('deve habilitar o botão da aba SCP quando a indústria estiver operacional', () => {
-        // Arrange & Act
+    it('abre o Sítio-19 no M.E.G. quando a indústria estiver operacional', () => {
+        const onOpenScpSite = vi.fn();
         render(
             <IndustryModal
                 isOpen={true}
@@ -92,30 +93,26 @@ describe('IndustryModal - SCP Site-19 Expansion (AAA Pattern)', () => {
                 industryState={baseIndustryState as any}
                 gold={500}
                 buyMachine={vi.fn()}
+                onOpenScpSite={onOpenScpSite}
             />
         );
 
         // Assert
         const scpTabBtn = screen.getByTestId('industry-scp-tab-btn');
-        expect(scpTabBtn).not.toBeDisabled();
+        fireEvent.click(scpTabBtn);
+        expect(onOpenScpSite).toHaveBeenCalledTimes(1);
     });
 
-    it('deve alternar para a visualização do Sítio-19 ao clicar na aba', () => {
+    it('deve mostrar as câmaras do Sítio-19', () => {
         // Arrange
         render(
-            <IndustryModal
-                isOpen={true}
-                onClose={vi.fn()}
-                industryState={baseIndustryState as any}
-                gold={500}
-                buyMachine={vi.fn()}
+            <ScpSitePanel
+                site={baseIndustryState}
                 heroes={mockHeroes}
             />
         );
 
         // Act
-        const scpTabBtn = screen.getByTestId('industry-scp-tab-btn');
-        fireEvent.click(scpTabBtn);
 
         // Assert
         expect(screen.getByText(/SÍTIO-19 • INSTALAÇÃO SUBTERRÂNEA SCP/i)).toBeInTheDocument();
@@ -136,17 +133,12 @@ describe('IndustryModal - SCP Site-19 Expansion (AAA Pattern)', () => {
         };
 
         render(
-            <IndustryModal
-                isOpen={true}
-                onClose={vi.fn()}
-                industryState={customState as any}
-                gold={500}
-                buyMachine={vi.fn()}
+            <ScpSitePanel
+                site={customState}
             />
         );
 
         // Act
-        fireEvent.click(screen.getByTestId('industry-scp-tab-btn'));
         const toggleButtons = screen.getAllByRole('button', { name: /ATIVAR CONTENÇÃO|DESLIGAR CÂMARA/i });
         fireEvent.click(toggleButtons[0]);
 
@@ -163,18 +155,13 @@ describe('IndustryModal - SCP Site-19 Expansion (AAA Pattern)', () => {
         };
 
         render(
-            <IndustryModal
-                isOpen={true}
-                onClose={vi.fn()}
-                industryState={customState as any}
-                gold={500}
-                buyMachine={vi.fn()}
+            <ScpSitePanel
+                site={customState}
                 heroes={mockHeroes}
             />
         );
 
         // Act
-        fireEvent.click(screen.getByTestId('industry-scp-tab-btn'));
         const dropdowns = screen.getAllByRole('combobox');
         // Primeiro dropdown de herói MTF
         fireEvent.change(dropdowns[0], { target: { value: 'hero-1' } });
@@ -201,17 +188,12 @@ describe('IndustryModal - SCP Site-19 Expansion (AAA Pattern)', () => {
         };
 
         render(
-            <IndustryModal
-                isOpen={true}
-                onClose={vi.fn()}
-                industryState={customState as any}
-                gold={500}
-                buyMachine={vi.fn()}
+            <ScpSitePanel
+                site={customState}
             />
         );
 
         // Act
-        fireEvent.click(screen.getByTestId('industry-scp-tab-btn'));
         fireEvent.click(screen.getByTestId('scp914-mode-rough'));
         fireEvent.click(screen.getByTestId('scp914-transmute-btn'));
 
@@ -247,17 +229,12 @@ describe('IndustryModal - SCP Site-19 Expansion (AAA Pattern)', () => {
         };
 
         render(
-            <IndustryModal
-                isOpen={true}
-                onClose={vi.fn()}
-                industryState={breachState as any}
-                gold={500}
-                buyMachine={vi.fn()}
+            <ScpSitePanel
+                site={breachState}
             />
         );
 
         // Act
-        fireEvent.click(screen.getByTestId('industry-scp-tab-btn'));
 
         // Assert
         expect(screen.getByText(/ALARME CÓDIGO VERMELHO/i)).toBeInTheDocument();

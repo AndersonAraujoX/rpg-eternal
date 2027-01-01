@@ -48,7 +48,7 @@ const renderIndustryModal = (
 };
 
 describe('IndustryModal - Redesign (A + B + C)', () => {
-    it('consolida as abas principais em Fábrica, Pesquisa & Foguete e Subsolo: Sítio-19', () => {
+    it('consolida as abas principais em Fábrica, Pesquisa & Foguete e o atalho do Sítio-19', () => {
         // Arrange & Act
         renderIndustryModal();
 

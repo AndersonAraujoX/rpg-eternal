@@ -106,6 +106,7 @@ import {
     type MobaLane
 } from '../engine/guildWarMoba';
 import type { IndustryState } from './useIndustry';
+import { NEUTRAL_ARSENAL, type ArsenalEffects } from '../engine/arsenal';
 import { INITIAL_TOWN, INITIAL_MARKET_TREND, ANCIENT_RELICS } from '../engine/initialData';
 import { generateRandomTrend, getTrendEconomyEffects, MARKET_TRENDS } from '../engine/marketDynamics';
 import { resolveCursedCombatProfile } from '../engine/cursedRelics';
@@ -169,8 +170,12 @@ export const useGame = (
     industryInventory?: Record<string, number>,
     setIndustryState?: React.Dispatch<React.SetStateAction<IndustryState>>,
     isWorldBossModalActive?: boolean,
-    industryPowerSurplusMW: number = 0
+    industryPowerSurplusMW: number = 0,
+    /** Bônus das linhas do Arsenal que a fábrica está abastecendo */
+    arsenal: ArsenalEffects = NEUTRAL_ARSENAL
 ) => {
+    const arsenalRef = useRef(arsenal);
+    useEffect(() => { arsenalRef.current = arsenal; }, [arsenal]);
     // CORE STATE
     const [heroes, setHeroes] = useState<Hero[]>(INITIAL_HEROES);
     const [teamMorale, setTeamMorale] = useState<number>(100);
@@ -3451,7 +3456,7 @@ export const useGame = (
             const entropyDmgMult = 1 + voidDamageCount * 0.20;
             const legacyMult = calculateDamageMultiplier(lifetimeSoulsRef.current, talents, constellations, artifacts, targetBoss, cards, achievements, pets, galaxyDamageMult);
             const { avatar } = globalMods.combat;
-            const totalDmgMult = legacyMult * artifactMultipliers.damage * moraleDamageMult * monumentMults.attack * fireResMult * entropyDmgMult * (1 + avatar.attackBonus) * permanentAttackMult * worldLeagueBuffsRef.current.damageMult;
+            const totalDmgMult = legacyMult * artifactMultipliers.damage * moraleDamageMult * monumentMults.attack * fireResMult * entropyDmgMult * (1 + avatar.attackBonus) * permanentAttackMult * worldLeagueBuffsRef.current.damageMult * arsenalRef.current.damageMult;
             
             // Cópias: os bônus abaixo são somados no próprio objeto
             const synergiesForCombat = activeSynergies.map(s => ({ ...s }));
@@ -3551,7 +3556,7 @@ export const useGame = (
                 backrooms.backroomsFloor,
                 isBackroomsUnlocked,
                 globalMods.industry.divineSmiteHealExtension,
-                globalMods.combat.fusion,
+                arsenalRef.current.freezeImmune ? { ...globalMods.combat.fusion, freezeImmune: true } : globalMods.combat.fusion,
                 vitalityByHero
             );
             
@@ -3585,6 +3590,7 @@ export const useGame = (
                 critChance: 0.1,
                 legacyMult,
                 permanentMult: guildClassMult * permanentAttackMult * (1 + (0.1 + permanentBonuses.critChance) * (1 + permanentBonuses.critDamage)) / 1.1,
+                arsenalMult: arsenalRef.current.damageMult,
                 artifactMult: artifactMultipliers.damage,
                 monumentMult: monumentMults.attack,
                 voidGearMult: entropyDmgMult,
@@ -3647,7 +3653,7 @@ export const useGame = (
             const petDpsBonus = (pets || []).filter(p => !p.assignment || p.assignment === 'combat').reduce((sum, pet) => sum + (pet.level * 5), 0);
             if (petDpsBonus > 0) damageAccumulator.current += petDpsBonus * (tick / 1000);
 
-            const { nextCharge } = nextUltimateCharge(ultimateCharge);
+            const { nextCharge } = nextUltimateCharge(ultimateCharge, arsenalRef.current.ultimateMult);
             setUltimateCharge(nextCharge);
 
             bossDefeated = false;
@@ -3744,7 +3750,7 @@ export const useGame = (
                         setBoss(p => ({ ...p, stats: { ...p.stats, hp: p.stats.hp - res.totalDmg } }));
                     }
                 } else {
-                    const newTimerVal = bossTimerRef.current - timerDelta;
+                    const newTimerVal = bossTimerRef.current - timerDelta * arsenalRef.current.bossTimerRate;
 
                     if (newTimerVal <= 0 && !isTower) {
                         // Timer expired — boss stays alive, just reset timer for a new attempt
