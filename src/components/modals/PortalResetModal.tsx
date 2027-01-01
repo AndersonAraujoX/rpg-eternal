@@ -1,9 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
+import { Square, Volume2 } from 'lucide-react';
 import type { Building, Hero } from '../../engine/types';
 import type { FusionLoops } from '../../hooks/useFusionLoops';
 import { INITIAL_BUILDINGS } from '../../data/buildings';
 import { DOCTRINES, REBIRTH_KEPT_BUILDINGS, RESET_RULES, type DoctrineId, type PortalKind } from '../../data/prestige.constants';
 import { getAscensionMilestoneBonuses, getNextAscensionMilestone } from '../../engine/ascensionMilestones';
+import { createRebirthVoiceCuePlayer, type RebirthVoiceCuePlayer } from '../../engine/rebirthVoiceCue';
 
 interface PortalResetModalProps {
     isOpen: boolean;
@@ -27,6 +29,8 @@ interface PortalResetModalProps {
     fusionLoops?: FusionLoops;
     /** Renderiza o conteúdo embutido dentro do EternityHubModal */
     embedded?: boolean;
+    isSoundOn?: boolean;
+    voicePlayer?: Pick<RebirthVoiceCuePlayer, 'playCue' | 'stop' | 'setOnSpeakingChange'>;
 }
 
 export const PortalResetModal: React.FC<PortalResetModalProps> = ({
@@ -47,12 +51,42 @@ export const PortalResetModal: React.FC<PortalResetModalProps> = ({
     buildings = [],
     heroes = [],
     fusionLoops,
-    embedded = false
+    embedded = false,
+    isSoundOn = true,
+    voicePlayer
 }) => {
     // Prédios que já ficam de pé sozinhos não gastam vaga de preservação
     const choosableBuildings = buildings.filter(b => b.level > 0 && !REBIRTH_KEPT_BUILDINGS.includes(b.id));
     const [phase, setPhase] = useState<'confirm' | 'animating' | 'done'>('confirm');
     const [portalSize, setPortalSize] = useState(0);
+    const [isSpeaking, setIsSpeaking] = useState(false);
+
+    const playerRef = useRef<Pick<RebirthVoiceCuePlayer, 'playCue' | 'stop' | 'setOnSpeakingChange'> | null>(voicePlayer ?? null);
+    if (!playerRef.current) {
+        playerRef.current = createRebirthVoiceCuePlayer(undefined, undefined, setIsSpeaking);
+    }
+
+    useEffect(() => {
+        if (voicePlayer) {
+            playerRef.current = voicePlayer;
+        }
+        playerRef.current?.setOnSpeakingChange(setIsSpeaking);
+        return () => {
+            playerRef.current?.setOnSpeakingChange(undefined);
+        };
+    }, [voicePlayer]);
+
+    useEffect(() => {
+        if (!isSoundOn) {
+            playerRef.current?.stop();
+        }
+    }, [isSoundOn]);
+
+    useEffect(() => {
+        return () => {
+            playerRef.current?.stop();
+        };
+    }, []);
 
     const [preserveType, setPreserveType] = useState<'none' | 'buildings' | 'hero' | 'both'>('none');
     const [selectedBuildings, setSelectedBuildings] = useState<string[]>([]);
@@ -83,6 +117,7 @@ export const PortalResetModal: React.FC<PortalResetModalProps> = ({
             setSelectedBuildings([]);
             setSelectedHero('');
             setChosenDoctrine(null);
+            playerRef.current?.stop();
         }
     }, [isOpen]);
 
@@ -98,7 +133,19 @@ export const PortalResetModal: React.FC<PortalResetModalProps> = ({
         });
     };
 
+    const handleVoiceToggle = () => {
+        if (!isSoundOn) return;
+        if (isSpeaking) {
+            playerRef.current?.stop();
+            return;
+        }
+        playerRef.current?.playCue(kind);
+    };
+
     const handleReset = () => {
+        if (isSoundOn) {
+            playerRef.current?.playCue(kind);
+        }
         setPhase('animating');
         setPortalSize(0);
         let size = 0;
@@ -130,7 +177,20 @@ export const PortalResetModal: React.FC<PortalResetModalProps> = ({
             {phase === 'confirm' && (
                 <div className={embedded ? 'bg-stone-900 border border-stone-700 w-full max-w-lg mx-auto p-6 rounded text-center' : 'bg-stone-900 border-2 border-stone-700 w-full max-w-md max-h-[90vh] overflow-y-auto p-8 rounded text-center'}>
                     <h2 className="text-stone-200 text-2xl font-bold mb-2">{title}</h2>
-                    <p className="text-stone-300 mb-4">{message}</p>
+                    <p className="text-stone-300 mb-3">{message}</p>
+                    <div className="flex justify-center mb-4">
+                        <button
+                            type="button"
+                            data-testid="portal-voice-btn"
+                            onClick={handleVoiceToggle}
+                            disabled={!isSoundOn}
+                            title={isSoundOn ? (isSpeaking ? 'Parar voz do portal' : 'Ouvir voz do portal') : 'Som desligado'}
+                            className="px-2.5 py-1 rounded text-[11px] font-bold bg-stone-800 hover:bg-stone-700 disabled:opacity-40 disabled:cursor-not-allowed text-stone-200 border border-stone-700 flex items-center gap-1.5 transition-colors"
+                        >
+                            {isSpeaking ? <Square size={11} aria-hidden /> : <Volume2 size={12} aria-hidden />}
+                            <span>{isSpeaking ? 'Parar' : 'Ouvir Voz do Portal'}</span>
+                        </button>
+                    </div>
 
                     {(soulsGained !== undefined || rewardText) && (
                         <div className="bg-stone-900 border border-stone-700 rounded p-4 mb-4">

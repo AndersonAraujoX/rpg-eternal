@@ -106,4 +106,57 @@ describe('PortalResetModal melhorias (AAA)', () => {
         // Assert
         expect(onConfirm).toHaveBeenCalledWith([buildings[0].id], heroes[0].id, undefined);
     });
+
+    it('deve tocar e parar a voz do portal pelo botão e respeitar isSoundOn={false}', () => {
+        // Arrange
+        let onSpeaking: ((speaking: boolean) => void) | undefined;
+        const voicePlayer = {
+            setOnSpeakingChange: vi.fn((cb) => { onSpeaking = cb; }),
+            playCue: vi.fn(() => {
+                onSpeaking?.(true);
+                return true;
+            }),
+            stop: vi.fn(() => {
+                onSpeaking?.(false);
+            }),
+        };
+
+        const { rerender } = render(
+            <PortalResetModal
+                isOpen
+                kind="rebirth"
+                isSoundOn={true}
+                voicePlayer={voicePlayer}
+                onConfirm={vi.fn()}
+                onCancel={vi.fn()}
+            />
+        );
+
+        const voiceBtn = screen.getByTestId('portal-voice-btn');
+
+        // Act: start & stop voice
+        fireEvent.click(voiceBtn);
+        expect(voicePlayer.playCue).toHaveBeenCalledWith('rebirth');
+        expect(voiceBtn).toHaveTextContent('Parar');
+
+        fireEvent.click(voiceBtn);
+        expect(voicePlayer.stop).toHaveBeenCalled();
+        expect(voiceBtn).toHaveTextContent('Ouvir Voz do Portal');
+
+        // Assert muted state disables button and suppresses playback on confirm
+        voicePlayer.playCue.mockClear();
+        rerender(
+            <PortalResetModal
+                isOpen
+                kind="rebirth"
+                isSoundOn={false}
+                voicePlayer={voicePlayer}
+                onConfirm={vi.fn()}
+                onCancel={vi.fn()}
+            />
+        );
+        expect(screen.getByTestId('portal-voice-btn')).toBeDisabled();
+        fireEvent.click(screen.getByText('Atravessar Portal'));
+        expect(voicePlayer.playCue).not.toHaveBeenCalled();
+    });
 });
