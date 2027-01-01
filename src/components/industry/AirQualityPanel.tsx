@@ -1,6 +1,8 @@
 import React from 'react';
 import { Wind } from 'lucide-react';
 import { AIR_BANDS, NATURE_CLEANING, formatAirSpeed, getAirBand, getSmogTarget } from '../../engine/pollution';
+import { hasParts, type MachineParts } from '../../engine/industry';
+import { PriceTag } from './PriceTag';
 
 interface AirQualityPanelProps {
     smog?: number;
@@ -8,7 +10,9 @@ interface AirQualityPanelProps {
     cleaning: number;
     purifiers: number;
     price: number;
+    parts?: MachineParts;
     gold: number;
+    inventory: Record<string, number>;
     /** O que falta para construir o Purificador */
     lockText: string | null;
     onBuyPurifier: () => void;
@@ -17,7 +21,7 @@ interface AirQualityPanelProps {
 const amount = (value: number): string => value.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
 
 /** Fumaça no ar, para onde ela vai e o que fazer a respeito. */
-export const AirQualityPanel: React.FC<AirQualityPanelProps> = ({ smog = 0, emission, cleaning, purifiers, price, gold, lockText, onBuyPurifier }) => {
+export const AirQualityPanel: React.FC<AirQualityPanelProps> = ({ smog = 0, emission, cleaning, purifiers, price, parts, gold, inventory, lockText, onBuyPurifier }) => {
     const band = getAirBand(smog);
     const target = getSmogTarget(emission, cleaning);
     const next = getAirBand(target);
@@ -46,10 +50,10 @@ export const AirQualityPanel: React.FC<AirQualityPanelProps> = ({ smog = 0, emis
                     type="button"
                     data-testid="buy-machine-air_purifier"
                     onClick={onBuyPurifier}
-                    disabled={lockText !== null || gold < price}
+                    disabled={lockText !== null || gold < price || !hasParts(parts, inventory)}
                     className="bg-stone-800 hover:bg-stone-700 border border-stone-600 text-stone-100 text-[11px] font-bold px-3 py-1.5 rounded transition-colors disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-300"
                 >
-                    {lockText ?? `Construir Purificador (${price.toLocaleString('pt-BR')}g)`}
+                    {lockText ?? <>Construir Purificador <PriceTag price={price} parts={parts} gold={gold} inventory={inventory} /></>}
                 </button>
             </div>
         </section>

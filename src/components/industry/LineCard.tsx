@@ -1,15 +1,18 @@
 import React, { useState } from 'react';
-import { ChevronDown, ChevronUp, Minus, Plus, Trash2, Wrench } from 'lucide-react';
-import { INDUSTRY_ITEMS, RECIPES, getLineEffects, getNodeMachine, getPowerDraw, type LineStatus, type MachineNode, type Recipe } from '../../engine/industry';
+import { ChevronDown, ChevronUp, Minus, Plus, Trash2 } from 'lucide-react';
+import { INDUSTRY_ITEMS, RECIPES, getLineEffects, getNodeMachine, getPowerDraw, hasParts, type LineStatus, type MachineNode, type MachineParts, type Recipe } from '../../engine/industry';
 import { describeLineStatus, formatLineRate, type LineFix } from '../../engine/industryDiagnosis';
 import { getLineFlow } from '../../engine/industryZones';
+import { FixButton } from './FixButton';
 import { ItemBadge } from './ItemBadge';
+import { PriceTag } from './PriceTag';
 
 interface LineCardProps {
     node: MachineNode;
     status?: LineStatus;
     fix: LineFix | null;
     gold: number;
+    inventory: Record<string, number>;
     expandPrice: number;
     /** Máquina ainda não liberada: dá para usar, mas não para ampliar */
     locked: boolean;
@@ -23,11 +26,16 @@ interface LineCardProps {
     children?: React.ReactNode;
 }
 
+const describeCost = (price: number, parts: MachineParts = {}): string => [
+    `${price.toLocaleString('pt-BR')}g`,
+    ...Object.entries(parts).map(([id, amount]) => `${amount} ${INDUSTRY_ITEMS.find(i => i.id === id)?.name ?? id}`)
+].join(' + ');
+
 const ROUND_BUTTON = 'flex h-7 items-center justify-center gap-1 rounded border border-stone-600 bg-stone-800 px-2 text-[11px] font-bold text-stone-200 transition-colors hover:bg-stone-700 disabled:cursor-not-allowed disabled:opacity-40';
 
 /** Uma linha de produção: fechada mostra só o essencial, aberta traz receita, módulos e nível. */
 export const LineCard: React.FC<LineCardProps> = ({
-    node, status, fix, gold, expandPrice, locked, recipes, onFix, onExpand, onShrink, onRemove, onRecipe, children
+    node, status, fix, gold, inventory, expandPrice, locked, recipes, onFix, onExpand, onShrink, onRemove, onRecipe, children
 }) => {
     const [open, setOpen] = useState(false);
     const machine = getNodeMachine(node);
@@ -55,7 +63,7 @@ export const LineCard: React.FC<LineCardProps> = ({
                 </button>
                 <div className="flex shrink-0 gap-1">
                     <button type="button" aria-label={`Retirar 1 máquina de ${name}`} title="Retira 1 máquina, sem devolver ouro" disabled={node.count <= 1} onClick={onShrink} className={ROUND_BUTTON}><Minus size={12} aria-hidden />1</button>
-                    <button type="button" aria-label={`Mais 1 máquina de ${name} (${expandPrice.toLocaleString('pt-BR')}g)`} title={`${expandPrice.toLocaleString('pt-BR')}g`} disabled={locked || gold < expandPrice} onClick={onExpand} className={ROUND_BUTTON}><Plus size={12} aria-hidden />1</button>
+                    <button type="button" aria-label={`Mais 1 máquina de ${name} (${describeCost(expandPrice, machine.parts)})`} title={describeCost(expandPrice, machine.parts)} disabled={locked || gold < expandPrice || !hasParts(machine.parts, inventory)} onClick={onExpand} className={ROUND_BUTTON}><Plus size={12} aria-hidden />1</button>
                 </div>
             </div>
 
@@ -80,11 +88,7 @@ export const LineCard: React.FC<LineCardProps> = ({
                 </div>
             )}
 
-            {slow && fix && fix.kind !== 'blocked' && (
-                <button type="button" onClick={() => onFix(fix)} disabled={gold < fix.cost} className="mt-1.5 flex w-full items-center justify-center gap-1 rounded border border-amber-600 bg-stone-800 px-2 py-1 text-[11px] font-bold text-stone-100 transition-colors hover:bg-stone-700 disabled:cursor-not-allowed disabled:opacity-40">
-                    <Wrench size={12} className="shrink-0" aria-hidden />{fix.label} ({fix.cost.toLocaleString('pt-BR')}g)
-                </button>
-            )}
+            {slow && fix && fix.kind !== 'blocked' && <FixButton fix={fix} gold={gold} inventory={inventory} onFix={onFix} />}
             {slow && fix?.kind === 'blocked' && <p className="mt-1.5 text-[11px] text-stone-400">{fix.label}</p>}
 
             {open && (
@@ -104,6 +108,7 @@ export const LineCard: React.FC<LineCardProps> = ({
                             {machine.cleaningPerSecond ? ` Tira ${machine.cleaningPerSecond * node.count} de fumaça por segundo.` : ''}
                         </p>
                     )}
+                    <div className="flex flex-wrap items-center gap-2 text-stone-400">Mais uma máquina: <PriceTag price={expandPrice} parts={machine.parts} gold={gold} inventory={inventory} /></div>
                     {children}
                     <button type="button" onClick={onRemove} className="flex items-center gap-1 text-red-400 hover:text-red-300"><Trash2 size={12} aria-hidden /> Remover linha</button>
                 </div>

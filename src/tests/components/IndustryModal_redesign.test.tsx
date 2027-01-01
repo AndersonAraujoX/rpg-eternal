@@ -74,7 +74,7 @@ describe('IndustryModal - Redesign (A + B + C)', () => {
         fireEvent.click(miningBtn);
 
         // Assert
-        expect(buyMachine).toHaveBeenCalledWith(1500, expect.any(Function));
+        expect(buyMachine).toHaveBeenCalledWith(75_000, expect.any(Function));
         expect(addNode).toHaveBeenCalledTimes(3);
         expect(addNode).toHaveBeenCalledWith('burner_miner', 'mine_iron');
         expect(addNode).toHaveBeenCalledWith('burner_miner', 'mine_copper');

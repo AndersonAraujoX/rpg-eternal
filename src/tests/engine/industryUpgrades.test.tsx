@@ -56,8 +56,8 @@ describe('Níveis Mk1 a Mk3', () => {
 
     it('melhorar custa a diferença de preço da linha inteira, e comprar direto no nível custa o mesmo', () => {
         const mk1 = line('a', 'assembler_1', 'craft_gear', { count: 3 });
-        expect(getUpgradePrice(mk1, [mk1])).toBe(3 * (6000 - 2500));
-        expect(getUpgradePrice({ ...mk1, tier: 2 }, [])).toBe(3 * (18000 - 6000));
+        expect(getUpgradePrice(mk1, [mk1])).toBe(3 * (600_000 - 80_000));
+        expect(getUpgradePrice({ ...mk1, tier: 2 }, [])).toBe(3 * (5_000_000 - 600_000));
         expect(getUpgradePrice({ ...mk1, tier: 3 }, [])).toBeNull();
         expect(getUpgradePrice(line('s', 'solar_panel', 'gen_solar'), [])).toBeNull();
     });
@@ -73,17 +73,17 @@ describe('Preço por quantidade', () => {
     const miner = MACHINES.find(m => m.id === 'burner_miner')!;
 
     it('as 5 primeiras têm preço de tabela; depois cada uma custa 5% mais que a anterior', () => {
-        expect([0, 4, 5, 6, 14].map(n => getMachinePrice(miner, n))).toEqual([500, 500, 525, 551, 814]);
+        expect([0, 4, 5, 6, 14].map(n => getMachinePrice(miner, n))).toEqual([25_000, 25_000, 26_250, 27_563, 40_722]);
     });
 
     it('linha pronta e correção sugerida cobram o mesmo preço da compra avulsa', () => {
         const nodes = [line('m', 'burner_miner', 'mine_iron', { count: 4 }), line('f', 'stone_furnace', 'smelt_iron', { count: 20 })];
         const basics = INDUSTRY_BLUEPRINTS.find(b => b.id === 'bp_mining_basics')!;
-        expect(calculateBlueprintCost(basics, MACHINES, nodes)).toBe(500 + 525 + 551);
+        expect(calculateBlueprintCost(basics, MACHINES, nodes)).toBe(25_000 + 26_250 + 27_563);
         const grown = [{ ...nodes[0], count: 5 }, nodes[1]];
         const r = simulateIndustryTick(grown, { iron_ore: 1 }, 1);
         expect(getLineFix('f', { nodes: grown, lineStatus: r.lineStatus, inventory: {}, gold: 1e9, era: 0 }))
-            .toMatchObject({ kind: 'expand', nodeId: 'm', cost: 525 });
+            .toMatchObject({ kind: 'expand', nodeId: 'm', cost: 26_250 });
     });
 });
 
@@ -147,10 +147,11 @@ describe('Tela', () => {
         const nodes = [line('g', 'assembler_1', 'craft_gear', { tier: 3, count: 5, modules: ['speed_module_1'] }), line('f', 'stone_furnace', 'smelt_iron', { count: 2 })];
         const setLineModule = vi.fn();
         const upgradeNode = vi.fn();
+        const spendParts = vi.fn(() => true);
         const buyMachine = vi.fn((_cost: number, execute: () => void) => execute());
         const industryState = {
-            inventory: { speed_module_1: 3 }, nodes, era: 0, metrics: simulateIndustryTick(nodes, {}, 1),
-            addNode: vi.fn(), removeNode: vi.fn(), updateNode: vi.fn(), setLineModule, upgradeNode, startResearch: vi.fn(), buildRocketPart: vi.fn(), launchRocket: vi.fn(() => false)
+            inventory: { speed_module_1: 3, steel_plate: 20, iron_gear: 10 }, nodes, era: 0, metrics: simulateIndustryTick(nodes, {}, 1),
+            addNode: vi.fn(), removeNode: vi.fn(), updateNode: vi.fn(), setLineModule, upgradeNode, spendParts, startResearch: vi.fn(), buildRocketPart: vi.fn(), launchRocket: vi.fn(() => false)
         } as unknown as ComponentProps<typeof IndustryModal>['industryState'];
         const props = { isOpen: true, onClose: vi.fn(), industryState, gold: 1e9, buyMachine };
         const { rerender } = render(<IndustryModal {...props} />);
@@ -162,13 +163,14 @@ describe('Tela', () => {
         expect(screen.getByRole('button', { name: 'Módulos de Produtividade' })).toBeDisabled();
         fireEvent.click(screen.getByText('Retirar módulos'));
         expect(setLineModule).toHaveBeenLastCalledWith('g', null);
-        expect(screen.getByRole('button', { name: /Mais 1 máquina de Engrenagem.*18\.900g/ })).toBeTruthy();
+        expect(screen.getByRole('button', { name: /Mais 1 máquina de Engrenagem.*5\.250\.000g \+ 20 Placa de Aço/ })).toBeTruthy();
         // Mk3 não tem mais o que melhorar; a Fornalha Mk2 pede a Era do Vapor
         expect(screen.queryByTestId('upgrade-g')).toBeNull();
         expect(screen.getByTestId('upgrade-f')).toBeDisabled();
         rerender(<IndustryModal {...props} industryState={{ ...industryState, era: 1 }} />);
         fireEvent.click(screen.getByTestId('upgrade-f'));
-        expect(buyMachine).toHaveBeenCalledWith(6000, expect.any(Function));
+        expect(buyMachine).toHaveBeenCalledWith(2 * (300_000 - 40_000), expect.any(Function));
+        expect(spendParts).toHaveBeenCalledWith({ steel_plate: 20, iron_gear: 10 });
         expect(upgradeNode).toHaveBeenCalledWith('f');
     });
 });

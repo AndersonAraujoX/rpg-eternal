@@ -19,12 +19,17 @@ export interface IndustryItem {
     category?: 'raw' | 'intermediate' | 'science' | 'advanced' | 'module' | 'endgame';
 }
 
+/** Quantas unidades de cada item */
+export type MachineParts = Readonly<Record<string, number>>;
+
 export interface MachineInfo {
     id: string;
     name: string;
     description: string;
     type: MachineType;
-    cost: Record<string, number>; // Gold cost or item cost
+    cost: { gold: number };
+    /** Peças da própria fábrica, por máquina. As básicas não pedem nenhuma, para a fábrica sempre poder recomeçar. */
+    parts?: MachineParts;
     speedMultiplier?: number;
     /** Fumaça por máquina em pleno ritmo */
     pollutionPerSecond?: number;
@@ -37,7 +42,7 @@ export interface MachineInfo {
     upgrades?: MachineUpgrade[];
 }
 
-export type MachineUpgrade = Pick<MachineInfo, 'cost' | 'speedMultiplier' | 'pollutionPerSecond' | 'moduleSlots' | 'burner'>;
+export type MachineUpgrade = Pick<MachineInfo, 'cost' | 'parts' | 'speedMultiplier' | 'pollutionPerSecond' | 'moduleSlots' | 'burner'>;
 
 export interface Recipe {
     id: string;
@@ -143,41 +148,41 @@ export const INDUSTRY_ITEMS: IndustryItem[] = [
 export const MACHINES: MachineInfo[] = [
     // ── Máquinas com níveis ─────────────────────────────────────────────────
     {
-        id: 'burner_miner', name: 'Extrator', description: 'Tira minério, petróleo e urânio do solo.', type: 'extractor', pollutionPerSecond: 0.5, cost: { 'gold': 500 }, speedMultiplier: 1.0,
+        id: 'burner_miner', name: 'Extrator', description: 'Tira minério, petróleo e urânio do solo.', type: 'extractor', pollutionPerSecond: 0.5, cost: { gold: 25_000 }, speedMultiplier: 1.0,
         upgrades: [
-            { cost: { 'gold': 2000 }, speedMultiplier: 2.0, pollutionPerSecond: 1 },
-            { cost: { 'gold': 6000 }, speedMultiplier: 3.0, pollutionPerSecond: 1 }
+            { cost: { gold: 250_000 }, parts: { steel_plate: 10, iron_gear: 10 }, speedMultiplier: 2.0, pollutionPerSecond: 1 },
+            { cost: { gold: 3_000_000 }, parts: { steel_plate: 20, advanced_circuit: 10 }, speedMultiplier: 3.0, pollutionPerSecond: 1 }
         ]
     },
     {
-        id: 'stone_furnace', name: 'Fornalha', description: 'Funde minérios em barras. A Mk1 queima lenha; as outras usam energia.', type: 'smelter', pollutionPerSecond: 1, cost: { 'gold': 1000 }, speedMultiplier: 1.0, burner: true,
+        id: 'stone_furnace', name: 'Fornalha', description: 'Funde minérios em barras. A Mk1 queima lenha; as outras usam energia.', type: 'smelter', pollutionPerSecond: 1, cost: { gold: 40_000 }, speedMultiplier: 1.0, burner: true,
         upgrades: [
-            { cost: { 'gold': 4000 }, speedMultiplier: 2.0, pollutionPerSecond: 3, burner: false },
-            { cost: { 'gold': 10000 }, speedMultiplier: 3.0, pollutionPerSecond: 1, moduleSlots: 2, burner: false }
+            { cost: { gold: 300_000 }, parts: { steel_plate: 10, iron_gear: 5 }, speedMultiplier: 2.0, pollutionPerSecond: 3, burner: false },
+            { cost: { gold: 4_000_000 }, parts: { steel_plate: 30, advanced_circuit: 10 }, speedMultiplier: 3.0, pollutionPerSecond: 1, moduleSlots: 2, burner: false }
         ]
     },
     {
-        id: 'assembler_1', name: 'Montadora', description: 'Monta peças, ciência e itens do Arsenal.', type: 'assembler', pollutionPerSecond: 1, cost: { 'gold': 2500 }, speedMultiplier: 1.0,
+        id: 'assembler_1', name: 'Montadora', description: 'Monta peças, ciência e itens do Arsenal.', type: 'assembler', pollutionPerSecond: 1, cost: { gold: 80_000 }, speedMultiplier: 1.0,
         upgrades: [
-            { cost: { 'gold': 6000 }, speedMultiplier: 1.75, pollutionPerSecond: 1, moduleSlots: 2 },
-            { cost: { 'gold': 18000 }, speedMultiplier: 2.5, pollutionPerSecond: 1, moduleSlots: 4 }
+            { cost: { gold: 600_000 }, parts: { steel_plate: 10, basic_circuit: 10 }, speedMultiplier: 1.75, pollutionPerSecond: 1, moduleSlots: 2 },
+            { cost: { gold: 5_000_000 }, parts: { steel_plate: 20, advanced_circuit: 20 }, speedMultiplier: 2.5, pollutionPerSecond: 1, moduleSlots: 4 }
         ]
     },
 
     // ── Químicos & Nucleares ────────────────────────────────────────────────
-    { id: 'oil_refinery', name: 'Refinaria de Petróleo', description: 'Fraciona Petróleo Bruto em Gás de Petróleo e óleos (200 MW).', type: 'refinery', pollutionPerSecond: 6, cost: { 'gold': 8000 }, speedMultiplier: 1.0 },
-    { id: 'chemical_plant', name: 'Planta Química', description: 'Sintetiza Plástico, Enxofre e Ácido Sulfúrico (150 MW).', type: 'chemical_plant', pollutionPerSecond: 4, cost: { 'gold': 6000 }, speedMultiplier: 1.0, moduleSlots: 2 },
-    { id: 'centrifuge', name: 'Centrífuga de Urânio', description: 'Isola Urânio-235 para enriquecimento nuclear (300 MW).', type: 'centrifuge', pollutionPerSecond: 3, cost: { 'gold': 20000 }, speedMultiplier: 1.0 },
-    { id: 'air_purifier', name: 'Purificador de Ar', description: 'Filtra 15 de fumaça por segundo (30 MW).', type: 'purifier', cost: { 'gold': 6000 }, speedMultiplier: 1.0, cleaningPerSecond: 15 },
+    { id: 'oil_refinery', name: 'Refinaria de Petróleo', description: 'Fraciona Petróleo Bruto em Gás de Petróleo e óleos (200 MW).', type: 'refinery', pollutionPerSecond: 6, cost: { gold: 1_200_000 }, parts: { steel_plate: 60, basic_circuit: 40 }, speedMultiplier: 1.0 },
+    { id: 'chemical_plant', name: 'Planta Química', description: 'Sintetiza Plástico, Enxofre e Ácido Sulfúrico (150 MW).', type: 'chemical_plant', pollutionPerSecond: 4, cost: { gold: 900_000 }, parts: { steel_plate: 40, basic_circuit: 30 }, speedMultiplier: 1.0, moduleSlots: 2 },
+    { id: 'centrifuge', name: 'Centrífuga de Urânio', description: 'Isola Urânio-235 para enriquecimento nuclear (300 MW).', type: 'centrifuge', pollutionPerSecond: 3, cost: { gold: 4_000_000 }, parts: { steel_plate: 100, advanced_circuit: 40 }, speedMultiplier: 1.0 },
+    { id: 'air_purifier', name: 'Purificador de Ar', description: 'Filtra 15 de fumaça por segundo (30 MW).', type: 'purifier', cost: { gold: 300_000 }, parts: { steel_plate: 20, iron_gear: 20 }, speedMultiplier: 1.0, cleaningPerSecond: 15 },
 
     // ── Laboratório & Silo ──────────────────────────────────────────────────
-    { id: 'research_lab', name: 'Laboratório de Pesquisa', description: 'Gasta Ciência Cósmica para dar produtos grátis à fábrica inteira (60 MW).', type: 'lab', cost: { 'gold': 3000 }, speedMultiplier: 1.0, moduleSlots: 2 },
-    { id: 'rocket_silo', name: 'Silo de Foguete', description: 'Estrutura orbital titânica para construir e lançar foguetes (500 MW).', type: 'silo', cost: { 'gold': 100000 }, speedMultiplier: 1.0, moduleSlots: 4 },
+    { id: 'research_lab', name: 'Laboratório de Pesquisa', description: 'Gasta Ciência Cósmica para dar produtos grátis à fábrica inteira (60 MW).', type: 'lab', cost: { gold: 8_000_000 }, parts: { steel_plate: 100, advanced_circuit: 100 }, speedMultiplier: 1.0, moduleSlots: 2 },
+    { id: 'rocket_silo', name: 'Silo de Foguete', description: 'Estrutura orbital titânica para construir e lançar foguetes (500 MW).', type: 'silo', cost: { gold: 50_000_000 }, parts: { steel_plate: 500, processing_unit: 100 }, speedMultiplier: 1.0, moduleSlots: 4 },
 
     // ── Geradores: barato e sujo, limpo, ou potência máxima ─────────────────
-    { id: 'steam_engine', name: 'Gerador a Vapor', description: 'Barato, mas suja o ar: 500 MW com 1 carvão a cada 10 s.', type: 'generator', pollutionPerSecond: 30, cost: { 'gold': 5000 } },
-    { id: 'solar_panel', name: 'Painel Solar', description: 'Ar limpo e nenhum combustível: 200 MW contínuos.', type: 'generator', cost: { 'gold': 12000 } },
-    { id: 'nuclear_reactor', name: 'Reator Nuclear', description: 'Potência máxima: 5.000 MW com 1 Célula de Urânio a cada 100 s.', type: 'generator', pollutionPerSecond: 10, cost: { 'gold': 60000 } }
+    { id: 'steam_engine', name: 'Gerador a Vapor', description: 'Barato, mas suja o ar: 500 MW com 1 carvão a cada 10 s.', type: 'generator', pollutionPerSecond: 30, cost: { gold: 150_000 } },
+    { id: 'solar_panel', name: 'Painel Solar', description: 'Ar limpo e nenhum combustível: 200 MW contínuos.', type: 'generator', cost: { gold: 1_500_000 }, parts: { steel_plate: 20, basic_circuit: 40 } },
+    { id: 'nuclear_reactor', name: 'Reator Nuclear', description: 'Potência máxima: 5.000 MW com 1 Célula de Urânio a cada 100 s.', type: 'generator', pollutionPerSecond: 10, cost: { gold: 12_000_000 }, parts: { steel_plate: 200, advanced_circuit: 100 } }
 ];
 
 export const RECIPES: Recipe[] = [
@@ -333,7 +338,7 @@ export const countMachines = (nodes: readonly MachineNode[], machineId: string, 
 
 /** Preço da próxima máquina: além das primeiras, cada igual custa 5% mais que a anterior. */
 export const getMachinePrice = (machine: MachineInfo, owned: number): number =>
-    Math.round((machine.cost.gold ?? 0) * PRICE_GROWTH ** Math.max(0, owned + 1 - FLAT_PRICE_MACHINES));
+    Math.round((machine.cost.gold) * PRICE_GROWTH ** Math.max(0, owned + 1 - FLAT_PRICE_MACHINES));
 
 /** Preço de mais uma máquina igual às da linha. */
 export const getExpandPrice = (node: MachineNode, nodes: readonly MachineNode[]): number =>
@@ -346,10 +351,25 @@ export function getUpgradePrice(node: MachineNode, nodes: readonly MachineNode[]
     if (!base || tier > getMaxTier(base)) return null;
     const next = getMachineAtTier(base, tier);
     const owned = countMachines(nodes, base.id, tier);
-    let price = -(getNodeMachine(node)!.cost.gold ?? 0) * node.count;
+    let price = -(getNodeMachine(node)!.cost.gold) * node.count;
     for (let i = 0; i < node.count; i++) price += getMachinePrice(next, owned + i);
     return price;
 }
+
+export const scaleParts = (parts: MachineParts | undefined, count: number): MachineParts | undefined =>
+    parts && Object.fromEntries(Object.entries(parts).map(([id, amount]) => [id, amount * count]));
+
+export const addParts = (a: MachineParts = {}, b: MachineParts = {}): MachineParts =>
+    Object.entries(b).reduce<Record<string, number>>((sum, [id, amount]) => ({ ...sum, [id]: (sum[id] ?? 0) + amount }), { ...a });
+
+export const hasParts = (parts: MachineParts | undefined, inventory: Record<string, number>): boolean =>
+    Object.entries(parts ?? {}).every(([id, amount]) => (inventory[id] || 0) >= amount);
+
+/** Peças para subir a linha inteira um nível. */
+export const getUpgradeParts = (node: MachineNode): MachineParts | undefined => {
+    const base = MACHINES.find(m => m.id === node.machineId);
+    return base && scaleParts(base.upgrades?.[(node.tier ?? 1) - 1]?.parts, node.count);
+};
 
 const lineKey = (node: MachineNode): string =>
     [node.machineId, node.tier ?? 1, node.recipeId, ...new Set(node.modules ?? [])].join('|');

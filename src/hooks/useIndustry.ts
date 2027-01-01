@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { INDUSTRY_MODULES, LAB_ID, MACHINES, SPACE_TECH, getMaxTier, getModuleCapacity, mergeLines, type LineStatus, type MachineNode } from '../engine/industry';
+import { INDUSTRY_MODULES, LAB_ID, MACHINES, SPACE_TECH, hasParts, getMaxTier, getModuleCapacity, mergeLines, type LineStatus, type MachineNode, type MachineParts } from '../engine/industry';
 import {
     INITIAL_SCP_STATE,
     simulateScpTick,
@@ -31,6 +31,8 @@ const readSavedMegTechs = (): string[] => {
 };
 
 export interface IndustryState extends IndustryProgress {
+    /** O Silo é uma obra única: sem ele não há foguete */
+    siloBuilt?: boolean;
     rocketPartsBuilt?: number;
     scpFoundation?: ScpFoundationState;
     orders?: OrdersState;
@@ -125,6 +127,8 @@ export function useIndustry() {
 
                     safeState.rocketPartsBuilt = typeof parsed.rocketPartsBuilt === 'number' ? parsed.rocketPartsBuilt : 0;
                     safeState.rocketsLaunched = typeof parsed.rocketsLaunched === 'number' ? parsed.rocketsLaunched : 0;
+                    // Quem já montava o foguete antes de o Silo ser cobrado fica com ele
+                    safeState.siloBuilt = parsed.siloBuilt === true || (safeState.rocketPartsBuilt ?? 0) > 0 || (safeState.rocketsLaunched ?? 0) > 0;
                     safeState.scpFoundation = parsed.scpFoundation && typeof parsed.scpFoundation === 'object'
                         ? parsed.scpFoundation
                         : INITIAL_SCP_STATE;
@@ -240,10 +244,24 @@ export function useIndustry() {
     /** Não faz nada se faltar parte da cota ou a planta da M.E.G. */
     const advanceToNextEra = useCallback((blueprintEra: IndustryEra) => setState(prev => advanceEra(prev, blueprintEra)), []);
 
+    /** Gasta as peças de uma compra. `false` se o estoque não bastar, mesmo num clique duplo no mesmo quadro. */
+    const spendParts = useCallback((parts: MachineParts): boolean => {
+        if (!hasParts(parts, stateRef.current.inventory)) return false;
+        const pay = (inventory: Record<string, number>) => ({
+            ...inventory,
+            ...Object.fromEntries(Object.entries(parts).map(([id, amount]) => [id, Math.max(0, (inventory[id] || 0) - amount)]))
+        });
+        stateRef.current = { ...stateRef.current, inventory: pay(stateRef.current.inventory) };
+        setState(prev => ({ ...prev, inventory: pay(prev.inventory) }));
+        return true;
+    }, []);
+
+    const buildSilo = useCallback(() => setState(prev => ({ ...prev, siloBuilt: true })), []);
+
     const buildRocketPart = useCallback(() => {
         setState(prev => {
             const currentParts = prev.rocketPartsBuilt || 0;
-            if (currentParts >= 100) return prev;
+            if (!prev.siloBuilt || currentParts >= 100) return prev;
 
             const hasDensity = (prev.inventory['low_density_structure'] || 0) >= 1;
             const hasFuel = (prev.inventory['rocket_fuel'] || 0) >= 1;
@@ -478,6 +496,8 @@ export function useIndustry() {
         shrinkNode,
         deliverQuota,
         advanceToNextEra,
+        spendParts,
+        buildSilo,
         buildRocketPart,
         launchRocket,
         toggleScpChamber,

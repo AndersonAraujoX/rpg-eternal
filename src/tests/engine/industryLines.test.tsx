@@ -101,7 +101,7 @@ describe('Diagnóstico', () => {
         const miner = line('burner_miner', 'mine_iron', 1);
         const ctx = context([miner, smelter], {});
         expect(describeLineStatus(ctx.lineStatus[smelter.id])).toBe('Falta Minério de Ferro: 1/s de 2/s');
-        expect(getLineFix(smelter.id, ctx)).toMatchObject({ kind: 'expand', nodeId: miner.id, count: 2, cost: 500 });
+        expect(getLineFix(smelter.id, ctx)).toMatchObject({ kind: 'expand', nodeId: miner.id, count: 2, cost: 25_000 });
         expect(getLineFix(miner.id, ctx)).toBeNull();
     });
 
@@ -163,7 +163,7 @@ describe('Tela', () => {
         fireEvent.click(screen.getByRole('button', { name: /Placa de Ferro ×4/ }));
         expect(screen.getByText('Falta Minério de Ferro: 1/s de 2/s')).toBeTruthy();
         fireEvent.click(screen.getAllByText(/Ampliar Minério de Ferro/)[0]);
-        expect(buyMachine).toHaveBeenCalledWith(500, expect.any(Function));
+        expect(buyMachine).toHaveBeenCalledWith(25_000, expect.any(Function));
         expect(updateNode).toHaveBeenCalledWith(miner.id, { count: 2 });
         // No fluxo, a mesma linha aparece como gargalo
         fireEvent.click(screen.getByTestId('line-view-flow'));

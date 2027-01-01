@@ -140,6 +140,9 @@ export function upgradeSavedFactory(saved: readonly MachineNode[], savedInventor
     return { nodes: mergeLines(nodes), inventory, refund, keptPerks };
 }
 
+/** O que o Laboratório custava quando esses jogadores o compraram, não o preço de hoje */
+const EARLY_LAB_REFUND = 3000;
+
 /**
  * O Laboratório agora só trabalha na Era do Foguete. Quem o comprou antes dela recebe de volta
  * o ouro e os módulos, em vez de ficar com uma máquina parada.
@@ -147,12 +150,11 @@ export function upgradeSavedFactory(saved: readonly MachineNode[], savedInventor
 export function refundEarlyLabs(factory: Pick<UpgradedFactory, 'nodes' | 'inventory' | 'refund'>, era: IndustryEra): Pick<UpgradedFactory, 'nodes' | 'inventory' | 'refund'> {
     const labs = factory.nodes.filter(n => n.machineId === LAB_ID);
     if (era === LAST_ERA || labs.length === 0) return factory;
-    const price = MACHINES.find(m => m.id === LAB_ID)!.cost.gold;
     const inventory = { ...factory.inventory };
     labs.flatMap(lab => lab.modules ?? []).forEach(id => { inventory[id] = (inventory[id] || 0) + 1; });
     return {
         nodes: factory.nodes.filter(n => n.machineId !== LAB_ID),
         inventory,
-        refund: factory.refund + price * labs.reduce((sum, lab) => sum + lab.count, 0)
+        refund: factory.refund + EARLY_LAB_REFUND * labs.reduce((sum, lab) => sum + lab.count, 0)
     };
 }

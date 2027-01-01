@@ -41,7 +41,7 @@ export const FactoryColumns: React.FC<FactoryColumnsProps> = ({ nodes, lineStatu
             {shown ? (
                 <div data-testid="flow-detail" className="bg-stone-950 border border-stone-700 rounded px-3 py-2">
                     <span className="font-bold text-stone-200">{shown.id === bottleneck?.id ? 'Gargalo: ' : ''}{shown.name}</span>
-                    <LineStatusRow status={lineStatus[shown.nodeIds[0]]} fix={getFix(shown.nodeIds[0])} gold={gold} onFix={onFix} />
+                    <LineStatusRow status={lineStatus[shown.nodeIds[0]]} fix={getFix(shown.nodeIds[0])} gold={gold} inventory={inventory} onFix={onFix} />
                 </div>
             ) : flow.stages.length > 0 && <p className="text-emerald-400">Nenhum gargalo: todas as linhas estão no ritmo máximo.</p>}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">

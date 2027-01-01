@@ -1,12 +1,16 @@
 import {
     MACHINES,
     RECIPES,
+    addParts,
     countMachines,
     getMachinePrice,
     getPowerDraw,
+    hasParts,
+    scaleParts,
     type IndustryItem,
     type MachineInfo,
     type MachineNode,
+    type MachineParts,
     type Recipe
 } from './industry';
 import type { IndustryEra } from './industryEras';
@@ -37,6 +41,8 @@ export interface BlueprintContext {
     gold: number;
     /** Era que a fábrica já construiu */
     era: IndustryEra;
+    /** Estoque, de onde saem as peças */
+    inventory?: Record<string, number>;
     /** Fábrica atual: as máquinas que já existem encarecem as iguais */
     nodes?: readonly MachineNode[];
 }
@@ -49,22 +55,24 @@ export interface BlueprintDependencies {
 
 export interface BlueprintEvaluation {
     totalCost: number;
+    parts: MachineParts;
     generatedMW: number;
     consumedMW: number;
     netMW: number;
     missingLocks: string[];
     canAfford: boolean;
+    hasParts: boolean;
     canBuild: boolean;
 }
 
 export interface BlueprintDeployActions {
-    buyMachine: (cost: number, execute: () => void) => void;
+    buyMachine: (cost: number, execute: () => void, parts?: MachineParts) => void;
     addNode: (machineId: string, recipeId?: string) => void;
 }
 
 export interface BlueprintDeployResult {
     deployed: boolean;
-    reason?: 'locked' | 'insufficient_gold';
+    reason?: 'locked' | 'insufficient_gold' | 'missing_parts';
 }
 
 export interface InventoryFilterOptions {
@@ -237,14 +245,19 @@ export function evaluateBlueprint(
     ]).filter((lock): lock is string => lock !== null))];
 
     const canAfford = context.gold >= totalCost;
+    const parts = blueprint.steps.reduce<MachineParts>((sum, step) =>
+        addParts(sum, scaleParts(machines.find(m => m.id === step.machineId)?.parts, getStepCount(step))), {});
+    const partsInStock = hasParts(parts, context.inventory ?? {});
     return {
         totalCost,
+        parts,
         generatedMW,
         consumedMW,
         netMW,
         missingLocks,
         canAfford,
-        canBuild: missingLocks.length === 0 && canAfford
+        hasParts: partsInStock,
+        canBuild: missingLocks.length === 0 && canAfford && partsInStock
     };
 }
 
@@ -264,6 +277,10 @@ export function deployBlueprint(
         return { deployed: false, reason: 'insufficient_gold' };
     }
 
+    if (!evaluation.hasParts) {
+        return { deployed: false, reason: 'missing_parts' };
+    }
+
     actions.buyMachine(evaluation.totalCost, () => {
         for (const step of blueprint.steps) {
             const count = getStepCount(step);
@@ -271,7 +288,7 @@ export function deployBlueprint(
                 actions.addNode(step.machineId, step.recipeId);
             }
         }
-    });
+    }, evaluation.parts);
 
     return { deployed: true };
 }

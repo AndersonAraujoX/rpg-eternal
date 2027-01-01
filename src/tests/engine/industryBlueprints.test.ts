@@ -128,14 +128,14 @@ describe('industryBlueprints', () => {
             const buyMachine = vi.fn((_cost: number, execute: () => void) => execute());
 
             // Act
-            const evaluation = evaluateBlueprint(bp, { gold: 5000, era: 0 });
-            const result = deployBlueprint(bp, { buyMachine, addNode }, { gold: 5000, era: 0 });
+            const evaluation = evaluateBlueprint(bp, { gold: 100_000, era: 0 });
+            const result = deployBlueprint(bp, { buyMachine, addNode }, { gold: 100_000, era: 0 });
 
             // Assert
             expect(evaluation.missingLocks).toHaveLength(0);
             expect(evaluation.canBuild).toBe(true);
             expect(result).toEqual({ deployed: true });
-            expect(buyMachine).toHaveBeenCalledWith(1500, expect.any(Function));
+            expect(buyMachine).toHaveBeenCalledWith(75_000, expect.any(Function), {});
             expect(addNode).toHaveBeenCalledTimes(3);
             expect(addNode).toHaveBeenNthCalledWith(1, 'burner_miner', 'mine_iron');
             expect(addNode).toHaveBeenNthCalledWith(2, 'burner_miner', 'mine_copper');
@@ -149,8 +149,8 @@ describe('industryBlueprints', () => {
             const buyMachine = vi.fn((_cost: number, execute: () => void) => execute());
 
             // Act
-            const evaluation = evaluateBlueprint(bp, { gold: 100000, era: 0 });
-            const result = deployBlueprint(bp, { buyMachine, addNode }, { gold: 100000, era: 0 });
+            const evaluation = evaluateBlueprint(bp, { gold: 1e9, era: 0 });
+            const result = deployBlueprint(bp, { buyMachine, addNode }, { gold: 1e9, era: 0 });
 
             // Assert
             expect(evaluation.missingLocks).toHaveLength(1);
@@ -194,7 +194,7 @@ describe('industryBlueprints', () => {
             const result = deployBlueprint(
                 bp,
                 { buyMachine, addNode },
-                { gold: 10000, era: 0 },
+                { gold: 50_000, era: 0 },
                 { resolveMachineLock }
             );
 

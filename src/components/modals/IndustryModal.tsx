@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Settings, Swords, Zap, Package, FlaskConical, Plus, Trash2, Cpu, Rocket, Lock, ClipboardList, ShieldAlert, ShoppingCart, X, Layers, List, Workflow, ChevronDown, ChevronUp } from 'lucide-react';
-import { MACHINES, RECIPES, INDUSTRY_ITEMS, SPACE_TECH, countMachines, getExpandPrice, getLineEffects, getMachinePrice, getNodeMachine, getUpgradePrice, type LineStatus, type MachineInfo, type MachineNode } from '../../engine/industry';
+import { MACHINES, RECIPES, INDUSTRY_ITEMS, SPACE_TECH, countMachines, getExpandPrice, getLineEffects, getMachinePrice, getNodeMachine, getUpgradeParts, getUpgradePrice, hasParts, type LineStatus, type MachineInfo, type MachineNode, type MachineParts } from '../../engine/industry';
 import {
     INDUSTRY_BLUEPRINTS,
     deployBlueprint,
@@ -23,6 +23,7 @@ import { EraProjectPanel } from '../industry/EraProjectPanel';
 import { FactoryColumns } from '../industry/FactoryColumns';
 import { ItemBadge } from '../industry/ItemBadge';
 import { LineCard } from '../industry/LineCard';
+import { PriceTag } from '../industry/PriceTag';
 import { PowerGridMeter } from '../industry/PowerGridMeter';
 import { ArsenalPanel } from '../industry/ArsenalPanel';
 import type { ArsenalLineId } from '../../engine/arsenal';
@@ -50,6 +51,9 @@ interface IndustryModalProps {
         updateNode: (nodeId: string, updates: Partial<MachineNode>) => void;
         setLineModule?: (nodeId: string, moduleId: string | null) => void;
         upgradeNode?: (nodeId: string) => void;
+        /** Gasta as peças de uma compra; `false` se faltar alguma */
+        spendParts?: (parts: MachineParts) => boolean;
+        buildSilo?: () => void;
         shrinkNode?: (nodeId: string) => void;
         deliverQuota?: () => void;
         advanceToNextEra?: (blueprintEra: IndustryEra) => void;
@@ -218,7 +222,7 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
     initialTab = 'factory',
     industryState, 
     gold, 
-    buyMachine, 
+    buyMachine: payGold,
     assignedPet, 
     costReduction = 0, 
     orderClients = { town: true, guild: false, meg: false },
@@ -254,6 +258,9 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
         updateNode, 
         setLineModule,
         upgradeNode,
+        spendParts,
+        buildSilo,
+        siloBuilt = rocketPartsBuilt > 0 || rocketsLaunched > 0,
         shrinkNode,
         deliverQuota,
         advanceToNextEra,
@@ -306,23 +313,31 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
         : advanceBlock === 'quota' && getQuotaLines(industryState).every(line => line.eta.status === 'done') ? 'deliver' as const : null;
     const nextProject = getNextProject(era);
     const stalledArsenal = (industryState.arsenal?.enabled ?? []).filter(id => !industryState.arsenal?.running.includes(id)).length;
+    /** Toda compra passa por aqui: confere ouro e peças antes de gastar qualquer um dos dois. */
+    const buyMachine = (cost: number, execute: () => void, parts: MachineParts = {}) => {
+        if (gold < cost) return;
+        if (Object.keys(parts).length > 0 && !spendParts?.(parts)) return;
+        payGold(cost, execute);
+    };
+    const canPay = (machine: MachineInfo) => gold >= priceOf(machine) && hasParts(machine.parts, inventory);
     const priceOf = (machine: MachineInfo) => getMachinePrice(machine, countMachines(nodes, machine.id));
     const lineStatus: Record<string, LineStatus> = metrics.lineStatus ?? {};
     const diagnosis = { ...recipeAccess, nodes, lineStatus, inventory, gold };
     const slowLines = nodes.filter(n => ['input', 'power'].includes(lineStatus[n.id]?.reason)).length;
     const applyFix = (fix: Exclude<LineFix, { kind: 'blocked' }>) => buyMachine(fix.cost, () => (
         fix.kind === 'expand' ? updateNode(fix.nodeId, { count: fix.count }) : addNode(fix.machineId, fix.recipeId)
-    ));
+    ), fix.parts);
 
     const purifier = MACHINES.find(m => m.id === 'air_purifier')!;
     const purifierLock = getMachineLock(purifier.id, era);
     const purifierLine = nodes.find(n => n.machineId === purifier.id);
     const buyPurifier = () => buyMachine(priceOf(purifier), () => purifierLine
         ? updateNode(purifierLine.id, { count: purifierLine.count + 1 })
-        : addNode(purifier.id, 'clean_air'));
+        : addNode(purifier.id, 'clean_air'), purifier.parts);
     const smog = industryState.smog ?? 0;
 
-    const siloLock = rocketPartsBuilt > 0 || rocketsLaunched > 0 ? null : getMachineLock('rocket_silo', era);
+    const silo = MACHINES.find(m => m.id === 'rocket_silo')!;
+    const siloLock = siloBuilt ? null : getMachineLock(silo.id, era);
     const hasGenerator = nodes.some(n => MACHINES.find(m => m.id === n.machineId)?.type === 'generator');
     const visibleInventoryItems = filterVisibleInventory(
         INDUSTRY_ITEMS,
@@ -511,17 +526,17 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                                             return (
                                                 <button
                                                     key={machine.id}
-                                                    onClick={() => buyMachine(priceOf(machine), () => addNode(machine.id, GENERATOR_RECIPES[machine.id]))}
-                                                    className="bg-stone-950 border border-stone-700 p-2.5 rounded min-w-[180px] flex-1 flex flex-col items-center hover:bg-stone-800 hover:border-amber-600 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                                                    onClick={() => buyMachine(priceOf(machine), () => addNode(machine.id, GENERATOR_RECIPES[machine.id]), machine.parts)}
+                                                    className="bg-stone-950 border border-stone-700 p-2.5 rounded min-w-[180px] flex-1 flex flex-col items-center hover:bg-stone-800 hover:border-amber-600 transition-colors disabled:opacity-70 disabled:cursor-not-allowed"
                                                     data-testid={`buy-machine-${machine.id}`}
-                                                    disabled={Boolean(lock) || gold < priceOf(machine)}
+                                                    disabled={Boolean(lock) || !canPay(machine)}
                                                 >
                                                     <div className="text-xs font-bold text-emerald-400 text-center">{machine.name}</div>
                                                     <div className="text-[10px] text-stone-400 mt-1 text-center leading-tight">{machine.description}</div>
                                                     {lock ? (
                                                         <div className="text-[10px] text-stone-300 mt-1 text-center leading-tight max-w-[130px]"><Lock size={10} className="inline mr-1" />{lock}</div>
                                                     ) : (
-                                                        <div className="text-[10px] text-yellow-400 tabular-nums mt-1 font-bold">{priceOf(machine).toLocaleString('pt-BR')}g</div>
+                                                        <PriceTag price={priceOf(machine)} parts={machine.parts} gold={gold} inventory={inventory} />
                                                     )}
                                                 </button>
                                             );
@@ -564,15 +579,15 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                                                                 </div>
                                                             )}
                                                             {lineStatus[node.id]?.reason === 'input' && (
-                                                                <div className="mb-2"><LineStatusRow status={lineStatus[node.id]} fix={getLineFix(node.id, diagnosis)} gold={gold} onFix={applyFix} /></div>
+                                                                <div className="mb-2"><LineStatusRow status={lineStatus[node.id]} fix={getLineFix(node.id, diagnosis)} gold={gold} inventory={inventory} onFix={applyFix} /></div>
                                                             )}
                                                         </div>
                                                         <button
-                                                            onClick={() => buyMachine(priceOf(machine), () => updateNode(node.id, { count: node.count + 1 }))}
-                                                            disabled={Boolean(getMachineLock(machine.id, era)) || gold < priceOf(machine)}
-                                                            className="w-full bg-stone-800 hover:bg-stone-700 border border-stone-600 text-stone-200 text-[11px] py-1.5 rounded flex items-center justify-center gap-1 tabular-nums font-bold transition-colors disabled:opacity-40"
+                                                            onClick={() => buyMachine(priceOf(machine), () => updateNode(node.id, { count: node.count + 1 }), machine.parts)}
+                                                            disabled={Boolean(getMachineLock(machine.id, era)) || !canPay(machine)}
+                                                            className="w-full bg-stone-800 hover:bg-stone-700 border border-stone-600 text-stone-200 text-[11px] py-1.5 rounded flex items-center justify-center gap-1 tabular-nums font-bold transition-colors disabled:opacity-70"
                                                         >
-                                                            <Plus size={12} /> Adicionar Unidade ({priceOf(machine).toLocaleString('pt-BR')}g)
+                                                            <Plus size={12} /> Adicionar Unidade <PriceTag price={priceOf(machine)} parts={machine.parts} gold={gold} inventory={inventory} />
                                                         </button>
                                                     </div>
                                                 );
@@ -637,11 +652,12 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                                                         status={lineStatus[node.id]}
                                                         fix={getLineFix(node.id, diagnosis)}
                                                         gold={gold}
+                                                        inventory={inventory}
                                                         expandPrice={getExpandPrice(node, nodes)}
                                                         locked={getMachineLock(node.machineId, era, node.tier) !== null}
                                                         recipes={RECIPES.filter(r => r.machineType === machine?.type && (isRecipeUnlocked(r.id) || r.id === node.recipeId))}
                                                         onFix={applyFix}
-                                                        onExpand={() => buyMachine(getExpandPrice(node, nodes), () => updateNode(node.id, { count: node.count + 1 }))}
+                                                        onExpand={() => buyMachine(getExpandPrice(node, nodes), () => updateNode(node.id, { count: node.count + 1 }), machine?.parts)}
                                                         onShrink={() => shrinkNode?.(node.id)}
                                                         onRemove={() => removeNode(node.id)}
                                                         onRecipe={recipeId => updateNode(node.id, { recipeId })}
@@ -657,7 +673,8 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                                                             price={getUpgradePrice(node, nodes)}
                                                             lock={getMachineLock(node.machineId, era, (node.tier ?? 1) + 1)}
                                                             gold={gold}
-                                                            onUpgrade={cost => buyMachine(cost, () => upgradeNode?.(node.id))}
+                                                            inventory={inventory}
+                                                            onUpgrade={cost => buyMachine(cost, () => upgradeNode?.(node.id), getUpgradeParts(node))}
                                                         />
                                                     </LineCard>
                                                 );
@@ -680,7 +697,7 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                                 </div>
                                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
                                     {INDUSTRY_BLUEPRINTS.map(bp => {
-                                        const evaluation = evaluateBlueprint(bp, { gold, era, nodes });
+                                        const evaluation = evaluateBlueprint(bp, { gold, era, nodes, inventory });
                                         const firstLock = evaluation.missingLocks[0];
                                         return (
                                             <div key={bp.id} className="bg-stone-950 border border-stone-700 rounded p-3 flex flex-col justify-between gap-2.5">
@@ -696,9 +713,7 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                                                         <span className={evaluation.netMW >= 0 ? 'text-emerald-400 font-bold' : 'text-red-400 font-bold'}>
                                                             {evaluation.netMW >= 0 ? `+${evaluation.netMW}` : evaluation.netMW} MW
                                                         </span>
-                                                        <span className="text-yellow-400 font-bold">
-                                                            {evaluation.totalCost.toLocaleString()}g
-                                                        </span>
+                                                        <PriceTag price={evaluation.totalCost} parts={evaluation.parts} gold={gold} inventory={inventory} />
                                                     </div>
                                                     {firstLock && (
                                                         <div className="text-[10px] text-stone-300 flex items-center gap-1">
@@ -709,7 +724,7 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                                                 </div>
                                                 <button
                                                     data-testid={`deploy-blueprint-${bp.id}`}
-                                                    onClick={() => deployBlueprint(bp, { buyMachine, addNode }, { gold, era, nodes })}
+                                                    onClick={() => deployBlueprint(bp, { buyMachine, addNode }, { gold, era, nodes, inventory })}
                                                     disabled={!evaluation.canBuild}
                                                     className="w-full bg-amber-600 hover:bg-amber-500 text-stone-950 font-bold text-[11px] py-1.5 rounded transition-colors disabled:bg-stone-800 disabled:text-stone-500 disabled:cursor-not-allowed"
                                                 >
@@ -808,7 +823,7 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                                     <div className="space-y-4">
                                         {/* Machines Purchase Bar */}
                                         <div className="space-y-1.5">
-                                            <p className="text-[11px] text-stone-400">As 5 primeiras de cada tipo e nível têm preço fixo; cada máquina igual a mais custa 5% acima da anterior.</p>
+                                            <p className="text-[11px] text-stone-400">As 5 primeiras de cada tipo e nível têm preço fixo; cada máquina igual a mais custa 5% acima da anterior. A partir da Era do Vapor, as máquinas também gastam peças feitas pela própria fábrica.</p>
                                             <p data-testid="auto-priority" className="text-[11px] text-stone-400">Quando falta material, a ordem é automática: Geradores, Arsenal, Pesquisa e depois o resto.</p>
                                             <p className="text-[11px] text-stone-400">
                                                 As máquinas básicas já vêm prontas. Cada era construída abre de uma vez as máquinas e receitas dela.
@@ -820,16 +835,16 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                                                     return (
                                                     <button
                                                         key={machine.id}
-                                                        onClick={() => buyMachine(priceOf(machine), () => addNode(machine.id))}
-                                                        className="bg-stone-950 border border-stone-700 p-2 rounded min-w-[130px] flex flex-col items-center hover:bg-stone-800 hover:border-amber-600 transition-colors disabled:opacity-40 disabled:cursor-not-allowed group"
+                                                        onClick={() => buyMachine(priceOf(machine), () => addNode(machine.id), machine.parts)}
+                                                        className="bg-stone-950 border border-stone-700 p-2 rounded min-w-[130px] flex flex-col items-center hover:bg-stone-800 hover:border-amber-600 transition-colors disabled:opacity-70 disabled:cursor-not-allowed group"
                                                         data-testid={`buy-machine-${machine.id}`}
-                                                        disabled={Boolean(lock) || gold < priceOf(machine)}
+                                                        disabled={Boolean(lock) || !canPay(machine)}
                                                     >
                                                         <div className="text-[11px] font-bold text-stone-200 text-center leading-tight">{machine.name}</div>
                                                         {lock ? (
                                                             <div className="text-[10px] text-stone-300 mt-1 text-center leading-tight max-w-[130px]"><Lock size={10} className="inline mr-1" />{lock}</div>
                                                         ) : (
-                                                            <div className="text-[10px] text-yellow-400 tabular-nums mt-1 font-bold">{priceOf(machine).toLocaleString('pt-BR')}g</div>
+                                                            <PriceTag price={priceOf(machine)} parts={machine.parts} gold={gold} inventory={inventory} />
                                                         )}
                                                     </button>
                                                     );
@@ -847,7 +862,9 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                                     cleaning={metrics.cleaning ?? 0}
                                     purifiers={countMachines(nodes, purifier.id)}
                                     price={priceOf(purifier)}
+                                    parts={purifier.parts}
                                     gold={gold}
+                                    inventory={inventory}
                                     lockText={purifierLock}
                                     onBuyPurifier={buyPurifier}
                                 />
@@ -942,11 +959,21 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                                 {siloLock && (
                                     <p className="text-xs text-stone-300 mt-4 flex items-center gap-1.5"><Lock size={12} /> Silo bloqueado. {siloLock}</p>
                                 )}
+                                {!siloBuilt && !siloLock && (
+                                    <button
+                                        data-testid="build-silo"
+                                        onClick={() => buyMachine(silo.cost.gold, () => buildSilo?.(), silo.parts)}
+                                        disabled={!canPay(silo)}
+                                        className="mt-5 flex w-full flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded border border-amber-600 bg-stone-800 py-3 text-xs font-bold text-stone-100 transition-colors hover:bg-stone-700 disabled:cursor-not-allowed disabled:opacity-60"
+                                    >
+                                        Construir o Silo <PriceTag price={silo.cost.gold} parts={silo.parts} gold={gold} inventory={inventory} />
+                                    </button>
+                                )}
                                 <div className="flex gap-3 w-full mt-5">
                                     <button
                                         onClick={buildRocketPart}
                                         disabled={
-                                            Boolean(siloLock) ||
+                                            !siloBuilt ||
                                             rocketPartsBuilt >= 100 || 
                                             (inventory['low_density_structure'] || 0) < 1 || 
                                             (inventory['rocket_fuel'] || 0) < 1 || 

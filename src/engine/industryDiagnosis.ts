@@ -1,6 +1,6 @@
 import {
-    INDUSTRY_ITEMS, MACHINES, RECIPES, countMachines, getExpandPrice, getMachinePrice, getNodeMachine,
-    type LineStatus, type MachineInfo, type MachineNode, type Recipe
+    INDUSTRY_ITEMS, MACHINES, RECIPES, countMachines, getExpandPrice, getMachinePrice, getNodeMachine, hasParts,
+    type LineStatus, type MachineInfo, type MachineNode, type MachineParts, type Recipe
 } from './industry';
 import type { IndustryEra } from './industryEras';
 import { getMachineLock, getRecipeLock } from './industryMachines';
@@ -19,8 +19,8 @@ export interface DiagnosisContext extends RecipeAccess {
 
 /** O que resolve a lentidão de uma linha: ampliar, construir, ou o que falta destravar. */
 export type LineFix =
-    | { kind: 'expand'; nodeId: string; count: number; cost: number; label: string }
-    | { kind: 'build'; machineId: string; recipeId: string; cost: number; label: string }
+    | { kind: 'expand'; nodeId: string; count: number; cost: number; parts?: MachineParts; label: string }
+    | { kind: 'build'; machineId: string; recipeId: string; cost: number; parts?: MachineParts; label: string }
     | { kind: 'blocked'; label: string };
 
 const itemName = (id: string): string => INDUSTRY_ITEMS.find(i => i.id === id)?.name ?? id;
@@ -54,7 +54,7 @@ const expandNode = (node: MachineNode, ctx: DiagnosisContext): LineFix => {
     const recipe = RECIPES.find(r => r.id === node.recipeId);
     const product = Object.keys(recipe?.outputs ?? {})[0];
     return {
-        kind: 'expand', nodeId: node.id, count: node.count + 1, cost: getExpandPrice(node, ctx.nodes),
+        kind: 'expand', nodeId: node.id, count: node.count + 1, cost: getExpandPrice(node, ctx.nodes), parts: getNodeMachine(node)?.parts,
         label: product ? `Ampliar ${itemName(product)}` : `Ampliar ${getNodeMachine(node)?.name}`
     };
 };
@@ -81,7 +81,7 @@ function fixPower(ctx: DiagnosisContext, visited: ReadonlySet<string>): LineFix 
     }).sort((a, b) => a.goldPerMw - b.goldPerMw);
     const options = unlocked.filter(o => hasFuel(o.recipe));
 
-    const best = options.find(o => priceOf(o.machine, ctx) <= ctx.gold) 
+    const best = options.find(o => priceOf(o.machine, ctx) <= ctx.gold && hasParts(o.machine.parts, ctx.inventory))
         ?? [...options].sort((a, b) => priceOf(a.machine, ctx) - priceOf(b.machine, ctx))[0];
     if (!best) {
         // Nenhum gerador teria o que queimar: primeiro o combustível
@@ -91,7 +91,7 @@ function fixPower(ctx: DiagnosisContext, visited: ReadonlySet<string>): LineFix 
     const existing = ctx.nodes.find(n => n.machineId === best.machine.id && n.recipeId === best.recipe.id);
     return existing
         ? expandNode(existing, ctx)
-        : { kind: 'build', machineId: best.machine.id, recipeId: best.recipe.id, cost: priceOf(best.machine, ctx), label: `Construir ${best.machine.name}` };
+        : { kind: 'build', machineId: best.machine.id, recipeId: best.recipe.id, cost: priceOf(best.machine, ctx), parts: best.machine.parts, label: `Construir ${best.machine.name}` };
 }
 
 function fixItem(itemId: string, ctx: DiagnosisContext, visited: ReadonlySet<string>): LineFix {
@@ -121,7 +121,7 @@ function fixItem(itemId: string, ctx: DiagnosisContext, visited: ReadonlySet<str
         const lock = getMachineLock(cheapest(machines, ctx)!.id, ctx.era)!;
         return { kind: 'blocked', label: `${itemName(itemId)}: ${lock}` };
     }
-    return { kind: 'build', machineId: machine.id, recipeId: recipe.id, cost: priceOf(machine, ctx), label: `Produzir ${itemName(itemId)}` };
+    return { kind: 'build', machineId: machine.id, recipeId: recipe.id, cost: priceOf(machine, ctx), parts: machine.parts, label: `Produzir ${itemName(itemId)}` };
 }
 
 /** Sobe a cadeia até a causa da lentidão. `null` quando não há o que comprar para resolver. */

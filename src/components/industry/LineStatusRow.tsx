@@ -1,16 +1,18 @@
 import React from 'react';
 import type { LineStatus } from '../../engine/industry';
 import { describeLineStatus, type LineFix } from '../../engine/industryDiagnosis';
+import { FixButton } from './FixButton';
 
 interface LineStatusRowProps {
     status?: LineStatus;
     fix: LineFix | null;
     gold: number;
+    inventory: Record<string, number>;
     onFix: (fix: Exclude<LineFix, { kind: 'blocked' }>) => void;
 }
 
 /** Ritmo real da linha, o que a segura e a compra que resolve. */
-export const LineStatusRow: React.FC<LineStatusRowProps> = ({ status, fix, gold, onFix }) => {
+export const LineStatusRow: React.FC<LineStatusRowProps> = ({ status, fix, gold, inventory, onFix }) => {
     if (!status) return null;
     const percent = Math.round(status.rate * 100);
     const slow = status.reason === 'input' || status.reason === 'power';
@@ -25,15 +27,7 @@ export const LineStatusRow: React.FC<LineStatusRowProps> = ({ status, fix, gold,
                 <div className="h-full bg-amber-600" style={{ width: `${percent}%` }} />
             </div>
             {fix?.kind === 'blocked' && <p className="mt-1.5 text-stone-400">{fix.label}</p>}
-            {fix && fix.kind !== 'blocked' && (
-                <button
-                    onClick={() => onFix(fix)}
-                    disabled={gold < fix.cost}
-                    className="mt-1.5 w-full bg-stone-800 hover:bg-stone-700 border border-amber-600 text-stone-100 py-1.5 px-2 rounded font-bold transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-                >
-                    {fix.label} ({fix.cost.toLocaleString('pt-BR')}g)
-                </button>
-            )}
+            {fix && fix.kind !== 'blocked' && <FixButton fix={fix} gold={gold} inventory={inventory} onFix={onFix} />}
         </div>
     );
 };
