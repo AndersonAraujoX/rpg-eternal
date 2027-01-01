@@ -2,10 +2,12 @@ import { describe, it, expect, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import React, { type ComponentProps } from 'react';
 import { BACKROOMS_RESEARCHES } from '../../engine/backrooms';
-import { FACTORIO_TECHS, MACHINES, RECIPES } from '../../engine/industry';
+import { MACHINES, RECIPES, simulateIndustryTick, type MachineNode } from '../../engine/industry';
 import {
-    DRONE_TECHS, MACHINE_TECHS, MANUAL_MACHINE_ID, RECIPE_MEG_TECHS, getMachineLock, getMachinesFromTech
+    DRONE_TECHS, MACHINE_TECHS, RECIPE_MEG_TECHS, getMachineLock, getMachinesFromTech
 } from '../../engine/industryMachines';
+import { canProduce } from '../../engine/industryOrders';
+import { getRecipeLockText } from '../../engine/industryDiagnosis';
 import { IndustryModal } from '../../components/modals/IndustryModal';
 
 const techIds = BACKROOMS_RESEARCHES.map(t => t.id);
@@ -24,14 +26,48 @@ const renderModal = (props: Partial<ComponentProps<typeof IndustryModal>> = {}, 
 };
 
 describe('Máquinas liberadas pela M.E.G.', () => {
-    it('todas as máquinas, menos a mineração manual, dependem de uma pesquisa existente', () => {
-        for (const machine of MACHINES) {
-            if (machine.id === MANUAL_MACHINE_ID) expect(getMachineLock(machine.id, [])).toBeNull();
-            else expect(getMachineLock(machine.id, []), machine.id).not.toBeNull();
-        }
+    it('as máquinas básicas vêm prontas e as demais pedem um marco existente', () => {
+        expect(MACHINES.filter(m => !getMachineLock(m.id, [])).map(m => m.id))
+            .toEqual(['burner_miner', 'stone_furnace', 'assembler_1', 'water_wheel']);
         [...Object.values(MACHINE_TECHS), ...Object.values(DRONE_TECHS), ...Object.values(RECIPE_MEG_TECHS)]
             .forEach(id => expect(techIds).toContain(id));
         Object.keys(MACHINE_TECHS).forEach(id => expect(MACHINES.some(m => m.id === id), id).toBe(true));
+        Object.keys(RECIPE_MEG_TECHS).forEach(id => expect(RECIPES.some(r => r.id === id), id).toBe(true));
+    });
+
+    it('pesquisa de laboratório nunca bloqueia receita: só o marco da M.E.G. conta', () => {
+        const lock = (id: string, megTechs: string[]) => getRecipeLockText(id, { megTechs, backroomsFloor: 100 });
+        ['craft_gear', 'craft_wire', 'craft_circuit', 'craft_belt', 'craft_science_red', 'craft_science_green']
+            .forEach(id => expect(lock(id, []), id).toBeNull());
+        expect(lock('smelt_steel', [])).toContain('Motor a Vapor');
+        expect(lock('craft_plastic', ['steam_engine'])).toContain('Supercondutores');
+        const all = ['liminal_beacons', 'quantum_automation', 'dimensional_science_pack', 'antimatter_reactor', 'hyperdense_alloy_hull'];
+        RECIPES.forEach(r => expect(lock(r.id, all), r.id).toBeNull());
+    });
+
+    it('a época aberta fabrica tudo dela sem depender da seguinte', () => {
+        const order = ['', 'steam_engine', 'superconductors_liminal', 'fission_nuclear', 'hyperdense_alloy_hull'];
+        order.forEach((_, i) => {
+            const access = { megTechs: order.slice(1, i + 1), backroomsFloor: 1 };
+            Object.entries(RECIPE_MEG_TECHS).filter(([, tech]) => tech === order[i]).forEach(([id]) => {
+                // Módulo III usa só peças da própria época
+                Object.keys(RECIPES.find(r => r.id === id)!.outputs).forEach(item => expect(canProduce(item, access), item).toBe(true));
+            });
+        });
+    });
+
+    it('saves antigos não perdem nada: a pesquisa que abria a máquina continua valendo', () => {
+        [['oil_refinery', 'large_mining'], ['electric_furnace', 'quantum_automation'], ['assembler_3', 'silicon_network'], ['steel_furnace', 'superconductors_liminal']]
+            .forEach(([machine, tech]) => expect(getMachineLock(machine, [tech]), machine).toBeNull());
+        expect(getMachineLock('rocket_silo', ['fission_nuclear'])).not.toBeNull();
+    });
+
+    it('melhoria concluída acelera as receitas dela e faz o gerador render mais', () => {
+        const run = (nodes: MachineNode[], techs: string[]) => simulateIndustryTick(nodes, { iron_ingot: 1e3 }, 1, 0, null, 0, techs);
+        const gear = [{ id: 'w', machineId: 'water_wheel', recipeId: 'gen_water', count: 1 }, { id: 'g', machineId: 'assembler_1', recipeId: 'craft_gear', count: 1 }];
+        expect(run(gear, ['tech_automation_1']).newInventory.iron_gear).toBeCloseTo(run(gear, []).newInventory.iron_gear * 1.2);
+        const solar = [{ id: 's', machineId: 'solar_panel', recipeId: 'gen_solar', count: 1 }];
+        expect(run(solar, ['tech_solar_energy']).powerGenerated).toBeCloseTo(240);
     });
 
     it('a pesquisa certa libera a máquina e a tecnologia lista o que abre', () => {
@@ -39,21 +75,11 @@ describe('Máquinas liberadas pela M.E.G.', () => {
         expect(getMachinesFromTech('steam_engine')).toContain('Laboratório de Pesquisa');
     });
 
-    it('a primeira ciência é possível só com o que já está liberado', () => {
-        const starter = FACTORIO_TECHS.find(t => t.id === 'tech_automation_1')!;
-        const locked = new Set(FACTORIO_TECHS.flatMap(t => t.unlockedRecipes));
-        const canMake = (item: string): boolean => {
-            const recipe = RECIPES.find(r => r.outputs[item]);
-            return Boolean(recipe) && !locked.has(recipe!.id) && Object.keys(recipe!.inputs).every(canMake);
-        };
-        Object.keys(starter.cost).forEach(item => expect(canMake(item), item).toBe(true));
-    });
-
-    it('na tela, só a mineração manual pode ser comprada sem pesquisa, mesmo no andar 100', () => {
+    it('na tela, só as máquinas básicas podem ser compradas sem marco, mesmo no andar 100', () => {
         const { addNode } = renderModal();
         MACHINES.filter(m => m.type !== 'generator' && m.type !== 'silo').forEach(m => {
             const button = screen.getByTestId(`buy-machine-${m.id}`) as HTMLButtonElement;
-            expect(button.disabled, m.id).toBe(m.id !== MANUAL_MACHINE_ID);
+            expect(button.disabled, m.id).toBe(getMachineLock(m.id, []) !== null);
         });
         fireEvent.click(screen.getByTestId('buy-machine-burner_miner'));
         expect(addNode).toHaveBeenCalledWith('burner_miner');
@@ -67,9 +93,9 @@ describe('Máquinas liberadas pela M.E.G.', () => {
         expect(screen.getByText(/Montar: Baliza Liminar/)).toBeInTheDocument();
     });
 
-    it('máquina antiga continua na fábrica, mas não expande sem a pesquisa', () => {
-        renderModal({}, { nodes: [{ id: 'n', machineId: 'assembler_1', recipeId: 'craft_gear', count: 2 }] });
-        expect(screen.getByDisplayValue(/Engrenagem/)).toBeInTheDocument();
+    it('máquina antiga continua na fábrica, mas não expande sem o marco', () => {
+        renderModal({}, { nodes: [{ id: 'n', machineId: 'steel_furnace', recipeId: 'smelt_iron', count: 2 }] });
+        expect(screen.getByDisplayValue(/Placa de Ferro/)).toBeInTheDocument();
         expect((screen.getByText(/Expandir Linha/).closest('button') as HTMLButtonElement).disabled).toBe(true);
     });
 });

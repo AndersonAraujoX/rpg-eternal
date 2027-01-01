@@ -3,6 +3,7 @@ import { X, Globe, Star, Rocket, Package } from 'lucide-react';
 import type { GalaxySector, Spaceship } from '../../engine/types';
 import type { FusionLoops } from '../../hooks/useFusionLoops';
 import { DREADNOUGHT_TECH_ID, MAX_FLEET_SIZE, SECTORS, SHIP_BLUEPRINTS, SPACE_ORES } from '../../engine/spaceFleet';
+import { getRocketFleetMult } from '../../engine/rocketRewards';
 import { isSectorVisible } from '../../engine/galaxy';
 import { computeCosmicCycleSummary, type CosmicCycleSummary } from '../../engine/cosmicCycle';
 import { ArmadaPanel } from '../frontier/FrontierPanels';
@@ -22,6 +23,8 @@ interface GalaxyModalProps {
     industryInventory?: Record<string, number>;
     /** Pesquisas da M.E.G.; sem a lista, nada fica oculto nem travado */
     megTechs?: string[];
+    /** Foguetes lançados pela Indústria: cada um melhora a Frota */
+    rocketsLaunched?: number;
     megFrontier?: MegFrontier;
     cosmicCycle?: CosmicCycleSummary;
     onOpenStarForge?: () => void;
@@ -29,7 +32,7 @@ interface GalaxyModalProps {
 
 export const GalaxyModal: React.FC<GalaxyModalProps> = ({
     isOpen, onClose, galaxy, onConquer, partyPower, starlightUpgrades, spaceship, onUpgradeShip,
-    onPreparePlanetaryRun, fusionLoops, industryInventory, megTechs, megFrontier,
+    onPreparePlanetaryRun, fusionLoops, industryInventory, megTechs, rocketsLaunched = 0, megFrontier,
     cosmicCycle, onOpenStarForge
 }) => {
     const [selectedSector, setSelectedSector] = useState<GalaxySector | null>(null);
@@ -370,6 +373,11 @@ export const GalaxyModal: React.FC<GalaxyModalProps> = ({
                             {/* Ships List */}
                             <section>
                                 <h4 className="text-sm font-bold text-stone-200 mb-3">Naves da Frota</h4>
+                                <p className="text-xs text-stone-400 mb-3 tabular-nums">
+                                    {rocketsLaunched > 0
+                                        ? `Foguetes da Indústria: +${Math.round((getRocketFleetMult(rocketsLaunched) - 1) * 100)}% de velocidade e de minério.`
+                                        : 'Lance um foguete na Indústria para deixar a Frota mais rápida e render mais minério.'}
+                                </p>
                                 {fleetShips.length === 0 ? (
                                     <div className="text-center py-6 text-xs text-stone-400 bg-stone-800 rounded border border-stone-700">
                                         Nenhuma nave construída ainda. Construa seu primeiro Batedor acima.

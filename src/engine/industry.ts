@@ -79,7 +79,9 @@ export interface TechNode {
     cost: Record<string, number>; // science pack itemId -> total count needed
     pointsRequired: number; // total science cycles needed
     prerequisites: string[]; // tech IDs
-    unlockedRecipes: string[]; // recipe IDs
+    /** Receitas que ficam mais rápidas (geradores rendem mais). Pesquisa de laboratório nunca bloqueia receita. */
+    boostedRecipes: string[];
+    /** Só quando o bônus não é o de `boostedRecipes` */
     bonusDescription?: string;
 }
 
@@ -142,7 +144,7 @@ export const INDUSTRY_ITEMS: IndustryItem[] = [
     { id: 'science_blue', name: 'Ciência Química (Azul)', description: '🔵 Pacote de ciência da era do petróleo e plástico.', emoji: '🧪', category: 'science' },
     { id: 'science_purple', name: 'Ciência de Produção (Roxa)', description: '🟣 Pacote de ciência pesada para fornos elétricos e trilhos.', emoji: '🧪', category: 'science' },
     { id: 'science_yellow', name: 'Ciência Utilitária (Amarela)', description: '🟡 Pacote de ciência de alta tecnologia para robôs e voo.', emoji: '🧪', category: 'science' },
-    { id: 'science_white', name: 'Ciência Espacial (Branca)', description: '⚪ Pacote gerado orbitalmente ao lançar foguetes com satélite!', emoji: '🧪', category: 'science' },
+    { id: 'science_white', name: 'Ciência Cósmica (Branca)', description: '⚪ Pacote gerado orbitalmente ao lançar foguetes com satélite!', emoji: '🧪', category: 'science' },
     { id: 'science_dimensional', name: 'Ciência Dimensional (Liminar)', description: '💠 Pacote de dados sintéticos extraídos de fendas liminares do Limiar.', emoji: '🧪', category: 'science' },
 
     // ── Equipamentos & Armas de Cerco ────────────────────────────────────────
@@ -322,183 +324,167 @@ export const FACTORIO_TECHS: TechNode[] = [
     {
         id: 'tech_automation_1',
         name: 'Automação I',
-        description: 'Ensina a produção em série de fios e circuitos com Ciência de Automação.',
+        description: 'Bancadas em série: engrenagens, fios e circuitos saem mais rápido.',
         emoji: '⚙️',
         tier: 1,
         cost: { 'science_red': 10 },
         pointsRequired: 10,
         prerequisites: [],
-        // Engrenagem e Ciência Vermelha são livres: sem elas esta primeira pesquisa seria impossível
-        unlockedRecipes: ['craft_wire', 'craft_circuit'],
-        bonusDescription: '+10% de velocidade na fabricação básica'
+        boostedRecipes: ['craft_gear', 'craft_wire', 'craft_circuit']
     },
     {
         id: 'tech_logistics_1',
         name: 'Logística I',
-        description: 'Desenvolvimento de esteiras e braços inseridores motorizados.',
+        description: 'Esteiras e inseridores montados em linha contínua.',
         emoji: '🟡',
         tier: 1,
         cost: { 'science_red': 20 },
         pointsRequired: 20,
         prerequisites: ['tech_automation_1'],
-        unlockedRecipes: ['craft_belt', 'craft_inserter', 'craft_science_green'],
-        bonusDescription: 'Desbloqueia Esteiras Amarelas e Inseridores'
+        boostedRecipes: ['craft_belt', 'craft_inserter', 'craft_science_green']
     },
     {
         id: 'tech_steel_processing',
         name: 'Processamento de Aço',
-        description: 'Fundição sob alta temperatura para converter ferro em ligas de aço estrutural.',
+        description: 'Fornos mais quentes para fundir aço em menos tempo.',
         emoji: '💳',
         tier: 2,
         cost: { 'science_red': 40 },
         pointsRequired: 40,
         prerequisites: ['tech_automation_1'],
-        unlockedRecipes: ['smelt_steel'],
-        bonusDescription: 'Desbloqueia a fundição de Placas de Aço'
+        boostedRecipes: ['smelt_steel']
     },
     {
         id: 'tech_automation_2',
         name: 'Automação II',
-        description: 'Montadoras avançadas com suporte a fluidos e motores mecânicos.',
+        description: 'Gabaritos de precisão para motores e inseridores rápidos.',
         emoji: '🏭',
         tier: 2,
         cost: { 'science_red': 50, 'science_green': 50 },
         pointsRequired: 50,
         prerequisites: ['tech_logistics_1', 'tech_steel_processing'],
-        unlockedRecipes: ['craft_engine', 'craft_fast_inserter'],
-        bonusDescription: 'Desbloqueia Motores e Inseridores Rápidos'
+        boostedRecipes: ['craft_engine', 'craft_fast_inserter']
     },
     {
         id: 'tech_military_science',
         name: 'Ciência Militar',
-        description: 'Pesquisa armamentista e catapultas industriais de cerco.',
+        description: 'Oficina de guerra: ciência militar e catapultas em série.',
         emoji: '🔘',
         tier: 2,
         cost: { 'science_red': 50, 'science_green': 50 },
         pointsRequired: 50,
         prerequisites: ['tech_steel_processing'],
-        unlockedRecipes: ['craft_science_gray', 'craft_catapult'],
-        bonusDescription: '+15% de poder de cerco em guerras de território'
+        boostedRecipes: ['craft_science_gray', 'craft_catapult']
     },
     {
         id: 'tech_oil_processing',
         name: 'Petroquímica & Refino',
-        description: 'Extração e destilação de petróleo cru em gás de petróleo, plástico e enxofre.',
+        description: 'Poços e torres de destilação melhor regulados.',
         emoji: '🛢️',
         tier: 3,
         cost: { 'science_red': 100, 'science_green': 100 },
         pointsRequired: 100,
         prerequisites: ['tech_automation_2'],
-        unlockedRecipes: ['pump_oil', 'refine_basic_oil', 'craft_plastic', 'craft_sulfur', 'craft_sulfuric_acid'],
-        bonusDescription: 'Desbloqueia a era petroquímica'
+        boostedRecipes: ['pump_oil', 'refine_basic_oil', 'craft_plastic', 'craft_sulfur', 'craft_sulfuric_acid']
     },
     {
         id: 'tech_advanced_electronics',
         name: 'Eletrônica Avançada',
-        description: 'Desenvolvimento de Circuitos Avançados (Vermelhos) com polímeros de plástico.',
+        description: 'Solda automática de circuitos vermelhos.',
         emoji: '🟥',
         tier: 3,
         cost: { 'science_red': 100, 'science_green': 100 },
         pointsRequired: 100,
         prerequisites: ['tech_oil_processing'],
-        unlockedRecipes: ['craft_advanced_circuit'],
-        bonusDescription: 'Desbloqueia Circuitos Vermelhos'
+        boostedRecipes: ['craft_advanced_circuit']
     },
     {
         id: 'tech_chemical_science',
         name: 'Ciência Química',
-        description: 'Pacote de ciência azul necessário para tecnologias industriais pesadas.',
+        description: 'Reações mais limpas para ciência azul, baterias e motores elétricos.',
         emoji: '🔵',
         tier: 3,
         cost: { 'science_red': 150, 'science_green': 150 },
         pointsRequired: 150,
         prerequisites: ['tech_advanced_electronics'],
-        unlockedRecipes: ['craft_science_blue', 'craft_battery', 'craft_electric_engine'],
-        bonusDescription: 'Desbloqueia Ciência Azul e Baterias'
+        boostedRecipes: ['craft_science_blue', 'craft_battery', 'craft_electric_engine']
     },
     {
         id: 'tech_solar_energy',
         name: 'Energia Solar',
-        description: 'Painéis solares fotovoltaicos para gerar energia limpa sem combustível.',
+        description: 'Células fotovoltaicas que geram mais energia.',
         emoji: '☀️',
         tier: 3,
         cost: { 'science_red': 100, 'science_green': 100 },
         pointsRequired: 100,
         prerequisites: ['tech_advanced_electronics'],
-        unlockedRecipes: ['gen_solar'],
-        bonusDescription: 'Domínio da geração solar; o painel vem da M.E.G.'
+        boostedRecipes: ['gen_solar']
     },
     {
         id: 'tech_modules',
         name: 'Módulos Industriais',
-        description: 'Módulos engastáveis para aumentar velocidade, produtividade ou eficiência.',
+        description: 'Linha dedicada aos módulos de velocidade, produtividade e eficiência.',
         emoji: '⚡',
         tier: 4,
         cost: { 'science_red': 200, 'science_green': 200, 'science_blue': 200 },
         pointsRequired: 200,
         prerequisites: ['tech_chemical_science'],
-        unlockedRecipes: ['craft_speed_mod', 'craft_prod_mod', 'craft_eff_mod'],
-        bonusDescription: 'Desbloqueia Módulos de Velocidade, Produtividade e Eficiência'
+        boostedRecipes: ['craft_speed_mod', 'craft_prod_mod', 'craft_eff_mod']
     },
     {
         id: 'tech_processing_units',
         name: 'Unidades de Processamento',
-        description: 'Circuitos integrados de altíssima escala (Circuitos Azuis).',
+        description: 'Litografia fina para circuitos azuis.',
         emoji: '🟦',
         tier: 4,
         cost: { 'science_red': 250, 'science_green': 250, 'science_blue': 250 },
         pointsRequired: 250,
         prerequisites: ['tech_modules'],
-        unlockedRecipes: ['craft_processing_unit'],
-        bonusDescription: 'Desbloqueia Circuitos Azuis'
+        boostedRecipes: ['craft_processing_unit']
     },
     {
         id: 'tech_production_science',
         name: 'Ciência de Produção',
-        description: 'Pacote de ciência roxo e fornalhas de indução elétrica de alto rendimento.',
+        description: 'Organização de fábrica para a ciência roxa.',
         emoji: '🟣',
         tier: 4,
         cost: { 'science_red': 300, 'science_green': 300, 'science_blue': 300 },
         pointsRequired: 300,
         prerequisites: ['tech_processing_units'],
-        unlockedRecipes: ['craft_science_purple'],
-        bonusDescription: 'Desbloqueia Ciência Roxa'
+        boostedRecipes: ['craft_science_purple']
     },
     {
         id: 'tech_nuclear_power',
         name: 'Energia Nuclear & Fissão',
-        description: 'Extração e enriquecimento de Urânio para alimentar Reatores Nucleares colossais.',
+        description: 'Enriquecimento mais eficiente e reatores que geram mais energia.',
         emoji: '☢️',
         tier: 5,
         cost: { 'science_red': 400, 'science_green': 400, 'science_blue': 400, 'science_purple': 400 },
         pointsRequired: 400,
         prerequisites: ['tech_production_science'],
-        unlockedRecipes: ['mine_uranium', 'process_uranium', 'craft_fuel_cell', 'gen_nuclear'],
-        bonusDescription: 'Desbloqueia mineração de urânio e Células de Urânio'
+        boostedRecipes: ['mine_uranium', 'process_uranium', 'craft_fuel_cell', 'gen_nuclear']
     },
     {
         id: 'tech_utility_science',
         name: 'Ciência Utilitária & Aeroespacial',
-        description: 'Ciência amarela e ligas de baixa densidade para componentes de foguete.',
+        description: 'Ligas leves e ciência amarela em menos tempo.',
         emoji: '🟡',
         tier: 5,
         cost: { 'science_red': 400, 'science_green': 400, 'science_blue': 400, 'science_purple': 400 },
         pointsRequired: 400,
         prerequisites: ['tech_production_science'],
-        unlockedRecipes: ['craft_science_yellow', 'craft_low_density', 'craft_rocket_fuel', 'craft_rocket_control'],
-        bonusDescription: 'Desbloqueia Ciência Amarela e Peças de Foguete'
+        boostedRecipes: ['craft_science_yellow', 'craft_low_density', 'craft_rocket_fuel', 'craft_rocket_control']
     },
     {
         id: 'tech_rocket_silo',
-        name: 'Silo de Foguete & Satélite',
-        description: 'Construção da plataforma orbital do Silo de Foguete e Satélite Espacial.',
+        name: 'Linha de Montagem Espacial',
+        description: 'Peças do foguete e satélite montados em linha.',
         emoji: '🚀',
         tier: 6,
         cost: { 'science_red': 1000, 'science_green': 1000, 'science_blue': 1000, 'science_purple': 1000, 'science_yellow': 1000 },
         pointsRequired: 1000,
         prerequisites: ['tech_nuclear_power', 'tech_utility_science'],
-        unlockedRecipes: ['craft_satellite'],
-        bonusDescription: 'Desbloqueia o Satélite Espacial'
+        boostedRecipes: ['craft_low_density', 'craft_rocket_fuel', 'craft_rocket_control', 'craft_satellite']
     },
     {
         id: 'tech_space_productivity',
@@ -509,10 +495,16 @@ export const FACTORIO_TECHS: TechNode[] = [
         cost: { 'science_white': 500 },
         pointsRequired: 500,
         prerequisites: ['tech_rocket_silo'],
-        unlockedRecipes: [],
+        boostedRecipes: [],
         bonusDescription: '+2% de produtos grátis em toda a fábrica por nível'
     }
 ];
+
+/** Quanto cada pesquisa de laboratório concluída acelera as receitas dela. */
+export const RESEARCH_SPEED_BONUS = 0.20;
+
+export const getResearchBoost = (recipeId: string, unlockedTechs: readonly string[]): number =>
+    RESEARCH_SPEED_BONUS * FACTORIO_TECHS.filter(t => unlockedTechs.includes(t.id) && t.boostedRecipes.includes(recipeId)).length;
 
 export interface IndustrySimulationResult {
     newInventory: Record<string, number>;
@@ -626,10 +618,12 @@ interface LineJob {
 
 function createLineJob(
     node: MachineNode, recipe: Recipe, machine: MachineInfo,
-    inventory: Record<string, number>, deltaSeconds: number, costReduction: number, effects: LineEffects
+    inventory: Record<string, number>, deltaSeconds: number, costReduction: number, effects: LineEffects, researchBoost: number
 ): LineJob {
     const baseDraw = getPowerDraw(recipe, machine) * node.count;
-    const power = baseDraw > 0 ? baseDraw * effects.power : baseDraw;
+    // Gerador melhorado rende mais com o mesmo combustível; as outras linhas andam mais rápido
+    const power = baseDraw > 0 ? baseDraw * effects.power : baseDraw * (1 + researchBoost);
+    const speed = effects.speed + (baseDraw < 0 ? 0 : researchBoost);
 
     const inputs = Object.entries(recipe.inputs).map(([itemId, amount]): [string, number] => {
         if (costReduction > 0 && (recipe.id === 'craft_catapult' || recipe.id === 'craft_plasma_cannon')) {
@@ -643,7 +637,7 @@ function createLineJob(
 
     return {
         node, recipe, inputs, power,
-        cycles: (node.count * (machine.speedMultiplier || 1) * effects.speed * deltaSeconds) / recipe.time,
+        cycles: (node.count * (machine.speedMultiplier || 1) * speed * deltaSeconds) / recipe.time,
         bonusProductivity: effects.productivity,
         supply: 0
     };
@@ -685,7 +679,9 @@ export function simulateIndustryTick(
     costReduction: number = 0,
     activeResearchTech?: TechNode | null,
     /** Produtos grátis em todas as linhas (fração) */
-    globalProductivity: number = 0
+    globalProductivity: number = 0,
+    /** Pesquisas de laboratório concluídas */
+    unlockedTechs: readonly string[] = []
 ): IndustrySimulationResult {
     const newInventory = { ...inventory };
     const flowPerSecond = new Map<string, number>();
@@ -706,7 +702,7 @@ export function simulateIndustryTick(
         const machine = MACHINES.find(m => m.id === node.machineId);
         if (!machine || machine.type === 'lab' || machine.type === 'beacon') return;
         const recipe = RECIPES.find(r => r.id === node.recipeId);
-        if (recipe && node.count > 0) jobs.push(createLineJob(node, recipe, machine, inventory, deltaSeconds, costReduction, effectsOf(node)));
+        if (recipe && node.count > 0) jobs.push(createLineJob(node, recipe, machine, inventory, deltaSeconds, costReduction, effectsOf(node), getResearchBoost(recipe.id, unlockedTechs)));
         else lineStatus[node.id] = { rate: 0, reason: 'stopped' };
     });
 

@@ -726,6 +726,7 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
           }}
           fusionLoops={fusion}
           industryInventory={industry.inventory}
+          rocketsLaunched={industry.rocketsLaunched}
           megTechs={backroomsUnlockedTechs}
           megFrontier={megFrontier}
           cosmicCycle={cosmicCycle}
@@ -1339,6 +1340,7 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
           assignedPet={pets.find(p => p.assignment === 'industry')}
           orderClients={{ town: true, guild: Boolean(guild), meg: backroomsFloor > 1 || backroomsUnlockedTechs.length > 0 }}
           onOrderReward={actions.payIndustryOrder}
+          onRocketLaunched={actions.claimRocketLaunch}
           costReduction={town?.relics?.find(r => r.id === 'relic_gear')?.count ? (town.relics.find(r => r.id === 'relic_gear')!.count * 0.10) : 0}
           backroomsFloor={backroomsFloor}
           backroomsUnlockedTechs={backroomsUnlockedTechs}

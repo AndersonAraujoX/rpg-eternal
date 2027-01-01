@@ -867,6 +867,8 @@ export interface GameActions {
     confirmRebirth: (preservedBuildingIds?: string[], preservedHeroId?: string) => void;
     buyPrestigeNode: (nodeId: string) => void;
     visitTown: () => void;
+    /** Combustível, Luz Estelar e Frota que cada foguete lançado entrega fora da fábrica */
+    claimRocketLaunch: (previousLaunches: number) => void;
     /** Pagamento de uma encomenda entregue pela Indústria */
     payIndustryOrder: (reward: OrderReward) => void;
     triggerAscension: () => void;

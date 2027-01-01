@@ -145,7 +145,7 @@ describe('industryBlueprints', () => {
 
         it('deve deduplicar travas M.E.G. e recusar implantação quando bloqueado', () => {
             // Arrange
-            const bp = INDUSTRY_BLUEPRINTS.find(b => b.id === 'bp_iron_copper_smelt')!;
+            const bp = INDUSTRY_BLUEPRINTS.find(b => b.id === 'bp_oil_petrochem')!;
             const addNode = vi.fn();
             const buyMachine = vi.fn((_cost: number, execute: () => void) => execute());
 
@@ -155,7 +155,7 @@ describe('industryBlueprints', () => {
 
             // Assert
             expect(evaluation.missingLocks).toHaveLength(1);
-            expect(evaluation.missingLocks[0].techId).toBe('iron_metallurgy');
+            expect(evaluation.missingLocks[0].techId).toBe('superconductors_liminal');
             expect(evaluation.canBuild).toBe(false);
             expect(result).toEqual({ deployed: false, reason: 'locked' });
             expect(buyMachine).not.toHaveBeenCalled();
@@ -249,9 +249,9 @@ describe('industryBlueprints', () => {
 
     describe('filterVisibleTechs', () => {
         const sampleTechs: TechNode[] = [
-            { id: 't1', name: 'T1', description: '', emoji: '', tier: 1, cost: {}, pointsRequired: 10, prerequisites: [], unlockedRecipes: [] },
-            { id: 't2', name: 'T2', description: '', emoji: '', tier: 2, cost: {}, pointsRequired: 20, prerequisites: ['t1'], unlockedRecipes: [] },
-            { id: 't4', name: 'T4', description: '', emoji: '', tier: 4, cost: {}, pointsRequired: 40, prerequisites: ['t2'], unlockedRecipes: [] }
+            { id: 't1', name: 'T1', description: '', emoji: '', tier: 1, cost: {}, pointsRequired: 10, prerequisites: [], boostedRecipes: [] },
+            { id: 't2', name: 'T2', description: '', emoji: '', tier: 2, cost: {}, pointsRequired: 20, prerequisites: ['t1'], boostedRecipes: [] },
+            { id: 't4', name: 'T4', description: '', emoji: '', tier: 4, cost: {}, pointsRequired: 40, prerequisites: ['t2'], boostedRecipes: [] }
         ];
 
         it('deve ocultar tiers futuros bloqueados por padrão', () => {

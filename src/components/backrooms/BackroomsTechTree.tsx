@@ -4,12 +4,14 @@ import { Cpu, CheckCircle2, Lock, Sparkles, Zap, Search, Layers, Compass, Atom, 
 import type { BackroomsResearch, BackroomsResources, ContainedEntity } from '../../engine/backrooms';
 import { BACKROOMS_ENTITIES, BACKROOMS_RESEARCHES } from '../../engine/backrooms';
 import { getMissingCreature } from '../../engine/megContainment';
-import { getMachinesFromTech } from '../../engine/industryMachines';
+import { countRecipesFromTech, getMachinesFromTech } from '../../engine/industryMachines';
 
 const MachinesLine: React.FC<{ techId: string }> = ({ techId }) => {
     const machines = getMachinesFromTech(techId);
-    if (machines.length === 0) return null;
-    return <p className="text-[10px] text-stone-300 leading-snug"><b>Na Indústria:</b> {machines.join(', ')}</p>;
+    const recipes = countRecipesFromTech(techId);
+    if (machines.length === 0 && recipes === 0) return null;
+    const parts = [...machines, ...(recipes > 0 ? [`${recipes} ${recipes === 1 ? 'receita' : 'receitas'}`] : [])];
+    return <p className="text-[10px] text-stone-300 leading-snug"><b>Na Indústria:</b> {parts.join(', ')}</p>;
 };
 
 export interface BackroomsTechTreeProps {

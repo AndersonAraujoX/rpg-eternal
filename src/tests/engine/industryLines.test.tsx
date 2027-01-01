@@ -1,9 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, renderHook, screen, within } from '@testing-library/react';
 import React, { type ComponentProps } from 'react';
-import { MACHINES, RECIPES, simulateIndustryTick, type LinePriority, type MachineNode } from '../../engine/industry';
+import { FACTORIO_TECHS, MACHINES, RECIPES, simulateIndustryTick, type LinePriority, type MachineNode } from '../../engine/industry';
 import { BACKROOMS_RESEARCHES } from '../../engine/backrooms';
-import { FACTORIO_TECHS } from '../../engine/industry';
 import { describeLineStatus, getLineFix, getRecipeLockText, type DiagnosisContext } from '../../engine/industryDiagnosis';
 import { IndustryModal } from '../../components/modals/IndustryModal';
 import { useIndustry } from '../../hooks/useIndustry';
@@ -16,12 +15,11 @@ const run = (nodes: MachineNode[], inventory: Record<string, number>, seconds: n
     return result;
 };
 const ALL_MEG = BACKROOMS_RESEARCHES.map(t => t.id);
-const ALL_TECHS = FACTORIO_TECHS.map(t => t.id);
 const context = (nodes: MachineNode[], inventory: Record<string, number>, over: Partial<DiagnosisContext> = {}): DiagnosisContext => {
     const result = run(nodes, inventory, 30);
     return {
         nodes, inventory: result.newInventory, lineStatus: result.lineStatus, gold: 1e9,
-        unlockedTechs: ALL_TECHS, megTechs: ALL_MEG, backroomsFloor: 100, ...over
+        megTechs: ALL_MEG, backroomsFloor: 100, ...over
     };
 };
 
@@ -105,13 +103,13 @@ describe('Diagnóstico', () => {
         expect(getLineFix(gear.id, ctx)).toMatchObject({ kind: 'build', machineId: 'burner_miner', recipeId: 'mine_iron' });
     });
 
-    it('sem energia sugere gerador que funcione; sem a pesquisa, diz qual falta', () => {
+    it('sem energia sugere gerador que funcione; a Roda da Água serve sem pesquisa', () => {
         const wire = line('assembler_1', 'craft_wire');
         const ctx = context([wire], { copper_ingot: 1000 });
         expect(describeLineStatus(ctx.lineStatus[wire.id])).toBe('Falta energia');
         // O Motor a Vapor rende mais, mas não há carvão chegando
-        expect((getLineFix(wire.id, { ...ctx, megTechs: ['windmills', 'steam_engine'] }) as { machineId: string }).machineId).toBe('water_wheel');
-        expect(getLineFix(wire.id, { ...ctx, megTechs: [] })).toMatchObject({ kind: 'blocked', label: expect.stringContaining('andar 10') });
+        expect((getLineFix(wire.id, { ...ctx, megTechs: ['steam_engine'] }) as { machineId: string }).machineId).toBe('water_wheel');
+        expect(getLineFix(wire.id, { ...ctx, megTechs: [] })).toMatchObject({ kind: 'build', machineId: 'water_wheel' });
     });
 
     it('gerador sem carvão: a causa é o carvão, não a falta de geradores', () => {
@@ -121,11 +119,11 @@ describe('Diagnóstico', () => {
     });
 
     it('nunca sugere máquina ou receita bloqueada, para qualquer receita do jogo', () => {
-        for (const [megTechs, unlockedTechs, backroomsFloor] of [[[], [], 1], [ALL_MEG, ALL_TECHS, 100]] as Array<[string[], string[], number]>) {
+        for (const [megTechs, backroomsFloor] of [[[], 1], [ALL_MEG, 100]] as Array<[string[], number]>) {
             for (const recipe of RECIPES) {
                 const machine = MACHINES.find(m => m.type === recipe.machineType)!;
                 const node = line(machine.id, recipe.id);
-                const ctx = context([node], {}, { megTechs, unlockedTechs, backroomsFloor });
+                const ctx = context([node], {}, { megTechs, backroomsFloor });
                 const fix = getLineFix(node.id, ctx);
                 if (fix?.kind === 'build') {
                     expect(getRecipeLockText(fix.recipeId, ctx), recipe.id).toBeNull();

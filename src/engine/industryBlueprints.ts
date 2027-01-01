@@ -10,7 +10,7 @@ import {
     type Recipe,
     type TechNode
 } from './industry';
-import { getMachineLock, type MegTechLock } from './industryMachines';
+import { RECIPE_MEG_TECHS, getMachineLock, getMegTechLock, type MegTechLock } from './industryMachines';
 
 export interface BlueprintStep {
     machineId: string;
@@ -133,7 +133,7 @@ export const INDUSTRY_BLUEPRINTS: ProductionBlueprint[] = [
         id: 'bp_steam_science',
         name: 'Linha a Vapor & Pesquisa',
         description: 'Motor a Vapor sustentando engrenagens, ciência vermelha e laboratório.',
-        rpgTarget: 'Árvore Tecnológica',
+        rpgTarget: 'Melhorias da fábrica',
         tier: 3,
         steps: [
             { machineId: 'steam_engine', recipeId: 'gen_steam', count: 1 },
@@ -234,11 +234,15 @@ export function evaluateBlueprint(
     const missingLocks: MegTechLock[] = [];
 
     for (const step of blueprint.steps) {
-        const lock = resolveMachineLock(step.machineId, context.megUnlockedTechs);
-        if (lock && !seenTechs.has(lock.techId)) {
+        const locks = [
+            resolveMachineLock(step.machineId, context.megUnlockedTechs),
+            getMegTechLock(RECIPE_MEG_TECHS[step.recipeId], context.megUnlockedTechs)
+        ];
+        locks.forEach(lock => {
+            if (!lock || seenTechs.has(lock.techId)) return;
             seenTechs.add(lock.techId);
             missingLocks.push(lock);
-        }
+        });
     }
 
     const canAfford = context.gold >= totalCost;

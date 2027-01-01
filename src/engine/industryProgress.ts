@@ -11,7 +11,7 @@ export interface IndustryProgress {
     activeResearch?: string | null;
     researchProgress?: Record<string, number>;
     rocketsLaunched?: number;
-    /** Níveis da pesquisa repetível paga com Ciência Espacial */
+    /** Níveis da pesquisa repetível paga com Ciência Cósmica */
     spaceProductivityLevel?: number;
 }
 
@@ -38,7 +38,7 @@ export function advanceIndustry<T extends IndustryProgress>(
     const spaceLevel = state.spaceProductivityLevel ?? 0;
     const result = simulateIndustryTick(
         state.nodes, state.inventory, deltaSeconds * getRocketSpeed(state.rocketsLaunched),
-        costReduction, tech, spaceLevel * SPACE_PRODUCTIVITY_BONUS
+        costReduction, tech, spaceLevel * SPACE_PRODUCTIVITY_BONUS, state.unlockedTechs
     );
     const next: T = { ...state, inventory: result.newInventory };
     if (!tech || result.researchPointsGained <= 0) return { state: next, result };

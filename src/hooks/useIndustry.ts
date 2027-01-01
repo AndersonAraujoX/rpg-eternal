@@ -9,6 +9,7 @@ import {
 import { SPACE_TECH_ID, advanceIndustry, type IndustryOfflineReport, type IndustryProgress } from '../engine/industryProgress';
 import { advanceOrder, sanitizeOrders, type IndustryOrder, type OrderClient, type OrdersState } from '../engine/industryOrders';
 import { INITIAL_ARSENAL, getArsenalRate, ARSENAL_LINES, sanitizeArsenal, supplyArsenal, toggleArsenalLine, type ArsenalLineId, type ArsenalState } from '../engine/arsenal';
+import { ROCKET_REWARDS } from '../engine/rocketRewards';
 import type { RecipeAccess } from '../engine/industryDiagnosis';
 import type { ScpFoundationState, Scp914Mode, Scp914Result } from '../engine/types';
 
@@ -234,6 +235,8 @@ export function useIndustry() {
     const launchRocket = useCallback(() => {
         const { rocketPartsBuilt = 0, inventory } = stateRef.current;
         const success = rocketPartsBuilt >= 100 && (inventory['satellite'] || 0) >= 1;
+        // Um clique duplo no mesmo quadro não pode pagar as recompensas de novo
+        if (success) stateRef.current = { ...stateRef.current, rocketPartsBuilt: 0 };
         setState(prev => {
             const currentParts = prev.rocketPartsBuilt || 0;
             const hasSat = (prev.inventory['satellite'] || 0) >= 1;
@@ -245,7 +248,7 @@ export function useIndustry() {
                 inventory: {
                     ...prev.inventory,
                     'satellite': prev.inventory['satellite'] - 1,
-                    'science_white': (prev.inventory['science_white'] || 0) + 1000
+                    'science_white': (prev.inventory['science_white'] || 0) + ROCKET_REWARDS.science
                 },
                 rocketPartsBuilt: 0,
                 rocketsLaunched: (prev.rocketsLaunched || 0) + 1

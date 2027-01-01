@@ -47,7 +47,8 @@ function App() {
   const game = useGame(
     industry.inventory, industry.setIndustryState, showWorldBoss,
     industry.metrics.powerGenerated - industry.metrics.powerConsumed,
-    arsenalEffects
+    arsenalEffects,
+    industry.rocketsLaunched
   );
   const {
     heroes, boss, recordBossLevel, logs, gameSpeed, isSoundOn, souls, gold, divinity, pets,

@@ -1,3 +1,4 @@
+import { getRocketFleetMult } from '../engine/rocketRewards';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Hero, LogEntry, MarketTrendType, Pet, Spaceship } from '../engine/types';
 import type { BackroomsResources } from '../engine/backrooms';
@@ -137,6 +138,8 @@ export interface FusionLoopsContext {
     marketHallLevel?: number;
     /** Pesquisas da M.E.G.; sem a lista, nenhuma nave é travada */
     megTechs?: string[];
+    /** Cada foguete lançado pela Indústria melhora a Frota */
+    rocketsLaunched?: number;
     addLog: (message: string, type?: LogEntry['type']) => void;
 }
 
@@ -396,7 +399,7 @@ export function useFusionLoops(ctx: FusionLoopsContext) {
         if (!ship || !sector) return;
         const { fleetSpeed } = getDoctrineEffects(s.doctrine || null);
         const { mission, fuelConsumed } = dispatchFleetMission(
-            { ...ship, speedMultiplier: ship.speedMultiplier * fleetSpeed * getPropulsionMult(c.megTechs ?? []) }, sector, Date.now(), c.spaceship.fuel
+            { ...ship, speedMultiplier: ship.speedMultiplier * fleetSpeed * getPropulsionMult(c.megTechs ?? []) * getRocketFleetMult(c.rocketsLaunched) }, sector, Date.now(), c.spaceship.fuel
         );
         c.setSpaceship(sp => ({ ...sp, fuel: Math.max(0, sp.fuel - fuelConsumed) }));
         patch({
@@ -413,7 +416,7 @@ export function useFusionLoops(ctx: FusionLoopsContext) {
         const c = ctxRef.current;
         const techs = c.megTechs ?? [];
         const { freedShip, oreGained } = claimMissionCargo(mission, ship);
-        const amount = Math.round(oreGained.amount * getOreMult(techs));
+        const amount = Math.round(oreGained.amount * getOreMult(techs) * getRocketFleetMult(c.rocketsLaunched));
         const portal = getVoidPortalLoot(techs, SECTORS.find(se => se.id === mission.sectorId)?.richnessMultiplier ?? 1);
         patch({
             ships: s.ships.map(sh => sh.id === ship.id ? freedShip : sh),
@@ -534,7 +537,7 @@ export function useFusionLoops(ctx: FusionLoopsContext) {
                 const sector = SECTORS.find(se => se.id === m.sectorId);
                 if (!ship || !sector) return m;
                 // Pelo relógio real, para que a missão avance com o jogo fechado
-                const drill = { ...ship, miningRatePerSecond: ship.miningRatePerSecond * doctrine.fleetSpeed * getPropulsionMult(c.megTechs ?? []) };
+                const drill = { ...ship, miningRatePerSecond: ship.miningRatePerSecond * doctrine.fleetSpeed * getPropulsionMult(c.megTechs ?? []) * getRocketFleetMult(c.rocketsLaunched) };
                 return simulateFleetMissionTick(m, drill, sector, (now - m.startedAt) / 1000 - m.elapsedSeconds);
             });
         }

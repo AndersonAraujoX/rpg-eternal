@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Settings, Swords, Zap, Package, Beaker, Plus, Trash2, Cpu, Rocket, CheckCircle2, Lock, Play, ClipboardList, ShieldAlert, Wrench, X, Layers, ChevronDown, ChevronUp } from 'lucide-react';
-import { MACHINES, RECIPES, INDUSTRY_ITEMS, FACTORIO_TECHS, countMachines, getBoostedLines, getLineEffects, getMachinePrice, getPowerDraw, type LineStatus, type MachineInfo, type MachineNode, type TechNode } from '../../engine/industry';
+import { MACHINES, RECIPES, INDUSTRY_ITEMS, FACTORIO_TECHS, RESEARCH_SPEED_BONUS, countMachines, getBoostedLines, getLineEffects, getMachinePrice, getPowerDraw, type LineStatus, type MachineInfo, type MachineNode, type TechNode } from '../../engine/industry';
 import {
     INDUSTRY_BLUEPRINTS,
     deployBlueprint,
@@ -16,6 +16,7 @@ import {
 import { DRONE_SPECS, type DroneTier } from '../../engine/logisticsNetwork';
 import { getLineFix, getRecipeLockText, type LineFix, type RecipeAccess } from '../../engine/industryDiagnosis';
 import { MAX_ROCKET_BONUSES, ROCKET_SPEED_BONUS, SPACE_PRODUCTIVITY_BONUS, SPACE_TECH_ID, getRocketSpeed, getTechPoints } from '../../engine/industryProgress';
+import { MAX_FLEET_LAUNCHES, ROCKET_FLEET_BONUS, ROCKET_REWARDS, getRocketFleetMult } from '../../engine/rocketRewards';
 import { ORDER_CLIENTS, getOrder, type IndustryOrder, type OrderClient, type OrderReward } from '../../engine/industryOrders';
 import { ArsenalPanel } from '../industry/ArsenalPanel';
 import type { ArsenalLineId } from '../../engine/arsenal';
@@ -54,6 +55,8 @@ interface IndustryModalProps {
     /** Quem já pode fazer encomendas */
     orderClients?: Record<OrderClient, boolean>;
     onOrderReward?: (reward: OrderReward) => void;
+    /** Entrega o que o foguete dá fora da fábrica: combustível, Luz Estelar e Frota */
+    onRocketLaunched?: (previousLaunches: number) => void;
     backroomsFloor?: number;
     backroomsUnlockedTechs?: string[];
     /** As câmaras ficam no Terminal M.E.G.; aqui só há o atalho */
@@ -198,6 +201,13 @@ const LogisticsPanel: React.FC<{ logistics: Logistics; megTechs: string[] }> = (
     );
 };
 
+/** Nome do que a receita entrega; geradores não têm produto, só energia. */
+const getRecipeProduct = (recipeId: string): string => {
+    const recipe = RECIPES.find(r => r.id === recipeId);
+    const product = INDUSTRY_ITEMS.find(i => i.id === Object.keys(recipe?.outputs ?? {})[0]);
+    return product?.name ?? recipe?.name ?? recipeId;
+};
+
 export const IndustryModal: React.FC<IndustryModalProps> = ({ 
     isOpen, 
     onClose, 
@@ -208,6 +218,7 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
     costReduction = 0, 
     orderClients = { town: true, guild: false, meg: false },
     onOrderReward,
+    onRocketLaunched,
     backroomsFloor = 1,
     backroomsUnlockedTechs = [],
     onOpenScpSite,
@@ -265,13 +276,14 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
     const handleLaunch = () => {
         const success = launchRocket();
         if (success) {
-            setLaunchMessage('FOGUETE LANÇADO COM SUCESSO! +1.000 Ciência Espacial Branca' + (rocketsLaunched < MAX_ROCKET_BONUSES ? ' e +2% de velocidade permanente na fábrica!' : '!'));
+            onRocketLaunched?.(rocketsLaunched);
+            setLaunchMessage('Foguete em órbita! As recompensas abaixo foram entregues.');
             setTimeout(() => setLaunchMessage(null), 6000);
         }
     };
 
-    // Receitas anômalas pedem a pesquisa da M.E.G.; as demais, o andar ou a árvore da fábrica
-    const recipeAccess = { unlockedTechs, megTechs: backroomsUnlockedTechs, backroomsFloor };
+    // Uma trava só por receita: o marco da M.E.G. ou o andar do Limiar
+    const recipeAccess = { megTechs: backroomsUnlockedTechs, backroomsFloor };
     const isRecipeUnlocked = (recipeId: string) => getRecipeLockText(recipeId, recipeAccess) === null;
 
     const readyOrders = ORDER_CLIENTS.filter(client => {
@@ -289,7 +301,6 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
     ));
 
     const siloLock = rocketPartsBuilt > 0 || rocketsLaunched > 0 ? null : getMachineLock('rocket_silo', backroomsUnlockedTechs);
-    const wheelLock = getMachineLock('water_wheel', backroomsUnlockedTechs);
     const hasGenerator = nodes.some(n => MACHINES.find(m => m.id === n.machineId)?.type === 'generator');
     const visibleInventoryItems = filterVisibleInventory(
         INDUSTRY_ITEMS,
@@ -730,8 +741,8 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                                             <div className="text-xs font-bold text-stone-400 tabular-nums">Comprar Novas Instalações:</div>
                                             <p className="text-[11px] text-stone-400">As 5 primeiras de cada tipo têm preço fixo; cada máquina igual a mais custa 5% acima da anterior.</p>
                                             <p className="text-[11px] text-stone-400">
-                                                Só a mineração manual dispensa a ciência da M.E.G.; as outras máquinas chegam com as pesquisas do Limiar.
-                                                {!hasGenerator && ` A Fornalha de Pedra funciona a lenha; montadoras precisam de energia${wheelLock ? `, que começa na Roda d'Água (andar ${wheelLock.floor}).` : `: abra Geradores no topo.`}`}
+                                                As máquinas básicas já vêm prontas. Cada marco da M.E.G. libera de uma vez as máquinas e receitas da época.
+                                                {!hasGenerator && ` A Fornalha de Pedra funciona a lenha; montadoras precisam de energia: abra Geradores no topo.`}
                                             </p>
                                             <div className="flex gap-2 overflow-x-auto pb-2">
                                                 {MACHINES.filter(m => m.type !== 'generator' && m.type !== 'silo').map(machine => {
@@ -894,7 +905,7 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                                                 : 'bg-stone-800 text-stone-300 hover:bg-stone-700'
                                         }`}
                                     >
-                                        <Beaker size={14} aria-hidden /> Árvore Tecnológica
+                                        <Beaker size={14} aria-hidden /> Melhorias
                                     </button>
                                     <button
                                         onClick={() => setResearchSubTab('rocket')}
@@ -959,7 +970,8 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
 
                                     {/* Tech Tree Grid */}
                                     <div className="space-y-2">
-                                        <div className="text-xs font-bold text-stone-400 tabular-nums">Árvore Tecnológica ({visibleTechs.length}/{FACTORIO_TECHS.length}):</div>
+                                        <div className="text-xs font-bold text-stone-400 tabular-nums">Melhorias de produção ({visibleTechs.length}/{FACTORIO_TECHS.length})</div>
+                                        <p className="text-xs text-stone-400">O laboratório deixa a fábrica mais rápida e não bloqueia nenhuma receita. Máquinas e receitas novas vêm dos marcos da M.E.G.</p>
                                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
                                             {visibleTechs.map(tech => {
                                                 const isUnlocked = unlockedTechs.includes(tech.id);
@@ -990,7 +1002,7 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                                                                 </div>
                                                                 {isUnlocked ? (
                                                                     <span className="text-emerald-400 text-xs flex items-center gap-1 tabular-nums font-bold">
-                                                                        <CheckCircle2 size={14} /> Desbloqueado
+                                                                        <CheckCircle2 size={14} /> Concluída
                                                                     </span>
                                                                 ) : isCurrent ? (
                                                                     <span className="text-amber-500 text-xs flex items-center gap-1 tabular-nums font-bold">
@@ -1005,11 +1017,9 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
 
                                                             <p className="text-xs text-stone-400 mb-2 leading-relaxed">{tech.description}</p>
                                                             
-                                                            {tech.bonusDescription && (
-                                                                <div className="text-[10px] text-stone-200 tabular-nums font-bold mb-2">
-                                                                    {tech.bonusDescription}
-                                                                </div>
-                                                            )}
+                                                            <div className="text-[10px] text-stone-200 tabular-nums font-bold mb-2">
+                                                                {tech.bonusDescription ?? `+${Math.round(RESEARCH_SPEED_BONUS * 100)}% em: ${tech.boostedRecipes.map(getRecipeProduct).join(', ')}`}
+                                                            </div>
 
                                                             <div className="bg-stone-950 p-2 rounded border border-stone-700 text-[10px] tabular-nums text-stone-400 space-y-1 mb-3">
                                                                 {tech.id === SPACE_TECH_ID && spaceLevel > 0 && (
@@ -1056,7 +1066,7 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                                         </div>
                                         <h3 className="text-2xl font-bold text-stone-200 tabular-nums">SILO DE LANÇAMENTO ORBITAL</h3>
                                         <p className="text-xs text-stone-400 max-w-md mt-1">
-                                            Construa as 100 Peças de Foguete, insira o Satélite de Telecomunicações e envie cargas espaciais para obter 1.000 de Ciência Branca. Os primeiros {MAX_ROCKET_BONUSES} lançamentos também aceleram a fábrica inteira em +{ROCKET_SPEED_BONUS * 100}% cada, para sempre.
+                                            Monte as 100 peças, coloque o satélite e lance. O foguete fortalece a fábrica, a Frota e a sua conta de uma vez.
                                         </p>
 
                                         <div className="w-full mt-6 p-4 space-y-3">
@@ -1073,8 +1083,30 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
 
                                             <div className="flex justify-between items-center text-xs tabular-nums pt-2 border-t border-stone-700 text-stone-400">
                                                 <span>Satélites em Estoque: <strong className="text-stone-100">{(inventory['satellite'] || 0)}</strong></span>
-                                                <span>Total de Foguetes Lançados: <strong className="text-stone-200">{rocketsLaunched}</strong> (+{Math.round((getRocketSpeed(rocketsLaunched) - 1) * 100)}% de velocidade)</span>
+                                                <span>Total de Foguetes Lançados: <strong className="text-stone-200">{rocketsLaunched}</strong></span>
                                             </div>
+                                        </div>
+
+                                        <div className="w-full mt-5 text-left" data-testid="rocket-rewards">
+                                            <h4 className="text-xs font-bold text-stone-300 mb-2">Cada lançamento entrega</h4>
+                                            <dl className="divide-y divide-stone-700 border-y border-stone-700 text-xs tabular-nums">
+                                                {([
+                                                    ['Combustível Espacial', `Tanque da nave cheio e +${ROCKET_REWARDS.fuelCapacity} de capacidade`, null],
+                                                    ['Ciência Cósmica', `+${ROCKET_REWARDS.science.toLocaleString('pt-BR')}`, null],
+                                                    ['Luz Estelar', `+${ROCKET_REWARDS.firstStarlight} no primeiro foguete, +${ROCKET_REWARDS.starlight} nos seguintes`, null],
+                                                    ['Frota na Galáxia', `+${Math.round(ROCKET_FLEET_BONUS * 100)}% de velocidade e de minério`, getRocketFleetMult(rocketsLaunched)],
+                                                    ['Fábrica', `+${Math.round(ROCKET_SPEED_BONUS * 100)}% de velocidade`, getRocketSpeed(rocketsLaunched)]
+                                                ] as Array<[string, string, number | null]>).map(([name, reward, total]) => (
+                                                    <div key={name} className="flex flex-wrap justify-between gap-x-4 py-2">
+                                                        <dt className="text-stone-400">{name}</dt>
+                                                        <dd className="text-stone-100">
+                                                            {reward}
+                                                            {total !== null && <span className="text-stone-400"> (hoje +{Math.round((total - 1) * 100)}%)</span>}
+                                                        </dd>
+                                                    </div>
+                                                ))}
+                                            </dl>
+                                            <p className="text-[10px] text-stone-400 mt-2">O bônus da Frota soma até {MAX_FLEET_LAUNCHES} foguetes, e o da fábrica até {MAX_ROCKET_BONUSES}. As outras recompensas vêm em todo lançamento.</p>
                                         </div>
 
                                         {siloLock && (

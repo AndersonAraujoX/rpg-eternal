@@ -114,7 +114,7 @@ export const getLaplaceIndustryAdvice = (
             mood: 'happy',
             severity: 'positive',
             headline: 'Foguete Pronto para Lançamento',
-            message: 'Todos os cálculos orbitais fecharam! Dispare o foguete para coletar Ciência Espacial e acelerar a fábrica.',
+            message: 'Todos os cálculos orbitais fecharam! Dispare o foguete para receber Ciência Cósmica, Luz Estelar e combustível, e deixar a Frota e a fábrica mais fortes.',
             actionLabel: 'Lançar Foguete',
             actionTarget: 'research',
         };

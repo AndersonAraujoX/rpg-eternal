@@ -64,11 +64,11 @@ describe('IndustryModal - Redesign (A + B + C)', () => {
         // Arrange
         const { buyMachine, addNode } = renderIndustryModal();
         const miningBtn = screen.getByTestId('deploy-blueprint-bp_mining_basics') as HTMLButtonElement;
-        const smeltBtn = screen.getByTestId('deploy-blueprint-bp_iron_copper_smelt') as HTMLButtonElement;
+        const steamBtn = screen.getByTestId('deploy-blueprint-bp_steam_science') as HTMLButtonElement;
 
         // Assert initial locks
         expect(miningBtn.disabled).toBe(false);
-        expect(smeltBtn.disabled).toBe(true);
+        expect(steamBtn.disabled).toBe(true);
 
         // Act
         fireEvent.click(miningBtn);
@@ -117,7 +117,7 @@ describe('IndustryModal - Redesign (A + B + C)', () => {
         expect(screen.getByText(/Expandir Modo Avançado/i)).toBeInTheDocument();
     });
 
-    it('exibe sub-abas de Árvore Tecnológica e Silo de Foguete dentro de Pesquisa & Foguete', () => {
+    it('exibe sub-abas de Melhorias e Silo de Foguete dentro de Pesquisa & Foguete', () => {
         // Arrange
         renderIndustryModal();
 

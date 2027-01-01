@@ -1,11 +1,10 @@
 import {
-    FACTORIO_TECHS, INDUSTRY_ITEMS, MACHINES, RECIPES, countMachines, getMachinePrice,
+    INDUSTRY_ITEMS, MACHINES, RECIPES, countMachines, getMachinePrice,
     type LineStatus, type MachineInfo, type MachineNode, type Recipe
 } from './industry';
 import { RECIPE_MEG_TECHS, describeLock, getMachineLock, getMegTechLock } from './industryMachines';
 
 export interface RecipeAccess {
-    unlockedTechs: readonly string[];
     megTechs: readonly string[];
     backroomsFloor: number;
 }
@@ -42,9 +41,7 @@ export function getRecipeLockText(recipeId: string, access: RecipeAccess): strin
         return lock ? describeLock(lock) : null;
     }
     const floor = RECIPES.find(r => r.id === recipeId)?.requiredBackroomsLevel;
-    if (floor !== undefined) return access.backroomsFloor - 1 >= floor ? null : `andar ${floor + 1} do Limiar`;
-    const tech = FACTORIO_TECHS.find(t => t.unlockedRecipes.includes(recipeId));
-    return !tech || access.unlockedTechs.includes(tech.id) ? null : `pesquisa ${tech.name}`;
+    return floor === undefined || access.backroomsFloor - 1 >= floor ? null : `andar ${floor + 1} do Limiar`;
 }
 
 export const formatLineRate = (value: number): string =>
@@ -95,10 +92,7 @@ function fixPower(ctx: DiagnosisContext, visited: ReadonlySet<string>): LineFix 
 
     const best = options.find(o => priceOf(o.machine, ctx) <= ctx.gold) 
         ?? [...options].sort((a, b) => priceOf(a.machine, ctx) - priceOf(b.machine, ctx))[0];
-    if (!best) {
-        const lock = getMachineLock('water_wheel', ctx.megTechs);
-        return { kind: 'blocked', label: lock ? `Energia depende de ${describeLock(lock)}` : 'Abra Geradores no topo' };
-    }
+    if (!best) return { kind: 'blocked', label: 'Abra Geradores no topo' };
     const existing = ctx.nodes.find(n => n.machineId === best.machine.id && n.recipeId === best.recipe.id);
     return existing
         ? expandNode(existing, best.machine, ctx)

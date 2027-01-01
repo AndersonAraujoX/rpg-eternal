@@ -1,3 +1,4 @@
+import { ROCKET_FLEET_BONUS, ROCKET_REWARDS, getRocketStarlight, refuelFromRocket } from '../engine/rocketRewards';
 import { getGuildClassMult } from '../engine/guild';
 import { getRoleBonus } from '../engine/guildChampions';
 import { calculateGuildContrabandDefenseBonus } from '../engine/socialBridges';
@@ -173,7 +174,8 @@ export const useGame = (
     isWorldBossModalActive?: boolean,
     industryPowerSurplusMW: number = 0,
     /** Bônus das linhas do Arsenal que a fábrica está abastecendo */
-    arsenal: ArsenalEffects = NEUTRAL_ARSENAL
+    arsenal: ArsenalEffects = NEUTRAL_ARSENAL,
+    rocketsLaunched: number = 0
 ) => {
     const arsenalRef = useRef(arsenal);
     useEffect(() => { arsenalRef.current = arsenal; }, [arsenal]);
@@ -478,6 +480,7 @@ export const useGame = (
         onSoulsEarned: (amount) => setGameStats(prev => ({ ...prev, totalSoulsEarned: (prev.totalSoulsEarned || 0) + amount })),
         marketHallLevel,
         megTechs: backrooms.backroomsUnlockedTechs,
+        rocketsLaunched,
         addLog
     });
     const { addFishSpecies, addIndustryItem, chooseDoctrine } = fusion;
@@ -1888,6 +1891,11 @@ export const useGame = (
                     }));
                 }
                 addLog('Encomenda da Indústria entregue e paga.', 'success');
+            },
+            claimRocketLaunch: (previousLaunches: number) => {
+                galaxyState.setSpaceship(refuelFromRocket);
+                gainStarlight(getRocketStarlight(previousLaunches));
+                addLog(`Foguete em órbita! Tanque da nave cheio e +${ROCKET_REWARDS.fuelCapacity} de capacidade, Luz Estelar recebida e Frota +${Math.round(ROCKET_FLEET_BONUS * 100)}%.`, 'achievement');
             },
             visitTown: () => {
                 setTownVisited(true);
