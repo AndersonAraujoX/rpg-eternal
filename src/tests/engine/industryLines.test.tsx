@@ -149,8 +149,10 @@ describe('Tela e save', () => {
         } as unknown as ComponentProps<typeof IndustryModal>['industryState'];
         render(<IndustryModal isOpen onClose={vi.fn()} industryState={industryState} gold={1e6} buyMachine={buyMachine} backroomsUnlockedTechs={['iron_metallurgy']} />);
         expect(screen.getByText('1 linha lenta')).toBeTruthy();
-        expect(screen.getByText('Falta Minério de Ferro: 1/s de 2/s')).toBeTruthy();
-        fireEvent.click(screen.getByText(/Ampliar Minério de Ferro/));
+        // No diagrama, como gargalo, e na própria linha
+        expect(screen.getAllByText('Falta Minério de Ferro: 1/s de 2/s')).toHaveLength(2);
+        expect(screen.getByTestId('flow-detail')).toHaveTextContent('Gargalo: Placa de Ferro');
+        fireEvent.click(screen.getAllByText(/Ampliar Minério de Ferro/)[0]);
         expect(buyMachine).toHaveBeenCalledWith(500, expect.any(Function));
         expect(updateNode).toHaveBeenCalledWith(miner.id, { count: 2 });
         const pickers = screen.getAllByRole('group', { name: 'Prioridade de material' });

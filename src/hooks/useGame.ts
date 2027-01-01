@@ -108,7 +108,7 @@ import {
     type MobaLane
 } from '../engine/guildWarMoba';
 import type { IndustryState } from './useIndustry';
-import { NEUTRAL_ARSENAL, type ArsenalEffects } from '../engine/arsenal';
+import { NEUTRAL_ARSENAL, getArsenalPower, type ArsenalEffects } from '../engine/arsenal';
 import { INITIAL_TOWN, INITIAL_MARKET_TREND, ANCIENT_RELICS } from '../engine/initialData';
 import { generateRandomTrend, getTrendEconomyEffects, MARKET_TRENDS } from '../engine/marketDynamics';
 import { resolveCursedCombatProfile } from '../engine/cursedRelics';
@@ -3578,7 +3578,7 @@ export const useGame = (
                 combatHeroes,
                 targetBoss,
                 totalDmgMult,
-                0.1 + avatar.critChanceBonus + permanentBonuses.critChance,
+                0.1 + avatar.critChanceBonus + permanentBonuses.critChance + arsenalRef.current.critChance,
                 ultimateCharge >= 100,
                 combatPets,
                 tick,
@@ -3629,7 +3629,10 @@ export const useGame = (
                 critChance: 0.1,
                 legacyMult,
                 permanentMult: guildClassMult * permanentAttackMult * (1 + (0.1 + permanentBonuses.critChance) * (1 + permanentBonuses.critDamage)) / 1.1,
-                arsenalMult: arsenalRef.current.damageMult,
+                arsenalMult: getArsenalPower(
+                    arsenalRef.current, 0.1 + avatar.critChanceBonus + permanentBonuses.critChance,
+                    synergiesForCombat.find(s => s.type === 'crit_dmg')?.value ?? 0
+                ),
                 artifactMult: artifactMultipliers.damage,
                 monumentMult: monumentMults.attack,
                 voidGearMult: entropyDmgMult,
@@ -4466,6 +4469,8 @@ export const useGame = (
         setBackroomsBossHp: backrooms.setBackroomsBossHp,
         foundEntrances: backrooms.foundEntrances,
         setFoundEntrances: backrooms.setFoundEntrances,
+        encounterChoices: backrooms.encounterChoices,
+        setEncounterChoices: backrooms.setEncounterChoices,
         laplaceState: backrooms.laplaceState,
         setLaplaceState: backrooms.setLaplaceState,
         clanAssault,
@@ -4769,6 +4774,8 @@ export const useGame = (
             backroomsFloorProgress: backrooms.backroomsFloorProgress,
             backroomsBossHp: backrooms.backroomsBossHp,
             foundEntrances: backrooms.foundEntrances,
+            encounterChoices: backrooms.encounterChoices,
+            chooseEncounter: backrooms.chooseEncounter,
             clanAssault,
             guildDefense,
             reinforceTerritory,
@@ -4830,7 +4837,7 @@ export const useGame = (
             refineSpaceOre,
             recordBossLevel,
         };
-    }, [mobaWarState, clanAssault, guildDefense, reinforceTerritory, buildings, gold, items, heroes, souls, resources, divinity, activeEvent, starlight, starlightUpgrades, partyPower, artifacts, petsState, guildState, galaxyState, gameStats, activeHeroes, boss.level, lastDailyReset, voidMatter, voidActive, voidTimer, world, worldBossState, dungeonMastery, classMastery, town, marketTrend, teamMorale, heroBonds, monuments, patronDeity, deityLevel, deityFavor, deityEnergy, runes, roguelike.roguelikeRun, roguelike.emberFragments, roguelike.roguelikeUpgrades, roguelike.startPlanetaryRun, roguelike.preparePlanetaryRun, roguelike.clearPlanetaryExpedition, abandonRoguelikeRun, backrooms.backroomsExplorers, backrooms.backroomsOutpost, backrooms.backroomsResources, backrooms.backroomsLogs, backrooms.backroomsFloor, backrooms.backroomsFloorProgress, backrooms.backroomsBossHp, fakePlayers, currentTutorialIndex, globalSynergies, cosmicDust, riftFragments, diceLuckUntil, activeSynergies, finalIndustryInventory, setIndustryState, dungeonFirstTickBuff, isMiningFrenzy, starForgeDailyUses, lastStarForgeResetDate, arenaAdrenalineActive, hasDonatedHighTierIndustry, unpurifiedRelics, unlockedRiftPerks, voidOvergrowthActive, mechanizedCardsFused, isWorldBossModalActive, autoFeedPets, fusionInputs, fusion.state, powerBreakdown, combatPowerReport, worldLeagueBuffs, cosmicCycle, refineSpaceOre, hybridAvatar, expeditionModes.state, logistics, offices, ariaMissions, liminalMarket, memoGlobalModifiers, unlockedEraAutomations, progression.gates, megFrontier]);
+    }, [mobaWarState, clanAssault, guildDefense, reinforceTerritory, buildings, gold, items, heroes, souls, resources, divinity, activeEvent, starlight, starlightUpgrades, partyPower, artifacts, petsState, guildState, galaxyState, gameStats, activeHeroes, boss.level, lastDailyReset, voidMatter, voidActive, voidTimer, world, worldBossState, dungeonMastery, classMastery, town, marketTrend, teamMorale, heroBonds, monuments, patronDeity, deityLevel, deityFavor, deityEnergy, runes, roguelike.roguelikeRun, roguelike.emberFragments, roguelike.roguelikeUpgrades, roguelike.startPlanetaryRun, roguelike.preparePlanetaryRun, roguelike.clearPlanetaryExpedition, abandonRoguelikeRun, backrooms.backroomsExplorers, backrooms.backroomsOutpost, backrooms.backroomsResources, backrooms.backroomsLogs, backrooms.backroomsFloor, backrooms.backroomsFloorProgress, backrooms.backroomsBossHp, backrooms.encounterChoices, fakePlayers, currentTutorialIndex, globalSynergies, cosmicDust, riftFragments, diceLuckUntil, activeSynergies, finalIndustryInventory, setIndustryState, dungeonFirstTickBuff, isMiningFrenzy, starForgeDailyUses, lastStarForgeResetDate, arenaAdrenalineActive, hasDonatedHighTierIndustry, unpurifiedRelics, unlockedRiftPerks, voidOvergrowthActive, mechanizedCardsFused, isWorldBossModalActive, autoFeedPets, fusionInputs, fusion.state, powerBreakdown, combatPowerReport, worldLeagueBuffs, cosmicCycle, refineSpaceOre, hybridAvatar, expeditionModes.state, logistics, offices, ariaMissions, liminalMarket, memoGlobalModifiers, unlockedEraAutomations, progression.gates, megFrontier]);
 
 
     return result;

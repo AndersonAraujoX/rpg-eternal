@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useRef } from 'react';
 import type { 
     BackroomsClass, BackroomsExplorer, BackroomsOutpost, BackroomsResources, ContainedEntity, SectorModules, NoclipEvent 
 } from '../engine/backrooms';
@@ -12,6 +12,7 @@ import {
 import {
     DRONE_SCRAP_MULT, MEG_ROLE_LABELS, applyMegAutomation, getFeatureFloor, getMegEra, isMegFeatureUnlocked
 } from '../engine/megEras';
+import { getClueProgressMult, resolveEncounter, type EncounterChoices } from '../engine/megEncounters';
 import { applyContainmentToll, getResearchBlock, planContainment } from '../engine/megContainment';
 import {
     MEG_LEADER, benchMegHero, enlistMegHero as engineEnlistMegHero, getMegHeroSlots, syncMegHeroes as engineSyncMegHeroes,
@@ -37,6 +38,9 @@ export function useBackrooms() {
     const [backroomsBossHp, setBackroomsBossHp] = useState<number | null>(null);
     /** Territórios que já revelaram uma entrada, na ordem da descoberta */
     const [foundEntrances, setFoundEntrances] = useState<string[]>([]);
+
+    /** Decisões tomadas nos encontros dos andares 1 a 19 */
+    const [encounterChoices, setEncounterChoices] = useState<EncounterChoices>({});
 
     // M.E.G. V2.0 Expansões: Entidades, Módulos de Conquista, Noclip, Instabilidade
     const [containedEntities, setContainedEntities] = useState<ContainedEntity[]>([]);
@@ -370,7 +374,7 @@ export function useBackrooms() {
             }
 
             const laplaceBonuses = getLaplaceLeadershipBonuses(backroomsFloor);
-            const effectiveProgressGained = progressGained * laplaceBonuses.progressMult;
+            const effectiveProgressGained = progressGained * laplaceBonuses.progressMult * getClueProgressMult(encounterChoices);
             const effectiveInstabilityDelta = instabilityDelta > 0
                 ? instabilityDelta * laplaceBonuses.instabilityGainMult
                 : instabilityDelta;
@@ -497,8 +501,26 @@ export function useBackrooms() {
         });
     }, [
         backroomsFloor, backroomsFloorProgress, backroomsBossHp, backroomsOutpost, backroomsResources,
-        containedEntities, sectorModules, dimensionalInstability, activeNoclipEvent, addLog
+        containedEntities, sectorModules, dimensionalInstability, activeNoclipEvent, encounterChoices, addLog
     ]);
+
+    // Um clique duplo no mesmo quadro não pode pagar o mesmo encontro duas vezes
+    const answeredChoices = useRef<EncounterChoices | null>(null);
+    const chooseEncounter = (optionId: string): boolean => {
+        if (answeredChoices.current === encounterChoices) return false;
+        const result = resolveEncounter(optionId, {
+            floor: backroomsFloor, floorProgress: backroomsFloorProgress, explorers: backroomsExplorers,
+            resources: backroomsResources, choices: encounterChoices
+        });
+        if (!result) return false;
+        answeredChoices.current = encounterChoices;
+        setEncounterChoices(result.choices);
+        setBackroomsExplorers(result.explorers);
+        setBackroomsResources(result.resources);
+        setBackroomsFloorProgress(result.floorProgress);
+        addLog(`🧭 ${result.message}`);
+        return true;
+    };
 
     const requestLaplaceAid = useCallback((aidId: LaplaceAidId, now = Date.now()): boolean => {
         const result = applyLaplaceAid(
@@ -546,6 +568,9 @@ export function useBackrooms() {
         foundEntrances,
         setFoundEntrances,
         registerConquests,
+        encounterChoices,
+        setEncounterChoices,
+        chooseEncounter,
         // M.E.G. V2.0 States
         containedEntities,
         setContainedEntities,

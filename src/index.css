@@ -487,7 +487,16 @@ button.bg-amber-600:disabled {
   animation: ariaReactSurprised 320ms ease-out;
 }
 
+@keyframes factoryFlowMove {
+  to { stroke-dashoffset: -20; }
+}
+.factory-flow-line {
+  stroke-dasharray: 6 4;
+  animation: factoryFlowMove 1.2s linear infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .factory-flow-line,
   .aria-portrait-talking,
   .aria-retro-eq-bar,
   .aria-retro-cursor,

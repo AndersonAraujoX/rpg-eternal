@@ -7,6 +7,8 @@ export type ArsenalLineId = 'ammo' | 'adrenaline' | 'shield' | 'nuclear';
 export interface ArsenalEffects {
     /** Multiplica o dano dos heróis */
     damageMult: number;
+    /** Soma à chance de crítico dos heróis */
+    critChance: number;
     /** Ritmo do relógio do Chefe (1 = normal) */
     bossTimerRate: number;
     /** Multiplica a carga do Ultimate por turno */
@@ -15,11 +17,13 @@ export interface ArsenalEffects {
     freezeImmune: boolean;
 }
 
-export const NEUTRAL_ARSENAL: Readonly<ArsenalEffects> = { damageMult: 1, bossTimerRate: 1, ultimateMult: 1, freezeImmune: false };
+export const NEUTRAL_ARSENAL: Readonly<ArsenalEffects> = { damageMult: 1, critChance: 0, bossTimerRate: 1, ultimateMult: 1, freezeImmune: false };
 
 export interface ArsenalLine {
     id: ArsenalLineId;
     name: string;
+    /** Nome curto para a barra de combate */
+    shortName: string;
     itemId: string;
     recipeId: string;
     /** Um item gasto a cada N segundos de luta */
@@ -31,20 +35,20 @@ export interface ArsenalLine {
 /** Nas três primeiras, o gasto é o que uma Máquina de Montagem 1 produz sozinha. */
 export const ARSENAL_LINES: readonly ArsenalLine[] = [
     {
-        id: 'ammo', name: 'Munição Sobrecarregada', itemId: 'overcharged_ammo', recipeId: 'craft_overcharged_ammo', secondsPerItem: 30,
+        id: 'ammo', name: 'Munição Sobrecarregada', shortName: 'Munição', itemId: 'overcharged_ammo', recipeId: 'craft_overcharged_ammo', secondsPerItem: 30,
         effectText: '+15% de dano dos heróis', effects: { damageMult: 1.15 }
     },
     {
-        id: 'adrenaline', name: 'Adrenalina', itemId: 'adrenaline_shot', recipeId: 'craft_adrenaline_shot', secondsPerItem: 60,
-        effectText: 'Heróis atacam 15% mais rápido', effects: { damageMult: 1.15 }
+        id: 'adrenaline', name: 'Adrenalina', shortName: 'Adrenalina', itemId: 'adrenaline_shot', recipeId: 'craft_adrenaline_shot', secondsPerItem: 60,
+        effectText: '+15% de chance de crítico dos heróis', effects: { critChance: 0.15 }
     },
     {
-        id: 'shield', name: 'Escudo de Campo', itemId: 'Field_Shield_Generators', recipeId: 'craft_field_shield_generators', secondsPerItem: 90,
+        id: 'shield', name: 'Escudo de Campo', shortName: 'Escudo', itemId: 'Field_Shield_Generators', recipeId: 'craft_field_shield_generators', secondsPerItem: 90,
         effectText: '+8% de dano. O tempo do Chefe corre 25% mais devagar e ninguém congela na Torre',
         effects: { damageMult: 1.08, bossTimerRate: 0.75, freezeImmune: true }
     },
     {
-        id: 'nuclear', name: 'Célula Nuclear', itemId: 'uranium_fuel_cell', recipeId: 'craft_fuel_cell', secondsPerItem: 100,
+        id: 'nuclear', name: 'Célula Nuclear', shortName: 'Nuclear', itemId: 'uranium_fuel_cell', recipeId: 'craft_fuel_cell', secondsPerItem: 100,
         effectText: '+20% de dano e Ultimate carrega em dobro', effects: { damageMult: 1.2, ultimateMult: 2 }
     }
 ];
@@ -100,10 +104,32 @@ export const getArsenalEffects = (running: readonly ArsenalLineId[] = []): Arsen
     .filter(line => running.includes(line.id))
     .reduce<ArsenalEffects>((sum, { effects }) => ({
         damageMult: sum.damageMult * (effects.damageMult ?? 1),
+        critChance: sum.critChance + (effects.critChance ?? 0),
         bossTimerRate: sum.bossTimerRate * (effects.bossTimerRate ?? 1),
         ultimateMult: sum.ultimateMult * (effects.ultimateMult ?? 1),
         freezeImmune: sum.freezeImmune || Boolean(effects.freezeImmune)
     }), NEUTRAL_ARSENAL);
+
+/** Quanto as linhas ativas multiplicam o dano médio, contando os críticos a mais. */
+export const getArsenalPower = (effects: ArsenalEffects, critChance: number, critDamageBonus: number): number => {
+    const average = (chance: number) => 1 + Math.min(1, chance) * (1 + critDamageBonus);
+    return effects.damageMult * average(critChance + effects.critChance) / average(critChance);
+};
+
+export type ArsenalStatus = 'off' | 'waiting' | 'dry' | 'sustained' | 'draining';
+
+/** Situação de uma linha; `secondsLeft` só quando o estoque está acabando. */
+export function getArsenalStatus(
+    line: ArsenalLine, state: ArsenalState, stock: number, netPerSecond: number, fighting: boolean
+): { status: ArsenalStatus; secondsLeft?: number } {
+    if (!state.enabled.includes(line.id)) return { status: 'off' };
+    if (!fighting) return { status: 'waiting' };
+    if (!state.running.includes(line.id)) return { status: 'dry' };
+    return netPerSecond >= -1e-6 ? { status: 'sustained' } : { status: 'draining', secondsLeft: stock / -netPerSecond };
+}
+
+export const formatArsenalTime = (seconds: number): string =>
+    seconds < 120 ? `${Math.floor(seconds)} s` : seconds < 5400 ? `${Math.floor(seconds / 60)} min` : `${Math.floor(seconds / 3600)} h`;
 
 /** Há luta contra o Chefe ou na Torre, onde o Arsenal é gasto. */
 export const isFighting = (heroes: ReadonlyArray<{ assignment?: string; unlocked?: boolean }>, tower?: { active: boolean }): boolean =>

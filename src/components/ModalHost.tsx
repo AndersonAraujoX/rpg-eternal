@@ -2,6 +2,7 @@ import { toMegGuildStatus } from '../engine/megAdvisor';
 import { Suspense, useEffect, useState } from 'react';
 import { isFighting } from '../engine/arsenal';
 import { checkScpUnlockCondition } from '../engine/scpFoundation';
+import type { IndustryTab } from './modals/IndustryModal';
 import type { MegSection } from '../engine/megTabs';
 import type { useGame } from '../hooks/useGame';
 import type { useIndustry } from '../hooks/useIndustry';
@@ -86,6 +87,8 @@ export interface ModalVisibilityState {
   setShowTown: (v: boolean) => void;
   showIndustry: boolean;
   setShowIndustry: (v: boolean) => void;
+  /** Aba da Indústria mostrada ao abrir */
+  industryTab?: IndustryTab;
   showDailyRewards: boolean;
   setShowDailyRewards: (v: boolean) => void;
   showMarket: boolean;
@@ -210,7 +213,7 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
     backroomsExplorers, backroomsOutpost, backroomsResources, backroomsLogs,
     recruitExplorer, enlistMegHero, dismissMegHero, sendExplorer, recallExplorer, restExplorer, useAlmondWater,
     upgradeOutpost, craftGear, backroomsUnlockedTechs, researchTech,
-    backroomsFloor, isBackroomsUnlocked, backroomsFloorProgress, backroomsBossHp, foundEntrances,
+    backroomsFloor, isBackroomsUnlocked, backroomsFloorProgress, backroomsBossHp, foundEntrances, encounterChoices, chooseEncounter,
     clanAssault, guildDefense, reinforceTerritory,
     containedEntities, sectorModules, activeNoclipEvent, dimensionalInstability, laplaceState,
     captureEntity, resolveNoclip, upgradeSectorModule, sealDimensionalRift, unlockExplorerTalent, requestLaplaceAid,
@@ -228,7 +231,7 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
   } = game;
 
   const {
-    showShop, setShowShop, showTown, setShowTown, showIndustry, setShowIndustry,
+    showShop, setShowShop, showTown, setShowTown, showIndustry, setShowIndustry, industryTab,
     showDailyRewards, setShowDailyRewards,
     showMarket, setShowMarket, showMastery, setShowMastery, showRiftModal, setShowRiftModal,
     showHelp, setShowHelp, showPrestigeTree, setShowPrestigeTree, showTavern, setShowTavern,
@@ -1345,6 +1348,7 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
           backroomsFloor={backroomsFloor}
           backroomsUnlockedTechs={backroomsUnlockedTechs}
           fighting={isFighting(heroes, tower)}
+          initialTab={industryTab}
           onOpenScpSite={() => { setMegSection('sitio19'); setShowIndustry(false); setShowBackrooms(true); }}
         />
       )}
@@ -1545,6 +1549,7 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
           sectorModules={sectorModules}
           activeNoclipEvent={activeNoclipEvent}
           dimensionalInstability={dimensionalInstability}
+          encounterChoices={encounterChoices}
           laplaceState={laplaceState}
           isSoundOn={game.isSoundOn}
           heroPower={partyPower}
@@ -1574,7 +1579,8 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
             upgradeSectorModule,
             sealDimensionalRift,
             unlockExplorerTalent,
-            requestLaplaceAid
+            requestLaplaceAid,
+            chooseEncounter
           }}
         />
       )}

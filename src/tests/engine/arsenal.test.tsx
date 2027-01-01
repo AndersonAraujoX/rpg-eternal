@@ -1,9 +1,10 @@
 import React from 'react';
 import { act, fireEvent, render, renderHook, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ArsenalHud } from '../../components/ArsenalHud';
 import { ArsenalPanel } from '../../components/industry/ArsenalPanel';
 import {
-    ARSENAL_LINES, NEUTRAL_ARSENAL, getArsenalEffects, isFighting, sanitizeArsenal, supplyArsenal, toggleArsenalLine, type ArsenalState
+    ARSENAL_LINES, NEUTRAL_ARSENAL, getArsenalEffects, getArsenalPower, isFighting, sanitizeArsenal, supplyArsenal, toggleArsenalLine, type ArsenalState
 } from '../../engine/arsenal';
 import { INDUSTRY_ITEMS, MACHINES, RECIPES } from '../../engine/industry';
 import { useIndustry } from '../../hooks/useIndustry';
@@ -64,10 +65,22 @@ describe('Arsenal Contínuo: regras', () => {
 
     it('as quatro juntas multiplicam o dano, seguram o relógio e carregam o Ultimate', () => {
         const all = getArsenalEffects(ARSENAL_LINES.map(l => l.id));
-        expect(all.damageMult).toBeCloseTo(1.15 * 1.15 * 1.08 * 1.2);
+        expect(all.damageMult).toBeCloseTo(1.15 * 1.08 * 1.2);
+        expect(all.critChance).toBeCloseTo(0.15);
         expect(all).toMatchObject({ bossTimerRate: 0.75, ultimateMult: 2, freezeImmune: true });
         expect(nextUltimateCharge(0, all.ultimateMult).nextCharge).toBe(10);
         expect(nextUltimateCharge(0).nextCharge).toBe(5);
+    });
+
+    it('cada linha tem um efeito só dela: a Adrenalina dá crítico, não dano', () => {
+        const effects = ARSENAL_LINES.map(l => JSON.stringify(l.effects));
+        expect(new Set(effects).size).toBe(ARSENAL_LINES.length);
+        const adrenaline = getArsenalEffects(['adrenaline']);
+        expect(adrenaline).toEqual({ ...NEUTRAL_ARSENAL, critChance: 0.15 });
+        // 10% de crítico em dobro vira 25%: dano médio de 1,1 para 1,25
+        expect(getArsenalPower(adrenaline, 0.1, 0)).toBeCloseTo(1.25 / 1.1);
+        expect(getArsenalPower(adrenaline, 0.1, 1)).toBeGreaterThan(getArsenalPower(adrenaline, 0.1, 0));
+        expect(getArsenalPower(NEUTRAL_ARSENAL, 0.1, 0)).toBe(1);
     });
 
     it('save antigo ou estragado começa com tudo desligado; ligadas voltam paradas', () => {
@@ -137,5 +150,35 @@ describe('Arsenal Contínuo: tela', () => {
         show();
         expect(screen.getByRole('switch', { name: 'Célula Nuclear' })).toBeDisabled();
         expect(screen.getByTestId('arsenal-nuclear')).toHaveTextContent(/Falta /);
+    });
+});
+
+describe('Arsenal Contínuo: barra de combate', () => {
+    const show = (props: Partial<React.ComponentProps<typeof ArsenalHud>> = {}) => render(
+        <ArsenalHud inventory={{}} netPerSecond={() => 0} fighting onOpen={vi.fn()} {...props} />
+    );
+
+    it('mostra só as linhas ligadas e avisa quando o estoque seca', () => {
+        const onOpen = vi.fn();
+        show({ arsenal: { enabled: ['ammo', 'shield'], running: ['ammo'] }, inventory: { overcharged_ammo: 50 }, onOpen });
+        expect(screen.getByTestId('arsenal-hud-ammo')).toHaveAttribute('data-status', 'sustained');
+        expect(screen.getByTestId('arsenal-hud-shield')).toHaveTextContent('Escudo: sem estoque');
+        expect(screen.queryByTestId('arsenal-hud-nuclear')).toBeNull();
+        fireEvent.click(screen.getByTestId('arsenal-hud'));
+        expect(onOpen).toHaveBeenCalledTimes(1);
+    });
+
+    it('mostra o tempo quando está acabando; fora de luta só espera', () => {
+        const arsenal: ArsenalState = { enabled: ['ammo'], running: ['ammo'] };
+        const { unmount } = show({ arsenal, inventory: { overcharged_ammo: 2 }, netPerSecond: () => -1 / 30 });
+        expect(screen.getByTestId('arsenal-hud-ammo')).toHaveTextContent('Munição: 60 s');
+        unmount();
+        show({ arsenal, fighting: false });
+        expect(screen.getByTestId('arsenal-hud-ammo')).toHaveAttribute('data-status', 'waiting');
+    });
+
+    it('sem linha ligada a barra não aparece', () => {
+        const { container } = show();
+        expect(container).toBeEmptyDOMElement();
     });
 });

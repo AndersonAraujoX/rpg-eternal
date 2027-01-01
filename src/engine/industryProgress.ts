@@ -2,6 +2,7 @@ import {
     FACTORIO_TECHS, simulateIndustryTick,
     type IndustrySimulationResult, type MachineNode, type TechNode
 } from './industry';
+import { advanceSmog, getAirSpeed, getSmogTarget } from './pollution';
 
 /** O que a fábrica precisa guardar para avançar no tempo. */
 export interface IndustryProgress {
@@ -13,6 +14,8 @@ export interface IndustryProgress {
     rocketsLaunched?: number;
     /** Níveis da pesquisa repetível paga com Ciência Cósmica */
     spaceProductivityLevel?: number;
+    /** Fumaça no ar, de 0 a 100 */
+    smog?: number;
 }
 
 export const SPACE_TECH_ID = 'tech_space_productivity';
@@ -37,10 +40,11 @@ export function advanceIndustry<T extends IndustryProgress>(
     const tech = FACTORIO_TECHS.find(t => t.id === state.activeResearch);
     const spaceLevel = state.spaceProductivityLevel ?? 0;
     const result = simulateIndustryTick(
-        state.nodes, state.inventory, deltaSeconds * getRocketSpeed(state.rocketsLaunched),
+        state.nodes, state.inventory, deltaSeconds * getRocketSpeed(state.rocketsLaunched) * getAirSpeed(state.smog),
         costReduction, tech, spaceLevel * SPACE_PRODUCTIVITY_BONUS, state.unlockedTechs
     );
-    const next: T = { ...state, inventory: result.newInventory };
+    const smog = advanceSmog(state.smog ?? 0, getSmogTarget(result.emission, result.cleaning), deltaSeconds);
+    const next: T = { ...state, inventory: result.newInventory, smog };
     if (!tech || result.researchPointsGained <= 0) return { state: next, result };
 
     const points = (state.researchProgress?.[tech.id] ?? 0) + result.researchPointsGained;

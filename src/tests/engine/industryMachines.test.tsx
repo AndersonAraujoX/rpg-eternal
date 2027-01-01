@@ -77,7 +77,7 @@ describe('Máquinas liberadas pela M.E.G.', () => {
 
     it('na tela, só as máquinas básicas podem ser compradas sem marco, mesmo no andar 100', () => {
         const { addNode } = renderModal();
-        MACHINES.filter(m => m.type !== 'generator' && m.type !== 'silo').forEach(m => {
+        MACHINES.filter(m => !['generator', 'silo', 'purifier'].includes(m.type)).forEach(m => {
             const button = screen.getByTestId(`buy-machine-${m.id}`) as HTMLButtonElement;
             expect(button.disabled, m.id).toBe(getMachineLock(m.id, []) !== null);
         });

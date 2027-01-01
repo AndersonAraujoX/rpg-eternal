@@ -18,6 +18,9 @@ import { getLineFix, getRecipeLockText, type LineFix, type RecipeAccess } from '
 import { MAX_ROCKET_BONUSES, ROCKET_SPEED_BONUS, SPACE_PRODUCTIVITY_BONUS, SPACE_TECH_ID, getRocketSpeed, getTechPoints } from '../../engine/industryProgress';
 import { MAX_FLEET_LAUNCHES, ROCKET_FLEET_BONUS, ROCKET_REWARDS, getRocketFleetMult } from '../../engine/rocketRewards';
 import { ORDER_CLIENTS, getOrder, type IndustryOrder, type OrderClient, type OrderReward } from '../../engine/industryOrders';
+import { AirQualityPanel } from '../industry/AirQualityPanel';
+import { FactoryFlowMap } from '../industry/FactoryFlowMap';
+import { formatAirSpeed, getAirBand } from '../../engine/pollution';
 import { ArsenalPanel } from '../industry/ArsenalPanel';
 import type { ArsenalLineId } from '../../engine/arsenal';
 import { OrdersPanel } from '../industry/OrdersPanel';
@@ -30,7 +33,11 @@ import { LaplaceIndustryAdvisor } from '../industry/LaplaceIndustryAdvisor';
 import type { LaplaceIndustryActionTarget } from '../../engine/laplaceIndustryAdvisor';
 import type { LaplaceVoiceCuePlayer } from '../../engine/laplaceVoiceCue';
 
+export type IndustryTab = 'factory' | 'orders' | 'arsenal' | 'research' | 'logistics';
+
 interface IndustryModalProps {
+    /** Aba mostrada ao abrir */
+    initialTab?: IndustryTab;
     isOpen: boolean;
     onClose: () => void;
     industryState: IndustryState & {
@@ -211,6 +218,7 @@ const getRecipeProduct = (recipeId: string): string => {
 export const IndustryModal: React.FC<IndustryModalProps> = ({ 
     isOpen, 
     onClose, 
+    initialTab = 'factory',
     industryState, 
     gold, 
     buyMachine, 
@@ -227,7 +235,7 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
     isSoundOn = true,
     laplaceVoicePlayer,
 }) => {
-    const [activeTab, setActiveTab] = useState<'factory' | 'orders' | 'arsenal' | 'research' | 'logistics'>('factory');
+    const [activeTab, setActiveTab] = useState<IndustryTab>(initialTab);
     const [researchSubTab, setResearchSubTab] = useState<'tree' | 'rocket'>('tree');
     const [showPowerDrawer, setShowPowerDrawer] = useState(false);
     const [showAllInventory, setShowAllInventory] = useState(false);
@@ -300,6 +308,14 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
         fix.kind === 'expand' ? updateNode(fix.nodeId, { count: fix.count }) : addNode(fix.machineId, fix.recipeId)
     ));
 
+    const purifier = MACHINES.find(m => m.id === 'air_purifier')!;
+    const purifierLock = getMachineLock(purifier.id, backroomsUnlockedTechs);
+    const purifierLine = nodes.find(n => n.machineId === purifier.id);
+    const buyPurifier = () => buyMachine(priceOf(purifier), () => purifierLine
+        ? updateNode(purifierLine.id, { count: purifierLine.count + 1 })
+        : addNode(purifier.id, 'clean_air'));
+    const smog = industryState.smog ?? 0;
+
     const siloLock = rocketPartsBuilt > 0 || rocketsLaunched > 0 ? null : getMachineLock('rocket_silo', backroomsUnlockedTechs);
     const hasGenerator = nodes.some(n => MACHINES.find(m => m.id === n.machineId)?.type === 'generator');
     const visibleInventoryItems = filterVisibleInventory(
@@ -360,6 +376,10 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                             <span className={`font-bold tabular-nums text-sm ${(metrics.powerEfficiency * 100) < 100 ? 'text-yellow-400' : 'text-emerald-400'}`}>
                                 {(metrics.powerEfficiency * 100).toFixed(1)}%
                             </span>
+                        </div>
+                        <div data-testid="industry-air" title={`Fumaça no ar: ${Math.round(smog)}%`} className="bg-stone-950 px-3 py-1.5 rounded border border-stone-700 flex flex-col items-center flex-1 sm:flex-none sm:min-w-[110px]">
+                            <span className="text-[10px] text-stone-400 whitespace-nowrap">{getAirBand(smog).label}</span>
+                            <span className={`font-bold text-sm whitespace-nowrap ${getAirBand(smog).textClass}`}>{formatAirSpeed(getAirBand(smog).speed)}</span>
                         </div>
                         <button
                             data-testid="toggle-power-drawer"
@@ -594,6 +614,31 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                                 </div>
                             )}
 
+                            {nodes.length > 0 && (
+                                <>
+                                    <FactoryFlowMap
+                                        nodes={nodes}
+                                        lineStatus={lineStatus}
+                                        researchItems={activeTech ? Object.keys(activeTech.cost) : undefined}
+                                        arsenal={industryState.arsenal}
+                                        inventory={inventory}
+                                        gold={gold}
+                                        getFix={id => getLineFix(id, diagnosis)}
+                                        onFix={applyFix}
+                                    />
+                                    <AirQualityPanel
+                                        smog={smog}
+                                        emission={metrics.emission ?? 0}
+                                        cleaning={metrics.cleaning ?? 0}
+                                        purifiers={countMachines(nodes, purifier.id)}
+                                        price={priceOf(purifier)}
+                                        gold={gold}
+                                        lockText={purifierLock ? describeLock(purifierLock) : null}
+                                        onBuyPurifier={buyPurifier}
+                                    />
+                                </>
+                            )}
+
                             {/* Seção 1: Linhas Prontas (Blueprints 1-Clique) */}
                             <section data-testid="industry-blueprints-section" className="bg-stone-900 border border-stone-700 rounded p-4 space-y-3">
                                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-700 pb-2">
@@ -745,7 +790,7 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                                                 {!hasGenerator && ` A Fornalha de Pedra funciona a lenha; montadoras precisam de energia: abra Geradores no topo.`}
                                             </p>
                                             <div className="flex gap-2 overflow-x-auto pb-2">
-                                                {MACHINES.filter(m => m.type !== 'generator' && m.type !== 'silo').map(machine => {
+                                                {MACHINES.filter(m => m.type !== 'generator' && m.type !== 'silo' && m.type !== 'purifier').map(machine => {
                                                     const lock = getMachineLock(machine.id, backroomsUnlockedTechs);
                                                     return (
                                                     <button
@@ -826,7 +871,7 @@ export const IndustryModal: React.FC<IndustryModalProps> = ({
                                                                             </div>
                                                                         )}
                                                                         <div className="text-emerald-400 font-bold truncate">
-                                                                            Out: {Object.entries(currentRecipe.outputs).map(([id, am]) => {
+                                                                            Out: {machine.cleaningPerSecond ? `-${machine.cleaningPerSecond * node.count} de fumaça/s` : Object.entries(currentRecipe.outputs).map(([id, am]) => {
                                                                                 const item = INDUSTRY_ITEMS.find(i => i.id === id);
                                                                                 return `${am * node.count} ${item?.name || id}`;
                                                                             }).join(', ')}

@@ -111,6 +111,8 @@ export interface MegAdvisorState {
     containedEntities: ContainedEntity[];
     dimensionalInstability: number;
     guild: MegGuildStatus;
+    /** Encontro à espera de uma decisão */
+    encounterTitle?: string;
 }
 
 /** Andares de antecedência com que a M.E.G. avisa sobre a próxima passagem. */
@@ -157,6 +159,9 @@ export function suggestMegNextStep(state: MegAdvisorState): MegSuggestion {
     if (state.bossHp !== null) {
         const boss = getTransitionBoss(floor);
         return { id: 'boss', text: `Reforce o ataque contra ${boss?.name ?? 'o chefe'}. Guardas causam mais dano.`, target: 'exploradores' };
+    }
+    if (state.encounterTitle) {
+        return { id: 'encounter', text: `A equipe espera sua decisão: ${state.encounterTitle}.`, target: 'exploradores' };
     }
     if (gate && !gate.open && gate.floor - floor < GATE_WARNING_FLOORS) {
         return { id: 'gate_soon', text: `O caminho conhecido acaba no andar ${gate.floor}. ${gateHelp}`, target: gateTarget };

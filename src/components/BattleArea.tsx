@@ -3,6 +3,7 @@ import { Sword, Flame, Droplets, Leaf, Snowflake, Timer } from 'lucide-react';
 import type { Boss, Artifact, CombatEvent } from '../engine/types';
 import type { Synergy } from '../engine/synergies';
 import { SynergyTracker } from './SynergyTracker';
+import { ArsenalHud, type ArsenalHudProps } from './ArsenalHud';
 import { formatNumber } from '../utils';
 import { resolveCombatModePresentation } from '../engine/combatModeLabels';
 
@@ -37,6 +38,8 @@ interface BattleAreaProps {
     tower?: { active: boolean; floor: number; maxFloor: number };
     voidActive?: boolean;
     bossTimer?: number; // Countdown timer (seconds) to kill the boss
+    /** Linhas do Arsenal que a fábrica leva à luta */
+    arsenal?: ArsenalHudProps;
 }
 
 const getElementIcon = (el: string) => {
@@ -55,7 +58,7 @@ interface Particle {
     age: number;
 }
 
-export const BattleArea: React.FC<BattleAreaProps> = ({ boss, dungeonActive, dungeonTimer, ultimateCharge, artifacts, actions, partyDps = 0, partyPower = 0, combatEvents = [], suggestions = [], synergies = [], globalSynergies = [], availableProtocols, protocolSlotLimit, protocolEffects, isProtocolSwapLocked = false, onToggleProtocol, tower, voidActive = false, bossTimer = 60 }) => {
+export const BattleArea: React.FC<BattleAreaProps> = ({ boss, dungeonActive, dungeonTimer, ultimateCharge, artifacts, actions, partyDps = 0, partyPower = 0, combatEvents = [], suggestions = [], synergies = [], globalSynergies = [], availableProtocols, protocolSlotLimit, protocolEffects, isProtocolSwapLocked = false, onToggleProtocol, tower, voidActive = false, bossTimer = 60, arsenal }) => {
     const [particles, setParticles] = React.useState<Particle[]>([]);
     const [showSynergyTracker, setShowSynergyTracker] = React.useState(false);
     const [shake, setShake] = React.useState(false);
@@ -231,6 +234,8 @@ export const BattleArea: React.FC<BattleAreaProps> = ({ boss, dungeonActive, dun
                 <div className="w-64 h-1.5 bg-stone-800 mt-1 relative rounded overflow-hidden" title={`Ultimate: ${Math.floor(ultimateCharge)}%`}>
                     <div className={`h-full transition-all duration-100 ${ultimateCharge >= 100 ? 'bg-sky-400' : 'bg-sky-700'}`} style={{ width: `${ultimateCharge}%` }}></div>
                 </div>
+
+                {arsenal && <ArsenalHud {...arsenal} />}
             </div>
 
             {/* 2. Party DPS Meter & Tactical Info Footer */}

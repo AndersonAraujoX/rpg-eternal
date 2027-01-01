@@ -42,6 +42,8 @@ export interface OngoingInput {
     worldBossCanClaim?: boolean;
     assault?: ClanAssault | null;
     territories?: { id: string; name: string }[];
+    /** Título do encontro da M.E.G. que espera uma decisão */
+    megEncounter?: string;
     scpBreach?: { active: boolean; timer: number; maxTimer: number } | null;
 }
 
@@ -75,6 +77,8 @@ export const getOngoingBoard = (input: OngoingInput): OngoingBoard => {
 
     const contracts = (input.contracts ?? []).filter(c => c.completed && !c.claimed).length;
     if (contracts > 0) ready.push({ id: 'contracts', label: 'Contratos da Ella', detail: plural(contracts, 'concluído', 'concluídos'), target: 'aria' });
+
+    if (input.megEncounter) ready.push({ id: 'meg_encounter', label: 'Expedição espera você', detail: input.megEncounter, target: 'backrooms' });
 
     if (input.worldBossCanClaim) ready.push({ id: 'world_boss', label: 'Chefe Mundial', detail: 'Recompensa à espera', target: 'world_boss' });
 

@@ -8,7 +8,8 @@ export type MachineType =
     | 'chemical_plant' 
     | 'centrifuge' 
     | 'silo'
-    | 'beacon';
+    | 'beacon'
+    | 'purifier';
 
 export interface IndustryItem {
     id: string;
@@ -26,7 +27,10 @@ export interface MachineInfo {
     emoji: string;
     cost: Record<string, number>; // Gold cost or item cost
     speedMultiplier?: number;
+    /** Fumaça por máquina em pleno ritmo */
     pollutionPerSecond?: number;
+    /** Fumaça que cada máquina tira do ar em pleno ritmo */
+    cleaningPerSecond?: number;
     moduleSlots?: number;
     /** Queima lenha própria: produz sem usar a rede elétrica */
     burner?: boolean;
@@ -185,25 +189,27 @@ export const INDUSTRY_ITEMS: IndustryItem[] = [
 
 export const MACHINES: MachineInfo[] = [
     // ── Extratores ──────────────────────────────────────────────────────────
-    { id: 'burner_miner', name: 'Mineradora Básica', description: 'Extração manual/combustão sem custo elétrico.', type: 'extractor', emoji: '⛏️', cost: { 'gold': 500 }, speedMultiplier: 1.0 },
-    { id: 'electric_miner', name: 'Mineradora Elétrica', description: 'Extração automatizada de alta velocidade (40 MW).', type: 'extractor', emoji: '⚡', cost: { 'gold': 2000 }, speedMultiplier: 2.0 },
-    { id: 'oil_pumpjack', name: 'Bomba de Petróleo', description: 'Bombeia Petróleo Bruto continuamente dos poços (50 MW).', type: 'extractor', emoji: '🛢️', cost: { 'gold': 4000 }, speedMultiplier: 1.5 },
+    { id: 'burner_miner', name: 'Mineradora Básica', description: 'Extração manual/combustão sem custo elétrico.', type: 'extractor', emoji: '⛏️', pollutionPerSecond: 0.5, cost: { 'gold': 500 }, speedMultiplier: 1.0 },
+    { id: 'electric_miner', name: 'Mineradora Elétrica', description: 'Extração automatizada de alta velocidade (40 MW).', type: 'extractor', emoji: '⚡', pollutionPerSecond: 1, cost: { 'gold': 2000 }, speedMultiplier: 2.0 },
+    { id: 'oil_pumpjack', name: 'Bomba de Petróleo', description: 'Bombeia Petróleo Bruto continuamente dos poços (50 MW).', type: 'extractor', emoji: '🛢️', pollutionPerSecond: 3, cost: { 'gold': 4000 }, speedMultiplier: 1.5 },
 
     // ── Fornalhas ───────────────────────────────────────────────────────────
-    { id: 'stone_furnace', name: 'Fornalha de Pedra', description: 'Funde minérios em barras sólidas a lenha, sem gastar energia elétrica.', type: 'smelter', emoji: '🔥', cost: { 'gold': 1000 }, speedMultiplier: 1.0, burner: true },
-    { id: 'steel_furnace', name: 'Fornalha de Aço', description: 'Funde com o dobro da velocidade com 40 MW.', type: 'smelter', emoji: '🏭', cost: { 'gold': 4000 }, speedMultiplier: 2.0 },
-    { id: 'electric_furnace', name: 'Fornalha Elétrica', description: 'Fornalha de indução elétrica de ponta com slots de módulos (90 MW).', type: 'smelter', emoji: '⚡', cost: { 'gold': 10000 }, speedMultiplier: 3.0, moduleSlots: 2 },
+    { id: 'stone_furnace', name: 'Fornalha de Pedra', description: 'Funde minérios em barras sólidas a lenha, sem gastar energia elétrica.', type: 'smelter', emoji: '🔥', pollutionPerSecond: 1, cost: { 'gold': 1000 }, speedMultiplier: 1.0, burner: true },
+    { id: 'steel_furnace', name: 'Fornalha de Aço', description: 'Funde com o dobro da velocidade com 40 MW.', type: 'smelter', emoji: '🏭', pollutionPerSecond: 3, cost: { 'gold': 4000 }, speedMultiplier: 2.0 },
+    { id: 'electric_furnace', name: 'Fornalha Elétrica', description: 'Fornalha de indução elétrica de ponta com slots de módulos (90 MW).', type: 'smelter', emoji: '⚡', pollutionPerSecond: 1, cost: { 'gold': 10000 }, speedMultiplier: 3.0, moduleSlots: 2 },
 
     // ── Montadoras ──────────────────────────────────────────────────────────
-    { id: 'assembler_1', name: 'Máquina de Montagem 1', description: 'Monta itens a partir de componentes básicos (30 MW).', type: 'assembler', emoji: '🏭', cost: { 'gold': 2500 }, speedMultiplier: 1.0 },
-    { id: 'assembler_2', name: 'Máquina de Montagem 2', description: 'Montagem rápida com suporte a fluídos (50 MW).', type: 'assembler', emoji: '🏭', cost: { 'gold': 6000 }, speedMultiplier: 1.75, moduleSlots: 2 },
-    { id: 'assembler_3', name: 'Máquina de Montagem 3', description: 'Pico da automação industrial (120 MW, 4 slots de módulos).', type: 'assembler', emoji: '🏭', cost: { 'gold': 18000 }, speedMultiplier: 2.5, moduleSlots: 4 },
+    { id: 'assembler_1', name: 'Máquina de Montagem 1', description: 'Monta itens a partir de componentes básicos (30 MW).', type: 'assembler', emoji: '🏭', pollutionPerSecond: 1, cost: { 'gold': 2500 }, speedMultiplier: 1.0 },
+    { id: 'assembler_2', name: 'Máquina de Montagem 2', description: 'Montagem rápida com suporte a fluídos (50 MW).', type: 'assembler', emoji: '🏭', pollutionPerSecond: 1, cost: { 'gold': 6000 }, speedMultiplier: 1.75, moduleSlots: 2 },
+    { id: 'assembler_3', name: 'Máquina de Montagem 3', description: 'Pico da automação industrial (120 MW, 4 slots de módulos).', type: 'assembler', emoji: '🏭', pollutionPerSecond: 1, cost: { 'gold': 18000 }, speedMultiplier: 2.5, moduleSlots: 4 },
     { id: 'liminal_beacon_station', name: 'Baliza de Frequência Liminar', description: 'Acelera em +20% até 4 linhas que você escolher (120 MW).', type: 'beacon', emoji: '📡', cost: { 'gold': 80000 } },
 
     // ── Químicos & Nucleares ────────────────────────────────────────────────
-    { id: 'oil_refinery', name: 'Refinaria de Petróleo', description: 'Fraciona Petróleo Bruto em Gás de Petróleo e óleos (200 MW).', type: 'refinery', emoji: '🏢', cost: { 'gold': 8000 }, speedMultiplier: 1.0 },
-    { id: 'chemical_plant', name: 'Planta Química', description: 'Sintetiza Plástico, Enxofre e Ácido Sulfúrico (150 MW).', type: 'chemical_plant', emoji: '⚗️', cost: { 'gold': 6000 }, speedMultiplier: 1.0, moduleSlots: 2 },
-    { id: 'centrifuge', name: 'Centrífuga de Urânio', description: 'Isola Urânio-235 para enriquecimento nuclear (300 MW).', type: 'centrifuge', emoji: '☢️', cost: { 'gold': 20000 }, speedMultiplier: 1.0 },
+    { id: 'oil_refinery', name: 'Refinaria de Petróleo', description: 'Fraciona Petróleo Bruto em Gás de Petróleo e óleos (200 MW).', type: 'refinery', emoji: '🏢', pollutionPerSecond: 6, cost: { 'gold': 8000 }, speedMultiplier: 1.0 },
+    { id: 'chemical_plant', name: 'Planta Química', description: 'Sintetiza Plástico, Enxofre e Ácido Sulfúrico (150 MW).', type: 'chemical_plant', emoji: '⚗️', pollutionPerSecond: 4, cost: { 'gold': 6000 }, speedMultiplier: 1.0, moduleSlots: 2 },
+    { id: 'centrifuge', name: 'Centrífuga de Urânio', description: 'Isola Urânio-235 para enriquecimento nuclear (300 MW).', type: 'centrifuge', emoji: '☢️', pollutionPerSecond: 3, cost: { 'gold': 20000 }, speedMultiplier: 1.0 },
+
+    { id: 'air_purifier', name: 'Purificador de Ar', description: 'Filtra 15 de fumaça por segundo (30 MW).', type: 'purifier', emoji: '🌬️', cost: { 'gold': 6000 }, speedMultiplier: 1.0, cleaningPerSecond: 15 },
 
     // ── Laboratórios & Silos ────────────────────────────────────────────────
     { id: 'research_lab', name: 'Laboratório de Pesquisa', description: 'Consome pacotes de ciência para desbloquear tecnologias (60 MW).', type: 'lab', emoji: '🔬', cost: { 'gold': 3000 }, speedMultiplier: 1.0, moduleSlots: 2 },
@@ -211,10 +217,10 @@ export const MACHINES: MachineInfo[] = [
 
     // ── Geradores de Energia ────────────────────────────────────────────────
     { id: 'water_wheel', name: 'Roda d\'Água', description: 'A correnteza gera +60 MW contínuos, sem combustível.', type: 'generator', emoji: '🎡', cost: { 'gold': 3000 } },
-    { id: 'steam_engine', name: 'Motor a Vapor', description: 'Queima 0.1 carvão/s para gerar +500 MW.', type: 'generator', emoji: '🚂', cost: { 'gold': 5000 } },
+    { id: 'steam_engine', name: 'Motor a Vapor', description: 'Queima 0.1 carvão/s para gerar +500 MW.', type: 'generator', emoji: '🚂', pollutionPerSecond: 30, cost: { 'gold': 5000 } },
     { id: 'solar_panel', name: 'Painel Solar', description: 'Geração 100% limpa e contínua de +200 MW sem consumo de combustível.', type: 'generator', emoji: '☀️', cost: { 'gold': 12000 } },
-    { id: 'nuclear_reactor', name: 'Reator Nuclear', description: 'Fissão atômica massiva gerando +5.000 MW com 1 Célula de Urânio a cada 100s.', type: 'generator', emoji: '☢️', cost: { 'gold': 60000 } },
-    { id: 'antimatter_reactor', name: 'Reator de Antimatéria', description: 'Geração colossal de +5.000 MW usando 1 Matéria Escura + 1 Célula de Urânio.', type: 'generator', emoji: '⚛️', cost: { 'gold': 150000 } }
+    { id: 'nuclear_reactor', name: 'Reator Nuclear', description: 'Fissão atômica massiva gerando +5.000 MW com 1 Célula de Urânio a cada 100s.', type: 'generator', emoji: '☢️', pollutionPerSecond: 10, cost: { 'gold': 60000 } },
+    { id: 'antimatter_reactor', name: 'Reator de Antimatéria', description: 'Geração colossal de +5.000 MW usando 1 Matéria Escura + 1 Célula de Urânio.', type: 'generator', emoji: '⚛️', pollutionPerSecond: 10, cost: { 'gold': 150000 } }
 ];
 
 export const RECIPES: Recipe[] = [
@@ -280,6 +286,8 @@ export const RECIPES: Recipe[] = [
     { id: 'gen_steam', name: 'Gerar Energia a Vapor', inputs: { 'coal': 1 }, outputs: {}, time: 10, machineType: 'generator', powerDraw: -500 }, // Produz 500 MW
     { id: 'gen_solar', name: 'Geração Solar Fotovoltaica', inputs: {}, outputs: {}, time: 1, machineType: 'generator', powerDraw: -200 }, // Produz 200 MW contínuos
     { id: 'gen_nuclear', name: 'Geração de Fissão Nuclear', inputs: { 'uranium_fuel_cell': 1 }, outputs: {}, time: 100, machineType: 'generator', powerDraw: -5000 }, // Produz 5.000 MW
+
+    { id: 'clean_air', name: 'Filtrar o Ar', inputs: {}, outputs: {}, time: 1, machineType: 'purifier', powerDraw: 30 },
 
     // ── Armas & Sinergias Clássicas ─────────────────────────────────────────
     { id: 'craft_catapult', name: 'Montar: Catapulta de Cerco', inputs: { 'iron_gear': 50, 'coal': 100 }, outputs: { 'siege_catapult': 1 }, time: 60, machineType: 'assembler', powerDraw: 100 },
@@ -513,6 +521,9 @@ export interface IndustrySimulationResult {
     powerEfficiency: number;
     flowPerSecond: Record<string, number>;
     researchPointsGained: number;
+    /** Fumaça emitida e filtrada por segundo */
+    emission: number;
+    cleaning: number;
     labsActiveCount: number;
     /** Por id da linha */
     lineStatus: Record<string, LineStatus>;
@@ -598,6 +609,7 @@ export const getMachinePrice = (machine: MachineInfo, owned: number): number =>
 /** Pacotes de ciência que um laboratório consome por segundo. */
 const LAB_PACKS_PER_SECOND = 0.2;
 const LAB_POWER_MW = 60;
+export const LAB_ID = 'research_lab';
 const PRIORITY_ORDER: LinePriority[] = ['high', 'normal', 'low'];
 const EPSILON = 1e-9;
 
@@ -776,8 +788,20 @@ export function simulateIndustryTick(
             : { rate: 1, reason: 'full' };
     });
 
+    // 5. Fumaça: cada linha polui na medida em que trabalha; gastar menos energia polui menos
+    let emission = 0;
+    let cleaning = 0;
+    jobs.forEach(j => {
+        const machine = MACHINES.find(m => m.id === j.node.machineId)!;
+        const active = j.node.count * lineStatus[j.node.id].rate;
+        emission += (machine.pollutionPerSecond ?? 0) * active * effectsOf(j.node).power;
+        cleaning += (machine.cleaningPerSecond ?? 0) * active;
+    });
+
     return { 
         newInventory, 
+        emission,
+        cleaning,
         powerGenerated, 
         powerConsumed, 
         powerEfficiency, 

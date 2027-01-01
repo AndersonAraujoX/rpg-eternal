@@ -18,6 +18,7 @@ import { getTransitionBoss } from '../engine/backrooms';
 import { migrateGuild } from '../engine/guild';
 import { restoreClanAssault, type ClanAssaultState } from '../engine/clanAssault';
 import { migrateFoundEntrances } from '../engine/megAdvisor';
+import { sanitizeEncounterChoices, type EncounterChoices } from '../engine/megEncounters';
 import { mergeSavedAchievements } from '../engine/titles';
 import { hydrateLaplaceState, type LaplaceState } from '../engine/megLaplace';
 import { INITIAL_BUILDINGS } from '../data/buildings';
@@ -179,6 +180,8 @@ export interface PersistenceProps {
     setBackroomsBossHp: React.Dispatch<React.SetStateAction<number | null>>;
     foundEntrances: string[];
     setFoundEntrances: React.Dispatch<React.SetStateAction<string[]>>;
+    encounterChoices: EncounterChoices;
+    setEncounterChoices: React.Dispatch<React.SetStateAction<EncounterChoices>>;
     laplaceState?: LaplaceState;
     setLaplaceState?: React.Dispatch<React.SetStateAction<LaplaceState>>;
     clanAssault: ClanAssaultState;
@@ -336,6 +339,7 @@ export const usePersistence = (props: PersistenceProps) => {
         setBackroomsFloorProgress,
         setBackroomsBossHp,
         setFoundEntrances,
+        setEncounterChoices,
         setLaplaceState,
         setClanAssault,
         fakePlayers,
@@ -606,6 +610,7 @@ export const usePersistence = (props: PersistenceProps) => {
                 const passageBoss = getTransitionBoss(state.backroomsFloor);
                 setBackroomsBossHp(passageBoss && state.backroomsBossHp > 0 ? Math.min(passageBoss.maxHp, state.backroomsBossHp) : null);
                 setFoundEntrances(migrateFoundEntrances(state.foundEntrances, state.backroomsFloor));
+                setEncounterChoices(sanitizeEncounterChoices(state.encounterChoices));
                 if (setLaplaceState) setLaplaceState(hydrateLaplaceState(state.laplaceState));
                 setClanAssault(restoreClanAssault(state.clanAssault));
                 if (typeof state.currentTutorialIndex === 'number') setCurrentTutorialIndex(state.currentTutorialIndex);
@@ -805,6 +810,7 @@ export const usePersistence = (props: PersistenceProps) => {
                 backroomsFloorProgress: p.backroomsFloorProgress,
                 backroomsBossHp: p.backroomsBossHp,
                 foundEntrances: p.foundEntrances,
+                encounterChoices: p.encounterChoices,
                 laplaceState: p.laplaceState,
                 clanAssault: p.clanAssault,
                 fakePlayers: p.fakePlayers,

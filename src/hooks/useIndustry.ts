@@ -9,6 +9,7 @@ import {
 import { SPACE_TECH_ID, advanceIndustry, type IndustryOfflineReport, type IndustryProgress } from '../engine/industryProgress';
 import { advanceOrder, sanitizeOrders, type IndustryOrder, type OrderClient, type OrdersState } from '../engine/industryOrders';
 import { INITIAL_ARSENAL, getArsenalRate, ARSENAL_LINES, sanitizeArsenal, supplyArsenal, toggleArsenalLine, type ArsenalLineId, type ArsenalState } from '../engine/arsenal';
+import { sanitizeSmog } from '../engine/pollution';
 import { ROCKET_REWARDS } from '../engine/rocketRewards';
 import type { RecipeAccess } from '../engine/industryDiagnosis';
 import type { ScpFoundationState, Scp914Mode, Scp914Result } from '../engine/types';
@@ -98,6 +99,7 @@ export function useIndustry() {
                     safeState.spaceProductivityLevel = Math.max(0, Math.floor(Number(parsed.spaceProductivityLevel) || 0)) || (hadSpaceTech ? 1 : 0);
                     safeState.orders = sanitizeOrders(parsed.orders);
                     safeState.arsenal = sanitizeArsenal(parsed.arsenal);
+                    safeState.smog = sanitizeSmog(parsed.smog);
                     safeState.tickSpeed = Number(parsed.tickSpeed) > 0 ? Number(parsed.tickSpeed) : 1;
                     safeState.tickCostReduction = Number(parsed.tickCostReduction) > 0 ? Number(parsed.tickCostReduction) : 0;
 
@@ -127,6 +129,8 @@ export function useIndustry() {
         powerEfficiency: 1.0,
         flowPerSecond: {} as Record<string, number>,
         labsActiveCount: 0,
+        emission: 0,
+        cleaning: 0,
         lineStatus: {} as Record<string, LineStatus>
     });
 
@@ -385,6 +389,8 @@ export function useIndustry() {
                 powerEfficiency: result.powerEfficiency,
                 flowPerSecond,
                 labsActiveCount: result.labsActiveCount,
+                emission: result.emission,
+                cleaning: result.cleaning,
                 lineStatus: result.lineStatus
             });
 

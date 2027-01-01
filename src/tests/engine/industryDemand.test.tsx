@@ -79,9 +79,9 @@ describe('Encomendas', () => {
 describe('Produção offline', () => {
     it('rende metade do ritmo e informa o saldo', () => {
         const { state: next, report } = runIndustryOffline(state(), 8 * 3600);
-        expect(next.inventory.iron_ore).toBeCloseTo(8 * 3600);
+        expect(next.inventory.iron_ore).toBeCloseTo(8 * 3600 * 1.05, -1); // Ar limpo: +5%
         expect(report!.gained.iron_ore).toBeGreaterThanOrEqual(8 * 3600 - 1);
-        expect(runIndustryOffline(state(), 600, 1.5).state.inventory.iron_ore).toBeCloseTo(900);
+        expect(runIndustryOffline(state(), 600, 1.5).state.inventory.iron_ore).toBeCloseTo(945, 0);
     });
 
     it('uma cadeia com carvão e energia rende o mesmo que segundo a segundo', () => {

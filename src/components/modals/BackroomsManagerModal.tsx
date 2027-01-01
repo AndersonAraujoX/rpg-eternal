@@ -12,6 +12,8 @@ import { NO_GUILD, getMegGate, suggestMegNextStep, type MegGuildStatus } from '.
 import { MegSectionBar, MegTabBar } from '../backrooms/MegTabBar';
 import { ScpSitePanel, type ScpSite } from '../backrooms/ScpSitePanel';
 import type { MegSection, MegSectionStatus } from '../../engine/megTabs';
+import { MegEncounterCard } from '../backrooms/MegEncounterCard';
+import { getPendingEncounter, type EncounterChoices } from '../../engine/megEncounters';
 import { MegEraPanel } from '../backrooms/MegEraPanel';
 import { describeContainment, planContainment } from '../../engine/megContainment';
 import { MegHeroSlots } from '../backrooms/MegHeroSlots';
@@ -60,6 +62,8 @@ interface BackroomsManagerModalProps {
     activeNoclipEvent?: NoclipEvent | null;
     dimensionalInstability?: number;
     laplaceState?: LaplaceState;
+    /** Decisões dos andares 1 a 19; sem elas os encontros não aparecem */
+    encounterChoices?: EncounterChoices;
     heroPower?: number;
     guildStatus?: MegGuildStatus;
     onNavigate?: (target: 'guild' | 'guild_war') => void;
@@ -80,6 +84,7 @@ interface BackroomsManagerModalProps {
         sealDimensionalRift?: (method: 'scrap' | 'heroCombat') => boolean | void;
         unlockExplorerTalent?: (explorerId: string, talentId: string) => boolean | void;
         requestLaplaceAid?: (aidId: LaplaceAidId) => boolean | void;
+        chooseEncounter?: (optionId: string) => boolean | void;
     };
     currentTutorialIndex?: number;
     liminalMarket?: LiminalMarketHook;
@@ -95,7 +100,7 @@ interface BackroomsManagerModalProps {
 export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
     isOpen, onClose, explorers: roster, heroes = [], outpost, resources, logs, unlockedTechs = [],
     floor, floorProgress, bossHp, containedEntities = [], sectorModules = {},
-    activeNoclipEvent = null, dimensionalInstability = 0, laplaceState, heroPower = 50, guildStatus = NO_GUILD, onNavigate,
+    activeNoclipEvent = null, dimensionalInstability = 0, laplaceState, encounterChoices, heroPower = 50, guildStatus = NO_GUILD, onNavigate,
     actions, currentTutorialIndex, liminalMarket, megFrontier, isSoundOn = true,
     initialSection, scpSite, scpOpen = false
 }) => {
@@ -140,7 +145,8 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
     const era = getMegEra(floor);
     const hasComputers = isComputerEra(floor);
     const suggestion = suggestMegNextStep({
-        floor, floorProgress, bossHp, explorers, resources, unlockedTechs, containedEntities, dimensionalInstability, guild: guildStatus
+        floor, floorProgress, bossHp, explorers, resources, unlockedTechs, containedEntities, dimensionalInstability, guild: guildStatus,
+        encounterTitle: encounterChoices && getPendingEncounter(floor, encounterChoices)?.title
     });
     const suggestionTarget = suggestion.target;
     const followSuggestion = () => {
@@ -439,6 +445,16 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
                             </button>
                         )}
                     </div>
+
+                    {activeTab === 'exploradores' && encounterChoices && actions.chooseEncounter && (
+                        <MegEncounterCard
+                            floor={floor}
+                            choices={encounterChoices}
+                            explorers={explorers}
+                            resources={resources}
+                            onChoose={actions.chooseEncounter}
+                        />
+                    )}
 
                     {/* Contextual Didactic Guide */}
                     <BackroomsQuickGuide activeTab={activeTab} currentFloor={floor} />

@@ -18,6 +18,7 @@ export const MACHINE_TECHS: Record<string, string> = {
     steam_engine: 'steam_engine',
     research_lab: 'steam_engine',
     steel_furnace: 'steam_engine',
+    air_purifier: 'steam_engine',
     electric_miner: 'superconductors_liminal',
     solar_panel: 'superconductors_liminal',
     assembler_2: 'superconductors_liminal',
@@ -40,7 +41,7 @@ export const DRONE_TECHS: Record<DroneTier, string> = {
 };
 
 const ERA_RECIPES: Record<string, string[]> = {
-    steam_engine: ['gen_steam', 'smelt_steel', 'craft_engine', 'craft_fast_inserter', 'craft_science_gray', 'craft_catapult'],
+    steam_engine: ['gen_steam', 'clean_air', 'smelt_steel', 'craft_engine', 'craft_fast_inserter', 'craft_science_gray', 'craft_catapult'],
     superconductors_liminal: [
         'gen_solar', 'pump_oil', 'refine_basic_oil', 'craft_plastic', 'craft_sulfur', 'craft_sulfuric_acid', 'craft_battery',
         'craft_advanced_circuit', 'craft_processing_unit', 'craft_electric_engine', 'craft_science_blue', 'craft_science_purple',

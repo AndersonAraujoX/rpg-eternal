@@ -28,6 +28,7 @@ import { UnlockMilestoneToast } from './components/UnlockMilestoneToast';
 import { OngoingPanel } from './components/OngoingPanel';
 import { getOngoingBoard, getSidePanelWidth, type OngoingTarget } from './engine/ongoing';
 import { getArsenalEffects, isFighting } from './engine/arsenal';
+import { getPendingEncounter } from './engine/megEncounters';
 import type { MegSection } from './engine/megTabs';
 import { getUnlocksState } from './engine/features';
 import { detectNewlyUnlockedFeatures, type UnlockMilestoneNotice } from './engine/unlockNotifications';
@@ -88,7 +89,9 @@ function App() {
 
   const [showShop, setShowShop] = useState(false);
   const [showTown, setShowTown] = useState(false); // Phase 53
-  const [showIndustry, setShowIndustry] = useState(false);
+  // 'arsenal' abre a Indústria já na aba do Arsenal
+  const [industryScreen, setShowIndustry] = useState<boolean | 'arsenal'>(false);
+  const showIndustry = Boolean(industryScreen);
   const [showDailyRewards, setShowDailyRewards] = useState(false); // Phase 56
   const [showMarket, setShowMarket] = useState(false);
   const [showMastery, setShowMastery] = useState(false);
@@ -419,6 +422,7 @@ function App() {
     worldBossCanClaim: game.worldBossCanClaim,
     assault: clanAssault.assault,
     territories,
+    megEncounter: game.isBackroomsUnlocked ? getPendingEncounter(backroomsFloor, game.encounterChoices)?.title : undefined,
     // A brecha da fusão já tem o próprio aviso, com as ações, no topo da tela
     scpBreach: industry.scpFoundation?.activeBreach
   });
@@ -664,6 +668,13 @@ function App() {
           onToggleProtocol={toggleSynergyProtocol}
           bossTimer={bossTimer}
           tower={tower}
+          arsenal={{
+            arsenal: industry.arsenal,
+            inventory: industry.inventory,
+            netPerSecond: itemId => (industry.metrics.flowPerSecond[itemId] || 0) * (industry.tickSpeed ?? 1),
+            fighting: isFighting(heroes, tower),
+            onOpen: () => setShowIndustry('arsenal')
+          }}
         />
 
         {/* PAINEL COMPACTO DE FONTES DE PODER */}
@@ -879,7 +890,7 @@ function App() {
         modals={{
           showShop, setShowShop,
           showTown, setShowTown,
-          showIndustry, setShowIndustry,
+          showIndustry, setShowIndustry, industryTab: industryScreen === 'arsenal' ? 'arsenal' : undefined,
           showDailyRewards, setShowDailyRewards,
           showMarket, setShowMarket,
           showMastery, setShowMastery,
