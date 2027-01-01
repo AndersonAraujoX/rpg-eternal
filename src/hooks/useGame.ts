@@ -16,6 +16,7 @@ import { canOpenGalaxy, type AccessRuleState } from '../engine/accessRules';
 import type { Hero, Boss, LogEntry, Item, Quest, ArenaOpponent, Achievement, GameStats, Resources, Building, DailyQuest, CombatEvent, Potion, MarketItem, GardenPlot, Expedition, GameActions, Stats, Pet, Rift, RiftBlessing, DungeonInteraction, ClassMastery, HeroClass, ElementType, WorldBossRewards } from '../engine/types';
 import { getStarlightSynergyBonuses, getStarlightUpgradeCost, STARLIGHT_UPGRADES } from '../engine/starlight';
 import { getAscensionMilestoneBonuses } from '../engine/ascensionMilestones';
+import { calculateDarkGiftSoulBonus, getVoidDarkGiftById } from '../engine/mysteriousEntity';
 import {
     checkDailyReset,
     generateDailyQuests,
@@ -2619,15 +2620,45 @@ export const useGame = (
             },
             triggerAscension: () => { rebirthRef.current.triggerAscension(); },
             recordOreMined: (amount: number) => setGameStats(s => ({ ...s, oreMined: (s.oreMined || 0) + amount })),
-            buyDarkGift: (cost: number, _e: string) => {
-                if (stateRef.current.voidMatter < cost) return;
-                if (stateRef.current.ultimateCharge >= 100) {
+            buyDarkGift: (cost: number, effectId: string) => {
+                const gift = getVoidDarkGiftById(effectId);
+                if (!gift) {
+                    const effectiveCost = Math.max(1, cost || 1);
+                    if (stateRef.current.voidMatter < effectiveCost) return;
+                    if (stateRef.current.ultimateCharge >= 100) {
+                        addLog('O Ultimate já está carregado.', 'info');
+                        return;
+                    }
+                    setVoidMatter(v => v - effectiveCost);
+                    setUltimateCharge(100);
+                    addLog('Carga do Vazio: Ultimate pronto.', 'success');
+                    return;
+                }
+                if (stateRef.current.voidAscensions < gift.minAscensions) {
+                    addLog(`Dom "${gift.name}" requer Ascensão ${gift.minAscensions}.`, 'error');
+                    return;
+                }
+                if (stateRef.current.voidMatter < gift.cost) {
+                    addLog('Matéria do Vazio insuficiente.', 'error');
+                    return;
+                }
+                if (gift.chargesUltimate && gift.soulBaseMultiplier <= 0 && stateRef.current.ultimateCharge >= 100) {
                     addLog('O Ultimate já está carregado.', 'info');
                     return;
                 }
-                setVoidMatter(v => v - cost);
-                setUltimateCharge(100);
-                addLog('Carga do Vazio: Ultimate pronto.', 'success');
+                setVoidMatter(v => v - gift.cost);
+                const soulGain = calculateDarkGiftSoulBonus(gift.id, stateRef.current.voidAscensions);
+                if (soulGain > 0) {
+                    setSouls(s => s + soulGain);
+                }
+                if (gift.chargesUltimate) {
+                    setUltimateCharge(100);
+                }
+                const rewardSummary = [
+                    soulGain > 0 ? `+${formatNumber(soulGain)} Almas` : '',
+                    gift.chargesUltimate ? 'Ultimate pronto' : '',
+                ].filter(Boolean).join(' e ');
+                addLog(`${gift.name}: ${rewardSummary}.`, 'success');
             },
             transmuteResources: (from: keyof Resources, to: keyof Resources, amount: number) => {
                 const res = transmuteResources(from, to, amount, stateRef.current.resources);

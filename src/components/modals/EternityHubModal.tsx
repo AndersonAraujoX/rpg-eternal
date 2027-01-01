@@ -5,6 +5,7 @@ import {
     ASCENSION_DIVINITY, ASCENSION_MIN_FLOOR, RESET_RULES, getAscensionVoidMatter, type ResetKind
 } from '../../data/prestige.constants';
 import { ASCENSION_MILESTONES, getNextAscensionMilestone } from '../../engine/ascensionMilestones';
+import { MysteriousEntityPanel } from '../MysteriousEntityPanel';
 
 export type EternityTabId = 'portal' | 'prestige' | 'ascend' | 'void' | 'stars' | 'starlight';
 
@@ -213,6 +214,8 @@ export const EternityAscensionOverview: React.FC<EternityAscensionOverviewProps>
                     O ciclo grande: entrega a camada 1 inteira e escolhe a Doutrina que muda a próxima era.
                 </p>
             </div>
+
+            <MysteriousEntityPanel ascensions={Math.floor(safeNum(voidAscensions))} context="ascension" />
 
             <div>
                 <div className="flex justify-between text-xs text-stone-300 mb-1.5">
