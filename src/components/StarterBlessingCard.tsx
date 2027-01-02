@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { Coins, Sword, Zap, type LucideIcon } from 'lucide-react';
 import { STARTER_BLESSINGS, getStarterBlessing, type StarterBlessingId } from '../engine/starterBlessing';
-import { AriaPortrait } from './common/AriaPortrait';
 
 const ICONS: Record<StarterBlessingId, LucideIcon> = { swift_blade: Sword, merchant_purse: Coins, arcane_focus: Zap };
 
@@ -10,15 +9,12 @@ export const StarterBlessingCard: React.FC<{ onChoose: (id: StarterBlessingId) =
     const [selected, setSelected] = useState<StarterBlessingId | null>(null);
     const blessing = getStarterBlessing(selected);
     return (
-        <section data-testid="starter-blessing" aria-labelledby="starter-blessing-title" className="mx-2 my-1 p-3 flex-shrink-0 bg-stone-900 border border-amber-700 rounded text-xs text-stone-300">
-            <div className="flex items-center gap-2.5 mb-2">
-                <AriaPortrait size="sm" emotion="happy" />
-                <div className="min-w-0">
-                    <p id="starter-blessing-title" className="text-sm font-bold text-stone-100">Escolha sua Bênção</p>
-                    <p>Você chegou ao Andar 5. Leve uma com você até o próximo Renascer.</p>
-                </div>
+        <section data-testid="starter-blessing" aria-labelledby="starter-blessing-title" className="mx-2 my-1 px-2 py-1 flex flex-wrap items-center gap-x-2 gap-y-1 flex-shrink-0 bg-stone-900 border border-amber-700 rounded text-[11px] leading-tight text-stone-300">
+            <div className="shrink-0">
+                <p id="starter-blessing-title" className="font-bold text-stone-100">Escolha sua Bênção</p>
+                <p>Vale até Renascer</p>
             </div>
-            <div className="grid grid-cols-3 gap-1.5">
+            <div className="flex-1 min-w-[18rem] grid grid-cols-3 gap-1">
                 {STARTER_BLESSINGS.map(b => {
                     const Icon = ICONS[b.id];
                     return (
@@ -26,11 +22,15 @@ export const StarterBlessingCard: React.FC<{ onChoose: (id: StarterBlessingId) =
                             key={b.id}
                             type="button"
                             aria-pressed={selected === b.id}
+                            title={b.effectText}
                             onClick={() => setSelected(b.id)}
-                            className={`p-2 rounded border text-left transition-colors ${selected === b.id ? 'border-amber-500 bg-stone-800' : 'border-stone-700 bg-stone-950 hover:border-stone-500'}`}
+                            className={`px-1.5 py-1 flex items-center gap-1.5 rounded border text-left transition-colors ${selected === b.id ? 'border-amber-500 bg-stone-800' : 'border-stone-700 bg-stone-950 hover:border-stone-500'}`}
                         >
-                            <span className="flex items-center gap-1.5 font-bold text-stone-100"><Icon size={14} className="shrink-0 text-amber-400" aria-hidden />{b.name}</span>
-                            <span className="block mt-1 text-[11px]">{b.effectText}</span>
+                            <Icon size={14} className="shrink-0 text-amber-400" aria-hidden />
+                            <span className="min-w-0">
+                                <span className="block font-bold text-stone-100">{b.name}</span>
+                                <span className="block">{b.shortText}</span>
+                            </span>
                         </button>
                     );
                 })}
@@ -38,10 +38,11 @@ export const StarterBlessingCard: React.FC<{ onChoose: (id: StarterBlessingId) =
             <button
                 type="button"
                 disabled={!blessing}
+                aria-label={blessing ? `Escolher ${blessing.name}` : 'Selecione uma bênção'}
                 onClick={() => blessing && onChoose(blessing.id)}
-                className="mt-2 w-full py-2 rounded font-bold bg-amber-600 hover:bg-amber-500 text-stone-950 transition-colors disabled:bg-stone-800 disabled:text-stone-400 disabled:cursor-not-allowed"
+                className="shrink-0 h-8 px-3 rounded font-bold bg-amber-600 hover:bg-amber-500 text-stone-950 transition-colors disabled:bg-stone-800 disabled:text-stone-400 disabled:cursor-not-allowed"
             >
-                {blessing ? `Escolher ${blessing.name}` : 'Selecione uma bênção'}
+                Escolher
             </button>
         </section>
     );
