@@ -9,6 +9,7 @@ import { getMegFactorySpeed } from './engine/industryMachines';
 import { Header } from './components/Header';
 import { EraMilestoneHudBar } from './components/EraMilestoneHudBar';
 import { StarterBlessingCard } from './components/StarterBlessingCard';
+import { ARIA_CONTRACTS_TARGET } from './engine/smartTutorial';
 import { resolveHudMilestone } from './engine/hudMilestone';
 import { HeroList } from './components/HeroList';
 import { BattleArea } from './components/BattleArea';
@@ -147,6 +148,7 @@ function App() {
   const [showVoidInfusion, setShowVoidInfusion] = useState(false);
   const [bottomTab, setBottomTab] = useState<'heroes' | 'pets' | 'guide'>('heroes');
   const [isAriaSidebarOpen, setIsAriaSidebarOpen] = useState(false);
+  const [ariaContractsRequest, setAriaContractsRequest] = useState(0);
 
   const [importString, setImportString] = useState('');
   const [showLockedSystems, setShowLockedSystems] = useState<boolean>(() => {
@@ -299,6 +301,11 @@ function App() {
   };
 
   const handleOpenDockModal = (destination: string) => {
+    if (destination === ARIA_CONTRACTS_TARGET) {
+      setAriaContractsRequest(n => n + 1);
+      setIsAriaSidebarOpen(true);
+      return;
+    }
     const access = isDestinationUnlocked(destination, modalAccessStateRef.current);
     if (!access.unlocked) {
       (actions as any).addLog?.(`Bloqueado: ${access.reason || 'Requisitos não atingidos.'}`);
@@ -677,11 +684,6 @@ function App() {
           pendingBadges={pendingBadges}
         />
 
-        <EraMilestoneHudBar
-          snapshot={hudMilestone}
-          onNavigate={handleOpenDockModal}
-        />
-
         {game.starterBlessing.isOffered && <StarterBlessingCard onChoose={game.starterBlessing.choose} />}
 
          <BattleArea
@@ -746,7 +748,7 @@ function App() {
             >
               <BookOpen size={14} aria-hidden />
               <span>Ella</span>
-              {currentTutorialIndex < TUTORIAL_STEPS.length && (
+              {(currentTutorialIndex < TUTORIAL_STEPS.length || hudMilestone.tacticalObjective.priority === 'high') && (
                 <span className="w-2 h-2 rounded-full bg-amber-500 inline-block" />
               )}
             </button>
@@ -782,6 +784,11 @@ function App() {
               </>
             )}
             {bottomTab === 'guide' && (
+              <>
+              <EraMilestoneHudBar
+                snapshot={hudMilestone}
+                onNavigate={handleOpenDockModal}
+              />
               <NpcGuideTab
                 currentTutorialIndex={currentTutorialIndex}
                 isSoundOn={isSoundOn}
@@ -824,6 +831,7 @@ function App() {
                   else if (targetModal === 'inventory') setShowInventory(true);
                 }}
               />
+              </>
             )}
           </div>
         </div>
@@ -907,6 +915,7 @@ function App() {
       <AriaSidebar
         isOpen={isAriaSidebarOpen}
         onToggle={setIsAriaSidebarOpen}
+        contractsRequest={ariaContractsRequest}
         currentTutorialIndex={currentTutorialIndex}
         isSoundOn={isSoundOn}
         gameState={fullGameState}

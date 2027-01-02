@@ -56,9 +56,9 @@ export const BossFightHud: React.FC<BossFightHudProps> = ({ view, element, ultim
             {/* Altura fixa: Carapaça e reações aparecem e somem sem empurrar a tela */}
             <div className="flex justify-between items-center h-5 text-stone-300">
                 {view && view.shellLeft > 0 ? (
-                    <b data-testid="shell-status" className="text-sky-300">CARAPAÇA {Math.ceil(view.shellLeft)}s: metade do dano</b>
+                    <b data-testid="shell-status" className="shrink-0 mr-1 whitespace-nowrap text-sky-300">CARAPAÇA {Math.ceil(view.shellLeft)}s: metade do dano</b>
                 ) : view && view.vulnerableLeft > 0 ? (
-                    <b data-testid="shell-status" className="text-amber-300">VULNERÁVEL {Math.ceil(view.vulnerableLeft)}s: dano em dobro</b>
+                    <b data-testid="shell-status" className="shrink-0 mr-1 whitespace-nowrap text-amber-300">VULNERÁVEL {Math.ceil(view.vulnerableLeft)}s: dano em dobro</b>
                 ) : (
                     <span data-testid="boss-weakness">
                         {weakness

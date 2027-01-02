@@ -347,6 +347,7 @@ describe('Smart Tutorial & QoL Engine (AAA Pattern)', () => {
 
             // Assert
             const alert = alerts.find(a => a.id === 'bottleneck_aria_contract_ready');
+            expect(alert?.targetModal).toBe('aria_contracts');
             expect(alert).toBeDefined();
             expect(alert?.severity).toBe('opportunity');
         });

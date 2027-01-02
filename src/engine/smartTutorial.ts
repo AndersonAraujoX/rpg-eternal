@@ -309,13 +309,16 @@ function detectReadyAriaContract(gameState: any): BottleneckAlert | null {
             severity: 'opportunity',
             title: 'Contrato da Ella Pronto para Resgate',
             message: `${readyCount} contrato(s) concluído(s) aguardando resgate de recompensas na barra da Ella.`,
-            targetModal: 'journey',
+            targetModal: ARIA_CONTRACTS_TARGET,
             actionLabel: 'Resgatar Contrato',
             icon: '📜'
         };
     }
     return null;
 }
+
+/** Destino que não é um modal: a aba Contratos da barra da Ella */
+export const ARIA_CONTRACTS_TARGET = 'aria_contracts';
 
 export function detectActiveBottlenecks(gameState: any): BottleneckAlert[] {
     const alerts: BottleneckAlert[] = [];

@@ -5,7 +5,7 @@ import ariaGuideImg from '../assets/npc/aria_guide.webp';
 import { inferAriaEmotion } from '../data/ariaPortraits';
 import { resolveAriaEra } from '../data/ariaEras';
 import { generateAriaAdvice, type NextStepSummary, type TacticalAction } from '../engine/ariaAdvisor';
-import { evaluateJourneyProgress, detectActiveBottlenecks } from '../engine/smartTutorial';
+import { evaluateJourneyProgress, detectActiveBottlenecks, ARIA_CONTRACTS_TARGET } from '../engine/smartTutorial';
 import { TUTORIAL_NPC, TUTORIAL_STEPS } from '../data/npcTutorial';
 import { VoicePlayer } from '../engine/voicePlayer';
 import { AriaPortrait } from './common/AriaPortrait';
@@ -15,6 +15,8 @@ export interface AriaSidebarProps {
     currentTutorialIndex: number;
     gameState?: any;
     onOpenModal?: (modal: string) => void;
+    /** Cada novo valor leva a barra à aba Contratos */
+    contractsRequest?: number;
     isOpen?: boolean;
     onToggle?: (open: boolean) => void;
     className?: string;
@@ -155,6 +157,7 @@ export const AriaSidebar: React.FC<AriaSidebarProps> = ({
     currentTutorialIndex,
     gameState = {},
     onOpenModal,
+    contractsRequest = 0,
     isOpen: controlledIsOpen,
     onToggle,
     className = '',
@@ -211,6 +214,10 @@ export const AriaSidebar: React.FC<AriaSidebarProps> = ({
     const activeEmotion = bottlenecks.length > 0
         ? 'serious'
         : inferAriaEmotion(activeVoiceText);
+
+    useEffect(() => {
+        if (contractsRequest > 0) setActiveTab('contracts');
+    }, [contractsRequest]);
 
     // Interrompe áudio ao fechar gaveta, trocar de aba, mudar passo ou silenciar som
     useEffect(() => {
@@ -276,6 +283,10 @@ export const AriaSidebar: React.FC<AriaSidebarProps> = ({
     }, [isOpen]);
 
     const handleActionClick = (targetModal?: string) => {
+        if (targetModal === ARIA_CONTRACTS_TARGET) {
+            setActiveTab('contracts');
+            return;
+        }
         if (targetModal && onOpenModal) {
             onOpenModal(targetModal);
         }

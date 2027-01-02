@@ -474,6 +474,16 @@ describe('Aba Contratos da AriaSidebar', () => {
         expect(missions.claim).toHaveBeenCalledWith(contract.id);
     });
 
+    it('um pedido externo abre direto nos contratos', () => {
+        const props = { currentTutorialIndex: 0, isOpen: true, ariaMissions: makeMissions([complete(makeContract())]) };
+        const { rerender } = render(createElement(AriaSidebar, { ...props, contractsRequest: 0 }));
+        expect(screen.queryByRole('button', { name: 'Resgatar recompensa' })).toBeNull();
+
+        rerender(createElement(AriaSidebar, { ...props, contractsRequest: 1 }));
+
+        expect(screen.getByRole('button', { name: 'Resgatar recompensa' })).toBeDefined();
+    });
+
     it('sem contratos, explica quando a Aria oferece um', () => {
         show(makeMissions([]));
         fireEvent.click(screen.getByRole('tab', { name: 'Contratos' }));
