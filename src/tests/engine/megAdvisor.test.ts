@@ -11,7 +11,7 @@ const exploring = team({ status: 'exploring', assignedLevel: 'sec_1' });
 const poor = { scrap: 0, almondWater: 0, anomalyParts: 0 };
 const suggest = (over: Partial<MegAdvisorState>) => suggestMegNextStep({
     floor: 1, floorProgress: 0, bossHp: null, explorers: exploring, resources: poor, unlockedTechs: [],
-    containedEntities: [], dimensionalInstability: 0, guild: NO_GUILD, ...over
+    containedEntities: [], guild: NO_GUILD, ...over
 });
 
 describe('passagens da M.E.G. e territórios', () => {
@@ -60,10 +60,6 @@ describe('passagens da M.E.G. e territórios', () => {
 });
 
 describe('sugestão do próximo passo', () => {
-    it('perigos vêm antes de tudo', () => {
-        expect(suggest({ dimensionalInstability: 85, floor: 15, floorProgress: 100 }).id).toBe('instability');
-    });
-
     it('explica o bloqueio e aponta para guilda ou guerra', () => {
         expect(suggest({ floor: 15, floorProgress: 100 })).toMatchObject({ id: 'gate_blocked', target: 'guild' });
         const s = suggest({ floor: 45, floorProgress: 100, guild: guild(3) });

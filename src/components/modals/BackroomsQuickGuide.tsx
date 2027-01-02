@@ -31,10 +31,6 @@ export const TAB_DESCRIPTIONS: Record<string, BackroomsTabDescription> = {
         title: 'Salas Secretas',
         summary: 'Expedições especiais de alto impacto: cura total (Poolrooms) ou loot raro.',
     },
-    instabilidade: {
-        title: 'Fendas & Vila',
-        summary: 'Monitore a instabilidade da membrana e neutralize ameaças ligadas à Vila.',
-    },
     techTree: {
         title: 'Tech Tree',
         summary: 'Cada tecnologia nasce do estudo de uma criatura que a equipe já conteve.',

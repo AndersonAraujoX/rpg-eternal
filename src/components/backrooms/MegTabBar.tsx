@@ -14,7 +14,8 @@ const AlertDot = () => <span className="w-2 h-2 rounded-full bg-red-500" role="i
 
 export const MegTabBar: React.FC<MegTabBarProps> = ({ section, status, onSelect }) => {
     const activeTab = getMegTabOf(section);
-    const visible = MEG_TABS.filter(tab => tab.sections.some(s => !status[s].hidden));
+    // Aba sem nenhuma área liberada não aparece
+    const visible = MEG_TABS.filter(tab => tab.sections.some(s => !status[s].hidden && !status[s].locked));
 
     return (
         <nav aria-label="Áreas do Terminal M.E.G." className="flex flex-wrap gap-1.5">

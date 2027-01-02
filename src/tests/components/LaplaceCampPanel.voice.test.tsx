@@ -7,7 +7,6 @@ import { createInitialLaplaceState } from '../../engine/megLaplace';
 describe('LaplaceCampPanel voice playback (AAA)', () => {
     const baseProps = () => ({
         floor: 23,
-        dimensionalInstability: 10,
         explorers: [
             {
                 id: 'e1',

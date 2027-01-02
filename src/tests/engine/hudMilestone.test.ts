@@ -35,7 +35,7 @@ describe('resolveHudMilestone (AAA)', () => {
         expect(snapshot.tacticalObjective.targetModal.length).toBeGreaterThan(0);
     });
 
-    it('surfaces high-priority Laplace alert when Backrooms team is critical or instability is high', () => {
+    it('surfaces high-priority Laplace alert when Backrooms team is critical', () => {
         // Arrange
         const backroomsState = {
             bossLevel: 35,
@@ -44,7 +44,6 @@ describe('resolveHudMilestone (AAA)', () => {
             buildings: [building('backrooms_manager')],
             outerSpaceUnlocked: false,
             backroomsFloor: 24,
-            dimensionalInstability: 80,
             backroomsExplorers: [
                 { id: 'e1', name: 'Agente', hp: 10, maxHp: 100, sanity: 20, maxSanity: 100, benched: false },
             ],

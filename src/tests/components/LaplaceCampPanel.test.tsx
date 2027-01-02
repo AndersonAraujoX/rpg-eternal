@@ -11,7 +11,6 @@ describe('LaplaceCampPanel (AAA)', () => {
         render(
             <LaplaceCampPanel
                 floor={12}
-                dimensionalInstability={0}
                 explorers={INITIAL_BACKROOMS_EXPLORERS}
                 laplaceState={createInitialLaplaceState()}
                 onRequestAid={vi.fn()}
@@ -31,7 +30,6 @@ describe('LaplaceCampPanel (AAA)', () => {
         render(
             <LaplaceCampPanel
                 floor={20}
-                dimensionalInstability={15}
                 explorers={INITIAL_BACKROOMS_EXPLORERS}
                 laplaceState={createInitialLaplaceState()}
                 onRequestAid={onRequestAid}
@@ -62,7 +60,6 @@ describe('LaplaceCampPanel (AAA)', () => {
         render(
             <LaplaceCampPanel
                 floor={25}
-                dimensionalInstability={10}
                 explorers={INITIAL_BACKROOMS_EXPLORERS}
                 laplaceState={state}
                 onRequestAid={vi.fn()}
@@ -82,7 +79,6 @@ describe('LaplaceCampPanel (AAA)', () => {
         const { rerender } = render(
             <LaplaceCampPanel
                 floor={20}
-                dimensionalInstability={10}
                 explorers={INITIAL_BACKROOMS_EXPLORERS}
                 laplaceState={createInitialLaplaceState()}
                 onRequestAid={vi.fn()}
@@ -97,7 +93,6 @@ describe('LaplaceCampPanel (AAA)', () => {
         rerender(
             <LaplaceCampPanel
                 floor={22}
-                dimensionalInstability={10}
                 explorers={INITIAL_BACKROOMS_EXPLORERS}
                 laplaceState={createInitialLaplaceState()}
                 onRequestAid={vi.fn()}
@@ -114,7 +109,6 @@ describe('LaplaceCampPanel (AAA)', () => {
         rerender(
             <LaplaceCampPanel
                 floor={23}
-                dimensionalInstability={10}
                 explorers={INITIAL_BACKROOMS_EXPLORERS}
                 laplaceState={createInitialLaplaceState()}
                 onRequestAid={vi.fn()}
@@ -131,13 +125,12 @@ describe('LaplaceCampPanel (AAA)', () => {
         expect(directorSrc).not.toBe(survivorSrc);
     });
 
-    it('deve reagir ao humor da instabilidade e aos capítulos do Diário Científico da M.E.G.', () => {
+    it('deve reagir ao estado da equipe e aos capítulos do Diário Científico da M.E.G.', () => {
         // Arrange
         render(
             <LaplaceCampPanel
                 floor={23}
-                dimensionalInstability={85}
-                explorers={INITIAL_BACKROOMS_EXPLORERS}
+                explorers={INITIAL_BACKROOMS_EXPLORERS.map(e => ({ ...e, hp: 1 }))}
                 unlockedTechs={['superconductors_liminal']}
                 laplaceState={createInitialLaplaceState()}
                 onRequestAid={vi.fn()}
@@ -145,7 +138,7 @@ describe('LaplaceCampPanel (AAA)', () => {
             />
         );
 
-        // Assert humor inicial em alerta pela instabilidade
+        // Assert humor inicial em alerta pela equipe ferida
         expect(screen.getByTestId('laplace-panel').getAttribute('data-laplace-mood')).toBe('serious');
         expect(screen.getByTestId('laplace-mood-badge').textContent).toContain('Em Alerta');
 
@@ -167,7 +160,6 @@ describe('LaplaceCampPanel (AAA)', () => {
         render(
             <LaplaceCampPanel
                 floor={20}
-                dimensionalInstability={10}
                 explorers={INITIAL_BACKROOMS_EXPLORERS}
                 laplaceState={createInitialLaplaceState()}
                 onRequestAid={vi.fn()}

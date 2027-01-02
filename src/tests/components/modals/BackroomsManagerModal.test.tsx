@@ -17,7 +17,6 @@ describe('BackroomsManagerModal Component (M.E.G. V2.0)', () => {
         captureEntity: vi.fn(),
         resolveNoclip: vi.fn(),
         upgradeSectorModule: vi.fn(),
-        sealDimensionalRift: vi.fn(),
         unlockExplorerTalent: vi.fn()
     };
 
@@ -46,13 +45,11 @@ describe('BackroomsManagerModal Component (M.E.G. V2.0)', () => {
         // Assert
         expect(screen.getByText('Acampamento da Expedição')).toBeInTheDocument();
         const tabs = within(screen.getByRole('navigation', { name: 'Áreas do Terminal M.E.G.' }));
-        // Contrabando só entra quando o mercado existe
+        // Fortificações abre em outra era, e Contrabando só entra quando o mercado existe
         expect(tabs.getAllByRole('button').map(b => b.textContent)).toEqual([
-            '1. Esquadrão & Laplace', '2. Contenção & Anomalias', '3. Tech Tree & Marcos', '4. Fendas & Fortificações'
+            '1. Esquadrão & Laplace', '2. Contenção & Anomalias', '3. Tech Tree & Marcos'
         ]);
         expect(screen.getByTestId('meg-era-panel')).toHaveTextContent('Era Medieval');
-        fireEvent.click(screen.getByTestId('meg-tab-rifts'));
-        expect(screen.getByTestId('meg-section-noclip')).toBeDisabled();
     });
 
     it('deve alternar para a aba do Bestiário e disparar ação de conter entidade (Pilar 1)', () => {
@@ -153,34 +150,6 @@ describe('BackroomsManagerModal Component (M.E.G. V2.0)', () => {
         fireEvent.click(enterBtn);
 
         expect(mockActions.resolveNoclip).toHaveBeenCalledWith('enter');
-    });
-
-    it('deve exibir alerta crítico e ações de selamento quando a instabilidade for >= 80% (Pilar 5)', () => {
-        // Arrange
-        render(
-            <BackroomsManagerModal
-                isOpen={true}
-                onClose={() => {}}
-                explorers={INITIAL_BACKROOMS_EXPLORERS}
-                outpost={INITIAL_BACKROOMS_OUTPOST}
-                resources={{ scrap: 100, almondWater: 5, anomalyParts: 0 }}
-                logs={[]}
-                floor={20}
-                floorProgress={30}
-                bossHp={null}
-                dimensionalInstability={88} // Crítico
-                actions={mockActions}
-            />
-        );
-
-        // Assert warning banner
-        expect(screen.getByText(/INVASÃO DE FENDA NA VILA IMINENTE/i)).toBeInTheDocument();
-
-        // Act: click scrap anchor
-        const anchorBtn = screen.getByRole('button', { name: /Âncora de Sucata/i });
-        fireEvent.click(anchorBtn);
-
-        expect(mockActions.sealDimensionalRift).toHaveBeenCalledWith('scrap');
     });
 
     it('deve expandir a seção de talentos do explorador ao clicar em Talentos (Pilar 6)', () => {

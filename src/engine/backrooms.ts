@@ -198,7 +198,7 @@ export const BACKROOMS_ENTITIES: ContainedEntity[] = [
         threat: 'extreme',
         captureCost: { anomalyParts: 5, almondWater: 4, liminalFluid: 2 },
         synergyBonusText: '🔬 Computação Quântica: +25% velocidade de pesquisa tecnológica M.E.G.',
-        synergyEffect: '🎈 Dobra a coleta de sucatas, mas gera +50% de instabilidade dimensional'
+        synergyEffect: '🎈 Dobra a coleta de sucatas'
     },
     {
         id: 'crypt_rat',
@@ -655,7 +655,6 @@ export function getTransitionBoss(floor: number): BackroomsBoss | null {
 export interface BackroomsSimulationOptions {
     containedEntities?: ContainedEntity[];
     sectorModules?: Record<string, SectorModules>;
-    dimensionalInstability?: number;
     activeNoclipEvent?: NoclipEvent | null;
     /** Salas secretas só aparecem quando a era permite */
     noclipEnabled?: boolean;
@@ -689,7 +688,6 @@ export function simulateBackroomsTick(
     progressGained: number;
     bossHpDamage: number;
     noclipTriggered?: NoclipEvent | null;
-    instabilityDelta: number;
     /** Pontos de estudo para a próxima tecnologia */
     studyGained: number;
 } {
@@ -1013,15 +1011,6 @@ export function simulateBackroomsTick(
         pushLog('🛸 A Arraia do Vácuo trouxe 1 Liga do Vazio.');
     }
 
-    // Cálculo da Instabilidade Dimensional
-    let instabilityDelta = 0.03 * deltaSeconds * activeExplorersCount;
-    if (hasEntity('partygoer')) {
-        instabilityDelta *= 1.5;
-    }
-    if (hasEntity('faceling')) {
-        instabilityDelta *= 0.8;
-    }
-
     return {
         updatedExplorers,
         gainedResources,
@@ -1029,7 +1018,6 @@ export function simulateBackroomsTick(
         progressGained,
         bossHpDamage,
         noclipTriggered,
-        instabilityDelta,
         studyGained
     };
 }
@@ -1550,86 +1538,6 @@ export function upgradeSectorModule(
         newModules,
         newResources,
         message: `Módulo aprimorado para o Nível ${currentLevel + 1} no setor!`
-    };
-}
-
-export function sealDimensionalRift(
-    method: 'scrap' | 'heroCombat',
-    resources: BackroomsResources,
-    heroPower: number,
-    currentInstability: number
-): {
-    success: boolean;
-    newResources: BackroomsResources;
-    newInstability: number;
-    message: string;
-} {
-    if (currentInstability <= 0) {
-        return {
-            success: false,
-            newResources: resources,
-            newInstability: 0,
-            message: 'A membrana dimensional já está totalmente estável (0% instabilidade).'
-        };
-    }
-
-    if (method === 'scrap') {
-        const scrapCost = 50;
-        const almondCost = 2;
-        if ((resources.scrap || 0) < scrapCost || (resources.almondWater || 0) < almondCost) {
-            return {
-                success: false,
-                newResources: resources,
-                newInstability: currentInstability,
-                message: 'Sucata ou Água de Amêndoa insuficientes para ancoragem dimensional.'
-            };
-        }
-
-        const newResources: BackroomsResources = {
-            ...resources,
-            scrap: (resources.scrap || 0) - scrapCost,
-            almondWater: (resources.almondWater || 0) - almondCost
-        };
-        const newInstability = Math.max(0, currentInstability - 35);
-
-        return {
-            success: true,
-            newResources,
-            newInstability,
-            message: `Âncora estabilizadora instalada com sucesso! Instabilidade reduzida para ${newInstability.toFixed(0)}%.`
-        };
-    }
-
-    if (method === 'heroCombat') {
-        if (heroPower < 30) {
-            return {
-                success: false,
-                newResources: resources,
-                newInstability: currentInstability,
-                message: 'Poder militar da guilda insuficiente para conter a fenda (mínimo: 30 de Poder).'
-            };
-        }
-
-        const newResources: BackroomsResources = {
-            ...resources,
-            anomalyParts: (resources.anomalyParts || 0) + 2,
-            voidAlloy: (resources.voidAlloy || 0) + 1
-        };
-        const newInstability = Math.max(0, currentInstability - 50);
-
-        return {
-            success: true,
-            newResources,
-            newInstability,
-            message: `A patrulha de heróis derrotou a invasão da fenda! +2 Peças de Anomalia e +1 Liga do Vazio obtidos. Instabilidade reduzida para ${newInstability.toFixed(0)}%.`
-        };
-    }
-
-    return {
-        success: false,
-        newResources: resources,
-        newInstability: currentInstability,
-        message: 'Método de selamento desconhecido.'
     };
 }
 

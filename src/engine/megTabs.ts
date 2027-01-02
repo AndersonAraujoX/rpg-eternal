@@ -3,7 +3,7 @@ export type MegSection =
     | 'exploradores' | 'deepDive' | 'laplace'
     | 'entidades' | 'sitio19'
     | 'techTree' | 'marcos'
-    | 'instabilidade' | 'noclip' | 'conquista'
+    | 'conquista' | 'noclip'
     | 'contrabando';
 
 export interface MegTab {
@@ -16,7 +16,7 @@ export const MEG_TABS: readonly MegTab[] = [
     { id: 'squad', label: 'Esquadrão & Laplace', sections: ['exploradores', 'deepDive', 'laplace'] },
     { id: 'containment', label: 'Contenção & Anomalias', sections: ['entidades', 'sitio19'] },
     { id: 'research', label: 'Tech Tree & Marcos', sections: ['techTree', 'marcos'] },
-    { id: 'rifts', label: 'Fendas & Fortificações', sections: ['instabilidade', 'noclip', 'conquista'] },
+    { id: 'rifts', label: 'Fortificações & Salas Secretas', sections: ['conquista', 'noclip'] },
     { id: 'contraband', label: 'Contrabando', sections: ['contrabando'] }
 ];
 

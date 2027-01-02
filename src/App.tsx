@@ -346,7 +346,6 @@ function App() {
     liminalMarketState: liminalMarket?.state,
     gardenPlots,
     voidAscensions,
-    dimensionalInstability: (game as any).dimensionalInstability,
     laplaceState: (game as any).laplaceState
   };
   const hudMilestone = resolveHudMilestone(fullGameState, Date.now(), currentTutorialIndex);

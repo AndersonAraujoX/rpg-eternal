@@ -293,7 +293,7 @@ describe('Alocação por setor', () => {
 
     it('ninguém em campo não gera nada', () => {
         const out = tick([]);
-        expect(out).toMatchObject({ progressGained: 0, bossHpDamage: 0, studyGained: 0, instabilityDelta: 0, updatedExplorers: [] });
+        expect(out).toMatchObject({ progressGained: 0, bossHpDamage: 0, studyGained: 0, updatedExplorers: [] });
     });
 });
 

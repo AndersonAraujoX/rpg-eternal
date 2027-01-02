@@ -282,9 +282,10 @@ export const calculateTerritoryLiminalYield = (
  * Gera evento da Fenda do Nível ! (Corredor Carmim) no mapa de territórios
  */
 export const spawnLevelExclamationRift = (
-    territories: Territory[]
+    territories: Territory[],
+    territoryId?: string
 ): { updatedTerritories: Territory[]; eventTerritory: Territory | null } => {
-    const candidates = territories.filter(t => t.owner !== 'Ocean');
+    const candidates = territories.filter(t => t.owner !== 'Ocean' && (territoryId === undefined || t.id === territoryId));
     if (candidates.length === 0) return { updatedTerritories: territories, eventTerritory: null };
 
     const chosen = candidates[Math.floor(Math.random() * candidates.length)];
@@ -297,6 +298,7 @@ export const spawnLevelExclamationRift = (
                 name: `🚨 Nível ! (Fenda Carmim) - ${t.name}`,
                 description: 'Um corredor carmesim de alerta máximo se abriu neste território. Fuga e cerco iminente!',
                 isLiminalRift: true,
+                isLevelExclamation: true,
                 riftLevel: 5,
                 exoticYield: {
                     liminalFluid: 15,
@@ -311,6 +313,27 @@ export const spawnLevelExclamationRift = (
     });
 
     return { updatedTerritories: updated, eventTerritory };
+};
+
+/** Uma fenda a cada 10 minutos, em média, com a M.E.G. em campo (um sorteio a cada 5 s) */
+export const RIFT_OPEN_CHANCE = 5 / 600;
+const LEVEL_EXCLAMATION_CHANCE = 0.1;
+
+/** Sorteia a abertura de uma Fenda Liminar. Cada território só recebe uma, e só há uma do Nível ! por vez. */
+export const rollLiminalRift = (
+    territories: Territory[], isExploring: boolean, random: () => number = Math.random
+): { territories: Territory[]; opened: Territory; isEvent: boolean } | null => {
+    if (!isExploring || random() >= RIFT_OPEN_CHANCE) return null;
+    const free = territories.filter(t => !t.isLiminalRift && t.owner !== 'Ocean');
+    if (free.length === 0) return null;
+    const target = free[Math.floor(random() * free.length)];
+    const isEvent = !territories.some(t => t.isLevelExclamation) && random() < LEVEL_EXCLAMATION_CHANCE;
+    if (isEvent) {
+        const { updatedTerritories, eventTerritory } = spawnLevelExclamationRift(territories, target.id);
+        return eventTerritory && { territories: updatedTerritories, opened: eventTerritory, isEvent };
+    }
+    const { updatedTerritories, corruptedTerritory } = corruptTerritoryWithRift(territories, target.id, 1);
+    return corruptedTerritory && { territories: updatedTerritories, opened: corruptedTerritory, isEvent };
 };
 
 // ═══════════════════════════════════════════════════════════════

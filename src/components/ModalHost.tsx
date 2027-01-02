@@ -214,8 +214,8 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
     upgradeOutpost, craftGear, backroomsUnlockedTechs, researchTech,
     backroomsFloor, isBackroomsUnlocked, backroomsFloorProgress, backroomsBossHp, foundEntrances, encounterChoices, chooseEncounter,
     clanAssault, guildDefense, reinforceTerritory, guildExpedition, toggleGuildExpedition,
-    containedEntities, sectorModules, activeNoclipEvent, dimensionalInstability, laplaceState,
-    captureEntity, resolveNoclip, upgradeSectorModule, sealDimensionalRift, unlockExplorerTalent, requestLaplaceAid,
+    containedEntities, sectorModules, activeNoclipEvent, laplaceState,
+    captureEntity, resolveNoclip, upgradeSectorModule, unlockExplorerTalent, requestLaplaceAid,
     fakePlayers, elementalResonance, elementalEssences, ownedRelics, equippedRelics,
     combatPowerReport,
     cosmicCycle,
@@ -1416,7 +1416,6 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
           containedEntities={containedEntities}
           sectorModules={sectorModules}
           activeNoclipEvent={activeNoclipEvent}
-          dimensionalInstability={dimensionalInstability}
           encounterChoices={encounterChoices}
           laplaceState={laplaceState}
           isSoundOn={game.isSoundOn}
@@ -1447,7 +1446,6 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
             captureEntity,
             resolveNoclip,
             upgradeSectorModule,
-            sealDimensionalRift,
             unlockExplorerTalent,
             requestLaplaceAid,
             chooseEncounter

@@ -6,7 +6,7 @@ import {
     createRandomExplorer, simulateBackroomsTick, BACKROOMS_LEVELS, BACKROOMS_ENTITIES, BACKROOMS_RESEARCHES, getTransitionBoss, 
     INITIAL_BACKROOMS_EXPLORERS, INITIAL_BACKROOMS_OUTPOST, INITIAL_BACKROOMS_RESOURCES,
     captureEntity as engineCaptureEntity, resolveNoclipEvent as engineResolveNoclipEvent,
-    upgradeSectorModule as engineUpgradeSectorModule, sealDimensionalRift as engineSealDimensionalRift,
+    upgradeSectorModule as engineUpgradeSectorModule,
     unlockExplorerTalent as engineUnlockExplorerTalent
 } from '../engine/backrooms';
 import {
@@ -54,7 +54,6 @@ export function useBackrooms() {
     const [containedEntities, setContainedEntities] = useState<ContainedEntity[]>([]);
     const [sectorModules, setSectorModules] = useState<Record<string, SectorModules>>({});
     const [activeNoclipEvent, setActiveNoclipEvent] = useState<NoclipEvent | null>(null);
-    const [dimensionalInstability, setDimensionalInstability] = useState<number>(0);
     const [laplaceState, setLaplaceState] = useState<LaplaceState>(createInitialLaplaceState);
 
     const [backroomsLogs, setBackroomsLogs] = useState<string[]>([
@@ -305,19 +304,6 @@ export function useBackrooms() {
         }
     };
 
-    const sealDimensionalRift = (method: 'scrap' | 'heroCombat', heroPower: number = 50) => {
-        const result = engineSealDimensionalRift(method, backroomsResources, heroPower, dimensionalInstability);
-        if (result.success) {
-            setBackroomsResources(result.newResources);
-            setDimensionalInstability(result.newInstability);
-            addLog(`🛡️ ${result.message}`);
-            return true;
-        } else {
-            addLog(`❌ ${result.message}`);
-            return false;
-        }
-    };
-
     const unlockExplorerTalent = (explorerId: string, talentId: string) => {
         const exp = backroomsExplorers.find(e => e.id === explorerId);
         if (!exp) return false;
@@ -355,7 +341,7 @@ export function useBackrooms() {
 
             const { 
                 updatedExplorers, gainedResources, newLogs, progressGained, bossHpDamage,
-                noclipTriggered, instabilityDelta, studyGained
+                noclipTriggered, studyGained
             } = simulateBackroomsTick(
                 prevExplorers,
                 backroomsOutpost,
@@ -368,7 +354,6 @@ export function useBackrooms() {
                 {
                     containedEntities,
                     sectorModules,
-                    dimensionalInstability,
                     activeNoclipEvent,
                     noclipEnabled: isMegFeatureUnlocked('noclip', backroomsFloor),
                     shiftReadyRatio: isMegFeatureUnlocked('autoReturn', backroomsFloor) ? SHIFT_READY_RATIO : 1
@@ -385,9 +370,6 @@ export function useBackrooms() {
 
             const laplaceBonuses = getLaplaceLeadershipBonuses(backroomsFloor);
             const effectiveProgressGained = progressGained * laplaceBonuses.progressMult * getClueProgressMult(encounterChoices);
-            const effectiveInstabilityDelta = instabilityDelta > 0
-                ? instabilityDelta * laplaceBonuses.instabilityGainMult
-                : instabilityDelta;
             if (laplaceBonuses.resourceMult > 1) {
                 if (gainedResources.scrap && gainedResources.scrap > 0) {
                     gainedResources.scrap = Math.max(gainedResources.scrap, Math.floor(gainedResources.scrap * laplaceBonuses.resourceMult));
@@ -403,17 +385,6 @@ export function useBackrooms() {
             // Noclip trigger
             if (noclipTriggered && !activeNoclipEvent) {
                 setActiveNoclipEvent(noclipTriggered);
-            }
-
-            // Instabilidade dimensional
-            if (effectiveInstabilityDelta) {
-                setDimensionalInstability(prev => {
-                    const next = Math.min(100, Math.max(0, prev + effectiveInstabilityDelta));
-                    if (prev < 80 && next >= 80) {
-                        addLog(`⚠️ [ALERTA DE FENDA] A integridade dimensional caiu drasticamente! Fenda instável ameaça invadir a Vila!`);
-                    }
-                    return next;
-                });
             }
 
             // Update boss HP if combat occurred
@@ -511,7 +482,7 @@ export function useBackrooms() {
         });
     }, [
         backroomsFloor, backroomsFloorProgress, backroomsBossHp, backroomsOutpost, backroomsResources,
-        containedEntities, sectorModules, dimensionalInstability, activeNoclipEvent, encounterChoices, addLog
+        containedEntities, sectorModules, activeNoclipEvent, encounterChoices, addLog
     ]);
 
     // Um clique duplo no mesmo quadro não pode pagar o mesmo encontro duas vezes
@@ -540,7 +511,6 @@ export function useBackrooms() {
                 state: laplaceState,
                 resources: backroomsResources,
                 explorers: backroomsExplorers,
-                dimensionalInstability,
                 floorProgress: backroomsFloorProgress,
             },
             now
@@ -552,11 +522,10 @@ export function useBackrooms() {
         setLaplaceState(result.state);
         setBackroomsResources(result.resources);
         setBackroomsExplorers(result.explorers);
-        setDimensionalInstability(result.dimensionalInstability);
         setBackroomsFloorProgress(result.floorProgress);
         addLog(`🧭 ${result.message}`);
         return true;
-    }, [backroomsFloor, laplaceState, backroomsResources, backroomsExplorers, dimensionalInstability, backroomsFloorProgress, addLog]);
+    }, [backroomsFloor, laplaceState, backroomsResources, backroomsExplorers, backroomsFloorProgress, addLog]);
 
     return {
         backroomsExplorers,
@@ -590,8 +559,6 @@ export function useBackrooms() {
         setSectorModules,
         activeNoclipEvent,
         setActiveNoclipEvent,
-        dimensionalInstability,
-        setDimensionalInstability,
         laplaceState,
         setLaplaceState,
         requestLaplaceAid,
@@ -612,7 +579,6 @@ export function useBackrooms() {
         captureEntity,
         resolveNoclip,
         upgradeSectorModule,
-        sealDimensionalRift,
         unlockExplorerTalent,
         processBackroomsTick
     };

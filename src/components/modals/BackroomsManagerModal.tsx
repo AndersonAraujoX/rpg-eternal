@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, Wrench, UserPlus, Compass, Zap, Activity, Radio, AlertTriangle, Skull, CheckCircle2, Sparkles, Tv, Layers, Globe, Lock, Droplets, Bug, FlaskConical, Gem } from 'lucide-react';
+import { X, Wrench, UserPlus, Compass, Zap, Activity, Radio, Skull, CheckCircle2, Sparkles, Tv, Layers, Globe, Lock, Droplets, Bug, FlaskConical, Gem } from 'lucide-react';
 import type { 
     BackroomsClass, BackroomsExplorer, BackroomsOutpost, BackroomsResources, ContainedEntity, SectorModules, NoclipEvent 
 } from '../../engine/backrooms';
@@ -64,7 +64,6 @@ interface BackroomsManagerModalProps {
     containedEntities?: ContainedEntity[];
     sectorModules?: Record<string, SectorModules>;
     activeNoclipEvent?: NoclipEvent | null;
-    dimensionalInstability?: number;
     laplaceState?: LaplaceState;
     /** Decisões dos andares 1 a 19; sem elas os encontros não aparecem */
     encounterChoices?: EncounterChoices;
@@ -87,7 +86,6 @@ interface BackroomsManagerModalProps {
         captureEntity?: (entityId: string) => boolean | void;
         resolveNoclip?: (choice: 'enter' | 'ignore') => void;
         upgradeSectorModule?: (sectorId: string, moduleType: keyof SectorModules) => boolean | void;
-        sealDimensionalRift?: (method: 'scrap' | 'heroCombat') => boolean | void;
         unlockExplorerTalent?: (explorerId: string, talentId: string) => boolean | void;
         requestLaplaceAid?: (aidId: LaplaceAidId) => boolean | void;
         chooseEncounter?: (optionId: string) => boolean | void;
@@ -106,7 +104,7 @@ interface BackroomsManagerModalProps {
 export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
     isOpen, onClose, explorers: roster, heroes = [], outpost, resources, logs, unlockedTechs = [], study = 0,
     floor, floorProgress, bossHp, containedEntities = [], sectorModules = {},
-    activeNoclipEvent = null, dimensionalInstability = 0, laplaceState, encounterChoices, heroPower = 50, guildStatus = NO_GUILD, onNavigate,
+    activeNoclipEvent = null, laplaceState, encounterChoices, heroPower = 50, guildStatus = NO_GUILD, onNavigate,
     actions, currentTutorialIndex, liminalMarket, megFrontier, isSoundOn = true,
     initialSection, scpSite, scpOpen = false
 }) => {
@@ -150,7 +148,7 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
     const era = getMegEra(floor);
     const hasComputers = isComputerEra(floor);
     const suggestion = suggestMegNextStep({
-        floor, floorProgress, bossHp, explorers, resources, unlockedTechs, containedEntities, dimensionalInstability, guild: guildStatus, study,
+        floor, floorProgress, bossHp, explorers, resources, unlockedTechs, containedEntities, guild: guildStatus, study,
         encounterTitle: encounterChoices && getPendingEncounter(floor, encounterChoices)?.title
     });
     const suggestionTarget = suggestion.target;
@@ -173,7 +171,6 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
         },
         techTree: { label: 'Tech Tree' },
         marcos: { label: 'Marcos' },
-        instabilidade: { label: `Fendas (${dimensionalInstability.toFixed(0)}%)`, alert: dimensionalInstability >= 80 },
         noclip: { label: 'Salas Secretas', locked: noclipOpen ? undefined : onFloor(getFeatureFloor('noclip')), alert: activeNoclipEvent !== null },
         conquista: { label: 'Fortificações', locked: fortificationsOpen ? undefined : onFloor(getFeatureFloor('fortifications')) },
         contrabando: { label: 'Contrabando', hidden: !liminalMarket }
@@ -252,15 +249,6 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
                             </span>
                             <span className="bg-stone-950 px-2 py-0.5 rounded border border-stone-700 text-stone-200 flex items-center gap-1 text-[11px]" title="Liga do Vazio — recurso cósmico avançado">
                                 <Gem size={12} aria-hidden /> <span className="text-stone-400 font-normal hidden sm:inline">Liga</span> <span className="text-stone-100 font-bold tabular-nums">{resources.voidAlloy || 0}</span>
-                            </span>
-                            <span className={`px-2 py-0.5 rounded border flex items-center gap-1 text-[11px] tabular-nums ${
-                                dimensionalInstability >= 80 
-                                    ? 'bg-red-950 border-red-600 text-red-400' 
-                                    : dimensionalInstability >= 40 
-                                        ? 'bg-stone-900 border-yellow-600 text-yellow-400' 
-                                        : 'bg-stone-900 border-emerald-600 text-emerald-400'
-                            }`} title="Instabilidade da Membrana Dimensional (0% = Perfeita, 100% = Invasão Iminente)">
-                                Instabilidade: <strong className="text-stone-100 font-bold">{dimensionalInstability.toFixed(0)}%</strong>
                             </span>
                         </div>
 
@@ -362,44 +350,6 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
                             >
                                 Falar com Laplace
                             </button>
-                        </div>
-                    )}
-
-                    {/* Critical Dimensional Rift Warning Banner */}
-                    {dimensionalInstability >= 80 && (
-                        <div className="bg-red-950 border-b-2 border-red-500 p-3 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs tabular-nums text-red-200 z-20">
-                            <div className="flex items-center gap-2">
-                                <AlertTriangle size={22} className="text-red-400 shrink-0" />
-                                <div>
-                                    <div className="font-bold text-red-400 flex items-center gap-1.5">
-                                        ALERTA: INVASÃO DE FENDA NA VILA IMINENTE!
-                                    </div>
-                                    <div className="text-[11px] text-red-400">
-                                        Instabilidade dimensional em {dimensionalInstability.toFixed(0)}%. Entidades liminares estão prestes a romper a membrana e atacar a superfície!
-                                    </div>
-                                </div>
-                            </div>
-                            <div className="flex gap-2 shrink-0 flex-wrap">
-                                <button 
-                                    onClick={() => actions.sealDimensionalRift && actions.sealDimensionalRift('scrap')}
-                                    disabled={resources.scrap < 50 || resources.almondWater < 2}
-                                    className={`px-3 py-1.5 rounded font-bold text-xs flex items-center gap-1 transition-colors ${
-                                        resources.scrap >= 50 && resources.almondWater >= 2
-                                            ? 'bg-amber-600 hover:bg-amber-500 text-stone-950 cursor-pointer'
-                                            : 'bg-stone-900 text-stone-500 border border-stone-700 cursor-not-allowed'
-                                    }`}
-                                    title="Gasta 50 Sucatas e 2 Águas de Amêndoa (-35% instabilidade)"
-                                >
-                                    Âncora de Sucata (-35%)
-                                </button>
-                                <button 
-                                    onClick={() => actions.sealDimensionalRift && actions.sealDimensionalRift('heroCombat')}
-                                    className="bg-red-600 hover:bg-red-500 text-stone-100 px-3 py-1.5 rounded font-bold text-xs cursor-pointer flex items-center gap-1"
-                                    title="Envia heróis para derrotar os monstros da fenda (-50% instabilidade, concede Peças e Liga do Vazio)"
-                                >
-                                    Patrulha Militar (-50%)
-                                </button>
-                            </div>
                         </div>
                     )}
 
@@ -1137,93 +1087,6 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
                         </div>
                     )}
 
-                    {/* Instabilidade Dimensional & Invasões de Fenda */}
-                    {activeTab === 'instabilidade' && (
-                        <div className="p-3 md:p-4 flex flex-col gap-4">
-                            <div className="border-b border-red-800 pb-2">
-                                <h3 className="text-sm font-bold text-red-400 flex items-center gap-2">
-                                    <AlertTriangle size={16} /> Matriz Dimensional & Fendas na Vila
-                                </h3>
-                                <p className="text-[11px] text-red-400">
-                                    A exploração contínua do Limiar desgasta a membrana de contenção entre o labirinto e a superfície.
-                                </p>
-                            </div>
-
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                {/* Membrane Meter */}
-                                <div className="border-2 border-red-800 bg-stone-950 p-4 rounded flex flex-col gap-3">
-                                    <div className="flex justify-between items-center text-xs font-bold">
-                                        <span className="text-red-400">Status da Membrana Dimensional</span>
-                                        <span className="tabular-nums text-stone-100 text-sm">{dimensionalInstability.toFixed(1)}%</span>
-                                    </div>
-
-                                    <div className="w-full bg-stone-950 h-4 rounded overflow-hidden border border-red-800 p-0.5">
-                                        <div 
-                                            className={`h-full rounded transition-all duration-500 ${
-                                                dimensionalInstability >= 80 
-                                                    ? 'bg-red-600' 
-                                                    : dimensionalInstability >= 40 
-                                                        ? 'bg-yellow-500' 
-                                                        : 'bg-emerald-500'
-                                            }`}
-                                            style={{ width: `${Math.min(100, dimensionalInstability)}%` }}
-                                        />
-                                    </div>
-
-                                    <div className="text-[10px] text-stone-300 leading-relaxed">
-                                        {dimensionalInstability >= 80 ? (
-                                            <span className="text-red-400 font-bold">
-                                                ESTADO CRÍTICO: Fendas se abriram na Vila! Invasores atacam distritos terrestres até que a fenda seja selada.
-                                            </span>
-                                        ) : dimensionalInstability >= 40 ? (
-                                            <span className="text-stone-200 font-medium">
-                                                AVISO: Micro-tremores liminares detectados. Instabilidade moderada acumulada.
-                                            </span>
-                                        ) : (
-                                            <span className="text-emerald-400 font-medium">
-                                                ESTÁVEL: A membrana resiste sem fissuras visíveis.
-                                            </span>
-                                        )}
-                                    </div>
-                                </div>
-
-                                {/* Sealing Actions */}
-                                <div className="border-2 border-stone-700 bg-stone-950 p-4 rounded flex flex-col justify-between gap-3">
-                                    <div>
-                                        <h4 className="text-xs font-bold text-stone-200 mb-2">Protocolos de Estabilização</h4>
-                                        <p className="text-[10px] text-stone-400 leading-relaxed mb-3">
-                                            Selecione uma estratégia para reforçar a membrana e fechar brechas liminares:
-                                        </p>
-                                    </div>
-
-                                    <div className="flex flex-col gap-2">
-                                        <button
-                                            onClick={() => actions.sealDimensionalRift && actions.sealDimensionalRift('scrap')}
-                                            disabled={resources.scrap < 50 || resources.almondWater < 2 || dimensionalInstability <= 0}
-                                            className="p-2 rounded border border-amber-600 bg-stone-900 hover:bg-stone-800 text-stone-200 text-xs font-bold flex justify-between items-center disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
-                                        >
-                                            <span className="flex items-center gap-1.5">
-                                                <Wrench size={13} /> Instalar Âncora de Sucata (-35%)
-                                            </span>
-                                            <span className="text-[10px] tabular-nums text-stone-200">50 sucata, 2 água</span>
-                                        </button>
-
-                                        <button
-                                            onClick={() => actions.sealDimensionalRift && actions.sealDimensionalRift('heroCombat')}
-                                            disabled={dimensionalInstability <= 0}
-                                            className="p-2 rounded border border-red-600 bg-red-950 hover:bg-red-950 text-red-400 text-xs font-bold flex justify-between items-center disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
-                                        >
-                                            <span className="flex items-center gap-1.5">
-                                                <Skull size={13} /> Despachar Patrulha da Guilda (-50%)
-                                            </span>
-                                            <span className="text-[10px] tabular-nums text-red-400">+2 peças / +1</span>
-                                        </button>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    )}
-
                     {/* Limiar Tech Tree */}
                     {activeTab === 'techTree' && (
                         <div className="p-3 md:p-4">
@@ -1257,7 +1120,6 @@ export const BackroomsManagerModal: React.FC<BackroomsManagerModalProps> = ({
                         <div className="p-3 md:p-4">
                             <LaplaceCampPanel
                                 floor={floor}
-                                dimensionalInstability={dimensionalInstability}
                                 explorers={explorers}
                                 unlockedTechs={unlockedTechs}
                                 laplaceState={resolvedLaplaceState}

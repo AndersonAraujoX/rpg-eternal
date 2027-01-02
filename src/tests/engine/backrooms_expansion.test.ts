@@ -3,7 +3,6 @@ import {
     captureEntity, 
     resolveNoclipEvent, 
     upgradeSectorModule, 
-    sealDimensionalRift, 
     unlockExplorerTalent,
     simulateBackroomsTick,
     isSectorStabilized,
@@ -279,71 +278,6 @@ describe('Backrooms M.E.G. V2.0 Expansion Engine', () => {
             expect(rescued.hp).toBeGreaterThanOrEqual(15);
             expect(rescued.sanity).toBeGreaterThanOrEqual(15);
             expect(newLogs.some(log => log.includes('Torre de Rádio'))).toBe(true);
-        });
-    });
-
-    // =========================================================================
-    // PILLAR 5: INSTABILIDADE DIMENSIONAL & INVASÕES NA VILA
-    // =========================================================================
-    describe('Pilar 5: Instabilidade Dimensional & Invasões de Fenda (sealDimensionalRift)', () => {
-        it('deve estabilizar a membrana usando âncora de sucata (Caminho Feliz)', () => {
-            // Arrange
-            const resources: BackroomsResources = { scrap: 60, almondWater: 3, anomalyParts: 0 };
-            const currentInstability = 85; // Alerta de invasão
-
-            // Act
-            const result = sealDimensionalRift('scrap', resources, 50, currentInstability);
-
-            // Assert
-            expect(result.success).toBe(true);
-            expect(result.newInstability).toBe(50); // 85 - 35
-            expect(result.newResources.scrap).toBe(10); // 60 - 50
-            expect(result.newResources.almondWater).toBe(1); // 3 - 2
-            expect(result.message).toContain('Instabilidade reduzida');
-        });
-
-        it('deve selar fenda com combate de heróis e conceder recursos exóticos (Caminho Feliz)', () => {
-            // Arrange
-            const resources: BackroomsResources = { scrap: 0, almondWater: 0, anomalyParts: 0, voidAlloy: 0 };
-            const currentInstability = 70;
-            const heroPower = 100;
-
-            // Act
-            const result = sealDimensionalRift('heroCombat', resources, heroPower, currentInstability);
-
-            // Assert
-            expect(result.success).toBe(true);
-            expect(result.newInstability).toBe(20); // 70 - 50
-            expect(result.newResources.anomalyParts).toBe(2);
-            expect(result.newResources.voidAlloy).toBe(1);
-            expect(result.message).toContain('patrulha de heróis derrotou');
-        });
-
-        it('não deve permitir selamento militar se o poder dos heróis for inferior a 30 (Caso de Borda)', () => {
-            // Arrange
-            const resources: BackroomsResources = { scrap: 0, almondWater: 0, anomalyParts: 0 };
-            const currentInstability = 60;
-            const heroPower = 20; // insuficiente
-
-            // Act
-            const result = sealDimensionalRift('heroCombat', resources, heroPower, currentInstability);
-
-            // Assert
-            expect(result.success).toBe(false);
-            expect(result.newInstability).toBe(60);
-            expect(result.message).toContain('Poder militar da guilda insuficiente');
-        });
-
-        it('não deve realizar selamento se a membrana já estiver em 0% de instabilidade (Caso de Borda)', () => {
-            // Arrange
-            const resources: BackroomsResources = { scrap: 100, almondWater: 10, anomalyParts: 0 };
-
-            // Act
-            const result = sealDimensionalRift('scrap', resources, 50, 0);
-
-            // Assert
-            expect(result.success).toBe(false);
-            expect(result.message).toContain('totalmente estável');
         });
     });
 

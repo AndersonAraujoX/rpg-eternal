@@ -109,7 +109,6 @@ export function resolveHudMilestone(
     let laplaceObjective: HudTacticalObjective | null = null;
     const backroomsFloor = safeNonNeg(safeState.backroomsFloor, 1);
     const explorers = Array.isArray(safeState.backroomsExplorers) ? safeState.backroomsExplorers : [];
-    const instability = safeNonNeg(safeState.dimensionalInstability, 0);
     const laplaceState = safeState.laplaceState && typeof safeState.laplaceState === 'object'
         ? safeState.laplaceState
         : { cooldowns: {} };
@@ -117,7 +116,6 @@ export function resolveHudMilestone(
     if (isLaplaceUnlocked(backroomsFloor)) {
         const mood = resolveLaplaceMood({
             floor: backroomsFloor,
-            dimensionalInstability: instability,
             explorers,
         });
 
@@ -125,7 +123,7 @@ export function resolveHudMilestone(
             laplaceObjective = {
                 advisor: 'laplace',
                 title: 'Alerta de Laplace (M.E.G.)',
-                detail: 'Equipe ou membrana liminar precisa de estabilização.',
+                detail: 'A equipe no Limiar está no limite e precisa de descanso.',
                 targetModal: 'backrooms',
                 actionLabel: 'Abrir M.E.G.',
                 priority: 'high',

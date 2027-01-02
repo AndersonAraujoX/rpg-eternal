@@ -5,6 +5,8 @@ import {
     upgradeTerritoryMegModule,
     calculateTerritoryLiminalYield,
     spawnLevelExclamationRift,
+    rollLiminalRift,
+    RIFT_OPEN_CHANCE,
     initGuildWarMobaBattle,
     simulateGuildWarMobaTick,
     summonLiminalEntity,
@@ -153,6 +155,33 @@ describe('Guild War & Backrooms Liminal Expansion (AAA Pattern)', () => {
             expect(eventTerritory?.exoticYield?.liminalFluid).toBe(15);
             expect(eventTerritory?.difficulty).toBeGreaterThan(mockTerritory.difficulty);
             expect(updatedTerritories[0].isLiminalRift).toBe(true);
+        });
+
+        describe('abertura espontânea de fendas', () => {
+            const rolls = (...values: number[]) => () => values.shift() ?? 0.99;
+            const lands: Territory[] = [
+                { ...mockTerritory, id: 'mar', owner: 'Ocean' }, { ...mockTerritory, id: 'velha', isLiminalRift: true }, { ...mockTerritory, id: 'livre' }
+            ];
+
+            it('abre só em terra sem fenda', () => {
+                const rift = rollLiminalRift(lands, true, rolls(0, 0, 0.99));
+                expect(rift).toMatchObject({ isEvent: false, opened: { id: 'livre', isLiminalRift: true, riftLevel: 1 } });
+                expect(rift!.territories.map(t => Boolean(t.isLiminalRift))).toEqual([false, true, true]);
+            });
+
+            it('o Nível ! é raro e nunca há dois', () => {
+                const first = rollLiminalRift(lands, true, rolls(0, 0, 0));
+                expect(first).toMatchObject({ isEvent: true, opened: { id: 'livre', isLevelExclamation: true } });
+                const more = [...first!.territories, { ...mockTerritory, id: 'outra' }];
+                expect(rollLiminalRift(more, true, rolls(0, 0, 0))).toMatchObject({ isEvent: false, opened: { id: 'outra' } });
+            });
+
+            it('não abre sem exploração, sem sorte ou sem território livre', () => {
+                expect(rollLiminalRift(lands, false, rolls(0, 0, 0))).toBeNull();
+                expect(rollLiminalRift(lands, true, rolls(RIFT_OPEN_CHANCE))).toBeNull();
+                expect(rollLiminalRift(lands.slice(0, 2), true, rolls(0, 0, 0))).toBeNull();
+                expect(rollLiminalRift([], true, rolls(0, 0, 0))).toBeNull();
+            });
         });
     });
 

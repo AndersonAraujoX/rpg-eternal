@@ -34,7 +34,6 @@ const makeInput = (over: Partial<Parameters<typeof applyLaplaceAid>[1]> = {}) =>
         maxSanity: 100,
         benched: i === 1,
     })),
-    dimensionalInstability: 60,
     floorProgress: 80,
     ...over,
 });
@@ -68,20 +67,18 @@ describe('megLaplace engine (AAA)', () => {
         expect(res.state.cooldowns.rations).toBe(now + LAPLACE_AIDS.rations.cooldownMs);
     });
 
-    it('deve ancorar a membrana e avançar progresso respeitando clamp 0..100', () => {
+    it('deve entregar achados e avançar progresso respeitando clamp 0..100', () => {
         // Arrange
         const now = 2_000_000;
-        const lowInstability = makeInput({ dimensionalInstability: 10 });
         const nearFinish = makeInput({ floorProgress: 90 });
 
         // Act
-        const stab = applyLaplaceAid('stabilize', lowInstability, now);
+        const stab = applyLaplaceAid('stabilize', makeInput(), now);
         const route = applyLaplaceAid('chart_route', nearFinish, now);
 
         // Assert
         expect(stab.success).toBe(true);
-        expect(stab.dimensionalInstability).toBe(0);
-        expect(stab.resources.anomalyParts).toBe(2);
+        expect(stab.resources).toMatchObject({ anomalyParts: 2, voidAlloy: 1 });
         expect(route.success).toBe(true);
         expect(route.floorProgress).toBe(100);
         expect(route.resources.scrap).toBe(30);
@@ -118,17 +115,16 @@ describe('megLaplace engine (AAA)', () => {
         expect(formatLaplaceCooldown(65_000)).toBe('01:05');
     });
 
-    it('deve escolher diálogo contextual conforme instabilidade, ferimentos e andar', () => {
+    it('deve escolher diálogo contextual conforme ferimentos e andar', () => {
         // Arrange
         const baseExplorers = INITIAL_BACKROOMS_EXPLORERS.map(e => ({ ...e, hp: 100, maxHp: 100, sanity: 100, maxSanity: 100 }));
         const hurtExplorers = [{ ...baseExplorers[0], hp: 10, maxHp: 100 }];
 
         // Act & Assert
-        expect(getLaplaceDialogue({ floor: 20, dimensionalInstability: 80, explorers: baseExplorers })).toContain('membrana');
-        expect(getLaplaceDialogue({ floor: 20, dimensionalInstability: 10, explorers: hurtExplorers })).toContain('Água de Amêndoa');
-        expect(getLaplaceDialogue({ floor: LAPLACE_SCIENCE_FLOOR, dimensionalInstability: 10, explorers: baseExplorers, lineIndex: 0 })).toContain('instrumentos');
-        expect(getLaplaceDialogue({ floor: LAPLACE_LEADER_FLOOR, dimensionalInstability: 10, explorers: baseExplorers, lineIndex: 0 })).toContain('Traje limpo');
-        expect(getLaplaceDialogue({ floor: 20, dimensionalInstability: 10, explorers: baseExplorers, lineIndex: 0 })).toBeTruthy();
+        expect(getLaplaceDialogue({ floor: 20, explorers: hurtExplorers })).toContain('Água de Amêndoa');
+        expect(getLaplaceDialogue({ floor: LAPLACE_SCIENCE_FLOOR, explorers: baseExplorers, lineIndex: 0 })).toContain('instrumentos');
+        expect(getLaplaceDialogue({ floor: LAPLACE_LEADER_FLOOR, explorers: baseExplorers, lineIndex: 0 })).toContain('Traje limpo');
+        expect(getLaplaceDialogue({ floor: 20, explorers: baseExplorers, lineIndex: 0 })).toBeTruthy();
     });
 
     it('deve evoluir estágio e bônus passivos de liderança e ciência nos andares 22 e 23+', () => {
@@ -144,16 +140,14 @@ describe('megLaplace engine (AAA)', () => {
         const sci = getLaplaceLeadershipBonuses(22);
         expect(sci.progressMult).toBe(1.15);
         expect(sci.resourceMult).toBe(1.15);
-        expect(sci.instabilityGainMult).toBe(0.85);
-        expect(sci.passiveSummary.length).toBe(3);
+        expect(sci.passiveSummary.length).toBe(2);
 
         const dir = getLaplaceLeadershipBonuses(23);
         expect(dir.title).toBe('Diretor Laplace');
         expect(dir.progressMult).toBe(1.30);
         expect(dir.resourceMult).toBe(1.25);
-        expect(dir.instabilityGainMult).toBe(0.70);
         expect(dir.aidCooldownMult).toBe(0.80);
-        expect(dir.passiveSummary.length).toBe(4);
+        expect(dir.passiveSummary.length).toBe(3);
     });
 
     it('deve reduzir recarga das ajudas em 20% quando Laplace lidera a M.E.G. no andar 23+', () => {
@@ -196,12 +190,11 @@ describe('megLaplace engine (AAA)', () => {
         const hurt = [{ ...base[0], hp: 10, maxHp: 100 }];
 
         // Act & Assert
-        expect(resolveLaplaceMood({ floor: 20, dimensionalInstability: 80, explorers: base })).toBe('serious');
-        expect(resolveLaplaceMood({ floor: 20, dimensionalInstability: 10, explorers: hurt })).toBe('serious');
-        expect(resolveLaplaceMood({ floor: 20, dimensionalInstability: 10, explorers: base, recentAidId: 'chart_route' })).toBe('surprised');
-        expect(resolveLaplaceMood({ floor: 20, dimensionalInstability: 10, explorers: base, recentAidId: 'rations' })).toBe('happy');
-        expect(resolveLaplaceMood({ floor: 20, dimensionalInstability: 10, explorers: base, activeEntry: LAPLACE_TECH_STORY[1] })).toBe('surprised');
-        expect(resolveLaplaceMood({ floor: 20, dimensionalInstability: 10, explorers: base })).toBe('neutral');
+        expect(resolveLaplaceMood({ floor: 20, explorers: hurt })).toBe('serious');
+        expect(resolveLaplaceMood({ floor: 20, explorers: base, recentAidId: 'chart_route' })).toBe('surprised');
+        expect(resolveLaplaceMood({ floor: 20, explorers: base, recentAidId: 'rations' })).toBe('happy');
+        expect(resolveLaplaceMood({ floor: 20, explorers: base, activeEntry: LAPLACE_TECH_STORY[1] })).toBe('surprised');
+        expect(resolveLaplaceMood({ floor: 20, explorers: base })).toBe('neutral');
 
         expect(getLaplacePortrait('survivor', 'happy')).not.toBe(getLaplacePortrait('survivor', 'serious'));
         expect(getLaplacePortrait('director', 'surprised')).not.toBe(getLaplacePortrait('director', 'neutral'));

@@ -88,7 +88,7 @@ import { INITIAL_GALAXY } from '../engine/galaxy';
 import { calculateWinChance } from '../engine/arena';
 import {
     INITIAL_TERRITORIES, applyTerritoryUpgrade, generateGuildWarMap,
-    upgradeTerritoryMegModule, calculateTerritoryLiminalYield, corruptTerritoryWithRift, spawnLevelExclamationRift
+    upgradeTerritoryMegModule, calculateTerritoryLiminalYield, rollLiminalRift
 } from '../engine/guildWar';
 import { isReachable } from '../engine/warFront';
 import {
@@ -4342,7 +4342,7 @@ export const useGame = (
             backrooms.processBackroomsTick(1, globalSynergies.some(s => s.id === 'global_synergy_explorers'),
                 toMegGuildStatus(guildState.guild, backrooms.foundEntrances));
 
-            // Liminal Territory Yield & Instability Transflow (every 5 seconds)
+            // Liminal Territory Yield & Rifts (every 5 seconds)
             const liminalTickNow = Date.now();
             if (!lastLiminalTickRef.current || liminalTickNow - lastLiminalTickRef.current >= 5000) {
                 lastLiminalTickRef.current = liminalTickNow;
@@ -4374,26 +4374,12 @@ export const useGame = (
                     }
                 }
 
-                // Dimensional Instability overflow to territories
-                if (backrooms.dimensionalInstability >= 100) {
-                    const hasExclamation = (stateRef.current.territories || []).some((t: any) => t.isLevelExclamation);
-                    if (!hasExclamation) {
-                        const { updatedTerritories, eventTerritory } = spawnLevelExclamationRift(stateRef.current.territories || []);
-                        if (eventTerritory) {
-                            galaxyState.setTerritories(updatedTerritories);
-                            addLog(`🚨 EVENTO GLOBAL: A Fenda do Nível ! abriu-se em ${eventTerritory.name}! Dispute o núcleo dimensional!`, 'danger');
-                        }
-                    }
-                } else if (backrooms.dimensionalInstability >= 50 && Math.random() < 0.2) {
-                    const uncorrupted = (stateRef.current.territories || []).filter((t: any) => !t.isLiminalRift && t.owner !== 'Ocean');
-                    if (uncorrupted.length > 0) {
-                        const target = uncorrupted[Math.floor(Math.random() * uncorrupted.length)];
-                        const { updatedTerritories, corruptedTerritory } = corruptTerritoryWithRift(stateRef.current.territories || [], target.id, 1);
-                        if (corruptedTerritory) {
-                            galaxyState.setTerritories(updatedTerritories);
-                            addLog(`🌀 Instabilidade dimensional transbordou! Fenda Liminar detectada em ${corruptedTerritory.name}!`, 'info');
-                        }
-                    }
+                // Fendas Liminares abrem nos territórios enquanto a M.E.G. explora
+                const rift = rollLiminalRift(stateRef.current.territories || [], backrooms.backroomsExplorers.some(e => e.status === 'exploring'));
+                if (rift) {
+                    galaxyState.setTerritories(rift.territories);
+                    if (rift.isEvent) addLog(`🚨 EVENTO GLOBAL: ${rift.opened.name.replace('🚨 ', '')} apareceu! Dispute o núcleo dimensional!`, 'danger');
+                    else addLog(`🌀 Uma Fenda Liminar se abriu em ${rift.opened.name}.`, 'info');
                 }
             }
 
@@ -4781,13 +4767,11 @@ export const useGame = (
             containedEntities: backrooms.containedEntities,
             sectorModules: backrooms.sectorModules,
             activeNoclipEvent: backrooms.activeNoclipEvent,
-            dimensionalInstability: backrooms.dimensionalInstability,
             laplaceState: backrooms.laplaceState,
             requestLaplaceAid: backrooms.requestLaplaceAid,
             captureEntity: backrooms.captureEntity,
             resolveNoclip: backrooms.resolveNoclip,
             upgradeSectorModule: backrooms.upgradeSectorModule,
-            sealDimensionalRift: (method: 'scrap' | 'heroCombat') => backrooms.sealDimensionalRift(method, partyPower),
             unlockExplorerTalent: backrooms.unlockExplorerTalent,
             currentTutorialIndex,
             storyTutorial,

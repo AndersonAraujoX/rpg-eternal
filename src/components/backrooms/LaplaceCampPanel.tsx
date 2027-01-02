@@ -38,7 +38,6 @@ import {
 
 export interface LaplaceCampPanelProps {
     floor: number;
-    dimensionalInstability: number;
     explorers: BackroomsExplorer[];
     unlockedTechs?: ReadonlyArray<string>;
     laplaceState: LaplaceState;
@@ -58,7 +57,6 @@ const AID_ICONS: Record<LaplaceAidId, React.ReactNode> = {
 
 export const LaplaceCampPanel: React.FC<LaplaceCampPanelProps> = ({
     floor,
-    dimensionalInstability,
     explorers,
     unlockedTechs = [],
     laplaceState,
@@ -158,7 +156,6 @@ export const LaplaceCampPanel: React.FC<LaplaceCampPanelProps> = ({
         : null;
     const mood = resolveLaplaceMood({
         floor,
-        dimensionalInstability,
         explorers,
         activeEntry,
         recentAidId,
@@ -174,7 +171,6 @@ export const LaplaceCampPanel: React.FC<LaplaceCampPanelProps> = ({
         ? activeEntry.lines[Math.abs(lineIndex) % activeEntry.lines.length]
         : getLaplaceDialogue({
             floor,
-            dimensionalInstability,
             explorers,
             lineIndex,
         });

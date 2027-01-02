@@ -93,7 +93,7 @@ export const migrateFoundEntrances = (saved: unknown, floor: number | undefined)
         ? [...new Set(saved.filter((id): id is string => typeof id === 'string'))]
         : MEG_PASSAGES.filter(f => f < (floor ?? 1)).map(f => `entrada-antiga-${f}`);
 
-export type MegSuggestionTarget = 'guild' | 'guild_war' | 'exploradores' | 'entidades' | 'instabilidade' | 'techTree';
+export type MegSuggestionTarget = 'guild' | 'guild_war' | 'exploradores' | 'entidades' | 'techTree';
 
 export interface MegSuggestion {
     id: string;
@@ -110,7 +110,6 @@ export interface MegAdvisorState {
     resources: BackroomsResources;
     unlockedTechs: string[];
     containedEntities: ContainedEntity[];
-    dimensionalInstability: number;
     guild: MegGuildStatus;
     /** Encontro à espera de uma decisão */
     encounterTitle?: string;
@@ -139,9 +138,6 @@ export function suggestMegNextStep(state: MegAdvisorState): MegSuggestion {
         ? describeMegGate(gate) + (missingGold > 0 ? ` Doe mais ${missingGold.toLocaleString('pt-BR')} de ouro à guilda para formar o exército.` : '')
         : '';
 
-    if (state.dimensionalInstability >= 80) {
-        return { id: 'instability', text: 'A instabilidade está crítica. Sele a fenda antes que ela alcance a vila.', target: 'instabilidade' };
-    }
     if (available.length === 0) {
         return canRecruit
             ? { id: 'recruit_first', text: 'Ninguém pode explorar. Recrute alguém para retomar a expedição.', target: 'exploradores' }

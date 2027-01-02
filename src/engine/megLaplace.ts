@@ -161,20 +161,17 @@ export const getLaplaceStoryProgress = (
 
 export interface LaplaceMoodContext {
     floor: number;
-    dimensionalInstability: number;
     explorers: BackroomsExplorer[];
     activeEntry?: LaplaceStoryEntry | null;
     recentAidId?: LaplaceAidId | null;
 }
 
 export const resolveLaplaceMood = ({
-    dimensionalInstability,
     explorers,
     activeEntry,
     recentAidId,
 }: LaplaceMoodContext): LaplaceMood => {
     if (activeEntry) return activeEntry.mood;
-    if (dimensionalInstability >= 70) return 'serious';
     const active = explorers.filter(e => !e.benched);
     if (active.some(e => e.hp < e.maxHp * 0.4 || e.sanity < e.maxSanity * 0.4)) {
         return 'serious';
@@ -191,7 +188,6 @@ export interface LaplaceLeadershipBonuses {
     subtitle: string;
     progressMult: number;
     resourceMult: number;
-    instabilityGainMult: number;
     aidCooldownMult: number;
     passiveSummary: string[];
 }
@@ -216,9 +212,9 @@ export const LAPLACE_AIDS: Record<LaplaceAidId, LaplaceAidDefinition> = {
     },
     stabilize: {
         id: 'stabilize',
-        title: 'Ancorar Membrana',
-        effectLabel: '-25% Instabilidade · +2 Peças',
-        description: 'Aplica uma âncora artesanal improvisada para reduzir a instabilidade dimensional.',
+        title: 'Achados das Galerias',
+        effectLabel: '+2 Peças · +1 Liga do Vazio',
+        description: 'Entrega peças de anomalia e uma liga rara que guardou enquanto vivia nas galerias.',
         cooldownMs: 240_000,
     },
     chart_route: {
@@ -281,12 +277,10 @@ export const getLaplaceLeadershipBonuses = (floor: number): LaplaceLeadershipBon
             subtitle: 'Assume o comando da M.E.G., aplicando ciência avançada e disciplina de campo a toda a operação.',
             progressMult: 1.30,
             resourceMult: 1.25,
-            instabilityGainMult: 0.70,
             aidCooldownMult: 0.80,
             passiveSummary: [
                 '+30% Progresso de Andar',
                 '+25% Recursos da M.E.G.',
-                '-30% Ganho de Instabilidade',
                 '-20% Recarga das Ajudas',
             ],
         };
@@ -299,12 +293,10 @@ export const getLaplaceLeadershipBonuses = (floor: number): LaplaceLeadershipBon
             subtitle: 'Passou a auxiliar o comando da M.E.G., revelando domínio científico e capacidade de liderança.',
             progressMult: 1.15,
             resourceMult: 1.15,
-            instabilityGainMult: 0.85,
             aidCooldownMult: 1,
             passiveSummary: [
                 '+15% Progresso de Andar',
                 '+15% Recursos da M.E.G.',
-                '-15% Ganho de Instabilidade',
             ],
         };
     }
@@ -316,7 +308,6 @@ export const getLaplaceLeadershipBonuses = (floor: number): LaplaceLeadershipBon
             subtitle: 'Ex-pesquisador perdido no Limiar. Sobreviveu improvisando âncoras e mapeando atalhos.',
             progressMult: 1,
             resourceMult: 1,
-            instabilityGainMult: 1,
             aidCooldownMult: 1,
             passiveSummary: [],
         };
@@ -328,7 +319,6 @@ export const getLaplaceLeadershipBonuses = (floor: number): LaplaceLeadershipBon
         subtitle: 'Sinal ainda fora de alcance.',
         progressMult: 1,
         resourceMult: 1,
-        instabilityGainMult: 1,
         aidCooldownMult: 1,
         passiveSummary: [],
     };
@@ -359,33 +349,28 @@ const LAPLACE_LORE_LINES = [
 ];
 
 const LAPLACE_SCIENCE_LINES = [
-    'Recalibrei os instrumentos do posto. A instabilidade não é aleatória — ela segue harmônicos que consigo prever.',
+    'Recalibrei os instrumentos do posto. O labirinto não muda ao acaso: ele segue harmônicos que consigo prever.',
     'Com organização de verdade, cada agente rende o dobro sem desperdiçar Água de Amêndoa.',
     'Guardei meus cálculos por anos achando que nunca mais serviriam. É bom ver a ciência funcionando em equipe.',
 ];
 
 const LAPLACE_DIRECTOR_LINES = [
     'Traje limpo, protocolo ativo. A partir de agora, a M.E.G. não apenas sobrevive — nós mapeamos e dominamos cada setor.',
-    'Todos os postos reportam sincronizados. Mantenhamos o ganho de instabilidade baixo e o avanço constante.',
+    'Todos os postos reportam sincronizados. Mantenhamos as equipes descansadas e o avanço constante.',
     'Passei tempo demais perdido nos corredores escuros. Hoje eu garanto que nenhum de vocês se perca aqui dentro.',
 ];
 
 export interface LaplaceDialogueContext {
     floor: number;
-    dimensionalInstability: number;
     explorers: BackroomsExplorer[];
     lineIndex?: number;
 }
 
 export const getLaplaceDialogue = ({
     floor,
-    dimensionalInstability,
     explorers,
     lineIndex = 0,
 }: LaplaceDialogueContext): string => {
-    if (dimensionalInstability >= 70) {
-        return 'O zumbido está forte demais! A membrana vai rasgar se não ancorarmos este andar agora.';
-    }
     const active = explorers.filter(e => !e.benched);
     const injured = active.some(e => e.hp < e.maxHp * 0.4 || e.sanity < e.maxSanity * 0.4);
     if (injured) {
@@ -406,7 +391,6 @@ export interface LaplaceAidInput {
     state: LaplaceState;
     resources: BackroomsResources;
     explorers: BackroomsExplorer[];
-    dimensionalInstability: number;
     floorProgress: number;
 }
 
@@ -416,7 +400,6 @@ export interface LaplaceAidResult {
     state: LaplaceState;
     resources: BackroomsResources;
     explorers: BackroomsExplorer[];
-    dimensionalInstability: number;
     floorProgress: number;
 }
 
@@ -433,7 +416,6 @@ export const applyLaplaceAid = (
             state: input.state,
             resources: input.resources,
             explorers: input.explorers,
-            dimensionalInstability: input.dimensionalInstability,
             floorProgress: input.floorProgress,
         };
     }
@@ -445,7 +427,6 @@ export const applyLaplaceAid = (
             state: input.state,
             resources: input.resources,
             explorers: input.explorers,
-            dimensionalInstability: input.dimensionalInstability,
             floorProgress: input.floorProgress,
         };
     }
@@ -458,7 +439,6 @@ export const applyLaplaceAid = (
             state: input.state,
             resources: input.resources,
             explorers: input.explorers,
-            dimensionalInstability: input.dimensionalInstability,
             floorProgress: input.floorProgress,
         };
     }
@@ -490,7 +470,6 @@ export const applyLaplaceAid = (
             state: nextState,
             resources,
             explorers,
-            dimensionalInstability: input.dimensionalInstability,
             floorProgress: input.floorProgress,
         };
     }
@@ -499,15 +478,14 @@ export const applyLaplaceAid = (
         const resources: BackroomsResources = {
             ...input.resources,
             anomalyParts: (input.resources.anomalyParts || 0) + 2,
+            voidAlloy: (input.resources.voidAlloy || 0) + 1,
         };
-        const dimensionalInstability = Math.max(0, input.dimensionalInstability - 25);
         return {
             success: true,
-            message: 'Laplace ancorou a membrana: -25% Instabilidade e +2 Peças de Anomalia.',
+            message: 'Laplace entregou seus achados: +2 Peças de Anomalia e +1 Liga do Vazio.',
             state: nextState,
             resources,
             explorers: input.explorers,
-            dimensionalInstability,
             floorProgress: input.floorProgress,
         };
     }
@@ -523,7 +501,6 @@ export const applyLaplaceAid = (
         state: nextState,
         resources,
         explorers: input.explorers,
-        dimensionalInstability: input.dimensionalInstability,
         floorProgress,
     };
 };

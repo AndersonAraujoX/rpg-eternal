@@ -23,11 +23,21 @@ const site = (breach = false) => ({
 });
 
 describe('5 abas do M.E.G.', () => {
-    it('reúne as 11 áreas em 5 abas, sem repetir nenhuma', () => {
+    it('reúne as 10 áreas em 5 abas, sem repetir nenhuma', () => {
         const all = MEG_TABS.flatMap(t => t.sections);
         expect(MEG_TABS).toHaveLength(5);
-        expect(all).toHaveLength(11);
-        expect(new Set(all).size).toBe(11);
+        expect(all).toHaveLength(10);
+        expect(new Set(all).size).toBe(10);
+    });
+
+    it('Fortificações só aparece quando uma das áreas dela está liberada', () => {
+        const { unmount } = open({ floor: 5 });
+        expect(screen.queryByTestId('meg-tab-rifts')).toBeNull();
+        unmount();
+        open({ floor: 20 });
+        fireEvent.click(screen.getByTestId('meg-tab-rifts'));
+        expect(screen.getByTestId('meg-section-conquista')).toHaveAttribute('aria-pressed', 'true');
+        expect(screen.queryByText(/Matriz Dimensional|Instabilidade:/)).toBeNull();
     });
 
     it('o Sítio-19 fica ao lado do Bestiário', () => {
