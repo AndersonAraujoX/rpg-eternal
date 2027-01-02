@@ -1,7 +1,15 @@
 import React from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PowerHubModal, type PowerHubSummary, type PowerTabId } from '../../components/modals/PowerHubModal';
+
+import type { PowerRecommendation } from '../../engine/powerAdvisor';
+
+const recommendations: PowerRecommendation[] = [
+    { id: 'relics', title: 'Slot de Relíquia vazio', reason: 'Motivo 1', estimatedImpactLabel: '+25% de Vida', targetDestination: 'relic_chamber', priority: 30 },
+    { id: 'arsenal', title: 'Ligue uma linha do Arsenal Contínuo', reason: 'Motivo 2', estimatedImpactLabel: '+15% de dano', targetDestination: 'arsenal', priority: 20 },
+    { id: 'protocols', title: 'Ative um Protocolo de Sinergia', reason: 'Motivo 3', estimatedImpactLabel: '1 slot livre', targetDestination: 'synergy_protocols', priority: 2 },
+];
 
 const defaultSummary: PowerHubSummary = {
     oresCount: 250,
@@ -140,5 +148,80 @@ describe('PowerHubModal', () => {
 
         // Assert
         expect(onClose).toHaveBeenCalledTimes(2);
+    });
+
+    describe('Onde investir agora', () => {
+        beforeEach(() => localStorage.clear());
+
+        const renderHub = (props: Partial<React.ComponentProps<typeof PowerHubModal>> = {}) => {
+            const onSelectTab = vi.fn();
+            const onOpenDestination = vi.fn();
+            const view = render(
+                <PowerHubModal
+                    isOpen activeTab="forge" onSelectTab={onSelectTab} onClose={vi.fn()} summary={defaultSummary}
+                    recommendations={recommendations} onOpenDestination={onOpenDestination}
+                    renderTab={tab => <div>{tab}</div>} {...props}
+                />
+            );
+            return { ...view, onSelectTab, onOpenDestination };
+        };
+
+        it('troca de aba dentro do hub e manda para fora o que não é aba', () => {
+            // Arrange
+            const { onSelectTab, onOpenDestination } = renderHub();
+
+            // Act
+            fireEvent.click(screen.getByRole('button', { name: /^Abrir Relíquias/ }));
+            fireEvent.click(screen.getByRole('button', { name: /^Abrir Arsenal/ }));
+            fireEvent.click(screen.getByRole('button', { name: /^Abrir Protocolos/ }));
+
+            // Assert
+            expect(onSelectTab.mock.calls).toEqual([['relic_chamber']]);
+            expect(onOpenDestination.mock.calls).toEqual([['arsenal'], ['synergy_protocols']]);
+        });
+
+        it('troca o botão por "Nesta aba" quando a ação é na aba aberta', () => {
+            // Arrange & Act
+            renderHub({ activeTab: 'relic_chamber' });
+
+            // Assert
+            expect(screen.getByTestId('power-advice-relics')).toHaveTextContent('Nesta aba');
+            expect(screen.queryByRole('button', { name: /^Abrir Relíquias/ })).not.toBeInTheDocument();
+        });
+
+        it('recolhe, mostra só a primeira ação e lembra a escolha', () => {
+            // Arrange
+            const { unmount } = renderHub();
+
+            // Act
+            fireEvent.click(screen.getByRole('button', { name: /Onde investir agora/ }));
+            unmount();
+            renderHub();
+
+            // Assert
+            const toggle = screen.getByRole('button', { name: /Onde investir agora/ });
+            expect(toggle).toHaveAttribute('aria-expanded', 'false');
+            expect(toggle).toHaveTextContent('Slot de Relíquia vazio');
+            expect(screen.queryByTestId('power-advice-arsenal')).not.toBeInTheDocument();
+        });
+
+        it('explica quando não há nada a fazer', () => {
+            // Arrange & Act
+            renderHub({ recommendations: [] });
+
+            // Assert
+            expect(screen.getByTestId('power-advisor-empty')).toBeInTheDocument();
+        });
+
+        it('separa as abas em Base, Elemental & Vazio e Build, e some com bloco todo bloqueado', () => {
+            // Arrange & Act
+            renderHub({ lockedTabs: { relic_chamber: 'Requer Andar 50 na Torre.' } });
+
+            // Assert
+            const tabsOf = (id: string) => [...screen.getByTestId(`power-group-${id}`).querySelectorAll('[role=tab]')].map(t => t.textContent);
+            expect(tabsOf('base')).toEqual(['Forja', 'Maestria']);
+            expect(tabsOf('elemental')).toEqual(['Runas', 'Ressonância', 'Infusão']);
+            expect(screen.queryByTestId('power-group-build')).not.toBeInTheDocument();
+        });
     });
 });

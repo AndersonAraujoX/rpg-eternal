@@ -17,6 +17,7 @@ import { analyzeCurseBuild } from '../engine/synergies';
 import { SIEGE_SHIELD_ITEM } from '../engine/worldBoss';
 import { resolveCursedCombatProfile } from '../engine/cursedRelics';
 import { isDestinationUnlocked, type ModalAccessState } from '../engine/shortcutGuard';
+import type { PowerDestination, PowerRecommendation } from '../engine/powerAdvisor';
 import { computePowerHubSummary, getPowerHubLockedTabs, type PowerTabId } from '../engine/powerHub';
 import { computeEconomyHubSummary, getEconomyHubLockedTabs, type EconomyTabId } from '../engine/economyHub';
 import { getDoctrineEffects } from '../data/prestige.constants';
@@ -183,9 +184,11 @@ export interface ModalHostProps {
   showLockedSystems?: boolean;
   onToggleShowLockedSystems?: () => void;
   onAriaScene?: (scene: AriaDialogueScene) => void;
+  powerRecommendations?: ReadonlyArray<PowerRecommendation>;
+  onOpenPowerDestination?: (destination: PowerDestination) => void;
 }
 
-export function ModalHost({ game, industry, modals, importString, setImportString, showLockedSystems = false, onToggleShowLockedSystems, onAriaScene }: ModalHostProps) {
+export function ModalHost({ game, industry, modals, importString, setImportString, showLockedSystems = false, onToggleShowLockedSystems, onAriaScene, powerRecommendations, onOpenPowerDestination }: ModalHostProps) {
   const {
     heroes, boss, logs, gameSpeed, souls, gold, divinity, pets, offlineGains,
     talents, cards, constellations, resources, items, riftFragments,
@@ -1462,6 +1465,8 @@ export function ModalHost({ game, industry, modals, importString, setImportStrin
           summary={powerHubSummary}
           lockedTabs={powerLockedTabs}
           showLockedSystems={showLockedSystems}
+          recommendations={powerRecommendations}
+          onOpenDestination={onOpenPowerDestination}
           renderTab={(tab) => {
             if (tab === 'forge') {
               return (

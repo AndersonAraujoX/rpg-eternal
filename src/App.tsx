@@ -31,6 +31,8 @@ import { UnlockMilestoneToast } from './components/UnlockMilestoneToast';
 import { OngoingPanel } from './components/OngoingPanel';
 import { getOngoingBoard, getSidePanelWidth, type OngoingTarget } from './engine/ongoing';
 import { getArsenalEffects, isFighting } from './engine/arsenal';
+import type { PowerDestination } from './engine/powerAdvisor';
+import { getPowerAdvice } from './utils/powerAdvice';
 import { getPendingEncounter } from './engine/megEncounters';
 import type { MegSection } from './engine/megTabs';
 import { getUnlocksState } from './engine/features';
@@ -98,6 +100,7 @@ function App() {
   // 'arsenal' abre a Indústria já na aba do Arsenal
   const [industryScreen, setShowIndustry] = useState<boolean | 'arsenal'>(false);
   const showIndustry = Boolean(industryScreen);
+  const [showSynergyTracker, setShowSynergyTracker] = useState(false);
   const [showDailyRewards, setShowDailyRewards] = useState(false); // Phase 56
   const [showMarket, setShowMarket] = useState(false);
   const [showRiftModal, setShowRiftModal] = useState(false);
@@ -249,6 +252,21 @@ function App() {
   };
   const modalAccessStateRef = useRef<ModalAccessState>(modalAccessState);
   modalAccessStateRef.current = modalAccessState;
+
+  const powerRecommendations = getPowerAdvice(game, industry, modalAccessState);
+  /** Leva à ação sugerida: troca a aba do hub Forja & Poder ou fecha o hub e abre a outra tela. */
+  const openPowerDestination = (destination: PowerDestination) => {
+    setShowForge(destination === 'forge');
+    setShowRunes(destination === 'runes');
+    setShowElementalResonance(destination === 'elemental_resonance');
+    setShowVoidInfusion(destination === 'void_infusion');
+    setShowRelicChamber(destination === 'relic_chamber');
+    setShowClassMastery(destination === 'class_mastery');
+    if (destination === 'arsenal') setShowIndustry('arsenal');
+    else if (destination === 'prestige') setShowPrestigeTree(true);
+    else if (destination === 'shop') setShowShop(true);
+    else if (destination === 'synergy_protocols') setShowSynergyTracker(true);
+  };
 
   const openDestinationModal = (destination: string) => {
     if (destination === 'town') { actions.visitTown(); setShowTown(true); }
@@ -679,6 +697,8 @@ function App() {
           onToggleProtocol={toggleSynergyProtocol}
           combat={bossFight}
           tower={tower}
+          synergyTrackerOpen={showSynergyTracker}
+          onSynergyTrackerChange={setShowSynergyTracker}
           arsenal={{
             arsenal: industry.arsenal,
             inventory: industry.inventory,
@@ -698,6 +718,8 @@ function App() {
               dishBuffsCount={fusion?.state?.dishBuffs?.length || 0}
               cursedRelicsCount={fusion?.state?.equippedCursedRelicIds?.length || 0}
               starterBlessing={game.starterBlessing.id}
+              recommendations={powerRecommendations}
+              onOpenDestination={openPowerDestination}
             />
           </div>
         )}
@@ -900,6 +922,8 @@ function App() {
         showLockedSystems={showLockedSystems}
         onToggleShowLockedSystems={toggleShowLockedSystems}
         onAriaScene={ariaDialogue.triggerCustomScene}
+        powerRecommendations={powerRecommendations}
+        onOpenPowerDestination={openPowerDestination}
         modals={{
           showShop, setShowShop,
           showTown, setShowTown,

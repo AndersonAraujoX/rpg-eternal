@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import { ChevronDown, ChevronUp, Sparkles } from 'lucide-react';
+import type { PowerDestination, PowerRecommendation } from '../engine/powerAdvisor';
+import { PowerAdvisorList } from './PowerAdvisorList';
 import type { GlobalModifiers, PowerBreakdown } from '../engine/modifiersManager';
 import { getStarterBlessing, type StarterBlessingId } from '../engine/starterBlessing';
 import { DOCTRINES, getDoctrineEffects, type DoctrineId } from '../data/prestige.constants';
@@ -13,6 +15,9 @@ export interface PowerBreakdownPanelProps {
     cursedRelicsCount?: number;
     starterBlessing?: StarterBlessingId | null;
     defaultExpanded?: boolean;
+    /** Diagnóstico de Poder; aparece só quando há o que sugerir */
+    recommendations?: ReadonlyArray<PowerRecommendation>;
+    onOpenDestination?: (destination: PowerDestination) => void;
 }
 
 const formatPct = (value: number): string => {
@@ -31,7 +36,9 @@ export const PowerBreakdownPanel: React.FC<PowerBreakdownPanelProps> = ({
     dishBuffsCount = 0,
     cursedRelicsCount = 0,
     starterBlessing = null,
-    defaultExpanded = false
+    defaultExpanded = false,
+    recommendations = [],
+    onOpenDestination
 }) => {
     const [expanded, setExpanded] = useState(defaultExpanded);
 
@@ -112,6 +119,13 @@ export const PowerBreakdownPanel: React.FC<PowerBreakdownPanelProps> = ({
 
             {expanded && (
                 <div className="px-3 pb-3 pt-1 border-t border-stone-700 space-y-2 max-h-[45vh] overflow-y-auto">
+                    {onOpenDestination && recommendations.length > 0 && (
+                        <div className="border-l-2 border-amber-600 pl-2">
+                            <div className="font-bold text-stone-200">Onde investir agora</div>
+                            <PowerAdvisorList recommendations={recommendations} onOpen={onOpenDestination} />
+                        </div>
+                    )}
+
                     {/* Repartição do DPS */}
                     {breakdown && (
                         <div className="bg-stone-950 border border-stone-700 rounded p-2">

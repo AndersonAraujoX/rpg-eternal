@@ -40,6 +40,9 @@ interface BattleAreaProps {
     voidActive?: boolean;
     /** Duelo com o Chefe: relógio, Carapaça, postura e Ultimate */
     combat?: Pick<BossFightControls, 'view' | 'tactics' | 'setStance' | 'setAutoUltimate' | 'releaseUltimate'>;
+    /** Informe Tático (Protocolos) aberto por quem está fora; ausente = a própria arena controla */
+    synergyTrackerOpen?: boolean;
+    onSynergyTrackerChange?: (open: boolean) => void;
     /** Linhas do Arsenal que a fábrica leva à luta */
     arsenal?: ArsenalHudProps;
 }
@@ -60,11 +63,13 @@ interface Particle {
     age: number;
 }
 
-export const BattleArea: React.FC<BattleAreaProps> = ({ boss, ultimateCharge, artifacts, actions, partyDps = 0, partyPower = 0, combatEvents = [], suggestions = [], synergies = [], globalSynergies = [], availableProtocols, protocolSlotLimit, protocolEffects, isProtocolSwapLocked = false, onToggleProtocol, tower, voidActive = false, combat, arsenal }) => {
+export const BattleArea: React.FC<BattleAreaProps> = ({ boss, ultimateCharge, artifacts, actions, partyDps = 0, partyPower = 0, combatEvents = [], suggestions = [], synergies = [], globalSynergies = [], availableProtocols, protocolSlotLimit, protocolEffects, isProtocolSwapLocked = false, onToggleProtocol, tower, voidActive = false, combat, arsenal, synergyTrackerOpen, onSynergyTrackerChange }) => {
     const fight = combat?.view ?? null;
     const hpPercent = Math.max(0, Math.min(100, (boss.stats.hp / boss.stats.maxHp) * 100));
     const [particles, setParticles] = React.useState<Particle[]>([]);
-    const [showSynergyTracker, setShowSynergyTracker] = React.useState(false);
+    const [localTrackerOpen, setLocalTrackerOpen] = React.useState(false);
+    const showSynergyTracker = synergyTrackerOpen ?? localTrackerOpen;
+    const setShowSynergyTracker = onSynergyTrackerChange ?? setLocalTrackerOpen;
     const [shake, setShake] = React.useState(false);
     const [flash, setFlash] = React.useState(false);
     const [victory, setVictory] = React.useState(false);
