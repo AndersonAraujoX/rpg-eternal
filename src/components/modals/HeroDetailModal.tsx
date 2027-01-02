@@ -3,7 +3,7 @@ import { HERO_CRESTS } from '../../data/heroCrests';
 import { UiIcon } from '../common/UiIcon';
 import React from 'react';
 import type { Hero, GameActions, Stats, Building } from '../../engine/types';
-import { X, Sword, Shield, Zap, Heart, Wind, Flame, Droplets, Leaf } from 'lucide-react';
+import { X, Sword, Shield, Zap, Heart, Wind, Flame, Droplets, Leaf, Sun, Moon, Circle } from 'lucide-react';
 import { MILESTONES, getClassPriority } from '../../data/skillTreeData';
 
 
@@ -22,7 +22,7 @@ export const HeroDetailModal: React.FC<HeroDetailModalProps> = ({ isOpen, onClos
     const [newName, setNewName] = React.useState('');
     const [treeTab, setTreeTab] = React.useState<'tree' | 'milestones'>('tree');
 
-    const renderPathNodes = (nodes: any[], themeColor: 'red' | 'green' | 'purple') => {
+    const renderPathNodes = (nodes: any[], themeColor: 'red' | 'green' | 'neutral') => {
         const colorClasses = {
             red: {
                 activeBorder: 'border-red-800',
@@ -36,7 +36,7 @@ export const HeroDetailModal: React.FC<HeroDetailModalProps> = ({ isOpen, onClos
                 activeText: 'text-emerald-400',
                 activeGlow: ''
             },
-            purple: {
+            neutral: {
                 activeBorder: 'border-stone-700',
                 activeBg: 'bg-stone-900',
                 activeText: 'text-stone-200',
@@ -116,9 +116,9 @@ export const HeroDetailModal: React.FC<HeroDetailModalProps> = ({ isOpen, onClos
         fire: <Flame size={16} className="text-orange-500" />,
         water: <Droplets size={16} className="text-blue-500" />,
         nature: <Leaf size={16} className="text-emerald-400" />,
-        neutral: <div className="w-4 h-4 bg-stone-500 rounded-full" />,
-        light: <div className="w-4 h-4 bg-yellow-100 rounded-full" />,
-        dark: <div className="w-4 h-4 bg-purple-700 rounded-full" />
+        neutral: <Circle size={16} className="text-stone-400" />,
+        light: <Sun size={16} className="text-yellow-400" />,
+        dark: <Moon size={16} className="text-stone-400" />
     }[hero.element || 'neutral'];
 
     const statsConfig: { key: keyof Stats; label: string; icon: React.ReactNode; color: string }[] = [
@@ -485,7 +485,7 @@ export const HeroDetailModal: React.FC<HeroDetailModalProps> = ({ isOpen, onClos
                                 <div className="text-center font-bold text-stone-200 text-[10px] mb-2 border-b border-stone-700 pb-1 w-full tabular-nums">
                                     Suporte
                                 </div>
-                                {renderPathNodes((hero.skillTreeNodes || []).filter(n => n.archetype === 'utility').sort((a, b) => a.tier - b.tier), 'purple')}
+                                {renderPathNodes((hero.skillTreeNodes || []).filter(n => n.archetype === 'utility').sort((a, b) => a.tier - b.tier), 'neutral')}
                             </div>
                         </div>
                     )}
@@ -578,7 +578,7 @@ export const HeroDetailModal: React.FC<HeroDetailModalProps> = ({ isOpen, onClos
 
                                     return (
                                         <div key={otherHero.id} className="p-2 flex items-center gap-3 hover:border-stone-500 transition-colors">
-                                            <div className="text-2xl p-1 select-none">{otherHero.emoji}</div>
+                                            <div className="p-1 text-stone-200"><UiIcon glyph={otherHero.emoji} size={24} /></div>
                                             <div className="flex-1 min-w-0">
                                                 <div className="flex justify-between font-bold text-stone-200">
                                                     <span className="truncate">{otherHero.name}</span>

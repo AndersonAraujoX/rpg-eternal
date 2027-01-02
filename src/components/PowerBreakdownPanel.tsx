@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { ChevronDown, ChevronUp, Sparkles } from 'lucide-react';
 import type { GlobalModifiers, PowerBreakdown } from '../engine/modifiersManager';
+import { getStarterBlessing, type StarterBlessingId } from '../engine/starterBlessing';
 import { DOCTRINES, getDoctrineEffects, type DoctrineId } from '../data/prestige.constants';
 
 export interface PowerBreakdownPanelProps {
@@ -10,6 +11,7 @@ export interface PowerBreakdownPanelProps {
     doctrine?: DoctrineId | '';
     dishBuffsCount?: number;
     cursedRelicsCount?: number;
+    starterBlessing?: StarterBlessingId | null;
     defaultExpanded?: boolean;
 }
 
@@ -28,6 +30,7 @@ export const PowerBreakdownPanel: React.FC<PowerBreakdownPanelProps> = ({
     doctrine = '',
     dishBuffsCount = 0,
     cursedRelicsCount = 0,
+    starterBlessing = null,
     defaultExpanded = false
 }) => {
     const [expanded, setExpanded] = useState(defaultExpanded);
@@ -38,6 +41,8 @@ export const PowerBreakdownPanel: React.FC<PowerBreakdownPanelProps> = ({
     const synergyCount = globalModifiers.activeSynergyIds.length;
     const activeDoctrine = doctrine ? DOCTRINES.find(d => d.id === doctrine) : undefined;
     const cursedSlotLimit = getDoctrineEffects(doctrine || null).cursedRelicSlots;
+
+    const blessing = getStarterBlessing(starterBlessing);
 
     const weatherMatrix = globalModifiers.weatherMatrix;
     const hasWeatherBonus = Boolean(
@@ -78,6 +83,7 @@ export const PowerBreakdownPanel: React.FC<PowerBreakdownPanelProps> = ({
         (synergyCount > 0 ? 1 : 0) +
         (avatar?.name ? 1 : 0) +
         (activeDoctrine ? 1 : 0) +
+        (blessing ? 1 : 0) +
         (hasWeatherBonus ? 1 : 0) +
         (hasCollectionBonus ? 1 : 0) +
         (hasSocialBonus ? 1 : 0);
@@ -125,6 +131,13 @@ export const PowerBreakdownPanel: React.FC<PowerBreakdownPanelProps> = ({
                             {breakdown.penalties.map(p => (
                                 <div key={p.id} className="text-[11px] text-red-400">{p.icon} {p.label}: −{Math.round((1 - p.mult) * 100)}% de dano</div>
                             ))}
+                        </div>
+                    )}
+
+                    {blessing && (
+                        <div className="bg-stone-950 border border-stone-700 rounded p-2 flex flex-wrap justify-between gap-x-2">
+                            <span className="font-bold text-stone-200">Bênção: {blessing.name}</span>
+                            <span className="text-[11px] text-stone-300">{blessing.effectText}</span>
                         </div>
                     )}
 

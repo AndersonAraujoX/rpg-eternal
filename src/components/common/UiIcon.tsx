@@ -16,7 +16,7 @@ const ICONS: Record<string, LucideIcon> = {
     '🔥': Flame, '❄': Snowflake, '☀': Sun, '🌙': Moon, '🌑': Moon, '🌪': Wind, '💨': Wind, '⚡': Zap, '⏳': Clock, '⏱': Clock, '⏰': Clock,
     '🧙': WandSparkles, '🐉': FlameKindling, '🧛': Drama, '🧚': Feather,
     '🧙‍♂': WandSparkles, '🧝‍♀': Feather, '🧝‍♂': Church, '🥷': HatGlasses, '😈': Laugh, '🐕': Dog, '👤': User, '🎈': PartyPopper,
-    '🧬': Dna, '🐾': PawPrint, '🦅': Bird, '❤': Heart, '💀': Skull, '☠': Skull, '👹': Skull, '👾': Skull, '🧠': Brain, '👁': CircleDot,
+    '🧬': Dna, '🐾': PawPrint, '🦅': Bird, '❤': Heart, '💚': Heart, '🩸': Droplets, '💀': Skull, '☠': Skull, '👹': Skull, '👾': Skull, '🧠': Brain, '👁': CircleDot,
     '🪐': Orbit, '🌀': Orbit, '🌌': Orbit, '🔮': Hexagon, '🔭': Telescope, '🚀': Rocket, '🛸': Rocket, '🛰': Satellite, '⚛': Atom, '🚁': Plane,
     '🤖': Bot, '⚙': Settings, '👥': Users, '💥': Crosshair, '⚠': TriangleAlert, '🚨': TriangleAlert,
     '🔬': Microscope, '🚪': DoorOpen, '♻': Recycle, '💾': Save, '📡': RadioTower, '☣': Biohazard, '👻': Ghost, '📚': BookOpen, '🍲': Soup, '🥛': Milk

@@ -70,6 +70,7 @@ export const RESET_RULES: Record<ResetKind, { keeps: readonly string[]; resets: 
             'Ouro & Itens',
             'Nível dos Heróis e dos Pets',
             'Chefe & andar da Torre',
+            'Bênção Inicial, que volta no Andar 5',
             'Resto da Vila, salvo prédios protegidos'
         ]
     },

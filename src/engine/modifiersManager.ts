@@ -1028,6 +1028,8 @@ export interface PowerFactorInput {
     arsenalMult?: number;
     /** Postura de combate; ausente = neutro */
     stanceMult?: number;
+    /** Bênção Inicial da run; ausente = neutro */
+    blessingMult?: number;
     artifactMult: number;
     monumentMult: number;
     voidGearMult: number;
@@ -1078,6 +1080,7 @@ export function buildPowerFactors(i: PowerFactorInput): PowerFactor[] {
         { id: 'permanent', label: 'Vila, Renascimento e Guilda', icon: '🏰', mult: safeMult(i.permanentMult ?? 1) },
         { id: 'arsenal', label: 'Arsenal da Indústria', icon: '🏭', mult: safeMult(i.arsenalMult ?? 1) },
         { id: 'stance', label: 'Postura de Combate', icon: '⚔️', mult: safeMult(i.stanceMult ?? 1) },
+        { id: 'blessing', label: 'Bênção Inicial', icon: '🗡️', mult: safeMult(i.blessingMult ?? 1) },
         { id: 'artifacts', label: 'Artefatos', icon: '🏺', mult: safeMult(i.artifactMult) },
         { id: 'monuments', label: 'Monumentos e Padroeiro', icon: '🗿', mult: safeMult(i.monumentMult) },
         { id: 'divinity', label: 'Divindade', icon: '✨', mult: safeMult(1 + clampFinite(i.divinity, 0, 1000, 0) * 0.1) },

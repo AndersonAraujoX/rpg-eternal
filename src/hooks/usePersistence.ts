@@ -20,6 +20,7 @@ import { restoreClanAssault, type ClanAssaultState } from '../engine/clanAssault
 import { restoreGuildExpedition, type GuildExpeditionState } from '../engine/guildExpedition';
 import { migrateFoundEntrances } from '../engine/megAdvisor';
 import { sanitizeTactics, type CombatTactics } from '../engine/combatStance';
+import type { StarterBlessingId } from '../engine/starterBlessing';
 import { postLegacyGuards, sanitizeSquad, sanitizeStudy } from '../engine/megSquadRoles';
 import { sanitizeEncounterChoices, type EncounterChoices } from '../engine/megEncounters';
 import { mergeSavedAchievements } from '../engine/titles';
@@ -169,6 +170,8 @@ export interface PersistenceProps {
     setBackroomsUnlockedTechs: React.Dispatch<React.SetStateAction<string[]>>;
     combatTactics: CombatTactics;
     setCombatTactics: React.Dispatch<React.SetStateAction<CombatTactics>>;
+    starterBlessing: StarterBlessingId | null;
+    hydrateStarterBlessing: (saved: unknown) => void;
     backroomsStudy: number;
     setBackroomsStudy: React.Dispatch<React.SetStateAction<number>>;
     containedEntities: ContainedEntity[];
@@ -332,7 +335,7 @@ export const usePersistence = (props: PersistenceProps) => {
         setBackroomsResources,
         backroomsUnlockedTechs,
         setBackroomsUnlockedTechs,
-        setBackroomsStudy, setCombatTactics,
+        setBackroomsStudy, setCombatTactics, hydrateStarterBlessing,
         setContainedEntities,
         setSectorModules,
         setBackroomsFloor,
@@ -604,6 +607,7 @@ export const usePersistence = (props: PersistenceProps) => {
                 }
                 setBackroomsStudy(sanitizeStudy(state.backroomsStudy));
                 setCombatTactics(sanitizeTactics(state.combatTactics));
+                hydrateStarterBlessing(state.starterBlessing);
                 if (Array.isArray(state.containedEntities)) setContainedEntities(state.containedEntities);
                 if (state.sectorModules) setSectorModules(state.sectorModules);
                 if (state.backroomsOutpost) setBackroomsOutpost(state.backroomsOutpost);
@@ -804,6 +808,7 @@ export const usePersistence = (props: PersistenceProps) => {
                 backroomsUnlockedTechs: p.backroomsUnlockedTechs,
                 backroomsStudy: p.backroomsStudy,
                 combatTactics: p.combatTactics,
+                starterBlessing: p.starterBlessing,
                 containedEntities: p.containedEntities,
                 sectorModules: p.sectorModules,
                 backroomsFloor: p.backroomsFloor,

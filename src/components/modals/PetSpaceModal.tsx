@@ -1,4 +1,5 @@
 import { elementLabel, petBonusLabel, rarityLabel } from '../../utils/labels';
+import { UiIcon } from '../common/UiIcon';
 import React, { useState } from 'react';
 import { Heart, Sword, Shield, Star, Zap, PawPrint, TrendingUp, RefreshCw, Coins } from 'lucide-react';
 import type { Pet } from '../../engine/types';
@@ -117,7 +118,7 @@ export const PetSpaceModal: React.FC<PetSpaceModalProps> = ({
                                     : `${RARITY_STYLE[p.rarity] || RARITY_STYLE.common} `
                                     }`}
                             >
-                                <div className="text-xl text-center">{p.emoji || '🐾'}</div>
+                                <div className="text-xl flex justify-center"><UiIcon glyph={p.emoji || '🐾'} size={20} /></div>
                                 <div className="text-xs font-bold text-stone-100 truncate">{p.name}</div>
                                 <div className="text-[10px] text-stone-400">Nvl {p.level} · {rarityLabel(p.rarity)} {p.element ? `· ${elementLabel(p.element)}` : ''}</div>
                                 {p.assignment && p.assignment !== 'combat' && (
@@ -175,7 +176,7 @@ export const PetSpaceModal: React.FC<PetSpaceModalProps> = ({
                                         <div className="bg-stone-800 border border-stone-700 rounded p-3 space-y-2">
                                             <div className="flex items-center justify-between gap-2">
                                                 <div className="flex items-center gap-2">
-                                                    <span className="text-2xl">{pet.emoji || '🐾'}</span>
+                                                    <UiIcon glyph={pet.emoji || '🐾'} size={24} className="text-2xl" />
                                                     <div>
                                                         <div className="font-bold text-stone-100 text-sm">{pet.name}</div>
                                                         <div className="text-[10px] text-stone-400 tabular-nums">
@@ -306,7 +307,7 @@ export const PetSpaceModal: React.FC<PetSpaceModalProps> = ({
                         {pet ? (
                             <div className={`p-3 rounded border ${RARITY_STYLE[pet.rarity] || RARITY_STYLE.common}`}>
                                 <div className="flex items-start gap-3">
-                                    <span className="text-4xl">{pet.emoji || '🐾'}</span>
+                                    <UiIcon glyph={pet.emoji || '🐾'} size={36} className="text-4xl" />
                                     <div className="flex-1">
                                         <div className="font-bold text-stone-100 text-base">{pet.name}</div>
                                         <div className="text-xs text-stone-400">{rarityLabel(pet.rarity)} · Nível {pet.level} {pet.element ? `· Elemento: ${elementLabel(pet.element)}` : ''}</div>

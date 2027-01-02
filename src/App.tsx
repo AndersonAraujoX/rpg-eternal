@@ -8,6 +8,7 @@ import { getFactoryPerks } from './engine/factoryBonuses';
 import { getMegFactorySpeed } from './engine/industryMachines';
 import { Header } from './components/Header';
 import { EraMilestoneHudBar } from './components/EraMilestoneHudBar';
+import { StarterBlessingCard } from './components/StarterBlessingCard';
 import { resolveHudMilestone } from './engine/hudMilestone';
 import { HeroList } from './components/HeroList';
 import { BattleArea } from './components/BattleArea';
@@ -663,6 +664,8 @@ function App() {
           onNavigate={handleOpenDockModal}
         />
 
+        {game.starterBlessing.isOffered && <StarterBlessingCard onChoose={game.starterBlessing.choose} />}
+
          <BattleArea
           boss={tower.active ? towerBoss : boss}
           ultimateCharge={ultimateCharge} actions={actions} artifacts={game.artifacts} partyDps={partyDps} partyPower={partyPower}
@@ -694,6 +697,7 @@ function App() {
               doctrine={fusion?.state?.doctrine}
               dishBuffsCount={fusion?.state?.dishBuffs?.length || 0}
               cursedRelicsCount={fusion?.state?.equippedCursedRelicIds?.length || 0}
+              starterBlessing={game.starterBlessing.id}
             />
           </div>
         )}

@@ -1,5 +1,6 @@
 import { rarityLabel, statLabel } from '../../utils/labels';
 import React, { useState } from 'react';
+import { UiIcon } from '../common/UiIcon';
 import { Hammer, Zap, Gem, Sparkles, RefreshCw, X } from 'lucide-react';
 import type { Item, Rune, Resources } from '../../engine/types';
 
@@ -17,6 +18,9 @@ interface RuneModalProps {
     runes: Rune[]; // Inventory runes
     embedded?: boolean;
 }
+
+/** Runas antigas não têm símbolo gravado: usam a gema */
+const RuneIcon: React.FC<{ glyph?: string; size?: number }> = ({ glyph, size = 14 }) => <UiIcon glyph={glyph || '💎'} size={size} />;
 
 /** "Runa" é feminino: Rara, Épica, Lendária */
 const runeRarity = (rarity: string | undefined): string => rarityLabel(rarity).replace(/o$/, 'a');
@@ -132,8 +136,8 @@ export const RuneModal: React.FC<RuneModalProps> = ({ isOpen, onClose, items, re
                                         onClick={() => setSelectedRune(r)}
                                         className={`p-2 rounded border cursor-pointer text-xs ${selectedRune?.id === r.id ? 'bg-stone-900 border-amber-600' : 'bg-stone-800 border-stone-600 hover:bg-stone-700'}`}
                                     >
-                                        <div className={`font-bold ${r.rarity === 'legendary' ? 'text-orange-400' : r.rarity === 'epic' ? 'text-purple-400' : r.rarity === 'rare' ? 'text-blue-400' : 'text-stone-300'}`}>
-                                            {r.emoji} {r.name}
+                                        <div className={`font-bold flex items-center gap-1 ${r.rarity === 'legendary' ? 'text-orange-400' : r.rarity === 'epic' ? 'text-purple-400' : r.rarity === 'rare' ? 'text-blue-400' : 'text-stone-300'}`}>
+                                            <RuneIcon glyph={r.emoji} /> {r.name}
                                         </div>
                                         <div className="text-[10px] text-emerald-400">+{r.value} {statLabel(r.stat)}</div>
                                     </div>
@@ -180,7 +184,7 @@ export const RuneModal: React.FC<RuneModalProps> = ({ isOpen, onClose, items, re
                                                                 {selectedItem.runes?.[idx] ? <Gem size={10} className="text-stone-200" /> : null}
                                                             </div>
                                                             <span className="text-stone-300 truncate">
-                                                                {selectedItem.runes?.[idx] ? `${selectedItem.runes[idx].emoji || ''} ${selectedItem.runes[idx].name} (+${selectedItem.runes[idx].value} ${statLabel(selectedItem.runes[idx].stat)})` : 'Encaixe vazio'}
+                                                                {selectedItem.runes?.[idx] ? `${selectedItem.runes[idx].name} (+${selectedItem.runes[idx].value} ${statLabel(selectedItem.runes[idx].stat)})` : 'Encaixe vazio'}
                                                             </span>
                                                         </div>
                                                     ))}
@@ -244,7 +248,7 @@ export const RuneModal: React.FC<RuneModalProps> = ({ isOpen, onClose, items, re
                                             >
                                                 <div>
                                                     <div className="font-bold flex items-center gap-1">
-                                                        <span>{r.emoji || <Gem size={14} aria-hidden />}</span>
+                                                        <RuneIcon glyph={r.emoji} />
                                                         <span>{r.name}</span>
                                                     </div>
                                                     <div className="text-[10px] text-emerald-400 tabular-nums mt-0.5">+{r.value} {statLabel(r.stat)}</div>
@@ -284,7 +288,7 @@ export const RuneModal: React.FC<RuneModalProps> = ({ isOpen, onClose, items, re
                                                 >
                                                     {runeInSlot ? (
                                                         <>
-                                                            <span className="text-lg">{runeInSlot.emoji}</span>
+                                                            <RuneIcon glyph={runeInSlot.emoji} size={18} />
                                                             <span className="text-[10px] truncate max-w-[48px] tabular-nums opacity-80">{runeInSlot.name.split(' ').pop()}</span>
                                                         </>
                                                     ) : (
