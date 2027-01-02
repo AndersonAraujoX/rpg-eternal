@@ -1,19 +1,20 @@
 import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { useBossFight } from '../../hooks/useBossFight';
-import type { Boss } from '../../engine/types';
+import type { TeamMember } from '../../engine/combatTactics';
+import type { Boss, CombatEvent } from '../../engine/types';
 
 const makeBoss = (level: number, hp: number, maxHp = 1000) => ({ id: 'b', name: 'Hidra', level, element: 'fire', emoji: '🐍', stats: { hp, maxHp } }) as unknown as Boss;
 
 function setup() {
     const addLog = vi.fn();
     const { result } = renderHook(() => useBossFight(addLog));
-    const play = (boss: Boss, over: { charge?: number; damage?: number; seconds?: number; frozen?: boolean } = {}) => {
-        const resolve = vi.fn(() => ({ totalDmg: over.damage ?? 100, events: [], crits: 0 }));
+    const play = (boss: Boss, over: { charge?: number; damage?: number; seconds?: number; frozen?: boolean; team?: TeamMember[]; events?: CombatEvent[] } = {}) => {
+        const resolve = vi.fn(() => ({ totalDmg: over.damage ?? 100, events: over.events ?? [], crits: 0 }));
         let out!: ReturnType<typeof result.current.playTurn>;
         act(() => {
             out = result.current.playTurn({
-                mode: 'world', boss, charge: over.charge ?? 0, seconds: over.seconds ?? 1, clockRate: 1, isFrozen: () => over.frozen ?? false, resolve
+                mode: 'world', boss, team: over.team ?? [], charge: over.charge ?? 0, seconds: over.seconds ?? 1, clockRate: 1, isFrozen: () => over.frozen ?? false, resolve
             });
         });
         return { ...out, resolve };
@@ -58,6 +59,20 @@ describe('useBossFight', () => {
         play(makeBoss(10, 1000), { damage: 0 });
         expect(play(makeBoss(10, 1000), { damage: 300, seconds: 60 }).recoveredHp).toBe(150);
         expect(addLog).toHaveBeenCalledWith(expect.stringContaining('recuperou 50%'), 'danger');
+    });
+
+    it('explica no registro por que o tempo acabou e mostra a desvantagem', () => {
+        const { result, play, addLog } = setup();
+        const team = [{ element: 'nature', class: 'Warrior', stats: { attack: 10 } }] as unknown as TeamMember[];
+        play(makeBoss(9, 1000), { damage: 500, seconds: 60, team });
+        expect(addLog).toHaveBeenCalledWith(expect.stringMatching(/Nova tentativa.*Desvantagem elemental.*heróis de Água/), 'danger');
+        expect(result.current.view?.teamMult).toBe(0.5);
+    });
+
+    it('reação também deixa rastro na barra de vida', () => {
+        const { result, play } = setup();
+        play(makeBoss(9, 1000), { events: [{ id: 'r', type: 'reaction', text: 'QUEIMADURA!', value: 5 }] });
+        expect(result.current.view).toMatchObject({ heavyHit: true, reaction: { text: 'Queimadura' } });
     });
 
     it('vitória encerra a luta e a próxima começa com o relógio cheio', () => {

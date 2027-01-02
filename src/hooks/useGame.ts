@@ -3604,6 +3604,7 @@ export const useGame = (
             const { turn, isUltimate, defeated, recoveredHp } = bossFight.playTurn({
                 mode: isTower ? 'tower' : 'world',
                 boss: currentBoss,
+                team: combatHeroes,
                 charge: ultimateCharge,
                 seconds: tick / 1000,
                 clockRate: arsenalRef.current.bossTimerRate,

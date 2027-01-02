@@ -3,7 +3,7 @@ import { CombatSoundPlayer, getTurnSounds, loadCombatSoundMode, type CombatTurnS
 import { SoundManager } from '../../engine/sound';
 
 const turn = (extra: Partial<CombatTurnSounds> = {}): CombatTurnSounds => ({
-    damage: 10, crit: false, ultimate: false, shellRaised: false, shellBroken: false, defeated: false, failed: false, ...extra
+    damage: 10, crit: false, reaction: false, ultimate: false, shellRaised: false, shellBroken: false, defeated: false, failed: false, ...extra
 });
 
 describe('sons do combate', () => {
@@ -14,6 +14,8 @@ describe('sons do combate', () => {
         expect(getTurnSounds(turn(), 'all')).toEqual(['hit']);
         expect(getTurnSounds(turn({ crit: true }), 'all')).toEqual(['crit']);
         expect(getTurnSounds(turn({ ultimate: true, shellBroken: true }), 'all')[0]).toBe('shellBroken');
+        expect(getTurnSounds(turn({ crit: true, reaction: true }), 'all')).toEqual(['reaction', 'crit']);
+        expect(getTurnSounds(turn({ reaction: true }), 'key')).toEqual([]);
         expect(getTurnSounds(turn({ damage: 0 }), 'all')).toEqual([]);
     });
 

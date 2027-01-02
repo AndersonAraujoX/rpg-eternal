@@ -1,10 +1,11 @@
 import { monsterLabel } from '../utils/labels';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-    EMPTY_DPS, FAILED_ATTEMPT_RECOVERY, BREAK_CLOCK_BONUS, VULNERABLE_SECONDS, breakShell, describeBossFight, endBossTurn, getDamageTakenMult,
+    EMPTY_DPS, FAILED_ATTEMPT_RECOVERY, BREAK_CLOCK_BONUS, VULNERABLE_SECONDS, breakShell, endBossTurn, getDamageTakenMult,
     getReaction, getTrackedDps, scaleTurnDamage, shouldReleaseUltimate, startBossFight, syncBossFight, trackDps, type BossFight, type BossFightView,
     type DpsTracker, type FightMode
 } from '../engine/bossFight';
+import { describeBossFight, diagnoseTimeoutFailure, getTeamElementalMult, type TeamMember } from '../engine/combatTactics';
 import { DEFAULT_TACTICS, getStance, type CombatStanceId, type CombatTactics } from '../engine/combatStance';
 import { combatSound } from '../engine/combatSound';
 import type { Boss, CombatEvent, LogEntry } from '../engine/types';
@@ -19,6 +20,8 @@ interface EngineTurn {
 interface TurnOptions<T> {
     mode: FightMode;
     boss: Boss;
+    /** Heróis em combate, para ler a vantagem elemental */
+    team: readonly TeamMember[];
     /** Carga do Ultimate antes do turno */
     charge: number;
     seconds: number;
@@ -40,9 +43,12 @@ export function useBossFight(addLog: (message: string, type?: LogEntry['type']) 
     const fights = useRef<Partial<Record<FightMode, BossFight>>>({});
     const dps = useRef<DpsTracker>(EMPTY_DPS);
     const ultimateRequested = useRef(false);
+    const teamRef = useRef<readonly TeamMember[]>([]);
 
-    const playTurn = useCallback(<T extends EngineTurn>({ mode, boss, charge, seconds, clockRate, isFrozen, resolve }: TurnOptions<T>) => {
+    const playTurn = useCallback(<T extends EngineTurn>({ mode, boss, team, charge, seconds, clockRate, isFrozen, resolve }: TurnOptions<T>) => {
         const { hp, maxHp } = boss.stats;
+        teamRef.current = team;
+        const teamMult = getTeamElementalMult(team, boss.element);
         const isUltimate = shouldReleaseUltimate(charge, tacticsRef.current.autoUltimate, ultimateRequested.current);
         // Um pedido vale só para a carga atual: clique repetido não guarda o próximo Ultimate
         ultimateRequested.current = false;
@@ -68,18 +74,23 @@ export function useBossFight(addLog: (message: string, type?: LogEntry['type']) 
             failed = outcome.expired;
             if (outcome.shellRaised) addLog(`🛡️ ${monsterLabel(boss.name)} ergueu a Carapaça! Solte o Ultimate agora para quebrá-la.`, 'danger');
             if (outcome.expired) {
-                addLog(fight.milestone
+                const reason = diagnoseTimeoutFailure({
+                    fight, hpLeft: hp - turn.totalDmg, bossElement: boss.element, stance: tacticsRef.current.stance, timerRate: rate, teamMult
+                });
+                addLog(`${fight.milestone
                     ? `⏱️ O tempo acabou! ${monsterLabel(boss.name)} recuperou ${FAILED_ATTEMPT_RECOVERY * 100}% do dano desta tentativa.`
-                    : `⏱️ Tentativa falhou! O ${monsterLabel(boss.name)} ainda está vivo. Nova tentativa de 60s!`, 'danger');
+                    : `⏱️ Tentativa falhou! O ${monsterLabel(boss.name)} ainda está vivo. Nova tentativa de 60s!`} ${reason}`, 'danger');
             }
         }
+        const crit = (turn.crits ?? 0) > 0;
+        const reaction = getReaction(turn.events);
         combatSound.playTurn({
-            damage: turn.totalDmg, crit: (turn.crits ?? 0) > 0, ultimate: isUltimate, shellRaised, shellBroken: broke, defeated, failed
+            damage: turn.totalDmg, crit, reaction: reaction !== null, ultimate: isUltimate, shellRaised, shellBroken: broke, defeated, failed
         });
         fights.current[mode] = defeated ? undefined : next;
         setView(describeBossFight(next, {
-            hp: defeated ? 0 : hp - turn.totalDmg + recoveredHp, maxHp, dps: getTrackedDps(dps.current), clockRate: rate,
-            heavyHit: isUltimate || (turn.crits ?? 0) > 0, reaction: getReaction(turn.events)
+            hp: defeated ? 0 : hp - turn.totalDmg + recoveredHp, maxHp, partyDps: getTrackedDps(dps.current), timerRate: rate, teamMult,
+            heavyHit: isUltimate || crit || reaction !== null, reaction
         }));
         return { turn, isUltimate, defeated, recoveredHp };
     }, [addLog]);
@@ -88,7 +99,8 @@ export function useBossFight(addLog: (message: string, type?: LogEntry['type']) 
     const showNextBoss = useCallback((mode: FightMode, boss: Boss, clockRate: number) => {
         const { hp, maxHp } = boss.stats;
         setView(describeBossFight(startBossFight(mode, boss.level, hp), {
-            hp, maxHp, dps: getTrackedDps(dps.current), clockRate: clockRate * getStance(tacticsRef.current.stance).clockRate, heavyHit: false, reaction: null
+            hp, maxHp, partyDps: getTrackedDps(dps.current), timerRate: clockRate * getStance(tacticsRef.current.stance).clockRate,
+            teamMult: getTeamElementalMult(teamRef.current, boss.element), heavyHit: false, reaction: null
         }));
     }, []);
 

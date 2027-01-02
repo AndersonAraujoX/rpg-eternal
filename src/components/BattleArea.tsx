@@ -199,7 +199,7 @@ export const BattleArea: React.FC<BattleAreaProps> = ({ boss, ultimateCharge, ar
 
                 {/* Boss Health Bar */}
                 <div className={`w-64 h-4 bg-stone-950 border mt-1 relative rounded overflow-hidden ${fight?.shellLeft ? 'border-sky-400' : fight?.vulnerableLeft ? 'border-amber-400' : 'border-stone-700'}`}>
-                    {/* Rastro: em crítico ou Ultimate, a vida perdida fica clara por um instante */}
+                    {/* Rastro: em crítico, reação ou Ultimate, a vida perdida fica clara por um instante */}
                     <div
                         data-testid="hp-trail"
                         className={`absolute inset-y-0 left-0 bg-amber-200 ${fight?.heavyHit ? 'transition-[width] duration-500 delay-300 ease-out motion-reduce:transition-none' : ''}`}

@@ -5,7 +5,7 @@ import { BossFightHud, CombatControls, type BossFightHudProps, type CombatContro
 import type { BossFightView } from '../../engine/bossFight';
 
 const view: BossFightView = {
-    hasClock: true, milestone: false, clockSeconds: 32, clockPercent: 53, killSeconds: 18, shellLeft: 0, vulnerableLeft: 0, heavyHit: false, reaction: null
+    hasClock: true, milestone: false, clockSeconds: 32, clockPercent: 53, killSeconds: 18, willWin: true, deficitPct: 0, teamMult: 1, shellLeft: 0, vulnerableLeft: 0, heavyHit: false, reaction: null
 };
 
 const show = (props: Partial<BossFightHudProps> = {}) => render(<BossFightHud view={view} element="fire" ultimateCharge={40} {...props} />);
@@ -27,8 +27,26 @@ describe('BossFightHud', () => {
     });
 
     it('avisa quando não dá tempo, também em texto', () => {
-        show({ view: { ...view, killSeconds: 41 } });
-        expect(screen.getByTestId('kill-forecast').textContent).toBe('Mata em 41s (não dá tempo)');
+        show({ view: { ...view, killSeconds: 41, willWin: false, deficitPct: 28 } });
+        const forecast = screen.getByTestId('kill-forecast');
+        expect(forecast.textContent).toBe('Falta +28% DPS');
+        expect(forecast.className).toContain('red');
+    });
+
+    it('fica âmbar quando falta pouco e diz quando não há dano', () => {
+        const { unmount } = show({ view: { ...view, willWin: false, deficitPct: 12 } });
+        expect(screen.getByTestId('kill-forecast').className).toContain('amber');
+        unmount();
+        show({ view: { ...view, killSeconds: Infinity, willWin: false, deficitPct: Infinity } });
+        expect(screen.getByTestId('kill-forecast').textContent).toBe('Sem dano');
+    });
+
+    it('alerta o time em desvantagem, e só nesse caso', () => {
+        const { unmount } = show({ view: { ...view, teamMult: 0.5 } });
+        expect(screen.getByTestId('element-penalty').textContent).toContain('-50% de dano');
+        unmount();
+        show({ view: { ...view, teamMult: 1.5 } });
+        expect(screen.queryByTestId('element-penalty')).toBeNull();
     });
 
     it('sem relógio mostra só a previsão', () => {

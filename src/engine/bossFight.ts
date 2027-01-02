@@ -28,6 +28,8 @@ export interface BossFight {
     shellLeft: number;
     /** A Carapaça sobe uma vez por tentativa */
     shellUsed: boolean;
+    /** O Ultimate já quebrou a Carapaça nesta tentativa */
+    shellBroken: boolean;
     vulnerableLeft: number;
 }
 
@@ -37,7 +39,7 @@ export function startBossFight(mode: FightMode, level: number, hp: number): Boss
     const milestone = isMilestoneBoss(level);
     return {
         key: `${mode}:${level}`, milestone, hasClock: mode === 'world' || milestone,
-        clockLeft: BOSS_CLOCK_SECONDS, startHp: hp, lastHp: hp, shellLeft: 0, shellUsed: false, vulnerableLeft: 0
+        clockLeft: BOSS_CLOCK_SECONDS, startHp: hp, lastHp: hp, shellLeft: 0, shellUsed: false, shellBroken: false, vulnerableLeft: 0
     };
 }
 
@@ -52,7 +54,7 @@ export const getDamageTakenMult = (fight: BossFight): number =>
 export function breakShell(fight: BossFight, isUltimate: boolean): { fight: BossFight; broke: boolean } {
     if (!isUltimate || fight.shellLeft <= 0) return { fight, broke: false };
     return {
-        fight: { ...fight, shellLeft: 0, vulnerableLeft: VULNERABLE_SECONDS, clockLeft: fight.clockLeft + BREAK_CLOCK_BONUS },
+        fight: { ...fight, shellLeft: 0, shellBroken: true, vulnerableLeft: VULNERABLE_SECONDS, clockLeft: fight.clockLeft + BREAK_CLOCK_BONUS },
         broke: true
     };
 }
@@ -74,7 +76,7 @@ export function endBossTurn(
         const recoveredHp = fight.milestone ? Math.max(0, Math.floor((fight.startHp - hp) * FAILED_ATTEMPT_RECOVERY)) : 0;
         const next = hp + recoveredHp;
         return {
-            fight: { ...fight, clockLeft: BOSS_CLOCK_SECONDS, startHp: next, lastHp: next, shellLeft: 0, shellUsed: false, vulnerableLeft: 0 },
+            fight: { ...fight, clockLeft: BOSS_CLOCK_SECONDS, startHp: next, lastHp: next, shellLeft: 0, shellUsed: false, shellBroken: false, vulnerableLeft: 0 },
             shellRaised: false, expired: true, recoveredHp
         };
     }
@@ -174,27 +176,22 @@ export interface BossFightView {
     clockSeconds: number;
     clockPercent: number;
     killSeconds: number;
+    /** O time vence antes de o relógio zerar */
+    willWin: boolean;
+    /** DPS que falta para vencer a tempo, em % do atual */
+    deficitPct: number;
+    /** Multiplicador elemental médio do time contra este Chefe */
+    teamMult: number;
     shellLeft: number;
     vulnerableLeft: number;
-    /** O último turno teve crítico ou Ultimate */
+    /** O último turno teve crítico, reação ou Ultimate */
     heavyHit: boolean;
     reaction: { id: string; text: string; value: number } | null;
 }
 
-const REACTION_LABELS: Record<string, string> = { 'QUEIMADURA!': 'Queimadura' };
+const REACTION_LABELS: Record<string, string> = { 'QUEIMADURA!': 'Queimadura', CONGELADO: 'Congelamento' };
 
 export const getReaction = (events: readonly CombatEvent[]): BossFightView['reaction'] => {
-    const event = events.filter(e => e.type === 'reaction').at(-1);
+    const event = events.filter(e => e.type === 'reaction' || e.text === 'CONGELADO').at(-1);
     return event ? { id: event.id, text: REACTION_LABELS[event.text] ?? event.text, value: event.value ?? 0 } : null;
 };
-
-export const describeBossFight = (
-    fight: BossFight,
-    { hp, maxHp, dps, clockRate, heavyHit, reaction }: { hp: number; maxHp: number; dps: number; clockRate: number } & Pick<BossFightView, 'heavyHit' | 'reaction'>
-): BossFightView => ({
-    hasClock: fight.hasClock, milestone: fight.milestone,
-    clockSeconds: fight.clockLeft / clockRate,
-    clockPercent: Math.min(100, (fight.clockLeft / BOSS_CLOCK_SECONDS) * 100),
-    killSeconds: estimateKillSeconds(fight, hp, maxHp, dps),
-    shellLeft: fight.shellLeft, vulnerableLeft: fight.vulnerableLeft, heavyHit, reaction
-});

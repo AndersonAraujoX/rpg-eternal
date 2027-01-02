@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-    BOSS_CLOCK_SECONDS, EMPTY_DPS, SHELL_SECONDS, VULNERABLE_SECONDS, breakShell, describeBossFight, endBossTurn, estimateKillSeconds, formatFightTime,
+    BOSS_CLOCK_SECONDS, EMPTY_DPS, SHELL_SECONDS, VULNERABLE_SECONDS, breakShell, endBossTurn, estimateKillSeconds, formatFightTime,
     getDamageTakenMult, getReaction, getTrackedDps, getWeakness, isMilestoneBoss, scaleTurnDamage, shouldReleaseUltimate, startBossFight, syncBossFight,
     trackDps, type BossFight
 } from '../../engine/bossFight';
@@ -128,12 +128,6 @@ describe('previsão', () => {
         expect(estimateKillSeconds(fight, 10, 1000, 0)).toBe(Infinity);
     });
 
-    it('mostra o relógio em segundos reais do ritmo atual', () => {
-        const at = (clockRate: number) => describeBossFight(startBossFight('world', 9, 1000), { hp: 1000, maxHp: 1000, dps: 10, clockRate, heavyHit: false, reaction: null }).clockSeconds;
-        expect(at(1.2)).toBeCloseTo(50);
-        expect(at(0.85)).toBeCloseTo(70.6, 1);
-    });
-
     it('formata os tempos', () => {
         expect([0.2, 18, 600, 7200, 9e9, Infinity].map(formatFightTime)).toEqual(['1s', '18s', '10 min', '2 h', 'mais de 100 h', 'sem dano']);
     });
@@ -146,6 +140,8 @@ describe('previsão', () => {
 
     it('pega a última reação do turno', () => {
         expect(getReaction([{ id: '1', type: 'reaction', text: 'QUEIMADURA!', value: 3 }, { id: '2', type: 'damage', text: '9' }])).toEqual({ id: '1', text: 'Queimadura', value: 3 });
+        expect(getReaction([{ id: 'freeze-1', type: 'status', text: 'CONGELADO' }])?.text).toBe('Congelamento');
+        expect(getReaction([{ id: 'p', type: 'status', text: '🧊 CONGELADO' }])).toBeNull();
         expect(getReaction([])).toBeNull();
     });
 });

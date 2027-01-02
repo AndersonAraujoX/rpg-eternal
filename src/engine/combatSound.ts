@@ -1,12 +1,14 @@
 import { soundManager, type SoundManager } from './sound';
 
-export type CombatSound = 'hit' | 'crit' | 'ultimate' | 'shellRaised' | 'shellBroken' | 'defeated' | 'failed';
+export type CombatSound = 'hit' | 'crit' | 'reaction' | 'ultimate' | 'shellRaised' | 'shellBroken' | 'defeated' | 'failed';
 /** `key`: só os momentos que pedem atenção, sem os golpes de cada turno */
 export type CombatSoundMode = 'all' | 'key' | 'off';
 
 export interface CombatTurnSounds {
     damage: number;
     crit: boolean;
+    /** Uma Reação Elemental disparou */
+    reaction: boolean;
     ultimate: boolean;
     shellRaised: boolean;
     shellBroken: boolean;
@@ -30,7 +32,7 @@ export const loadCombatSoundMode = (): CombatSoundMode => {
  * com um Ultimate a cada 2s: sem isso o combate vira uma metralhadora.
  */
 const MIN_GAP: Record<CombatSound, number> = {
-    hit: 1100, crit: 1100, ultimate: 8000, shellRaised: 1500, shellBroken: 1500, defeated: 5000, failed: 1500
+    hit: 1100, crit: 1100, reaction: 3000, ultimate: 8000, shellRaised: 1500, shellBroken: 1500, defeated: 5000, failed: 1500
 };
 
 /** Golpe e crítico dividem o mesmo intervalo */
@@ -45,6 +47,7 @@ export const getTurnSounds = (turn: CombatTurnSounds, mode: CombatSoundMode): Co
     if (turn.shellRaised) sounds.push('shellRaised');
     if (turn.failed) sounds.push('failed');
     if (turn.ultimate) sounds.push('ultimate');
+    if (mode === 'all' && turn.reaction) sounds.push('reaction');
     if (mode === 'all' && turn.damage > 0) sounds.push(turn.crit ? 'crit' : 'hit');
     return sounds;
 };
@@ -59,6 +62,10 @@ const PLAY: Record<CombatSound, (s: SoundManager) => void> = {
     crit: s => {
         s.playNoise({ duration: 0.1, volume: 0.07, cutoff: 3500 });
         s.playSweep({ from: 320, to: 90, duration: 0.13, volume: 0.04, type: 'square' });
+    },
+    reaction: s => {
+        s.playNoise({ duration: 0.18, volume: 0.06, cutoff: 2600 });
+        s.playSweep({ from: 260, to: 780, duration: 0.2, volume: 0.045, type: 'triangle' });
     },
     ultimate: s => {
         s.playSweep({ from: 110, to: 660, duration: 0.32, volume: 0.04, type: 'sawtooth' });
